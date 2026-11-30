@@ -1,0 +1,748 @@
+{
+  "name": "perakende-heldout",
+  "note": "Held out, on a second schema (bench/schemas.py, PERAKENDE): written on 2026-11-30 before the schema had a catalog, a term or a word list, and never used to tune the planner. Do not change the planner to pass one of these; see bench/README.md.",
+  "schema_sql": "CREATE TABLE magazalar (\n  magaza_id INTEGER PRIMARY KEY,\n  magaza_adi VARCHAR,\n  sehir VARCHAR,\n  bolge VARCHAR\n);\nCREATE TABLE kategoriler (\n  kategori_id INTEGER PRIMARY KEY,\n  kategori_adi VARCHAR,\n  ust_kategori VARCHAR\n);\nCREATE TABLE urunler (\n  urun_id INTEGER PRIMARY KEY,\n  urun_adi VARCHAR,\n  kategori_id INTEGER REFERENCES kategoriler (kategori_id),\n  marka VARCHAR,\n  liste_fiyati DOUBLE\n);\nCREATE TABLE musteriler (\n  musteri_id INTEGER PRIMARY KEY,\n  ad_soyad VARCHAR,\n  sehir VARCHAR,\n  uyelik VARCHAR,\n  kayit_tarihi DATE\n);\nCREATE TABLE siparisler (\n  siparis_id INTEGER PRIMARY KEY,\n  musteri_id INTEGER REFERENCES musteriler (musteri_id),\n  magaza_id INTEGER REFERENCES magazalar (magaza_id),\n  siparis_tarihi DATE,\n  kanal VARCHAR,\n  durum VARCHAR,\n  odeme_turu VARCHAR\n);\nCREATE TABLE siparis_kalemleri (\n  kalem_id INTEGER PRIMARY KEY,\n  siparis_id INTEGER REFERENCES siparisler (siparis_id),\n  urun_id INTEGER REFERENCES urunler (urun_id),\n  adet INTEGER,\n  birim_fiyat DOUBLE,\n  indirim DOUBLE,\n  tutar DOUBLE\n);",
+  "identifiers": [
+    "magazalar",
+    "magaza_id",
+    "magaza_adi",
+    "sehir",
+    "bolge",
+    "kategoriler",
+    "kategori_id",
+    "kategori_adi",
+    "ust_kategori",
+    "urunler",
+    "urun_id",
+    "urun_adi",
+    "marka",
+    "liste_fiyati",
+    "musteriler",
+    "musteri_id",
+    "ad_soyad",
+    "uyelik",
+    "kayit_tarihi",
+    "siparisler",
+    "siparis_id",
+    "siparis_tarihi",
+    "kanal",
+    "durum",
+    "odeme_turu",
+    "siparis_kalemleri",
+    "kalem_id",
+    "adet",
+    "birim_fiyat",
+    "indirim",
+    "tutar"
+  ],
+  "questions": [
+    {
+      "id": "p01-tr",
+      "text": "Toplam satış tutarı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(tutar) FROM siparis_kalemleri"
+      },
+      "tags": []
+    },
+    {
+      "id": "p01-en",
+      "text": "What is the total sales amount?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(tutar) FROM siparis_kalemleri"
+      },
+      "tags": []
+    },
+    {
+      "id": "p02-tr",
+      "text": "Kaç sipariş var?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM siparisler"
+      },
+      "tags": []
+    },
+    {
+      "id": "p02-en",
+      "text": "How many orders are there?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM siparisler"
+      },
+      "tags": []
+    },
+    {
+      "id": "p03-tr",
+      "text": "Kanala göre sipariş sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT kanal, COUNT(*) FROM siparisler GROUP BY kanal"
+      },
+      "tags": []
+    },
+    {
+      "id": "p03-en",
+      "text": "Number of orders per channel",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT kanal, COUNT(*) FROM siparisler GROUP BY kanal"
+      },
+      "tags": []
+    },
+    {
+      "id": "p04-tr",
+      "text": "İptal edilen sipariş sayısı kaç?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM siparisler WHERE durum = 'iptal'"
+      },
+      "tags": []
+    },
+    {
+      "id": "p04-en",
+      "text": "How many orders were cancelled?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM siparisler WHERE durum = 'iptal'"
+      },
+      "tags": []
+    },
+    {
+      "id": "p05-tr",
+      "text": "Ödeme türüne göre sipariş sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT odeme_turu, COUNT(*) FROM siparisler GROUP BY odeme_turu"
+      },
+      "tags": []
+    },
+    {
+      "id": "p05-en",
+      "text": "Number of orders by payment type",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT odeme_turu, COUNT(*) FROM siparisler GROUP BY odeme_turu"
+      },
+      "tags": []
+    },
+    {
+      "id": "p06-tr",
+      "text": "Ürünlerin ortalama liste fiyatı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT AVG(liste_fiyati) FROM urunler"
+      },
+      "tags": []
+    },
+    {
+      "id": "p06-en",
+      "text": "What is the average list price of the products?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT AVG(liste_fiyati) FROM urunler"
+      },
+      "tags": []
+    },
+    {
+      "id": "p07-tr",
+      "text": "Markaya göre ürün sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT marka, COUNT(*) FROM urunler GROUP BY marka"
+      },
+      "tags": []
+    },
+    {
+      "id": "p07-en",
+      "text": "Number of products per brand",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT marka, COUNT(*) FROM urunler GROUP BY marka"
+      },
+      "tags": []
+    },
+    {
+      "id": "p08-tr",
+      "text": "En yüksek liste fiyatı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT MAX(liste_fiyati) FROM urunler"
+      },
+      "tags": []
+    },
+    {
+      "id": "p08-en",
+      "text": "What is the highest list price?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT MAX(liste_fiyati) FROM urunler"
+      },
+      "tags": []
+    },
+    {
+      "id": "p09-tr",
+      "text": "Üyelik seviyesine göre müşteri sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT uyelik, COUNT(*) FROM musteriler GROUP BY uyelik"
+      },
+      "tags": []
+    },
+    {
+      "id": "p09-en",
+      "text": "Number of customers per membership level",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT uyelik, COUNT(*) FROM musteriler GROUP BY uyelik"
+      },
+      "tags": []
+    },
+    {
+      "id": "p10-tr",
+      "text": "Müşterilerin yaşadığı şehre göre müşteri sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT sehir, COUNT(*) FROM musteriler GROUP BY sehir"
+      },
+      "tags": []
+    },
+    {
+      "id": "p10-en",
+      "text": "Number of customers by the city they live in",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT sehir, COUNT(*) FROM musteriler GROUP BY sehir"
+      },
+      "tags": []
+    },
+    {
+      "id": "p11-tr",
+      "text": "Bölgeye göre mağaza sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT bolge, COUNT(*) FROM magazalar GROUP BY bolge"
+      },
+      "tags": []
+    },
+    {
+      "id": "p11-en",
+      "text": "Number of stores per region",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT bolge, COUNT(*) FROM magazalar GROUP BY bolge"
+      },
+      "tags": []
+    },
+    {
+      "id": "p12-tr",
+      "text": "Satılan toplam adet nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(adet) FROM siparis_kalemleri"
+      },
+      "tags": []
+    },
+    {
+      "id": "p12-en",
+      "text": "What is the total quantity sold?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(adet) FROM siparis_kalemleri"
+      },
+      "tags": []
+    },
+    {
+      "id": "p13-tr",
+      "text": "Verilen toplam indirim ne kadar?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(indirim) FROM siparis_kalemleri"
+      },
+      "tags": []
+    },
+    {
+      "id": "p13-en",
+      "text": "How much discount was given in total?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(indirim) FROM siparis_kalemleri"
+      },
+      "tags": []
+    },
+    {
+      "id": "p14-tr",
+      "text": "Aylık sipariş sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT DATE_TRUNC('month', siparis_tarihi), COUNT(*) FROM siparisler GROUP BY 1"
+      },
+      "tags": []
+    },
+    {
+      "id": "p14-en",
+      "text": "Number of orders per month",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT DATE_TRUNC('month', siparis_tarihi), COUNT(*) FROM siparisler GROUP BY 1"
+      },
+      "tags": []
+    },
+    {
+      "id": "p15-tr",
+      "text": "İade edilen siparişlerin kanala göre sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT kanal, COUNT(*) FROM siparisler WHERE durum = 'iade' GROUP BY kanal"
+      },
+      "tags": []
+    },
+    {
+      "id": "p15-en",
+      "text": "Number of returned orders per channel",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT kanal, COUNT(*) FROM siparisler WHERE durum = 'iade' GROUP BY kanal"
+      },
+      "tags": []
+    },
+    {
+      "id": "p16-tr",
+      "text": "Kartla ödenen web siparişlerinin sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM siparisler WHERE kanal = 'web' AND odeme_turu = 'kart'"
+      },
+      "tags": []
+    },
+    {
+      "id": "p16-en",
+      "text": "Number of web orders paid by card",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM siparisler WHERE kanal = 'web' AND odeme_turu = 'kart'"
+      },
+      "tags": []
+    },
+    {
+      "id": "p17-tr",
+      "text": "Liste fiyatı en yüksek 3 ürün",
+      "lang": "tr",
+      "ordered": true,
+      "gold": {
+        "duckdb": "SELECT urun_adi, liste_fiyati FROM urunler ORDER BY liste_fiyati DESC LIMIT 3"
+      },
+      "tags": []
+    },
+    {
+      "id": "p17-en",
+      "text": "Top 3 products by list price",
+      "lang": "en",
+      "ordered": true,
+      "gold": {
+        "duckdb": "SELECT urun_adi, liste_fiyati FROM urunler ORDER BY liste_fiyati DESC LIMIT 3"
+      },
+      "tags": []
+    },
+    {
+      "id": "p18-tr",
+      "text": "2024 yılında kaydolan müşteri sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM musteriler WHERE YEAR(kayit_tarihi) = 2024"
+      },
+      "tags": []
+    },
+    {
+      "id": "p18-en",
+      "text": "Number of customers who registered in 2024",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM musteriler WHERE YEAR(kayit_tarihi) = 2024"
+      },
+      "tags": []
+    },
+    {
+      "id": "p19-tr",
+      "text": "Kategoriye göre toplam satış tutarı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.kategori_adi, SUM(k.tutar) FROM siparis_kalemleri k JOIN urunler u ON u.urun_id = k.urun_id JOIN kategoriler c ON c.kategori_id = u.kategori_id GROUP BY c.kategori_adi"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p19-en",
+      "text": "Total sales amount per category",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.kategori_adi, SUM(k.tutar) FROM siparis_kalemleri k JOIN urunler u ON u.urun_id = k.urun_id JOIN kategoriler c ON c.kategori_id = u.kategori_id GROUP BY c.kategori_adi"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p20-tr",
+      "text": "Markaya göre toplam satış tutarı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT u.marka, SUM(k.tutar) FROM siparis_kalemleri k JOIN urunler u ON u.urun_id = k.urun_id GROUP BY u.marka"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p20-en",
+      "text": "Total sales amount per brand",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT u.marka, SUM(k.tutar) FROM siparis_kalemleri k JOIN urunler u ON u.urun_id = k.urun_id GROUP BY u.marka"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p21-tr",
+      "text": "Mağazanın bulunduğu şehre göre toplam satış tutarı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT m.sehir, SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id JOIN magazalar m ON m.magaza_id = s.magaza_id GROUP BY m.sehir"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p21-en",
+      "text": "Total sales amount by the city of the store",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT m.sehir, SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id JOIN magazalar m ON m.magaza_id = s.magaza_id GROUP BY m.sehir"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p22-tr",
+      "text": "Üyelik seviyesine göre toplam satış tutarı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.uyelik, SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id JOIN musteriler c ON c.musteri_id = s.musteri_id GROUP BY c.uyelik"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p22-en",
+      "text": "Total sales amount per membership level",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.uyelik, SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id JOIN musteriler c ON c.musteri_id = s.musteri_id GROUP BY c.uyelik"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p23-tr",
+      "text": "Mağaza bölgesine göre sipariş sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT m.bolge, COUNT(*) FROM siparisler s JOIN magazalar m ON m.magaza_id = s.magaza_id GROUP BY m.bolge"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p23-en",
+      "text": "Number of orders per store region",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT m.bolge, COUNT(*) FROM siparisler s JOIN magazalar m ON m.magaza_id = s.magaza_id GROUP BY m.bolge"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p24-tr",
+      "text": "Müşterinin yaşadığı şehre göre sipariş sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.sehir, COUNT(*) FROM siparisler s JOIN musteriler c ON c.musteri_id = s.musteri_id GROUP BY c.sehir"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p24-en",
+      "text": "Number of orders by the city the customer lives in",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.sehir, COUNT(*) FROM siparisler s JOIN musteriler c ON c.musteri_id = s.musteri_id GROUP BY c.sehir"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p25-tr",
+      "text": "Üst kategoriye göre satılan toplam adet",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.ust_kategori, SUM(k.adet) FROM siparis_kalemleri k JOIN urunler u ON u.urun_id = k.urun_id JOIN kategoriler c ON c.kategori_id = u.kategori_id GROUP BY c.ust_kategori"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p25-en",
+      "text": "Total quantity sold per parent category",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.ust_kategori, SUM(k.adet) FROM siparis_kalemleri k JOIN urunler u ON u.urun_id = k.urun_id JOIN kategoriler c ON c.kategori_id = u.kategori_id GROUP BY c.ust_kategori"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p26-tr",
+      "text": "Tamamlanan siparişlerin kanala göre toplam satış tutarı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT s.kanal, SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id WHERE s.durum = 'tamamlandi' GROUP BY s.kanal"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p26-en",
+      "text": "Total sales amount of completed orders per channel",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT s.kanal, SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id WHERE s.durum = 'tamamlandi' GROUP BY s.kanal"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p27-tr",
+      "text": "Kategoriye göre ortalama kalem tutarı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.kategori_adi, AVG(k.tutar) FROM siparis_kalemleri k JOIN urunler u ON u.urun_id = k.urun_id JOIN kategoriler c ON c.kategori_id = u.kategori_id GROUP BY c.kategori_adi"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p27-en",
+      "text": "Average line amount per category",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT c.kategori_adi, AVG(k.tutar) FROM siparis_kalemleri k JOIN urunler u ON u.urun_id = k.urun_id JOIN kategoriler c ON c.kategori_id = u.kategori_id GROUP BY c.kategori_adi"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p28-tr",
+      "text": "Toplam satış tutarı en yüksek 3 mağaza",
+      "lang": "tr",
+      "ordered": true,
+      "gold": {
+        "duckdb": "SELECT m.magaza_adi, SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id JOIN magazalar m ON m.magaza_id = s.magaza_id GROUP BY m.magaza_adi ORDER BY SUM(k.tutar) DESC LIMIT 3"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p28-en",
+      "text": "Top 3 stores by total sales amount",
+      "lang": "en",
+      "ordered": true,
+      "gold": {
+        "duckdb": "SELECT m.magaza_adi, SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id JOIN magazalar m ON m.magaza_id = s.magaza_id GROUP BY m.magaza_adi ORDER BY SUM(k.tutar) DESC LIMIT 3"
+      },
+      "tags": [
+        "join",
+        "bridge"
+      ]
+    },
+    {
+      "id": "p29-tr",
+      "text": "Altın üyelerin verdiği sipariş sayısı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM siparisler s JOIN musteriler c ON c.musteri_id = s.musteri_id WHERE c.uyelik = 'altin'"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p29-en",
+      "text": "Number of orders placed by gold members",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM siparisler s JOIN musteriler c ON c.musteri_id = s.musteri_id WHERE c.uyelik = 'altin'"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p30-tr",
+      "text": "Web kanalında Anka markasının toplam satış tutarı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id JOIN urunler u ON u.urun_id = k.urun_id WHERE u.marka = 'Anka' AND s.kanal = 'web'"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p30-en",
+      "text": "Total sales amount of the Anka brand in the web channel",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id JOIN urunler u ON u.urun_id = k.urun_id WHERE u.marka = 'Anka' AND s.kanal = 'web'"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p31-tr",
+      "text": "İstanbul'daki mağazalardan sipariş veren kaç farklı müşteri var?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(DISTINCT s.musteri_id) FROM siparisler s JOIN magazalar m ON m.magaza_id = s.magaza_id WHERE m.sehir = 'Istanbul'"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p31-en",
+      "text": "How many distinct customers ordered from stores in Istanbul?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(DISTINCT s.musteri_id) FROM siparisler s JOIN magazalar m ON m.magaza_id = s.magaza_id WHERE m.sehir = 'Istanbul'"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p32-tr",
+      "text": "Aylık toplam satış tutarı",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT DATE_TRUNC('month', s.siparis_tarihi), SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id GROUP BY 1"
+      },
+      "tags": [
+        "join"
+      ]
+    },
+    {
+      "id": "p32-en",
+      "text": "Total sales amount per month",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT DATE_TRUNC('month', s.siparis_tarihi), SUM(k.tutar) FROM siparis_kalemleri k JOIN siparisler s ON s.siparis_id = k.siparis_id GROUP BY 1"
+      },
+      "tags": [
+        "join"
+      ]
+    }
+  ]
+}
