@@ -161,7 +161,9 @@ The route needs the `query` permission, as every analytical route does.
 One question leaves, under one request id:
 
 - an `assistant_run` event: who asked, which provider and model, how many
-  turns and tool calls, how long, tokens, how it ended;
+  turns and tool calls, how long (`duration_ms`, and `model_ms` of it waiting
+  for the model), tokens, how it ended (`outcome`) and what stopped it (`end`:
+  `answer`, `out_of_steps`, `deadline`, `model_error`, `busy` or `stopped`);
 - a `tool_call` event for each tool, as the caller, marked `via: assistant`;
 - the `data_access` events of the reads behind them, with what was withheld.
 

@@ -182,6 +182,11 @@ class ToolCall:
 
 AssistantOutcome = Literal["answered", "exhausted", "refused", "failed"]
 
+#: How a run came to its end, as a word a report can count: ``outcome`` says whether
+#: there was an answer, this says what stopped the run. ``out_of_steps`` is the step
+#: budget (with an answer: ``exhausted``; without: ``failed``), ``deadline`` the time one.
+AssistantEnd = Literal["answer", "out_of_steps", "deadline", "model_error", "busy", "stopped"]
+
 
 @dataclass(frozen=True, slots=True)
 class AssistantRun:
@@ -190,7 +195,9 @@ class AssistantRun:
     The calls it made are ``tool_call`` events of their own, under the same
     request id, each as the caller. Here is only the run: how many turns the
     model took, how many tools it asked for, how long, and how it ended.
-    ``exhausted`` is an answer given after the model ran out of steps.
+    ``exhausted`` is an answer given after the model ran out of steps; ``end``
+    names what stopped the run, and ``model_ms`` is how much of ``duration_ms``
+    was spent waiting for the model.
 
     Never the answer, the arguments or a value. The words of the question
     only when the deployment says so (``audit.question_text``), as for a tool
@@ -214,6 +221,8 @@ class AssistantRun:
     reason: str = ""
     question: str | None = None
     at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    end: AssistantEnd = "stopped"
+    model_ms: float = 0.0
 
     #: As the other events carry them, so a sink can treat every event alike.
     filtered_columns: tuple[str, ...] = ()
@@ -235,8 +244,10 @@ class AssistantRun:
             "steps": self.steps,
             "tool_calls": self.tool_calls,
             "duration_ms": round(self.duration_ms, 1),
+            "model_ms": round(self.model_ms, 1),
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
+            "end": self.end,
             "reason": self.reason,
         }
         if self.question is not None:

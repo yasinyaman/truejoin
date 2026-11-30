@@ -26,7 +26,7 @@ from typing import Any
 from truejoin.application.olap.tools import ToolService
 from truejoin.domain.gateway.errors import LLMError
 from truejoin.domain.governance.access import UNRESTRICTED, AccessScope
-from truejoin.domain.governance.audit import AssistantOutcome, AssistantRun
+from truejoin.domain.governance.audit import AssistantEnd, AssistantOutcome, AssistantRun
 from truejoin.domain.olap.assistant import (
     AnswerEvent,
     AssistantEvent,
@@ -148,7 +148,7 @@ class AssistantService:
         started = self._clock()
         state = _Run()
         if not self._slots.acquire(blocking=False):
-            state.end("refused", "every assistant slot is busy")
+            state.end("refused", "every assistant slot is busy", "busy")
             self._record(scope, conversation, question, state, started)
             yield ErrorEvent(
                 "busy", "The assistant is answering as many questions as it may: try again."
@@ -190,7 +190,7 @@ class AssistantService:
         if turn is None:
             return
         if not turn.text:
-            state.end("failed", "out of steps, and the model gave no answer")
+            state.end("failed", "out of steps, and the model gave no answer", "out_of_steps")
             yield ErrorEvent("model", "The model ran out of steps and gave no answer.")
             return
         yield self._answer(turn, "exhausted", state)
@@ -203,6 +203,7 @@ class AssistantService:
         if left <= 0:
             yield self._failed(state, "timeout", self._timed_out())
             return None
+        began = time.perf_counter()
         try:
             turn = self._chat(messages, self._specs, allow_tools, left)
         except TimeoutError:
@@ -215,6 +216,8 @@ class AssistantService:
             logger.warning("The assistant's model failed: %s", e)
             yield self._failed(state, "model", f"The model did not answer: {e}")
             return None
+        finally:
+            state.model_ms += (time.perf_counter() - began) * 1000
         state.steps += 1
         state.count(turn)
         return turn
@@ -223,7 +226,7 @@ class AssistantService:
         return f"The assistant did not finish within {self.limits.timeout:g} seconds."
 
     def _failed(self, state: _Run, code: ErrorCode, message: str) -> ErrorEvent:
-        state.end("failed", message)
+        state.end("failed", message, "deadline" if code == "timeout" else "model_error")
         return ErrorEvent(code, message)
 
     def _call(
@@ -268,7 +271,7 @@ class AssistantService:
         )
 
     def _answer(self, turn: ModelTurn, outcome: AssistantOutcome, state: _Run) -> AnswerEvent:
-        state.end(outcome)
+        state.end(outcome, how="out_of_steps" if outcome == "exhausted" else "answer")
         return AnswerEvent(
             text=turn.text,
             outcome="exhausted" if outcome == "exhausted" else "answered",
@@ -344,6 +347,8 @@ class AssistantService:
                     input_tokens=state.input_tokens,
                     output_tokens=state.output_tokens,
                     reason=state.reason,
+                    end=state.how,
+                    model_ms=state.model_ms,
                     question=question[: self.limits.question_chars]
                     if self._tools.keep_questions
                     else None,
@@ -360,6 +365,8 @@ class _Run:
         # Until it ends some other way, a run is one its caller stopped listening to.
         self.outcome: AssistantOutcome = "failed"
         self.reason = "stopped before it ended"
+        self.how: AssistantEnd = "stopped"
+        self.model_ms = 0.0
         self.steps = 0
         self.index = 0
         self.tool_calls = 0
@@ -368,8 +375,8 @@ class _Run:
         self.sql: list[str] = []
         self.result: dict[str, Any] | None = None
 
-    def end(self, outcome: AssistantOutcome, reason: str = "") -> None:
-        self.outcome, self.reason = outcome, reason
+    def end(self, outcome: AssistantOutcome, reason: str = "", how: AssistantEnd = "answer") -> None:
+        self.outcome, self.reason, self.how = outcome, reason, how
 
     def count(self, turn: ModelTurn) -> None:
         if turn.input_tokens is not None:
