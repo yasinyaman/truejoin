@@ -628,10 +628,10 @@ The three it still counts wrong:
   only when no rows are shown beside the answer, and the rows it looked at are
   shown. Both rules miss this; the two answers are right to a reader.
 
-Two more things the run showed. The model asks `answer_question` first on 28
-of 40 questions, as its prompt tells it to, and falls back to SQL where that
-reading was partial. And 14,737 input tokens a question is mostly the twelve
-tools' descriptions, sent with every turn.
+Two more things the run showed. The model asks `answer_question` first on 31
+of 40 questions, as its prompt tells it to, and on 11 that one call is the
+whole run. And 14,737 input tokens a question is mostly the twelve tools'
+descriptions, sent with every turn.
 
 ## Caveats
 
