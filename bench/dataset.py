@@ -36,6 +36,11 @@ class Question:
     tags: tuple[str, ...] = ()
     #: For a follow-up: the question asked first, whose answer ``text`` follows up on.
     after: str = ""
+    #: For the assistant arm: the tools that can give this answer. Empty: not judged.
+    tools: tuple[str, ...] = ()
+    #: ``rows``: the gold query's rows are the answer. ``refuse``: the data cannot
+    #: answer (a column that does not exist), and the right answer shows no rows.
+    expect: str = "rows"
 
     def gold_for(self, dialect: str) -> str:
         """The gold query for ``dialect``, falling back to a shared one."""
@@ -83,6 +88,8 @@ def load_question_set(path: str | Path) -> QuestionSet:
             ordered=bool(entry.get("ordered", False)),
             tags=tuple(entry.get("tags", ())),
             after=str(entry.get("after", "")),
+            tools=tuple(entry.get("tools", ())),
+            expect=str(entry.get("expect", "rows")),
         )
         for entry in data["questions"]
     )
@@ -113,6 +120,8 @@ def write_question_set(question_set: QuestionSet, path: str | Path) -> None:
                 "ordered": q.ordered,
                 "tags": list(q.tags),
                 **({"after": q.after} if q.after else {}),
+                **({"tools": list(q.tools)} if q.tools else {}),
+                **({"expect": q.expect} if q.expect != "rows" else {}),
             }
             for q in question_set.questions
         ],

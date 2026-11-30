@@ -8,6 +8,13 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
+- **The assistant is measured with a real model.** `python -m bench.assistant_eval`
+  runs the product's own loop over 40 questions and reports right answers
+  (the rows beside the answer, against a gold query), the right tool, turns,
+  tokens, latency and the share of runs that ended on a budget; its thresholds
+  were committed before the first run (`bench/README.md`). An `assistant_run`
+  event now says what stopped the run as a word (`end`) and how long the model
+  was waited for (`model_ms`).
 - **A built-in assistant, off by default.** `olap.assistant.enabled` gives the
   console's Query screen an **Assistant** mode and the server
   `POST /olap/assistant`: a model answers a question in several steps by

@@ -531,6 +531,60 @@ The gate still passes (`catalog+join-path` beats `catalog` by 18.8 points on
 the 48 and 6.2 on the held-out 16, inventing nothing), so `olap.terms` stays
 on.
 
+## The assistant arm: what was fixed before it ran
+
+The built-in assistant (`olap.assistant`) is a model that answers in several
+steps by calling the tools. No other arm measures that: they put one prompt to
+a model and grade the statement it writes. `bench/assistant_eval.py` runs the
+product's own loop (`AssistantService`, every call through
+`ToolService.for_assistant`) over `bench/questions/banka-assistant.json`:
+40 questions, 20 in each language, none shared with another set. Everything in
+this section was committed first; the numbers come after.
+
+What is counted for each question:
+
+- **The answer**: the rows shown beside it (the last rows a tool read) against
+  the gold query's rows, by the rule every other arm is graded by. The right
+  words beside the wrong rows are wrong. Four questions ask for something the
+  tables do not hold; the right answer to those shows no rows.
+- **The tool**: whether the call that read those rows is one that can give the
+  answer (each question names them). Not judged where no rows were read.
+- Turns of the model, tool calls, calls that failed, calls to a tool that does
+  not exist.
+- Tokens as the provider counts them, the run's time, and each wait for the
+  model (p50 and p95).
+- How the run ended (`end` in its `assistant_run` record), and so the share
+  that ended on a budget: out of steps, with an answer or without, or out of time.
+
+There is no count of invented names here: a statement that ran cannot name a
+column that is not there. A wrong guess shows as a failed call.
+
+The thresholds (`assistant_eval.THRESHOLD_*`, applied by `AssistantReport.gate`):
+
+| Measure | Threshold |
+|---|---|
+| Answers right | at least 70% |
+| Right tool | at least 80% |
+| Runs ended on a budget | at most 10% |
+| Median turns of the model | at most 4 |
+
+A model that misses one is said in `docs/docs/assistant.md` not to be one to
+turn the assistant on with. The assistant stays off by default either way.
+
+The limits are the product's defaults (8 steps, 120 seconds), temperature 0,
+one run per question with no history. Do not change the assistant's prompt or
+a tool's description to pass one of these questions: one changed on purpose
+has been tuned on, and is replaced.
+
+```bash
+python -m bench.assistant_eval --provider anthropic --model claude-opus-5-5
+python -m bench.assistant_eval --provider ollama --model qwen2.5-coder:7b
+python -m bench.assistant_eval --provider openai --model <name> --base-url http://localhost:11434/v1
+```
+
+A cloud provider's key is read from `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or
+`GEMINI_API_KEY`. Reports go to `bench/results-assistant/<model>/`.
+
 ## Caveats
 
 - **The 48-question run and the two earlier ones are not one experiment.** A

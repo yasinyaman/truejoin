@@ -375,7 +375,9 @@ class _Run:
         self.sql: list[str] = []
         self.result: dict[str, Any] | None = None
 
-    def end(self, outcome: AssistantOutcome, reason: str = "", how: AssistantEnd = "answer") -> None:
+    def end(
+        self, outcome: AssistantOutcome, reason: str = "", how: AssistantEnd = "answer"
+    ) -> None:
         self.outcome, self.reason, self.how = outcome, reason, how
 
     def count(self, turn: ModelTurn) -> None:
