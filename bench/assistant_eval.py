@@ -22,15 +22,25 @@ name a column that is not there. A wrong guess shows as a failed call.
 
 The thresholds below were written down before this arm was run on any model.
 
+**A second rule for the answer** (``shown``) was written after the first run
+(claude-opus-5-5, 2026-11-30) and before any other model's. The written rule
+turned out to grade the last rows a run read, and a careful model reads on
+after it has the answer: it adds columns, or runs one more statement to check
+itself. Under the second rule an answer is right when a result the run read
+holds the gold rows, or when every gold value is in the answer's words. For
+that first run the second rule is hindsight, and is reported as such.
+
     python -m bench.assistant_eval --provider anthropic --model claude-opus-5-5
 """
 
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 import os
+import re
 import statistics
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -107,6 +117,7 @@ class TimedChat:
     def __init__(self, chat: Chat) -> None:
         self._chat = chat
         self.turns: list[dict[str, Any]] = []
+        self._sent: Sequence[ChatMessage] = ()
 
     def __call__(
         self,
@@ -116,6 +127,7 @@ class TimedChat:
         timeout: float,
     ) -> ModelTurn:
         began = time.perf_counter()
+        self._sent = messages
         turn = self._chat(messages, tools, allow_tools, timeout)
         self.turns.append(
             {
@@ -131,16 +143,37 @@ class TimedChat:
         taken, self.turns = self.turns, []
         return taken
 
+    def read(self) -> list[dict[str, Any]]:
+        """The rows the tools gave the model in the last run, one entry per result with rows.
+
+        Read from what the model was sent, so it is what the model saw. A result
+        cut short for its length is not valid JSON and is left out.
+        """
+        out: list[dict[str, Any]] = []
+        for message in self._sent:
+            if message.role != "tool":
+                continue
+            try:
+                result = json.loads(message.text)
+            except ValueError:
+                continue
+            if isinstance(result, dict) and isinstance(result.get("rows"), list):
+                out.append({"rows": [list(row) for row in _rows(result)]})
+        self._sent = ()
+        return out
+
 
 @dataclass(frozen=True, slots=True)
 class RunGrade:
     """One question, as the assistant answered it."""
 
-    correct: bool
+    correct: bool = False
+    #: By the second rule: a result the run read holds the gold rows, or the words say them.
+    shown: bool = False
     #: None where the question names no tools, or no tool read rows.
-    tool_ok: bool | None
-    outcome: str
-    end: str
+    tool_ok: bool | None = None
+    outcome: str = "answered"
+    end: str = "answer"
     turns: int = 0
     tool_calls: int = 0
     failed_calls: int = 0
@@ -154,6 +187,8 @@ class RunGrade:
     error: str = ""
     sql: tuple[str, ...] = ()
     text: str = ""
+    #: The rows each tool result held, as the model was given them.
+    read: tuple[tuple[tuple[Any, ...], ...], ...] = ()
 
     @property
     def budget_ended(self) -> bool:
@@ -162,6 +197,7 @@ class RunGrade:
     def as_dict(self) -> dict[str, Any]:
         return {
             "correct": self.correct,
+            "shown": self.shown,
             "tool_ok": self.tool_ok,
             "outcome": self.outcome,
             "end": self.end,
@@ -178,7 +214,80 @@ class RunGrade:
             "error": self.error,
             "sql": list(self.sql),
             "text": self.text,
+            "read": [[list(row) for row in rows] for rows in self.read],
         }
+
+
+_NUMBER = re.compile(r"\d[\d.,]*\d|\d")
+
+
+def numbers_in(text: str) -> set[float]:
+    """Every number the words could mean, read both as 1,234.5 and as 1.234,5."""
+    found: set[float] = set()
+    for token in _NUMBER.findall(text):
+        for reading in (token.replace(",", ""), token.replace(".", "").replace(",", ".")):
+            try:
+                found.add(float(reading))
+            except ValueError:
+                continue
+    return found
+
+
+def said(text: str, expected: Sequence[Sequence[Any]]) -> bool:
+    """Whether every gold value is in the answer's words.
+
+    A number matches to the cent, in either way of writing it; anything else
+    by its text, whatever the case. Lenient on purpose and in one direction:
+    an answer that lists more than was asked for still says every gold value.
+    """
+    if not expected:
+        return False
+    numbers = numbers_in(text)
+    words = text.casefold()
+    for row in expected:
+        for value in row:
+            if value is None:
+                continue
+            if isinstance(value, int | float) and not isinstance(value, bool):
+                if not any(abs(float(value) - n) <= 0.005 + 1e-9 for n in numbers):
+                    return False
+            elif str(value).strip().casefold() not in words:
+                return False
+    return True
+
+
+def holds(rows: Sequence[Sequence[Any]], expected: Sequence[Sequence[Any]], ordered: bool) -> bool:
+    """Whether some choice of the result's columns is the gold rows.
+
+    The same rows, more columns: a transaction's currency beside its amount.
+    For a question that asks for an order, the gold rows may be the first of a
+    longer list (the top three of five). Never a part of an unordered result:
+    a whole table does not hold the answer to a question about some of it.
+    """
+    if not rows or not expected:
+        return False
+    width = len(expected[0])
+    if len(rows[0]) < width or (len(rows) != len(expected) and not ordered):
+        return False
+    head = rows[: len(expected)]
+    for columns in itertools.permutations(range(len(rows[0])), width):
+        projected = [tuple(row[c] for c in columns) for row in head]
+        if rows_equal(projected, expected, ordered=ordered):
+            return True
+    return False
+
+
+def shown(
+    question: Question,
+    expected: Sequence[Sequence[Any]] | None,
+    written: bool,
+    text: str,
+    read: Sequence[Sequence[Sequence[Any]]],
+) -> bool:
+    """The second rule. A question nothing answers keeps the written one."""
+    if written or question.expect == "refuse" or expected is None or not text:
+        return written
+    return said(text, expected) or any(holds(rows, expected, question.ordered) for rows in read)
 
 
 def _rows(result: Mapping[str, Any] | None) -> list[tuple[Any, ...]]:
@@ -230,6 +339,7 @@ def run_question(
         error = f"run raised: {type(e).__name__}: {e}"
     run_ms = (time.perf_counter() - began) * 1000
     turns = chat.take()
+    read = tuple(tuple(tuple(row) for row in each["rows"]) for each in chat.read())
     record = trail.runs[-1] if len(trail.runs) > before else None
 
     rows = _rows(answer.result if answer else None)
@@ -243,8 +353,10 @@ def run_question(
     tool_ok: bool | None = None
     if question.tools and answered_by:
         tool_ok = answered_by in question.tools
+    text = answer.text if answer else ""
     return RunGrade(
         correct=correct,
+        shown=shown(question, expected, correct, text, read),
         tool_ok=tool_ok,
         outcome=record.outcome if record else "failed",
         end=record.end if record else "stopped",
@@ -260,7 +372,8 @@ def run_question(
         answered_by=answered_by,
         error=error,
         sql=tuple(answer.sql) if answer else (),
-        text=answer.text if answer else "",
+        text=text,
+        read=read,
     )
 
 
@@ -287,6 +400,8 @@ class AssistantReport:
     #: Dollars per million tokens, ``(input, output)``, when a price was given.
     price: tuple[float, float] | None = None
     tags: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    #: False for a run made before the second rule was written: its number is hindsight.
+    shown_written_first: bool = True
 
     def _all(self) -> list[RunGrade]:
         return list(self.grades.values())
@@ -295,6 +410,11 @@ class AssistantReport:
     def accuracy(self) -> Interval:
         grades = self._all()
         return wilson_interval(sum(g.correct for g in grades), len(grades))
+
+    @property
+    def shown(self) -> Interval:
+        grades = self._all()
+        return wilson_interval(sum(g.shown for g in grades), len(grades))
 
     @property
     def tool_choice(self) -> Interval:
@@ -324,12 +444,12 @@ class AssistantReport:
             return None
         return (tokens_in * self.price[0] + tokens_out * self.price[1]) / 1_000_000
 
-    def gate(self) -> str:
-        """The thresholds, applied as written."""
+    def gate(self, *, by_shown: bool = False) -> str:
+        """The thresholds, applied as written; ``by_shown`` judges the answer by the second rule."""
         if not self.grades:
             return ""
         failures = []
-        accuracy = self.accuracy.point * 100
+        accuracy = (self.shown if by_shown else self.accuracy).point * 100
         if accuracy < THRESHOLD_ACCURACY:
             failures.append(f"answers right {accuracy:.1f}% (needs {THRESHOLD_ACCURACY:.0f}%)")
         choice = self.tool_choice
@@ -367,6 +487,7 @@ class AssistantReport:
         return {
             "questions": len(grades),
             "accuracy": self.accuracy.as_dict(),
+            "shown": self.shown.as_dict(),
             "tool_choice": self.tool_choice.as_dict(),
             "tool_choice_judged": sum(g.tool_ok is not None for g in grades),
             "budget_ended": self.budget_ended.as_dict(),
@@ -398,15 +519,16 @@ class AssistantReport:
             "price_per_mtok": list(self.price) if self.price else None,
         }
 
-    def by_tag(self) -> dict[str, tuple[int, int]]:
-        """Right answers and questions, per tag."""
+    def by_tag(self) -> dict[str, tuple[int, int, int]]:
+        """Right by the written rule, right by the second, and questions, per tag."""
         out: dict[str, list[int]] = {}
         for qid, grade in self.grades.items():
             for tag in self.tags.get(qid, ()):
-                pair = out.setdefault(tag, [0, 0])
-                pair[0] += grade.correct
-                pair[1] += 1
-        return {tag: (right, total) for tag, (right, total) in sorted(out.items())}
+                counts = out.setdefault(tag, [0, 0, 0])
+                counts[0] += grade.correct
+                counts[1] += grade.shown
+                counts[2] += 1
+        return {tag: (a, b, c) for tag, (a, b, c) in sorted(out.items())}
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -425,6 +547,8 @@ class AssistantReport:
             },
             "summary": self.summary(),
             "gate": self.gate(),
+            "gate_by_shown": self.gate(by_shown=True),
+            "shown_written_first": self.shown_written_first,
             "by_tag": {tag: list(pair) for tag, pair in self.by_tag().items()},
             "grades": {qid: grade.as_dict() for qid, grade in self.grades.items()},
         }
@@ -445,7 +569,9 @@ class AssistantReport:
             "",
             "| Measure | Value |",
             "|---|---|",
-            f"| Answers right (95% CI) | {self.accuracy} |",
+            f"| Answers right, written rule (95% CI) | {self.accuracy} |",
+            f"| Answers right, second rule{'' if self.shown_written_first else ' (hindsight)'} "
+            f"| {self.shown} |",
             f"| Right tool, of {s['tool_choice_judged']} judged (95% CI) | {self.tool_choice} |",
             f"| Runs ended on a budget | {self.budget_ended} |",
             f"| Turns of the model | median {s['turns']['median']:g}, p95 {s['turns']['p95']:g} |",
@@ -466,23 +592,35 @@ class AssistantReport:
                 "per million tokens in / out) |"
             )
         lines += ["", "How the runs ended: " + ", ".join(f"{k} {v}" for k, v in s["ends"].items())]
-        lines += ["", "## Gate", "", self.gate(), "", "## By kind of question", ""]
-        lines += ["| Tag | Right |", "|---|---|"]
-        lines += [f"| {tag} | {right}/{total} |" for tag, (right, total) in self.by_tag().items()]
+        second = (
+            "By the second rule"
+            if self.shown_written_first
+            else "By the second rule, written after this run and so not a verdict on it"
+        )
+        lines += ["", "## Gate", "", self.gate(), "", f"{second}: {self.gate(by_shown=True)}"]
+        lines += ["", "## By kind of question", "", "| Tag | Written rule | Second rule |"]
+        lines += ["|---|---|---|"]
+        lines += [
+            f"| {tag} | {right}/{total} | {second_right}/{total} |"
+            for tag, (right, second_right, total) in self.by_tag().items()
+        ]
         wrong = [(qid, g) for qid, g in self.grades.items() if not g.correct]
         if wrong:
             lines += [
                 "",
                 "## Not right",
                 "",
-                "| Question | Ended | Tools called | Why |",
-                "|---|---|---|---|",
+                "| Question | Second rule | Ended | Tools called | Why |",
+                "|---|---|---|---|---|",
             ]
             for qid, g in wrong:
                 why = g.error or (
                     "no rows beside the answer" if not g.answered_by else "other rows"
                 )
-                lines.append(f"| {qid} | {g.end} | {', '.join(g.tools) or 'none'} | {why} |")
+                lines.append(
+                    f"| {qid} | {'right' if g.shown else 'wrong'} | {g.end} | "
+                    f"{', '.join(g.tools) or 'none'} | {why} |"
+                )
         return "\n".join(lines) + "\n"
 
 
@@ -631,6 +769,54 @@ def write_report(report: AssistantReport, out: str | Path) -> tuple[Path, Path]:
     return json_path, md_path
 
 
+def regrade(path: str | Path, questions_path: str | Path = QUESTIONS_PATH) -> AssistantReport:
+    """A stored run, graded again by the second rule, with no model asked anything.
+
+    A report from before the rule kept no rows, only the statements that ran:
+    those are run again on the same fixture to get the rows the model read.
+    What the written rule said is kept as it was.
+    """
+    stored = json.loads(Path(path).read_text("utf-8"))
+    questions = load_question_set(questions_path)
+    gold = gold_rows(questions)
+    engine = build_engine(Trail())
+    grades: dict[str, RunGrade] = {}
+    try:
+        for question in questions:
+            kept = stored["grades"].get(question.id)
+            if kept is None:
+                continue
+            read = [tuple(tuple(row) for row in rows) for rows in kept.get("read", [])]
+            if not read:
+                for sql in kept["sql"]:
+                    result = engine.tools.execute("query_data", {"sql": sql})
+                    if "error" not in result:
+                        read.append(tuple(_rows(result)))
+            fields = {k: v for k, v in kept.items() if k in RunGrade.__dataclass_fields__}
+            for name in ("turn_ms", "tools", "sql"):
+                fields[name] = tuple(fields.get(name, ()))
+            fields["read"] = tuple(read)
+            fields["shown"] = shown(
+                question, gold.get(question.id), kept["correct"], kept["text"], read
+            )
+            grades[question.id] = RunGrade(**fields)
+    finally:
+        engine.close()
+    price = stored["summary"].get("price_per_mtok")
+    return AssistantReport(
+        question_set=stored["question_set"],
+        provider=stored["provider"],
+        model=stored["model"],
+        grades=grades,
+        limits=stored.get("limits", {}),
+        at=stored.get("at", ""),
+        commit=stored.get("commit", ""),
+        price=(price[0], price[1]) if price else None,
+        tags={q.id: q.tags for q in questions},
+        shown_written_first=bool(stored.get("shown_written_first", False)),
+    )
+
+
 def _commit() -> str:
     import subprocess
 
@@ -644,8 +830,9 @@ def _commit() -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m bench.assistant_eval", description=__doc__)
-    parser.add_argument("--provider", required=True, help="openai, anthropic, gemini or ollama")
-    parser.add_argument("--model", required=True)
+    parser.add_argument("--provider", help="openai, anthropic, gemini or ollama")
+    parser.add_argument("--model")
+    parser.add_argument("--regrade", default="", help="a stored report, to grade again")
     parser.add_argument("--base-url", default="", help="an OpenAI-compatible or Ollama server")
     parser.add_argument("--questions", default=QUESTIONS_PATH)
     parser.add_argument("--out", default="bench/results-assistant")
@@ -653,6 +840,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--only", default="", help="comma-separated question ids, to try a few")
     args = parser.parse_args(argv)
+    if args.regrade:
+        report = regrade(args.regrade, args.questions)
+        json_path, md_path = write_report(report, Path(args.regrade).parent.parent)
+        print(f"{report.gate()}\n{report.gate(by_shown=True)}\n\nwrote {json_path} and {md_path}")
+        return 0
+    if not args.provider or not args.model:
+        parser.error("--provider and --model are needed to run a model")
 
     questions = load_question_set(args.questions)
     if args.only:

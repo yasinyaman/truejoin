@@ -101,6 +101,92 @@ class TestOneQuestion:
         assert (grade.correct, grade.end, grade.turns) == (False, "model_error", 0)
 
 
+class TestTheSecondRule:
+    """Written after the first run: a model that reads on after its answer is not wrong."""
+
+    def test_one_more_statement_after_the_answer_does_not_make_it_wrong(self, harness):
+        service, chat, trail = harness(
+            ask("query_data", sql=TOTAL),
+            ask("query_data", sql="SELECT COUNT(*) FROM banka.islemler"),
+            say("something else entirely"),
+        )
+        grade = arm.run_question(service, trail, chat, question(), [(15086.5,)])
+        assert (grade.correct, grade.shown) == (False, True)
+        assert grade.read == (((15086.5,),), ((10,),))
+
+    def test_more_columns_beside_the_asked_ones_still_hold_the_answer(self):
+        rows = [(6, 4500.0, "TRY"), (4, 3200.75, "USD"), (8, 2100.0, "TRY"), (10, 1800.0, "TRY")]
+        top = [(6, 4500.0), (4, 3200.75), (8, 2100.0)]
+        assert arm.holds(rows, top, ordered=True)
+        assert not arm.holds(rows, top, ordered=False)  # four rows are not those three
+        assert not arm.holds(rows, [(4, 3200.75), (6, 4500.0), (8, 2100.0)], ordered=True)
+
+    def test_a_whole_table_does_not_hold_an_answer_about_part_of_it(self):
+        names = [("Ayse",), ("Mehmet",), ("Zeynep",)]
+        assert not arm.holds(names, [("Zeynep",)], ordered=False)
+        assert not arm.holds([], [("Zeynep",)], ordered=False)
+
+    @pytest.mark.parametrize(
+        "text",
+        ["It is 15,086.50 in all.", "Toplam 15.086,50 TRY.", "15086.5", "about 15086.50, I think"],
+    )
+    def test_a_figure_is_read_in_either_way_of_writing_it(self, text):
+        assert arm.said(text, [(15086.5,)])
+
+    def test_the_words_must_say_every_gold_value(self):
+        gold = [("Ankara", 2), ("Izmir", 1)]
+        assert arm.said("ankara: 2 customers, Izmir: 1", gold)
+        assert not arm.said("Ankara: 2 customers", gold)
+        assert not arm.said("It is 15,087.", [(15086.5,)])
+        assert not arm.said("", [(1,)]) and not arm.said("anything", [])
+
+    def test_the_words_alone_are_enough_when_the_model_did_the_sum_itself(self, harness):
+        service, chat, trail = harness(
+            ask("query_data", sql="SELECT durum, COUNT(*) FROM banka.islemler GROUP BY durum"),
+            say("2 of 10 were cancelled: 0.2"),
+        )
+        grade = arm.run_question(service, trail, chat, question(), [(0.2,)])
+        assert (grade.correct, grade.shown) == (False, True)
+
+    def test_a_question_nothing_answers_keeps_the_written_rule(self, harness):
+        service, chat, trail = harness(ask("query_data", sql=TOTAL), say("No commission here."))
+        grade = arm.run_question(service, trail, chat, question(expect="refuse"), None)
+        assert (grade.correct, grade.shown) == (False, False)
+
+    def test_no_answer_is_right_by_neither_rule(self, harness):
+        service, chat, trail = harness(ask("query_data", sql=TOTAL), RuntimeError("down"))
+        grade = arm.run_question(service, trail, chat, question(), [(15086.5,)])
+        assert (grade.correct, grade.shown) == (False, False)
+
+    def test_the_gate_can_be_read_by_either_rule(self):
+        made = report(
+            {
+                f"q{n}": arm.RunGrade(correct=n < 4, shown=True, tool_ok=True, turns=2)
+                for n in range(10)
+            }
+        )
+        assert made.gate().startswith("FAIL") and made.gate(by_shown=True).startswith("PASS")
+
+    def test_a_stored_run_is_graded_again_from_the_statements_it_ran(self, tmp_path):
+        made = report(
+            {
+                "a01-tr": arm.RunGrade(
+                    correct=False,
+                    sql=(TOTAL, "SELECT COUNT(*) FROM banka.islemler"),
+                    text="see the table",
+                ),
+                "a02-tr": arm.RunGrade(correct=False, text="5 müşteri var."),
+                "a03-tr": arm.RunGrade(correct=False, text="I do not know."),
+            },
+            shown_written_first=False,
+        )
+        json_path, _ = arm.write_report(made, tmp_path)
+        again = arm.regrade(json_path)
+        assert [g.shown for g in again.grades.values()] == [True, True, False]
+        assert not any(g.correct for g in again.grades.values())
+        assert not again.shown_written_first and "(hindsight)" in again.to_markdown()
+
+
 def grades(*pairs, **more) -> dict:
     return {
         f"q{n}": arm.RunGrade(correct=c, tool_ok=t, outcome="answered", end="answer", **more)
@@ -137,7 +223,12 @@ class TestTheGate:
 
     def test_runs_ended_on_a_budget_fail(self):
         some = grades(*[(True, True)] * 8)
-        some |= {f"b{n}": arm.RunGrade(True, True, "exhausted", "out_of_steps") for n in range(2)}
+        some |= {
+            f"b{n}": arm.RunGrade(
+                correct=True, tool_ok=True, outcome="exhausted", end="out_of_steps"
+            )
+            for n in range(2)
+        }
         gate = report(some).gate()
         assert gate.startswith("FAIL") and "ended on a budget" in gate
 
@@ -174,7 +265,7 @@ class TestTheReport:
         assert summary["latency_ms"]["turn_p50"] == 100.0
         assert summary["latency_ms"]["turn_p95"] == 200.0
         assert summary["cost_usd"] == pytest.approx(2000 * 3 / 1e6 + 200 * 15 / 1e6)
-        assert made.by_tag() == {"join": (1, 2), "refuse": (0, 1)}
+        assert made.by_tag() == {"join": (1, 0, 2), "refuse": (0, 0, 1)}
         assert summary["tool_choice_judged"] == 1
 
     def test_tokens_a_provider_did_not_count_are_not_a_zero(self):
