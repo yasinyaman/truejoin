@@ -1,0 +1,1887 @@
+{
+  "database_name": "perakende",
+  "database_type": "duckdb",
+  "description": {
+    "texts": {}
+  },
+  "tables": {
+    "magazalar": {
+      "table_name": "magazalar",
+      "description": {
+        "texts": {
+          "en": "stores, one row per store"
+        }
+      },
+      "human_name": {
+        "texts": {}
+      },
+      "columns": [
+        {
+          "name": "magaza_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "store id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "magaza_adi",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "store name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "Kadikoy",
+            "Besiktas",
+            "Nilufer",
+            "Cankaya",
+            "Konak"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "sehir",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "city the store is in"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "Istanbul",
+            "Bursa",
+            "Ankara",
+            "Izmir",
+            "Antalya"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "bolge",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "region the store is in"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "Marmara",
+            "Ic Anadolu",
+            "Ege",
+            "Akdeniz"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "magaza_id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [],
+      "row_count": 6,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "pending",
+      "user_overrides": {}
+    },
+    "kategoriler": {
+      "table_name": "kategoriler",
+      "description": {
+        "texts": {
+          "en": "product categories, one row per category"
+        }
+      },
+      "human_name": {
+        "texts": {}
+      },
+      "columns": [
+        {
+          "name": "kategori_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "category id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "kategori_adi",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "category name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "Telefon",
+            "Bilgisayar",
+            "Mutfak",
+            "Mobilya",
+            "Giyim"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "ust_kategori",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "parent category the category belongs to"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "Elektronik",
+            "Ev",
+            "Moda"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "kategori_id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [],
+      "row_count": 6,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "pending",
+      "user_overrides": {}
+    },
+    "urunler": {
+      "table_name": "urunler",
+      "description": {
+        "texts": {
+          "en": "products, one row per product"
+        }
+      },
+      "human_name": {
+        "texts": {}
+      },
+      "columns": [
+        {
+          "name": "urun_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "product id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "urun_adi",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "product name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "Telefon Doruk 101",
+            "Bilgisayar Bora 102",
+            "Mutfak Efes 103",
+            "Mobilya Cinar 104",
+            "Giyim Anka 105"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "kategori_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "the product's category"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "kategoriler.kategori_id",
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "marka",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "brand"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "Doruk",
+            "Bora",
+            "Efes",
+            "Cinar",
+            "Anka"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "liste_fiyati",
+          "data_type": "double",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "list price"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            18170.0,
+            32317.0,
+            2852.0,
+            10086.0,
+            1635.0
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "urun_id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [],
+      "row_count": 24,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "pending",
+      "user_overrides": {}
+    },
+    "musteriler": {
+      "table_name": "musteriler",
+      "description": {
+        "texts": {
+          "en": "customers, one row per customer"
+        }
+      },
+      "human_name": {
+        "texts": {}
+      },
+      "columns": [
+        {
+          "name": "musteri_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "customer id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "ad_soyad",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "customer full name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "sehir",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "city the customer lives in"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "Izmir",
+            "Ankara",
+            "Istanbul",
+            "Antalya",
+            "Adana"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "uyelik",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "membership level"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "bronz",
+            "gumus",
+            "altin"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "kayit_tarihi",
+          "data_type": "date",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "date the customer registered"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "2022-08-06",
+            "2024-06-08",
+            "2023-09-05",
+            "2023-11-07",
+            "2024-06-24"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "musteri_id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [],
+      "row_count": 40,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "pending",
+      "user_overrides": {}
+    },
+    "siparisler": {
+      "table_name": "siparisler",
+      "description": {
+        "texts": {
+          "en": "orders, one row per order"
+        }
+      },
+      "human_name": {
+        "texts": {}
+      },
+      "columns": [
+        {
+          "name": "siparis_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "order id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "musteri_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "the customer who placed the order"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "musteriler.musteri_id",
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            14,
+            13,
+            39,
+            25,
+            28
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "magaza_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "the store the order belongs to"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "magazalar.magaza_id",
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            3,
+            1,
+            2,
+            5,
+            4
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "siparis_tarihi",
+          "data_type": "date",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "order date"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "2024-09-05",
+            "2024-03-22",
+            "2024-03-30",
+            "2024-03-15",
+            "2024-08-21"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "kanal",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "sales channel"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "magaza",
+            "mobil",
+            "web"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "durum",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "order status"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "tamamlandi",
+            "iade",
+            "iptal"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "odeme_turu",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "payment type"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            "kart",
+            "havale",
+            "nakit"
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "siparis_id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [],
+      "row_count": 160,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "pending",
+      "user_overrides": {}
+    },
+    "siparis_kalemleri": {
+      "table_name": "siparis_kalemleri",
+      "description": {
+        "texts": {
+          "en": "order lines, one row per product in an order"
+        }
+      },
+      "human_name": {
+        "texts": {}
+      },
+      "columns": [
+        {
+          "name": "kalem_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "order line id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "siparis_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "the order the line belongs to"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "siparisler.siparis_id",
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "urun_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "the product sold"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "urunler.urun_id",
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            24,
+            22,
+            18,
+            6,
+            5
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "adet",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "quantity sold"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            1,
+            3,
+            2,
+            4
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "birim_fiyat",
+          "data_type": "double",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "unit price at the time of sale"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            5150.0,
+            12596.0,
+            4318.0,
+            2623.0,
+            1635.0
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "indirim",
+          "data_type": "double",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "discount given on the line"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            50.0,
+            0.0,
+            250.0,
+            100.0
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "tutar",
+          "data_type": "double",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "en": "line amount: quantity times unit price, less the discount (the measure to sum/average)"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [
+            5100.0,
+            37788.0,
+            8636.0,
+            12704.0,
+            7869.0
+          ],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "kalem_id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [],
+      "row_count": 316,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "pending",
+      "user_overrides": {}
+    }
+  },
+  "version": "1.0.0",
+  "languages": [
+    "en"
+  ],
+  "llm_provider": "anthropic",
+  "llm_model": "claude-opus-5-5",
+  "status": "draft",
+  "terms": {
+    "store": {
+      "name": "store",
+      "description": {
+        "texts": {
+          "tr": "A retail store location, with its name, the city it is in and the geographic region of Turkey it belongs to."
+        }
+      },
+      "synonyms": [
+        "mağaza",
+        "şube",
+        "dükkan",
+        "satış noktası",
+        "shop",
+        "branch",
+        "outlet",
+        "location"
+      ],
+      "tables": [
+        "magazalar"
+      ],
+      "column_attributes": [
+        {
+          "table": "magazalar",
+          "column": "magaza_id",
+          "synonyms": [
+            "mağaza numarası",
+            "mağaza kimliği",
+            "şube kodu",
+            "store id",
+            "store number",
+            "branch id"
+          ],
+          "values": {}
+        },
+        {
+          "table": "magazalar",
+          "column": "magaza_adi",
+          "synonyms": [
+            "mağaza adı",
+            "şube adı",
+            "mağaza ismi",
+            "store name",
+            "branch name",
+            "shop name"
+          ],
+          "values": {
+            "Kadikoy": [
+              "Kadıköy",
+              "Kadıköy şubesi",
+              "Kadikoy branch",
+              "Kadikoy store"
+            ],
+            "Besiktas": [
+              "Beşiktaş",
+              "Beşiktaş şubesi",
+              "Besiktas branch",
+              "Besiktas store"
+            ],
+            "Nilufer": [
+              "Nilüfer",
+              "Nilüfer şubesi",
+              "Nilufer branch",
+              "Nilufer store"
+            ],
+            "Cankaya": [
+              "Çankaya",
+              "Çankaya şubesi",
+              "Cankaya branch",
+              "Cankaya store"
+            ],
+            "Konak": [
+              "Konak şubesi",
+              "Konak branch",
+              "Konak store"
+            ]
+          }
+        },
+        {
+          "table": "magazalar",
+          "column": "sehir",
+          "synonyms": [
+            "şehir",
+            "il",
+            "kent",
+            "city",
+            "town",
+            "province"
+          ],
+          "values": {
+            "Istanbul": [
+              "İstanbul",
+              "İst"
+            ],
+            "Bursa": [
+              "Bursa ili"
+            ],
+            "Ankara": [
+              "başkent",
+              "Ankara ili",
+              "capital"
+            ],
+            "Izmir": [
+              "İzmir",
+              "Smyrna"
+            ],
+            "Antalya": [
+              "Antalya ili"
+            ]
+          }
+        },
+        {
+          "table": "magazalar",
+          "column": "bolge",
+          "synonyms": [
+            "bölge",
+            "coğrafi bölge",
+            "region",
+            "area",
+            "geographic region"
+          ],
+          "values": {
+            "Marmara": [
+              "Marmara Bölgesi",
+              "Marmara Region"
+            ],
+            "Ic Anadolu": [
+              "İç Anadolu",
+              "İç Anadolu Bölgesi",
+              "Central Anatolia",
+              "Central Anatolia Region"
+            ],
+            "Ege": [
+              "Ege Bölgesi",
+              "Aegean",
+              "Aegean Region"
+            ],
+            "Akdeniz": [
+              "Akdeniz Bölgesi",
+              "Mediterranean",
+              "Mediterranean Region"
+            ]
+          }
+        }
+      ],
+      "sql_attributes": [],
+      "certified": false
+    },
+    "product category": {
+      "name": "product category",
+      "description": {
+        "texts": {
+          "tr": "A product category with its name and the parent category it belongs to, one row per category."
+        }
+      },
+      "synonyms": [
+        "kategori",
+        "ürün kategorisi",
+        "ürün grubu",
+        "ürün sınıfı",
+        "category",
+        "product group",
+        "product type"
+      ],
+      "tables": [
+        "kategoriler"
+      ],
+      "column_attributes": [
+        {
+          "table": "kategoriler",
+          "column": "kategori_id",
+          "synonyms": [
+            "kategori numarası",
+            "kategori kodu",
+            "category id",
+            "category number"
+          ],
+          "values": {}
+        },
+        {
+          "table": "kategoriler",
+          "column": "kategori_adi",
+          "synonyms": [
+            "kategori ismi",
+            "kategori",
+            "alt kategori",
+            "category name",
+            "category",
+            "subcategory"
+          ],
+          "values": {
+            "Telefon": [
+              "cep telefonu",
+              "akıllı telefon",
+              "phone",
+              "mobile phone",
+              "smartphone"
+            ],
+            "Bilgisayar": [
+              "pc",
+              "dizüstü",
+              "laptop",
+              "computer"
+            ],
+            "Mutfak": [
+              "mutfak eşyası",
+              "mutfak ürünleri",
+              "kitchen",
+              "kitchenware"
+            ],
+            "Mobilya": [
+              "ev mobilyası",
+              "furniture"
+            ],
+            "Giyim": [
+              "kıyafet",
+              "elbise",
+              "giysi",
+              "clothing",
+              "apparel",
+              "clothes"
+            ]
+          }
+        },
+        {
+          "table": "kategoriler",
+          "column": "ust_kategori",
+          "synonyms": [
+            "ana kategori",
+            "üst grup",
+            "bağlı olduğu kategori",
+            "parent category",
+            "main category",
+            "top-level category"
+          ],
+          "values": {
+            "Elektronik": [
+              "elektronik ürünler",
+              "electronics",
+              "electronic"
+            ],
+            "Ev": [
+              "ev ürünleri",
+              "ev eşyası",
+              "ev ve yaşam",
+              "home",
+              "household",
+              "home goods"
+            ],
+            "Moda": [
+              "moda ürünleri",
+              "fashion"
+            ]
+          }
+        }
+      ],
+      "sql_attributes": [],
+      "certified": false
+    },
+    "product": {
+      "name": "product",
+      "description": {
+        "texts": {
+          "tr": "A product sold by the business, with its name, brand, category and list price; one row per product."
+        }
+      },
+      "synonyms": [
+        "ürün",
+        "mal",
+        "ürünler",
+        "malzeme",
+        "eşya",
+        "item",
+        "goods",
+        "merchandise",
+        "article"
+      ],
+      "tables": [
+        "urunler"
+      ],
+      "column_attributes": [
+        {
+          "table": "urunler",
+          "column": "urun_id",
+          "synonyms": [
+            "ürün numarası",
+            "ürün kimliği",
+            "ürün kodu",
+            "product id",
+            "product number",
+            "item id"
+          ],
+          "values": {}
+        },
+        {
+          "table": "urunler",
+          "column": "urun_adi",
+          "synonyms": [
+            "ürün adı",
+            "ürün ismi",
+            "ad",
+            "product name",
+            "item name",
+            "name"
+          ],
+          "values": {
+            "Telefon Doruk 101": [
+              "Doruk telefon",
+              "Doruk phone"
+            ],
+            "Bilgisayar Bora 102": [
+              "Bora bilgisayar",
+              "Bora computer"
+            ],
+            "Mutfak Efes 103": [
+              "Efes mutfak ürünü",
+              "Efes kitchen product"
+            ],
+            "Mobilya Cinar 104": [
+              "Çınar mobilya",
+              "Cinar furniture"
+            ],
+            "Giyim Anka 105": [
+              "Anka giyim",
+              "Anka clothing"
+            ]
+          }
+        },
+        {
+          "table": "urunler",
+          "column": "kategori_id",
+          "synonyms": [
+            "kategori",
+            "ürün grubu",
+            "sınıf",
+            "category",
+            "product category",
+            "product group"
+          ],
+          "values": {}
+        },
+        {
+          "table": "urunler",
+          "column": "marka",
+          "synonyms": [
+            "marka adı",
+            "üretici",
+            "firma",
+            "brand",
+            "make",
+            "manufacturer"
+          ],
+          "values": {
+            "Doruk": [],
+            "Bora": [],
+            "Efes": [],
+            "Cinar": [
+              "Çınar"
+            ],
+            "Anka": []
+          }
+        },
+        {
+          "table": "urunler",
+          "column": "liste_fiyati",
+          "synonyms": [
+            "fiyat",
+            "satış fiyatı",
+            "etiket fiyatı",
+            "list price",
+            "price",
+            "retail price"
+          ],
+          "values": {}
+        }
+      ],
+      "sql_attributes": [],
+      "certified": false
+    },
+    "customer": {
+      "name": "customer",
+      "description": {
+        "texts": {
+          "tr": "A customer of the business, with their name, city, membership level and registration date."
+        }
+      },
+      "synonyms": [
+        "müşteri",
+        "müşteriler",
+        "alıcı",
+        "üye",
+        "kullanıcı",
+        "customers",
+        "client",
+        "buyer",
+        "member"
+      ],
+      "tables": [
+        "musteriler"
+      ],
+      "column_attributes": [
+        {
+          "table": "musteriler",
+          "column": "musteri_id",
+          "synonyms": [
+            "müşteri numarası",
+            "müşteri no",
+            "müşteri kimliği",
+            "customer id",
+            "customer number",
+            "client id"
+          ],
+          "values": {}
+        },
+        {
+          "table": "musteriler",
+          "column": "ad_soyad",
+          "synonyms": [
+            "ad",
+            "isim",
+            "adı soyadı",
+            "müşteri adı",
+            "tam ad",
+            "name",
+            "full name",
+            "customer name"
+          ],
+          "values": {}
+        },
+        {
+          "table": "musteriler",
+          "column": "sehir",
+          "synonyms": [
+            "şehir",
+            "il",
+            "yaşadığı şehir",
+            "konum",
+            "city",
+            "location",
+            "town"
+          ],
+          "values": {
+            "Izmir": [
+              "İzmir",
+              "Smyrna"
+            ],
+            "Ankara": [
+              "başkent",
+              "capital"
+            ],
+            "Istanbul": [
+              "İstanbul",
+              "Constantinople"
+            ],
+            "Antalya": [],
+            "Adana": []
+          }
+        },
+        {
+          "table": "musteriler",
+          "column": "uyelik",
+          "synonyms": [
+            "üyelik",
+            "üyelik seviyesi",
+            "üyelik tipi",
+            "seviye",
+            "kademe",
+            "membership",
+            "membership level",
+            "tier",
+            "membership tier",
+            "level"
+          ],
+          "values": {
+            "bronz": [
+              "bronz üyelik",
+              "bronz üye",
+              "bronze",
+              "bronze tier",
+              "bronze member"
+            ],
+            "gumus": [
+              "gümüş",
+              "gümüş üyelik",
+              "gümüş üye",
+              "silver",
+              "silver tier",
+              "silver member"
+            ],
+            "altin": [
+              "altın",
+              "altın üyelik",
+              "altın üye",
+              "gold",
+              "gold tier",
+              "gold member"
+            ]
+          }
+        },
+        {
+          "table": "musteriler",
+          "column": "kayit_tarihi",
+          "synonyms": [
+            "kayıt tarihi",
+            "üyelik tarihi",
+            "kayıt olduğu tarih",
+            "katılım tarihi",
+            "registration date",
+            "signup date",
+            "join date",
+            "date registered"
+          ],
+          "values": {}
+        }
+      ],
+      "sql_attributes": [],
+      "certified": false
+    },
+    "order": {
+      "name": "order",
+      "description": {
+        "texts": {
+          "tr": "A customer order placed at a store through a sales channel, one row per order."
+        }
+      },
+      "synonyms": [
+        "sipariş",
+        "satış",
+        "alışveriş",
+        "purchase",
+        "sale"
+      ],
+      "tables": [
+        "siparisler"
+      ],
+      "column_attributes": [
+        {
+          "table": "siparisler",
+          "column": "siparis_id",
+          "synonyms": [
+            "sipariş numarası",
+            "sipariş no",
+            "order id",
+            "order number"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparisler",
+          "column": "musteri_id",
+          "synonyms": [
+            "müşteri",
+            "müşteri numarası",
+            "customer",
+            "customer id"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparisler",
+          "column": "magaza_id",
+          "synonyms": [
+            "mağaza",
+            "şube",
+            "store",
+            "shop",
+            "branch"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparisler",
+          "column": "siparis_tarihi",
+          "synonyms": [
+            "sipariş tarihi",
+            "tarih",
+            "order date",
+            "date"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparisler",
+          "column": "kanal",
+          "synonyms": [
+            "satış kanalı",
+            "sales channel",
+            "channel"
+          ],
+          "values": {
+            "magaza": [
+              "mağaza",
+              "mağazadan",
+              "in-store",
+              "store",
+              "offline"
+            ],
+            "mobil": [
+              "mobil uygulama",
+              "uygulama",
+              "mobile",
+              "app",
+              "mobile app"
+            ],
+            "web": [
+              "web sitesi",
+              "internet",
+              "online",
+              "website"
+            ]
+          }
+        },
+        {
+          "table": "siparisler",
+          "column": "durum",
+          "synonyms": [
+            "sipariş durumu",
+            "order status",
+            "status"
+          ],
+          "values": {
+            "tamamlandi": [
+              "tamamlandı",
+              "tamamlanan",
+              "teslim edildi",
+              "completed",
+              "fulfilled",
+              "done"
+            ],
+            "iade": [
+              "iade edildi",
+              "geri gönderildi",
+              "returned",
+              "refunded",
+              "return"
+            ],
+            "iptal": [
+              "iptal edildi",
+              "cancelled",
+              "canceled"
+            ]
+          }
+        },
+        {
+          "table": "siparisler",
+          "column": "odeme_turu",
+          "synonyms": [
+            "ödeme türü",
+            "ödeme yöntemi",
+            "ödeme şekli",
+            "payment type",
+            "payment method"
+          ],
+          "values": {
+            "kart": [
+              "kredi kartı",
+              "banka kartı",
+              "card",
+              "credit card",
+              "debit card"
+            ],
+            "havale": [
+              "banka havalesi",
+              "EFT",
+              "bank transfer",
+              "wire transfer"
+            ],
+            "nakit": [
+              "peşin",
+              "cash"
+            ]
+          }
+        }
+      ],
+      "sql_attributes": [],
+      "certified": false
+    },
+    "order line": {
+      "name": "order line",
+      "description": {
+        "texts": {
+          "tr": "A single product line within a sales order, recording the quantity sold, the unit price, the discount and the resulting line amount."
+        }
+      },
+      "synonyms": [
+        "sipariş kalemi",
+        "sipariş satırı",
+        "sipariş detayı",
+        "satış kalemi",
+        "order item",
+        "order detail",
+        "line item",
+        "sales line"
+      ],
+      "tables": [
+        "siparis_kalemleri"
+      ],
+      "column_attributes": [
+        {
+          "table": "siparis_kalemleri",
+          "column": "kalem_id",
+          "synonyms": [
+            "kalem numarası",
+            "satır no",
+            "line id",
+            "item id",
+            "line number"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparis_kalemleri",
+          "column": "siparis_id",
+          "synonyms": [
+            "sipariş",
+            "sipariş numarası",
+            "sipariş no",
+            "order",
+            "order id",
+            "order number"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparis_kalemleri",
+          "column": "urun_id",
+          "synonyms": [
+            "ürün",
+            "ürün kodu",
+            "mal",
+            "product",
+            "product id",
+            "item",
+            "sku"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparis_kalemleri",
+          "column": "adet",
+          "synonyms": [
+            "miktar",
+            "satılan adet",
+            "sayı",
+            "quantity",
+            "qty",
+            "units sold",
+            "count"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparis_kalemleri",
+          "column": "birim_fiyat",
+          "synonyms": [
+            "fiyat",
+            "satış fiyatı",
+            "birim fiyatı",
+            "unit price",
+            "price",
+            "selling price"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparis_kalemleri",
+          "column": "indirim",
+          "synonyms": [
+            "iskonto",
+            "indirim tutarı",
+            "discount",
+            "rebate",
+            "markdown"
+          ],
+          "values": {}
+        },
+        {
+          "table": "siparis_kalemleri",
+          "column": "tutar",
+          "synonyms": [
+            "satır tutarı",
+            "toplam",
+            "ciro",
+            "satış tutarı",
+            "hasılat",
+            "line amount",
+            "amount",
+            "revenue",
+            "sales",
+            "line total",
+            "net amount"
+          ],
+          "values": {}
+        }
+      ],
+      "sql_attributes": [],
+      "certified": false
+    }
+  },
+  "glossary": {},
+  "notes": [],
+  "table_owners": {},
+  "term_owners": {},
+  "examples": {}
+}
