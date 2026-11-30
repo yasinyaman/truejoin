@@ -131,6 +131,7 @@ def anthropic_provider() -> AnthropicProvider:
 @pytest.mark.asyncio
 async def test_anthropic_generate(anthropic_provider: AnthropicProvider) -> None:
     block = MagicMock()
+    block.type = "text"
     block.text = " response "
     response = MagicMock()
     response.content = [block]
