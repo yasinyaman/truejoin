@@ -764,7 +764,9 @@ def write_report(report: AssistantReport, out: str | Path) -> tuple[Path, Path]:
     folder.mkdir(parents=True, exist_ok=True)
     json_path = folder / f"{report.question_set}.json"
     md_path = folder / f"{report.question_set}.md"
-    json_path.write_text(json.dumps(report.as_dict(), indent=2, ensure_ascii=False) + "\n", "utf-8")
+    json_path.write_text(
+        json.dumps(report.as_dict(), indent=2, ensure_ascii=False, default=str) + "\n", "utf-8"
+    )
     md_path.write_text(report.to_markdown(), "utf-8")
     return json_path, md_path
 

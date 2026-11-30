@@ -4,7 +4,8 @@
 
 | Measure | Value |
 |---|---|
-| Answers right (95% CI) | 40.0% [26.3%, 55.4%] |
+| Answers right, written rule (95% CI) | 40.0% [26.3%, 55.4%] |
+| Answers right, second rule (hindsight) | 92.5% [80.1%, 97.4%] |
 | Right tool, of 36 judged (95% CI) | 100.0% [90.4%, 100.0%] |
 | Runs ended on a budget | 0.0% [0.0%, 8.8%] |
 | Turns of the model | median 3, p95 5 |
@@ -20,48 +21,50 @@ How the runs ended: answer 40
 
 FAIL: anthropic/claude-opus-5-5: answers right 40.0% (needs 70%). Not a model to turn the assistant on with.
 
+By the second rule, written after this run and so not a verdict on it: PASS: anthropic/claude-opus-5-5: answers right 92.5%, right tool 100.0%, 0.0% ended on a budget, median 3 turns.
+
 ## By kind of question
 
-| Tag | Right |
-|---|---|
-| aggregate | 11/16 |
-| bridge | 1/4 |
-| date | 0/2 |
-| filter | 5/8 |
-| group | 6/6 |
-| join | 3/14 |
-| multi-step | 3/14 |
-| null | 0/2 |
-| ratio | 0/2 |
-| refuse | 2/4 |
-| rows | 0/6 |
-| top | 0/4 |
+| Tag | Written rule | Second rule |
+|---|---|---|
+| aggregate | 11/16 | 16/16 |
+| bridge | 1/4 | 3/4 |
+| date | 0/2 | 2/2 |
+| filter | 5/8 | 8/8 |
+| group | 6/6 | 6/6 |
+| join | 3/14 | 13/14 |
+| multi-step | 3/14 | 13/14 |
+| null | 0/2 | 2/2 |
+| ratio | 0/2 | 2/2 |
+| refuse | 2/4 | 2/4 |
+| rows | 0/6 | 6/6 |
+| top | 0/4 | 4/4 |
 
 ## Not right
 
-| Question | Ended | Tools called | Why |
-|---|---|---|---|
-| a01-en | answer | answer_question, describe_table, query_data | other rows |
-| a05-tr | answer | answer_question, query_data | other rows |
-| a07-tr | answer | answer_question, describe_table, query_data | other rows |
-| a08-tr | answer | answer_question, describe_table, describe_table, describe_table, query_metrics | other rows |
-| a08-en | answer | answer_question, describe_table, describe_table, query_metrics, query_data | other rows |
-| a09-tr | answer | answer_question, query_data | other rows |
-| a09-en | answer | answer_question, query_data, query_data | other rows |
-| a10-en | answer | answer_question, query_data | other rows |
-| a11-tr | answer | answer_question, query_data | other rows |
-| a12-tr | answer | describe_table, query_data | other rows |
-| a12-en | answer | describe_table, query_data | other rows |
-| a13-tr | answer | describe_table, query_data | other rows |
-| a13-en | answer | describe_table, query_data | other rows |
-| a14-tr | answer | answer_question, describe_table, describe_table, query_data | other rows |
-| a14-en | answer | answer_question, query_metrics, describe_table, query_data | other rows |
-| a15-tr | answer | answer_question, describe_table, query_data, query_data | other rows |
-| a15-en | answer | answer_question, describe_table, query_data | other rows |
-| a16-tr | answer | check_question, describe_table, query_data | other rows |
-| a16-en | answer | answer_question, describe_table, query_data, query_data | other rows |
-| a17-en | answer | answer_question, query_data | other rows |
-| a18-tr | answer | describe_table, describe_table, search_terms, query_data, query_data | other rows |
-| a18-en | answer | describe_table, describe_table, query_data, query_data | other rows |
-| a19-tr | answer | answer_question, describe_table, list_sources, query_data, describe_table, describe_table | other rows |
-| a19-en | answer | answer_question, describe_table, search_terms, query_data, describe_table, describe_table | other rows |
+| Question | Second rule | Ended | Tools called | Why |
+|---|---|---|---|---|
+| a01-en | right | answer | answer_question, describe_table, query_data | other rows |
+| a05-tr | right | answer | answer_question, query_data | other rows |
+| a07-tr | right | answer | answer_question, describe_table, query_data | other rows |
+| a08-tr | wrong | answer | answer_question, describe_table, describe_table, describe_table, query_metrics | other rows |
+| a08-en | right | answer | answer_question, describe_table, describe_table, query_metrics, query_data | other rows |
+| a09-tr | right | answer | answer_question, query_data | other rows |
+| a09-en | right | answer | answer_question, query_data, query_data | other rows |
+| a10-en | right | answer | answer_question, query_data | other rows |
+| a11-tr | right | answer | answer_question, query_data | other rows |
+| a12-tr | right | answer | describe_table, query_data | other rows |
+| a12-en | right | answer | describe_table, query_data | other rows |
+| a13-tr | right | answer | describe_table, query_data | other rows |
+| a13-en | right | answer | describe_table, query_data | other rows |
+| a14-tr | right | answer | answer_question, describe_table, describe_table, query_data | other rows |
+| a14-en | right | answer | answer_question, query_metrics, describe_table, query_data | other rows |
+| a15-tr | right | answer | answer_question, describe_table, query_data, query_data | other rows |
+| a15-en | right | answer | answer_question, describe_table, query_data | other rows |
+| a16-tr | right | answer | check_question, describe_table, query_data | other rows |
+| a16-en | right | answer | answer_question, describe_table, query_data, query_data | other rows |
+| a17-en | right | answer | answer_question, query_data | other rows |
+| a18-tr | right | answer | describe_table, describe_table, search_terms, query_data, query_data | other rows |
+| a18-en | right | answer | describe_table, describe_table, query_data, query_data | other rows |
+| a19-tr | wrong | answer | answer_question, describe_table, list_sources, query_data, describe_table, describe_table | other rows |
+| a19-en | wrong | answer | answer_question, describe_table, search_terms, query_data, describe_table, describe_table | other rows |

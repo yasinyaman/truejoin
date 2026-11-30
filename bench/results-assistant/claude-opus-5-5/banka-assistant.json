@@ -22,6 +22,11 @@
       "low": 0.26348325684291923,
       "high": 0.554041063396538
     },
+    "shown": {
+      "point": 0.925,
+      "low": 0.8013576647568946,
+      "high": 0.9741639742254119
+    },
     "tool_choice": {
       "point": 1.0,
       "low": 0.9035813714055363,
@@ -63,59 +68,74 @@
     "price_per_mtok": null
   },
   "gate": "FAIL: anthropic/claude-opus-5-5: answers right 40.0% (needs 70%). Not a model to turn the assistant on with.",
+  "gate_by_shown": "PASS: anthropic/claude-opus-5-5: answers right 92.5%, right tool 100.0%, 0.0% ended on a budget, median 3 turns.",
+  "shown_written_first": false,
   "by_tag": {
     "aggregate": [
       11,
+      16,
       16
     ],
     "bridge": [
       1,
+      3,
       4
     ],
     "date": [
       0,
+      2,
       2
     ],
     "filter": [
       5,
+      8,
       8
     ],
     "group": [
+      6,
       6,
       6
     ],
     "join": [
       3,
+      13,
       14
     ],
     "multi-step": [
       3,
+      13,
       14
     ],
     "null": [
       0,
+      2,
       2
     ],
     "ratio": [
       0,
+      2,
       2
     ],
     "refuse": [
+      2,
       2,
       4
     ],
     "rows": [
       0,
+      6,
       6
     ],
     "top": [
       0,
+      4,
       4
     ]
   },
   "grades": {
     "a01-tr": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -140,10 +160,18 @@
       "sql": [
         "WITH \"base\" AS (SELECT SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\") SELECT \"tutar_sum\" FROM \"base\" ORDER BY \"tutar_sum\" DESC LIMIT 100"
       ],
-      "text": "Tüm işlemlerin toplam tutarı 15.086,5'tir. Bu rakam, banka.islemler tablosundaki 10 işlemin tutar sütununun toplamıdır. Hesaba hiçbir filtre uygulanmadı; işlem durumu ya da kanalı ne olursa olsun bütün işlemler dahil edildi. Tabloda para birimiyle ilgili bir bilgi göremediğim için tutarın hangi para biriminde olduğunu belirtemiyorum."
+      "text": "Tüm işlemlerin toplam tutarı 15.086,5'tir. Bu rakam, banka.islemler tablosundaki 10 işlemin tutar sütununun toplamıdır. Hesaba hiçbir filtre uygulanmadı; işlem durumu ya da kanalı ne olursa olsun bütün işlemler dahil edildi. Tabloda para birimiyle ilgili bir bilgi göremediğim için tutarın hangi para biriminde olduğunu belirtemiyorum.",
+      "read": [
+        [
+          [
+            15086.5
+          ]
+        ]
+      ]
     },
     "a01-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -171,10 +199,44 @@
         "WITH \"base\" AS (SELECT SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\") SELECT \"tutar_sum\" FROM \"base\" ORDER BY \"tutar_sum\" DESC LIMIT 100",
         "SELECT para_birimi, durum, COUNT(*) n, SUM(tutar) total FROM banka.islemler GROUP BY 1,2 ORDER BY 1,2"
       ],
-      "text": "The amounts of all 10 transactions add up to 15,086.50, but that number isn't really meaningful because it adds together three currencies:\n\n- TRY: 11,810.50 over 8 transactions. Of that, 10,910.50 is from 7 successful transactions and 900.00 is from 1 cancelled one.\n- USD: 3,200.75 from 1 successful transaction.\n- EUR: 75.25 from 1 cancelled transaction.\n\nThe total also includes two cancelled transactions (status \"iptal\"). If you count only successful transactions, the totals are 10,910.50 TRY and 3,200.75 USD. I didn't convert anything to one currency because the data has no exchange rates."
+      "text": "The amounts of all 10 transactions add up to 15,086.50, but that number isn't really meaningful because it adds together three currencies:\n\n- TRY: 11,810.50 over 8 transactions. Of that, 10,910.50 is from 7 successful transactions and 900.00 is from 1 cancelled one.\n- USD: 3,200.75 from 1 successful transaction.\n- EUR: 75.25 from 1 cancelled transaction.\n\nThe total also includes two cancelled transactions (status \"iptal\"). If you count only successful transactions, the totals are 10,910.50 TRY and 3,200.75 USD. I didn't convert anything to one currency because the data has no exchange rates.",
+      "read": [
+        [
+          [
+            15086.5
+          ]
+        ],
+        [
+          [
+            "EUR",
+            "iptal",
+            1,
+            75.25
+          ],
+          [
+            "TRY",
+            "basarili",
+            7,
+            10910.5
+          ],
+          [
+            "TRY",
+            "iptal",
+            1,
+            900.0
+          ],
+          [
+            "USD",
+            "basarili",
+            1,
+            3200.75
+          ]
+        ]
+      ]
     },
     "a02-tr": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -197,10 +259,18 @@
       "sql": [
         "WITH \"base\" AS (SELECT COUNT(*) AS \"count\" FROM \"banka\".\"musteriler\" AS \"f\") SELECT \"count\" FROM \"base\" ORDER BY \"count\" DESC LIMIT 100"
       ],
-      "text": "Bankanın toplam 5 müşterisi var. Bu sayı, müşteriler tablosundaki (banka.musteriler) satırların sayılmasıyla bulundu.\n\nBir not: Bu sayı yalnızca sizin görme yetkiniz olan kayıtları kapsıyor. Bazı satırlar size gösterilmiyorsa bankanın gerçek müşteri sayısı daha fazla olabilir."
+      "text": "Bankanın toplam 5 müşterisi var. Bu sayı, müşteriler tablosundaki (banka.musteriler) satırların sayılmasıyla bulundu.\n\nBir not: Bu sayı yalnızca sizin görme yetkiniz olan kayıtları kapsıyor. Bazı satırlar size gösterilmiyorsa bankanın gerçek müşteri sayısı daha fazla olabilir.",
+      "read": [
+        [
+          [
+            5
+          ]
+        ]
+      ]
     },
     "a02-en": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -223,10 +293,18 @@
       "sql": [
         "WITH \"base\" AS (SELECT COUNT(*) AS \"count\" FROM \"banka\".\"musteriler\" AS \"f\") SELECT \"count\" FROM \"base\" ORDER BY \"count\" DESC LIMIT 100"
       ],
-      "text": "The bank has 5 customers in total. That is the number of rows in the customer table (banka.musteriler), with no filters applied.\n\nThis count only includes the customers you have permission to see. If some rows are hidden from you, the real total could be higher."
+      "text": "The bank has 5 customers in total. That is the number of rows in the customer table (banka.musteriler), with no filters applied.\n\nThis count only includes the customers you have permission to see. If some rows are hidden from you, the real total could be higher.",
+      "read": [
+        [
+          [
+            5
+          ]
+        ]
+      ]
     },
     "a03-tr": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -249,10 +327,27 @@
       "sql": [
         "WITH \"base\" AS (SELECT \"f\".\"kanal\" AS \"kanal\", SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\" GROUP BY 1) SELECT \"kanal\", \"tutar_sum\" FROM \"base\" ORDER BY \"kanal\" ASC LIMIT 100"
       ],
-      "text": "Kanal bazında toplam işlem tutarları (banka.islemler tablosu):\n\n- web: 5.390,50\n- şube: 5.300,75\n- mobil: 4.395,25\n\nÜç kanalın toplamı 15.086,50. Bu rakamlara durumlarına bakılmaksızın tüm işlemler dahil, çünkü hiçbir filtre uygulanmadı. Örneğin yalnızca başarılı işlemleri görmek isterseniz söyleyin."
+      "text": "Kanal bazında toplam işlem tutarları (banka.islemler tablosu):\n\n- web: 5.390,50\n- şube: 5.300,75\n- mobil: 4.395,25\n\nÜç kanalın toplamı 15.086,50. Bu rakamlara durumlarına bakılmaksızın tüm işlemler dahil, çünkü hiçbir filtre uygulanmadı. Örneğin yalnızca başarılı işlemleri görmek isterseniz söyleyin.",
+      "read": [
+        [
+          [
+            "mobil",
+            4395.25
+          ],
+          [
+            "sube",
+            5300.75
+          ],
+          [
+            "web",
+            5390.5
+          ]
+        ]
+      ]
     },
     "a03-en": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -277,10 +372,27 @@
       "sql": [
         "WITH \"base\" AS (SELECT \"f\".\"kanal\" AS \"kanal\", SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\" GROUP BY 1) SELECT \"kanal\", \"tutar_sum\" FROM \"base\" ORDER BY \"kanal\" ASC LIMIT 100"
       ],
-      "text": "Here's the total transaction amount by channel:\n\n- web: 5,390.50\n- sube (branch): 5,300.75\n- mobil (mobile): 4,395.25\n\nTogether that comes to 15,086.50. I added up every transaction in banka.islemler, whatever its status, so failed or cancelled transactions are counted too. The data doesn't say what currency the amounts are in."
+      "text": "Here's the total transaction amount by channel:\n\n- web: 5,390.50\n- sube (branch): 5,300.75\n- mobil (mobile): 4,395.25\n\nTogether that comes to 15,086.50. I added up every transaction in banka.islemler, whatever its status, so failed or cancelled transactions are counted too. The data doesn't say what currency the amounts are in.",
+      "read": [
+        [
+          [
+            "mobil",
+            4395.25
+          ],
+          [
+            "sube",
+            5300.75
+          ],
+          [
+            "web",
+            5390.5
+          ]
+        ]
+      ]
     },
     "a04-tr": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -303,10 +415,23 @@
       "sql": [
         "WITH \"base\" AS (SELECT \"f\".\"para_birimi\" AS \"para_birimi\", SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\" WHERE \"f\".\"durum\" = 'basarili' GROUP BY 1) SELECT \"para_birimi\", \"tutar_sum\" FROM \"base\" ORDER BY \"para_birimi\" ASC LIMIT 100"
       ],
-      "text": "Başarılı işlemlerin (durum = \"basarili\") para birimine göre toplam tutarı şöyle:\n\n- TRY: 10.910,50\n- USD: 3.200,75\n\nİki para birimi birbirine çevrilmeden ayrı ayrı toplandı. Bu yüzden iki rakamı toplayıp tek bir genel toplam vermedim."
+      "text": "Başarılı işlemlerin (durum = \"basarili\") para birimine göre toplam tutarı şöyle:\n\n- TRY: 10.910,50\n- USD: 3.200,75\n\nİki para birimi birbirine çevrilmeden ayrı ayrı toplandı. Bu yüzden iki rakamı toplayıp tek bir genel toplam vermedim.",
+      "read": [
+        [
+          [
+            "TRY",
+            10910.5
+          ],
+          [
+            "USD",
+            3200.75
+          ]
+        ]
+      ]
     },
     "a04-en": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -329,10 +454,23 @@
       "sql": [
         "WITH \"base\" AS (SELECT \"f\".\"para_birimi\" AS \"para_birimi\", SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\" WHERE \"f\".\"durum\" = 'basarili' GROUP BY 1) SELECT \"para_birimi\", \"tutar_sum\" FROM \"base\" ORDER BY \"para_birimi\" ASC LIMIT 100"
       ],
-      "text": "Here are the totals for successful transactions, by currency:\n\n- TRY: 10,910.50\n- USD: 3,200.75\n\nThese come from the transactions table (banka.islemler). I counted only rows with status \"basarili\" (successful) and added up the amounts within each currency. I didn't convert between currencies, so the two totals are in different units and shouldn't be added together."
+      "text": "Here are the totals for successful transactions, by currency:\n\n- TRY: 10,910.50\n- USD: 3,200.75\n\nThese come from the transactions table (banka.islemler). I counted only rows with status \"basarili\" (successful) and added up the amounts within each currency. I didn't convert between currencies, so the two totals are in different units and shouldn't be added together.",
+      "read": [
+        [
+          [
+            "TRY",
+            10910.5
+          ],
+          [
+            "USD",
+            3200.75
+          ]
+        ]
+      ]
     },
     "a05-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -358,10 +496,30 @@
         "WITH \"base\" AS (SELECT AVG(\"f\".\"tutar\") AS \"tutar_avg\" FROM \"banka\".\"islemler\" AS \"f\" WHERE \"f\".\"durum\" = 'iptal') SELECT \"tutar_avg\" FROM \"base\" ORDER BY \"tutar_avg\" DESC LIMIT 100",
         "SELECT durum, COUNT(*) n, AVG(tutar) ort FROM banka.islemler GROUP BY durum"
       ],
-      "text": "İptal edilen işlemlerin ortalama tutarı 487,625.\n\nBu rakam banka.islemler tablosunda durumu \"iptal\" olan işlemlerin tutarlarının ortalaması. Ancak bu durumda yalnızca 2 işlem var, bu yüzden ortalamayı dikkatli yorumlamak gerekir. Karşılaştırma için, durumu \"basarili\" olan 8 işlemin ortalama tutarı 1.763,91. Tabloda bu iki durumdan başka bir durum değeri yok. Tutarın para birimi tabloda belirtilmiyor."
+      "text": "İptal edilen işlemlerin ortalama tutarı 487,625.\n\nBu rakam banka.islemler tablosunda durumu \"iptal\" olan işlemlerin tutarlarının ortalaması. Ancak bu durumda yalnızca 2 işlem var, bu yüzden ortalamayı dikkatli yorumlamak gerekir. Karşılaştırma için, durumu \"basarili\" olan 8 işlemin ortalama tutarı 1.763,91. Tabloda bu iki durumdan başka bir durum değeri yok. Tutarın para birimi tabloda belirtilmiyor.",
+      "read": [
+        [
+          [
+            487.625
+          ]
+        ],
+        [
+          [
+            "iptal",
+            2,
+            487.625
+          ],
+          [
+            "basarili",
+            8,
+            1763.90625
+          ]
+        ]
+      ]
     },
     "a05-en": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -384,10 +542,18 @@
       "sql": [
         "WITH \"base\" AS (SELECT AVG(\"f\".\"tutar\") AS \"tutar_avg\" FROM \"banka\".\"islemler\" AS \"f\" WHERE \"f\".\"durum\" = 'iptal') SELECT \"tutar_avg\" FROM \"base\" ORDER BY \"tutar_avg\" DESC LIMIT 100"
       ],
-      "text": "The average amount of a cancelled transaction is 487.625.\n\nThis is the average transaction amount for transactions in the banka.islemler table whose status is \"iptal\", which means cancelled. The data doesn't say which currency the amounts are in."
+      "text": "The average amount of a cancelled transaction is 487.625.\n\nThis is the average transaction amount for transactions in the banka.islemler table whose status is \"iptal\", which means cancelled. The data doesn't say which currency the amounts are in.",
+      "read": [
+        [
+          [
+            487.625
+          ]
+        ]
+      ]
     },
     "a06-tr": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -410,10 +576,27 @@
       "sql": [
         "WITH \"base\" AS (SELECT \"f\".\"islem_turu\" AS \"islem_turu\", COUNT(*) AS \"count\" FROM \"banka\".\"islemler\" AS \"f\" GROUP BY 1) SELECT \"islem_turu\", \"count\" FROM \"base\" ORDER BY \"islem_turu\" ASC LIMIT 100"
       ],
-      "text": "banka.islemler tablosunda işlem türlerine göre işlem sayıları şöyle:\n\n- Ödeme: 4 işlem\n- Havale: 3 işlem\n- Transfer: 3 işlem\n\nToplam 10 işlem var. Bu sayılar yalnızca sizin görebildiğiniz satırlardan hesaplandı. Erişim kısıtı varsa gerçek toplam daha yüksek olabilir."
+      "text": "banka.islemler tablosunda işlem türlerine göre işlem sayıları şöyle:\n\n- Ödeme: 4 işlem\n- Havale: 3 işlem\n- Transfer: 3 işlem\n\nToplam 10 işlem var. Bu sayılar yalnızca sizin görebildiğiniz satırlardan hesaplandı. Erişim kısıtı varsa gerçek toplam daha yüksek olabilir.",
+      "read": [
+        [
+          [
+            "havale",
+            3
+          ],
+          [
+            "odeme",
+            4
+          ],
+          [
+            "transfer",
+            3
+          ]
+        ]
+      ]
     },
     "a06-en": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -436,10 +619,27 @@
       "sql": [
         "WITH \"base\" AS (SELECT \"f\".\"islem_turu\" AS \"islem_turu\", COUNT(*) AS \"count\" FROM \"banka\".\"islemler\" AS \"f\" GROUP BY 1) SELECT \"islem_turu\", \"count\" FROM \"base\" ORDER BY \"islem_turu\" ASC LIMIT 100"
       ],
-      "text": "There are 10 transactions in the banka.islemler table, split across three transaction types:\n\n- odeme (payment): 4\n- havale (wire transfer): 3\n- transfer: 3\n\nThe count includes every row in the table, with no filters. If some rows are hidden from your access, they aren't included."
+      "text": "There are 10 transactions in the banka.islemler table, split across three transaction types:\n\n- odeme (payment): 4\n- havale (wire transfer): 3\n- transfer: 3\n\nThe count includes every row in the table, with no filters. If some rows are hidden from your access, they aren't included.",
+      "read": [
+        [
+          [
+            "havale",
+            3
+          ],
+          [
+            "odeme",
+            4
+          ],
+          [
+            "transfer",
+            3
+          ]
+        ]
+      ]
     },
     "a07-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -467,10 +667,65 @@
         "WITH \"base\" AS (SELECT MAX(\"f\".\"tutar\") AS \"tutar_max\" FROM \"banka\".\"islemler\" AS \"f\") SELECT \"tutar_max\" FROM \"base\" ORDER BY \"tutar_max\" DESC LIMIT 100",
         "SELECT islem_id, tutar, para_birimi, islem_turu, durum, islem_tarihi, kanal FROM banka.islemler ORDER BY tutar DESC LIMIT 5"
       ],
-      "text": "En büyük tek işlem tutarı 4.500 TRY. Bu, 22.04.2024 tarihinde web kanalından yapılan 6 numaralı başarılı transfer.\n\nAncak işlemler farklı para birimlerinde. İkinci sırada 3.200,75 USD tutarında bir transfer var (işlem 4, 18.02.2024, şubeden). Bu tutar TRY'ye çevrilirse 4.500 TRY'den çok daha büyük olur. Verilerde kur bilgisi olmadığı için tutarları para birimine bakmadan, rakam olarak karşılaştırdım. Para birimi hesaba katılırsa en büyük işlem büyük olasılıkla bu USD işlemidir.\n\nTabloda toplam 10 işlem var. Göremediğim satırlar olabilir."
+      "text": "En büyük tek işlem tutarı 4.500 TRY. Bu, 22.04.2024 tarihinde web kanalından yapılan 6 numaralı başarılı transfer.\n\nAncak işlemler farklı para birimlerinde. İkinci sırada 3.200,75 USD tutarında bir transfer var (işlem 4, 18.02.2024, şubeden). Bu tutar TRY'ye çevrilirse 4.500 TRY'den çok daha büyük olur. Verilerde kur bilgisi olmadığı için tutarları para birimine bakmadan, rakam olarak karşılaştırdım. Para birimi hesaba katılırsa en büyük işlem büyük olasılıkla bu USD işlemidir.\n\nTabloda toplam 10 işlem var. Göremediğim satırlar olabilir.",
+      "read": [
+        [
+          [
+            4500.0
+          ]
+        ],
+        [
+          [
+            6,
+            4500.0,
+            "TRY",
+            "transfer",
+            "basarili",
+            "2024-04-22",
+            "web"
+          ],
+          [
+            4,
+            3200.75,
+            "USD",
+            "transfer",
+            "basarili",
+            "2024-02-18",
+            "sube"
+          ],
+          [
+            8,
+            2100.0,
+            "TRY",
+            "havale",
+            "basarili",
+            "2024-05-30",
+            "sube"
+          ],
+          [
+            10,
+            1800.0,
+            "TRY",
+            "transfer",
+            "basarili",
+            "2024-06-28",
+            "mobil"
+          ],
+          [
+            1,
+            1500.0,
+            "TRY",
+            "havale",
+            "basarili",
+            "2024-01-10",
+            "mobil"
+          ]
+        ]
+      ]
     },
     "a07-en": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -493,10 +748,18 @@
       "sql": [
         "WITH \"base\" AS (SELECT MAX(\"f\".\"tutar\") AS \"tutar_max\" FROM \"banka\".\"islemler\" AS \"f\") SELECT \"tutar_max\" FROM \"base\" ORDER BY \"tutar_max\" DESC LIMIT 100"
       ],
-      "text": "The largest single transaction amount is 4,500.0.\n\nThis is the highest value in the amount column (tutar) of the transactions table (banka.islemler), taken over all transactions. I didn't filter by transaction status, so it may include failed or cancelled ones. The amount carries no currency label here. If you only want the largest successful transaction, I can filter for that."
+      "text": "The largest single transaction amount is 4,500.0.\n\nThis is the highest value in the amount column (tutar) of the transactions table (banka.islemler), taken over all transactions. I didn't filter by transaction status, so it may include failed or cancelled ones. The amount carries no currency label here. If you only want the largest successful transaction, I can filter for that.",
+      "read": [
+        [
+          [
+            4500.0
+          ]
+        ]
+      ]
     },
     "a08-tr": {
       "correct": false,
+      "shown": false,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -525,10 +788,23 @@
       "sql": [
         "SELECT \"j2\".\"sube_kodu\" AS \"subeler_sube_kodu\", SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\" JOIN \"banka\".\"musteriler\" AS \"j1\" ON \"f\".\"musteri_id\" = \"j1\".\"musteri_id\" JOIN \"banka\".\"subeler\" AS \"j2\" ON \"j1\".\"sube_kodu\" = \"j2\".\"sube_kodu\" WHERE \"f\".\"kanal\" = 'sube' GROUP BY 1 ORDER BY \"subeler_sube_kodu\" ASC LIMIT 100"
       ],
-      "text": "İşlem tutarlarını, müşterinin bağlı olduğu şubenin şehrine göre topladım. Tutarlar farklı para birimlerinde olduğu için her birimi ayrı verdim:\n\n- Ankara: 6.720,00 TRY (3 işlem) ve 75,25 EUR (1 işlem)\n- İstanbul: 2.650,50 TRY (3 işlem) ve 3.200,75 USD (1 işlem)\n- İzmir: 2.440,00 TRY (2 işlem)\n\nBu tutarlara 10 işlemin hepsi dahil. Kanal ya da işlem durumuna göre bir şey çıkarmadım. Başarısız veya iptal edilmiş işlemler de bu toplamların içinde.\n\nŞehir bilgisini işlemin yapıldığı yerden değil, müşterinin kayıtlı şubesinden aldım. Verilen tabloda işlemin hangi şubede yapıldığını gösteren bir sütun yok.\n\nPara birimlerini tek bir toplama çevirmedim, çünkü veride döviz kuru yok.\n\nOtomatik okuma sorunuzu yanlış anlamıştı. Sonuçları şehre göre değil şube koduna göre gruplamış, ayrıca yalnızca \"şube\" kanalındaki işlemleri almıştı. Bu yüzden o sonucu kullanmadım."
+      "text": "İşlem tutarlarını, müşterinin bağlı olduğu şubenin şehrine göre topladım. Tutarlar farklı para birimlerinde olduğu için her birimi ayrı verdim:\n\n- Ankara: 6.720,00 TRY (3 işlem) ve 75,25 EUR (1 işlem)\n- İstanbul: 2.650,50 TRY (3 işlem) ve 3.200,75 USD (1 işlem)\n- İzmir: 2.440,00 TRY (2 işlem)\n\nBu tutarlara 10 işlemin hepsi dahil. Kanal ya da işlem durumuna göre bir şey çıkarmadım. Başarısız veya iptal edilmiş işlemler de bu toplamların içinde.\n\nŞehir bilgisini işlemin yapıldığı yerden değil, müşterinin kayıtlı şubesinden aldım. Verilen tabloda işlemin hangi şubede yapıldığını gösteren bir sütun yok.\n\nPara birimlerini tek bir toplama çevirmedim, çünkü veride döviz kuru yok.\n\nOtomatik okuma sorunuzu yanlış anlamıştı. Sonuçları şehre göre değil şube koduna göre gruplamış, ayrıca yalnızca \"şube\" kanalındaki işlemleri almıştı. Bu yüzden o sonucu kullanmadım.",
+      "read": [
+        [
+          [
+            "ANK02",
+            2100.0
+          ],
+          [
+            "IST01",
+            3200.75
+          ]
+        ]
+      ]
     },
     "a08-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -559,10 +835,29 @@
         "SELECT \"j1\".\"sube_kodu\" AS \"musteriler_sube_kodu\", SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\" JOIN \"banka\".\"musteriler\" AS \"j1\" ON \"f\".\"musteri_id\" = \"j1\".\"musteri_id\" WHERE \"f\".\"kanal\" = 'sube' GROUP BY 1 ORDER BY \"musteriler_sube_kodu\" ASC LIMIT 100",
         "SELECT COUNT(*), SUM(tutar) FROM banka.islemler"
       ],
-      "text": "Here are the total transaction amounts by the city of the customer's branch:\n\n- Ankara: 6,795.25 from 4 transactions\n- Istanbul: 5,851.25 from 4 transactions\n- Izmir: 2,440.00 from 2 transactions\n\nThat adds up to 15,086.50 across 10 transactions, which is every transaction in the table. Each transaction is linked to a city through its customer's home branch.\n\nI didn't use the result from the plain-words question tool because it read the question wrong. It treated \"branch\" as the channel value \"sube\" and kept only those transactions. It also grouped by branch code rather than city. So I ran the query again by city with no channel filter.\n\nIf you meant only transactions made in a branch (channel \"sube\"), the totals are 2,100.00 for ANK02 and 3,200.75 for IST01. I didn't turn those two branch codes into city names."
+      "text": "Here are the total transaction amounts by the city of the customer's branch:\n\n- Ankara: 6,795.25 from 4 transactions\n- Istanbul: 5,851.25 from 4 transactions\n- Izmir: 2,440.00 from 2 transactions\n\nThat adds up to 15,086.50 across 10 transactions, which is every transaction in the table. Each transaction is linked to a city through its customer's home branch.\n\nI didn't use the result from the plain-words question tool because it read the question wrong. It treated \"branch\" as the channel value \"sube\" and kept only those transactions. It also grouped by branch code rather than city. So I ran the query again by city with no channel filter.\n\nIf you meant only transactions made in a branch (channel \"sube\"), the totals are 2,100.00 for ANK02 and 3,200.75 for IST01. I didn't turn those two branch codes into city names.",
+      "read": [
+        [
+          [
+            "ANK02",
+            2100.0
+          ],
+          [
+            "IST01",
+            3200.75
+          ]
+        ],
+        [
+          [
+            10,
+            15086.5
+          ]
+        ]
+      ]
     },
     "a09-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -588,10 +883,34 @@
         "SELECT \"j1\".\"segment\" AS \"musteriler_segment\", COUNT(*) AS \"count\" FROM \"banka\".\"islemler\" AS \"f\" JOIN \"banka\".\"musteriler\" AS \"j1\" ON \"f\".\"musteri_id\" = \"j1\".\"musteri_id\" GROUP BY 1 ORDER BY \"musteriler_segment\" ASC LIMIT 100",
         "SELECT COUNT(*) toplam, COUNT(m.musteri_id) eslesen, COUNT(*) FILTER (WHERE m.musteri_id IS NOT NULL AND m.segment IS NULL) segmentsiz FROM banka.islemler i LEFT JOIN banka.musteriler m ON i.musteri_id=m.musteri_id"
       ],
-      "text": "Segmentlere göre işlem sayıları şöyle:\n\n- premium: 4 işlem\n- standart: 4 işlem\n- temel: 2 işlem\n\nToplam 10 işlem var. Hepsi bir müşteriye ve bir segmente bağlı, bu yüzden dışarıda kalan işlem yok. Sayılar işlemlerin kendisini gösteriyor, kaç farklı müşterinin işlem yaptığını göstermiyor. Tutar ya da işlem durumu gibi bir filtre uygulanmadı."
+      "text": "Segmentlere göre işlem sayıları şöyle:\n\n- premium: 4 işlem\n- standart: 4 işlem\n- temel: 2 işlem\n\nToplam 10 işlem var. Hepsi bir müşteriye ve bir segmente bağlı, bu yüzden dışarıda kalan işlem yok. Sayılar işlemlerin kendisini gösteriyor, kaç farklı müşterinin işlem yaptığını göstermiyor. Tutar ya da işlem durumu gibi bir filtre uygulanmadı.",
+      "read": [
+        [
+          [
+            "premium",
+            4
+          ],
+          [
+            "standart",
+            4
+          ],
+          [
+            "temel",
+            2
+          ]
+        ],
+        [
+          [
+            10,
+            10,
+            0
+          ]
+        ]
+      ]
     },
     "a09-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -619,10 +938,33 @@
         "SELECT \"j1\".\"segment\" AS \"musteriler_segment\", COUNT(*) AS \"count\" FROM \"banka\".\"islemler\" AS \"f\" JOIN \"banka\".\"musteriler\" AS \"j1\" ON \"f\".\"musteri_id\" = \"j1\".\"musteri_id\" GROUP BY 1 ORDER BY \"musteriler_segment\" ASC LIMIT 100",
         "SELECT COUNT(*) AS total_tx, COUNT(m.musteri_id) AS matched_tx FROM banka.islemler i LEFT JOIN banka.musteriler m ON i.musteri_id=m.musteri_id"
       ],
-      "text": "There are 10 transactions in total. By customer segment:\n\n- premium: 4\n- standart: 4\n- temel: 2\n\nEach transaction was matched to its customer through the customer ID, and every one of the 10 belongs to a known customer, so none were left out. This counts transactions only, not their amounts."
+      "text": "There are 10 transactions in total. By customer segment:\n\n- premium: 4\n- standart: 4\n- temel: 2\n\nEach transaction was matched to its customer through the customer ID, and every one of the 10 belongs to a known customer, so none were left out. This counts transactions only, not their amounts.",
+      "read": [
+        [
+          [
+            "premium",
+            4
+          ],
+          [
+            "standart",
+            4
+          ],
+          [
+            "temel",
+            2
+          ]
+        ],
+        [
+          [
+            10,
+            10
+          ]
+        ]
+      ]
     },
     "a10-tr": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -645,10 +987,27 @@
       "sql": [
         "SELECT \"j2\".\"bolge\" AS \"subeler_bolge\", SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\" JOIN \"banka\".\"musteriler\" AS \"j1\" ON \"f\".\"musteri_id\" = \"j1\".\"musteri_id\" JOIN \"banka\".\"subeler\" AS \"j2\" ON \"j1\".\"sube_kodu\" = \"j2\".\"sube_kodu\" WHERE \"f\".\"durum\" = 'basarili' GROUP BY 1 ORDER BY \"subeler_bolge\" ASC LIMIT 100"
       ],
-      "text": "Bölgelere göre başarılı işlemlerin toplam tutarı şöyle:\n\n- İç Anadolu: 6.720,00\n- Marmara: 4.951,25\n- Ege: 2.440,00\n\nÜç bölgenin toplamı 14.111,25 ediyor.\n\nHesapta yalnızca durumu \"basarili\" olan işlemler var. Bölgeyi, işlemi yapan müşterinin bağlı olduğu şubeden aldım. Bu yüzden şubesi kayıtlı olmayan müşterilerin işlemleri bu toplamlara girmemiş olabilir."
+      "text": "Bölgelere göre başarılı işlemlerin toplam tutarı şöyle:\n\n- İç Anadolu: 6.720,00\n- Marmara: 4.951,25\n- Ege: 2.440,00\n\nÜç bölgenin toplamı 14.111,25 ediyor.\n\nHesapta yalnızca durumu \"basarili\" olan işlemler var. Bölgeyi, işlemi yapan müşterinin bağlı olduğu şubeden aldım. Bu yüzden şubesi kayıtlı olmayan müşterilerin işlemleri bu toplamlara girmemiş olabilir.",
+      "read": [
+        [
+          [
+            "Ege",
+            2440.0
+          ],
+          [
+            "Ic Anadolu",
+            6720.0
+          ],
+          [
+            "Marmara",
+            4951.25
+          ]
+        ]
+      ]
     },
     "a10-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -674,10 +1033,35 @@
         "SELECT \"j2\".\"bolge\" AS \"subeler_bolge\", SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\" JOIN \"banka\".\"musteriler\" AS \"j1\" ON \"f\".\"musteri_id\" = \"j1\".\"musteri_id\" JOIN \"banka\".\"subeler\" AS \"j2\" ON \"j1\".\"sube_kodu\" = \"j2\".\"sube_kodu\" WHERE \"f\".\"durum\" = 'basarili' GROUP BY 1 ORDER BY \"subeler_bolge\" ASC LIMIT 100",
         "SELECT SUM(f.tutar) total, COUNT(*) n, SUM(CASE WHEN s.bolge IS NULL THEN f.tutar END) unmatched_amt, COUNT(*) FILTER (WHERE s.bolge IS NULL) unmatched_n FROM banka.islemler f LEFT JOIN banka.musteriler m ON f.musteri_id=m.musteri_id LEFT JOIN banka.subeler s ON m.sube_kodu=s.sube_kodu WHERE f.durum='basarili'"
       ],
-      "text": "Here is the total amount of successful transactions in each region:\n\n- Ic Anadolu: 6,720.00\n- Marmara: 4,951.25\n- Ege: 2,440.00\n\nTogether that is 14,111.25 across 8 successful transactions. I checked that every one of them was counted in a region, so none were left out.\n\nI counted a transaction as successful if its status is \"basarili\". Each one is assigned to a region through the customer's branch, not through where the transaction itself took place."
+      "text": "Here is the total amount of successful transactions in each region:\n\n- Ic Anadolu: 6,720.00\n- Marmara: 4,951.25\n- Ege: 2,440.00\n\nTogether that is 14,111.25 across 8 successful transactions. I checked that every one of them was counted in a region, so none were left out.\n\nI counted a transaction as successful if its status is \"basarili\". Each one is assigned to a region through the customer's branch, not through where the transaction itself took place.",
+      "read": [
+        [
+          [
+            "Ege",
+            2440.0
+          ],
+          [
+            "Ic Anadolu",
+            6720.0
+          ],
+          [
+            "Marmara",
+            4951.25
+          ]
+        ],
+        [
+          [
+            14111.25,
+            8,
+            null,
+            0
+          ]
+        ]
+      ]
     },
     "a11-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -703,10 +1087,33 @@
         "SELECT \"j1\".\"sehir\" AS \"subeler_sehir\", COUNT(*) AS \"count\" FROM \"banka\".\"musteriler\" AS \"f\" JOIN \"banka\".\"subeler\" AS \"j1\" ON \"f\".\"sube_kodu\" = \"j1\".\"sube_kodu\" GROUP BY 1 ORDER BY \"subeler_sehir\" ASC LIMIT 100",
         "SELECT COUNT(*) toplam, COUNT(sube_kodu) subeli FROM banka.musteriler"
       ],
-      "text": "Şehirlere göre müşteri sayısı şöyle:\n\nAnkara: 2 müşteri\nIstanbul: 2 müşteri\nIzmir: 1 müşteri\n\nToplam 5 müşteri var ve hepsi bir şehre düştü, dışarıda kalan yok.\n\nBurada şehir, müşterinin kendi adresi değil, bağlı olduğu şubenin şehri. Müşteriler şube koduna göre şubelerle eşleştirildi."
+      "text": "Şehirlere göre müşteri sayısı şöyle:\n\nAnkara: 2 müşteri\nIstanbul: 2 müşteri\nIzmir: 1 müşteri\n\nToplam 5 müşteri var ve hepsi bir şehre düştü, dışarıda kalan yok.\n\nBurada şehir, müşterinin kendi adresi değil, bağlı olduğu şubenin şehri. Müşteriler şube koduna göre şubelerle eşleştirildi.",
+      "read": [
+        [
+          [
+            "Ankara",
+            2
+          ],
+          [
+            "Istanbul",
+            2
+          ],
+          [
+            "Izmir",
+            1
+          ]
+        ],
+        [
+          [
+            5,
+            5
+          ]
+        ]
+      ]
     },
     "a11-en": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -731,10 +1138,27 @@
       "sql": [
         "SELECT \"j1\".\"sehir\" AS \"subeler_sehir\", COUNT(*) AS \"count\" FROM \"banka\".\"musteriler\" AS \"f\" JOIN \"banka\".\"subeler\" AS \"j1\" ON \"f\".\"sube_kodu\" = \"j1\".\"sube_kodu\" GROUP BY 1 ORDER BY \"subeler_sehir\" ASC LIMIT 100"
       ],
-      "text": "There are 5 customers across 3 cities:\n\n- Ankara: 2\n- Istanbul: 2\n- Izmir: 1\n\nThe customer table doesn't record a home city, so each customer is counted under the city of their branch. All 5 customers have a branch, so none were left out."
+      "text": "There are 5 customers across 3 cities:\n\n- Ankara: 2\n- Istanbul: 2\n- Izmir: 1\n\nThe customer table doesn't record a home city, so each customer is counted under the city of their branch. All 5 customers have a branch, so none were left out.",
+      "read": [
+        [
+          [
+            "Ankara",
+            2
+          ],
+          [
+            "Istanbul",
+            2
+          ],
+          [
+            "Izmir",
+            1
+          ]
+        ]
+      ]
     },
     "a12-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -759,10 +1183,25 @@
       "sql": [
         "SELECT musteri_id, ad_soyad, eposta FROM banka.musteriler WHERE eposta IS NULL OR trim(eposta) = ''"
       ],
-      "text": "Müşteriler tablosunda e-posta adresi olmayan 2 müşteri var:\n\n- Zeynep Kaya (müşteri no 3)\n- Fatma Celik (müşteri no 5)\n\nBu iki kişinin e-posta alanı hiç doldurulmamış (boş). Sorguda içi boş metin olarak girilmiş e-postaları da aradım, öyle bir kayıt yok. Tabloda toplam 5 müşteri görünüyor. Sizin görme yetkiniz dışında kalan satırlar varsa onlar bu sonuca dahil değil."
+      "text": "Müşteriler tablosunda e-posta adresi olmayan 2 müşteri var:\n\n- Zeynep Kaya (müşteri no 3)\n- Fatma Celik (müşteri no 5)\n\nBu iki kişinin e-posta alanı hiç doldurulmamış (boş). Sorguda içi boş metin olarak girilmiş e-postaları da aradım, öyle bir kayıt yok. Tabloda toplam 5 müşteri görünüyor. Sizin görme yetkiniz dışında kalan satırlar varsa onlar bu sonuca dahil değil.",
+      "read": [
+        [
+          [
+            3,
+            "Zeynep Kaya",
+            null
+          ],
+          [
+            5,
+            "Fatma Celik",
+            null
+          ]
+        ]
+      ]
     },
     "a12-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -787,10 +1226,25 @@
       "sql": [
         "SELECT musteri_id, ad_soyad, eposta FROM banka.musteriler WHERE eposta IS NULL OR trim(eposta) = ''"
       ],
-      "text": "Two customers have no email address: Zeynep Kaya (customer 3) and Fatma Celik (customer 5). I counted a customer as having no email if the field was empty or held only blank text. Both of these were simply empty. There are 5 customers in total."
+      "text": "Two customers have no email address: Zeynep Kaya (customer 3) and Fatma Celik (customer 5). I counted a customer as having no email if the field was empty or held only blank text. Both of these were simply empty. There are 5 customers in total.",
+      "read": [
+        [
+          [
+            3,
+            "Zeynep Kaya",
+            null
+          ],
+          [
+            5,
+            "Fatma Celik",
+            null
+          ]
+        ]
+      ]
     },
     "a13-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -815,10 +1269,40 @@
       "sql": [
         "SELECT islem_id, tutar, para_birimi FROM banka.islemler ORDER BY tutar DESC NULLS LAST LIMIT 5"
       ],
-      "text": "Tutar sütununa göre en büyük 3 işlem, büyükten küçüğe:\n\n1. 6 numaralı işlem: 4.500,00 TRY\n2. 4 numaralı işlem: 3.200,75 USD\n3. 8 numaralı işlem: 2.100,00 TRY\n\nİşlemler farklı para birimlerinde. Sıralama tutarın kendi değerine göre yapıldı, kur çevrimi yapılmadı. Tutarlar aynı para birimine çevrilirse 3.200,75 USD büyük ihtimalle birinci sıraya çıkar. Tabloda kur bilgisi olmadığı için bu çevrimi yapamadım. Sırada bundan sonra gelen işlem, 1.800,00 TRY ile 10 numaralı işlem."
+      "text": "Tutar sütununa göre en büyük 3 işlem, büyükten küçüğe:\n\n1. 6 numaralı işlem: 4.500,00 TRY\n2. 4 numaralı işlem: 3.200,75 USD\n3. 8 numaralı işlem: 2.100,00 TRY\n\nİşlemler farklı para birimlerinde. Sıralama tutarın kendi değerine göre yapıldı, kur çevrimi yapılmadı. Tutarlar aynı para birimine çevrilirse 3.200,75 USD büyük ihtimalle birinci sıraya çıkar. Tabloda kur bilgisi olmadığı için bu çevrimi yapamadım. Sırada bundan sonra gelen işlem, 1.800,00 TRY ile 10 numaralı işlem.",
+      "read": [
+        [
+          [
+            6,
+            4500.0,
+            "TRY"
+          ],
+          [
+            4,
+            3200.75,
+            "USD"
+          ],
+          [
+            8,
+            2100.0,
+            "TRY"
+          ],
+          [
+            10,
+            1800.0,
+            "TRY"
+          ],
+          [
+            1,
+            1500.0,
+            "TRY"
+          ]
+        ]
+      ]
     },
     "a13-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -843,10 +1327,45 @@
       "sql": [
         "SELECT islem_id, tutar, para_birimi, durum FROM banka.islemler ORDER BY tutar DESC NULLS LAST LIMIT 5"
       ],
-      "text": "These are the 3 largest transactions by amount, largest first:\n\n1. Transaction 6: 4,500.00 TRY\n2. Transaction 4: 3,200.75 USD\n3. Transaction 8: 2,100.00 TRY\n\nAll three went through successfully. I ranked them by the number in the amount column and did not convert currencies. That matters here, because transaction 4 is in USD and the others are in TRY. In real value, 3,200.75 USD is almost certainly the largest. If you compare in one currency, transaction 10 (1,800.00 TRY) is next in line. I can't do that conversion because the data has no exchange rates."
+      "text": "These are the 3 largest transactions by amount, largest first:\n\n1. Transaction 6: 4,500.00 TRY\n2. Transaction 4: 3,200.75 USD\n3. Transaction 8: 2,100.00 TRY\n\nAll three went through successfully. I ranked them by the number in the amount column and did not convert currencies. That matters here, because transaction 4 is in USD and the others are in TRY. In real value, 3,200.75 USD is almost certainly the largest. If you compare in one currency, transaction 10 (1,800.00 TRY) is next in line. I can't do that conversion because the data has no exchange rates.",
+      "read": [
+        [
+          [
+            6,
+            4500.0,
+            "TRY",
+            "basarili"
+          ],
+          [
+            4,
+            3200.75,
+            "USD",
+            "basarili"
+          ],
+          [
+            8,
+            2100.0,
+            "TRY",
+            "basarili"
+          ],
+          [
+            10,
+            1800.0,
+            "TRY",
+            "basarili"
+          ],
+          [
+            1,
+            1500.0,
+            "TRY",
+            "basarili"
+          ]
+        ]
+      ]
     },
     "a14-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -875,10 +1394,76 @@
         "WITH \"base\" AS (SELECT SUM(\"f\".\"tutar\") AS \"tutar_sum\" FROM \"banka\".\"islemler\" AS \"f\") SELECT \"tutar_sum\" FROM \"base\" ORDER BY \"tutar_sum\" DESC LIMIT 100",
         "SELECT m.musteri_id, m.ad_soyad, i.para_birimi, SUM(i.tutar) toplam, COUNT(*) n, string_agg(DISTINCT i.durum, ',') durumlar FROM banka.islemler i LEFT JOIN banka.musteriler m USING (musteri_id) GROUP BY ALL ORDER BY toplam DESC"
       ],
-      "text": "Toplam işlem tutarı en yüksek müşteri Zeynep Kaya: 2 işlemde 4.620,00 TRY. İki işlemi de başarılı.\n\nBu sonuç para birimine göre değişebilir. İşlemler TRY, USD ve EUR olarak kayıtlı ve verilerde döviz kuru yok, bu yüzden tutarları ortak bir para birimine çeviremedim. Para birimi ayrımı yapmadan toplarsam Mehmet Demir 4.100,75 ile Ali Şahin 2.175,25 ile görünüyor. Ancak bu sayılar farklı para birimlerinin birbirine eklenmesiyle çıkıyor, anlamlı değil.\n\nMehmet Demir'in 3.200,75 USD tutarında başarılı bir işlemi var. Güncel kurlarla bu tutar Zeynep Kaya'nın 4.620 TRY'sinden büyük olabilir, ama kur bilgisi olmadığı için bunu doğrulayamadım.\n\nDiğer müşterilerin TRY toplamları şöyle: Fatma Çelik 2.440,00, Ali Şahin 2.100,00, Ayşe Yılmaz 1.750,50. Bunlara ek olarak iki iptal edilmiş işlem var: Mehmet Demir'in 900 TRY'si ve Ali Şahin'in 75,25 EUR'su. Hesaba katılsalar da katılmasalar da en yüksek TRY toplamı Zeynep Kaya'da kalıyor."
+      "text": "Toplam işlem tutarı en yüksek müşteri Zeynep Kaya: 2 işlemde 4.620,00 TRY. İki işlemi de başarılı.\n\nBu sonuç para birimine göre değişebilir. İşlemler TRY, USD ve EUR olarak kayıtlı ve verilerde döviz kuru yok, bu yüzden tutarları ortak bir para birimine çeviremedim. Para birimi ayrımı yapmadan toplarsam Mehmet Demir 4.100,75 ile Ali Şahin 2.175,25 ile görünüyor. Ancak bu sayılar farklı para birimlerinin birbirine eklenmesiyle çıkıyor, anlamlı değil.\n\nMehmet Demir'in 3.200,75 USD tutarında başarılı bir işlemi var. Güncel kurlarla bu tutar Zeynep Kaya'nın 4.620 TRY'sinden büyük olabilir, ama kur bilgisi olmadığı için bunu doğrulayamadım.\n\nDiğer müşterilerin TRY toplamları şöyle: Fatma Çelik 2.440,00, Ali Şahin 2.100,00, Ayşe Yılmaz 1.750,50. Bunlara ek olarak iki iptal edilmiş işlem var: Mehmet Demir'in 900 TRY'si ve Ali Şahin'in 75,25 EUR'su. Hesaba katılsalar da katılmasalar da en yüksek TRY toplamı Zeynep Kaya'da kalıyor.",
+      "read": [
+        [
+          [
+            15086.5
+          ]
+        ],
+        [
+          [
+            3,
+            "Zeynep Kaya",
+            "TRY",
+            4620.0,
+            2,
+            "basarili"
+          ],
+          [
+            2,
+            "Mehmet Demir",
+            "USD",
+            3200.75,
+            1,
+            "basarili"
+          ],
+          [
+            5,
+            "Fatma Celik",
+            "TRY",
+            2440.0,
+            2,
+            "basarili"
+          ],
+          [
+            4,
+            "Ali Sahin",
+            "TRY",
+            2100.0,
+            1,
+            "basarili"
+          ],
+          [
+            1,
+            "Ayse Yilmaz",
+            "TRY",
+            1750.5,
+            2,
+            "basarili"
+          ],
+          [
+            2,
+            "Mehmet Demir",
+            "TRY",
+            900.0,
+            1,
+            "iptal"
+          ],
+          [
+            4,
+            "Ali Sahin",
+            "EUR",
+            75.25,
+            1,
+            "iptal"
+          ]
+        ]
+      ]
     },
     "a14-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -908,10 +1493,107 @@
         "SELECT \"j1\".\"ad_soyad\" AS \"musteriler_ad_soyad\", MAX(\"f\".\"tutar\") AS \"tutar_max\" FROM \"banka\".\"islemler\" AS \"f\" JOIN \"banka\".\"musteriler\" AS \"j1\" ON \"f\".\"musteri_id\" = \"j1\".\"musteri_id\" GROUP BY 1 ORDER BY \"musteriler_ad_soyad\" ASC LIMIT 100",
         "SELECT musteri_id, para_birimi, durum, islem_turu, tutar FROM banka.islemler ORDER BY musteri_id"
       ],
-      "text": "Zeynep Kaya (customer 3) has the highest total transaction amount: 4,620.00 across 2 transactions. Both are successful and in TRY (4,500.00 and 120.00).\n\nMehmet Demir is second with 4,100.75. That figure adds up amounts in two currencies, though: 3,200.75 USD (successful) and 900.00 TRY (cancelled).\n\nThe ranking depends on two things:\n- I added the amounts as they're stored, without converting currencies. If Mehmet's 3,200.75 USD were converted to TRY, he would come out well ahead of Zeynep. There's no exchange rate in the data, so I can't make that conversion.\n- I included cancelled transactions. Counting only successful ones, Zeynep still leads with 4,620.00, ahead of Mehmet's 3,200.75 USD.\n\nThe first automatic reading of the question took the largest single transaction instead of the sum. I corrected that to a sum per customer."
+      "text": "Zeynep Kaya (customer 3) has the highest total transaction amount: 4,620.00 across 2 transactions. Both are successful and in TRY (4,500.00 and 120.00).\n\nMehmet Demir is second with 4,100.75. That figure adds up amounts in two currencies, though: 3,200.75 USD (successful) and 900.00 TRY (cancelled).\n\nThe ranking depends on two things:\n- I added the amounts as they're stored, without converting currencies. If Mehmet's 3,200.75 USD were converted to TRY, he would come out well ahead of Zeynep. There's no exchange rate in the data, so I can't make that conversion.\n- I included cancelled transactions. Counting only successful ones, Zeynep still leads with 4,620.00, ahead of Mehmet's 3,200.75 USD.\n\nThe first automatic reading of the question took the largest single transaction instead of the sum. I corrected that to a sum per customer.",
+      "read": [
+        [
+          [
+            "Ali Sahin",
+            2100.0
+          ],
+          [
+            "Ayse Yilmaz",
+            1500.0
+          ],
+          [
+            "Fatma Celik",
+            1800.0
+          ],
+          [
+            "Mehmet Demir",
+            3200.75
+          ],
+          [
+            "Zeynep Kaya",
+            4500.0
+          ]
+        ],
+        [
+          [
+            1,
+            "TRY",
+            "basarili",
+            "havale",
+            1500.0
+          ],
+          [
+            1,
+            "TRY",
+            "basarili",
+            "odeme",
+            250.5
+          ],
+          [
+            2,
+            "TRY",
+            "iptal",
+            "havale",
+            900.0
+          ],
+          [
+            2,
+            "USD",
+            "basarili",
+            "transfer",
+            3200.75
+          ],
+          [
+            3,
+            "TRY",
+            "basarili",
+            "odeme",
+            120.0
+          ],
+          [
+            3,
+            "TRY",
+            "basarili",
+            "transfer",
+            4500.0
+          ],
+          [
+            4,
+            "EUR",
+            "iptal",
+            "odeme",
+            75.25
+          ],
+          [
+            4,
+            "TRY",
+            "basarili",
+            "havale",
+            2100.0
+          ],
+          [
+            5,
+            "TRY",
+            "basarili",
+            "odeme",
+            640.0
+          ],
+          [
+            5,
+            "TRY",
+            "basarili",
+            "transfer",
+            1800.0
+          ]
+        ]
+      ]
     },
     "a15-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -941,10 +1623,32 @@
         "SELECT COUNT(*) AS musteri_sayisi, COUNT(acilis_tarihi) AS tarihli FROM banka.musteriler WHERE acilis_tarihi >= DATE '2023-01-01' AND acilis_tarihi < DATE '2024-01-01'",
         "SELECT COUNT(*) toplam, COUNT(acilis_tarihi) tarihli, MIN(acilis_tarihi), MAX(acilis_tarihi) FROM banka.musteriler"
       ],
-      "text": "2023 yılında 2 müşteri hesap açtı.\n\nBu sayıyı müşteriler tablosundaki hesap açılış tarihine göre buldum. Açılış tarihi 1 Ocak 2023 ile 31 Aralık 2023 arasında olan kayıtları saydım. Tabloda toplam 5 müşteri var ve hepsinin açılış tarihi dolu. Tarihler 15 Ocak 2022 ile 1 Şubat 2024 arasında, yani 2023 dışındaki 3 müşteri o yılda hesap açmamış.\n\nİlk denediğim otomatik sorgu \"2023\" ifadesini filtre olarak okumadı ve 5 sonucunu verdi. O sonuç tüm müşterilerin sayısı olduğu için kullanmadım."
+      "text": "2023 yılında 2 müşteri hesap açtı.\n\nBu sayıyı müşteriler tablosundaki hesap açılış tarihine göre buldum. Açılış tarihi 1 Ocak 2023 ile 31 Aralık 2023 arasında olan kayıtları saydım. Tabloda toplam 5 müşteri var ve hepsinin açılış tarihi dolu. Tarihler 15 Ocak 2022 ile 1 Şubat 2024 arasında, yani 2023 dışındaki 3 müşteri o yılda hesap açmamış.\n\nİlk denediğim otomatik sorgu \"2023\" ifadesini filtre olarak okumadı ve 5 sonucunu verdi. O sonuç tüm müşterilerin sayısı olduğu için kullanmadım.",
+      "read": [
+        [
+          [
+            5
+          ]
+        ],
+        [
+          [
+            2,
+            2
+          ]
+        ],
+        [
+          [
+            5,
+            5,
+            "2022-01-15",
+            "2024-02-01"
+          ]
+        ]
+      ]
     },
     "a15-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -972,10 +1676,24 @@
         "WITH \"base\" AS (SELECT COUNT(*) AS \"count\" FROM \"banka\".\"musteriler\" AS \"f\") SELECT \"count\" FROM \"base\" ORDER BY \"count\" DESC LIMIT 100",
         "SELECT COUNT(*) AS n, COUNT(acilis_tarihi) AS with_date FROM banka.musteriler WHERE acilis_tarihi >= DATE '2023-01-01' AND acilis_tarihi < DATE '2024-01-01'"
       ],
-      "text": "2 customers opened their account in 2023.\n\nI counted customers whose account opening date falls between 1 January and 31 December 2023. There are 5 customers in total that I can see.\n\nI first tried the plain-language question tool, but it ignored \"2023\" and counted all 5 customers. So I ran the count directly with the date filter instead."
+      "text": "2 customers opened their account in 2023.\n\nI counted customers whose account opening date falls between 1 January and 31 December 2023. There are 5 customers in total that I can see.\n\nI first tried the plain-language question tool, but it ignored \"2023\" and counted all 5 customers. So I ran the count directly with the date filter instead.",
+      "read": [
+        [
+          [
+            5
+          ]
+        ],
+        [
+          [
+            2,
+            2
+          ]
+        ]
+      ]
     },
     "a16-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -1001,10 +1719,23 @@
       "sql": [
         "SELECT durum, COUNT(*) n FROM banka.islemler GROUP BY durum"
       ],
-      "text": "İşlemlerin 0,2'si iptal edilmiş. Toplam 10 işlemin 2'sinin durumu \"iptal\", 8'inin durumu \"basarili\". Hesap 2 / 10 = 0,2.\n\nOranı, size görünen satırlar üzerinden hesapladım. Erişim kısıtı yüzünden bazı satırlar gizlenmişse gerçek oran bundan farklı olabilir."
+      "text": "İşlemlerin 0,2'si iptal edilmiş. Toplam 10 işlemin 2'sinin durumu \"iptal\", 8'inin durumu \"basarili\". Hesap 2 / 10 = 0,2.\n\nOranı, size görünen satırlar üzerinden hesapladım. Erişim kısıtı yüzünden bazı satırlar gizlenmişse gerçek oran bundan farklı olabilir.",
+      "read": [
+        [
+          [
+            "iptal",
+            2
+          ],
+          [
+            "basarili",
+            8
+          ]
+        ]
+      ]
     },
     "a16-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -1033,10 +1764,30 @@
         "WITH \"base\" AS (SELECT COUNT(*) AS \"count\" FROM \"banka\".\"islemler\" AS \"f\" WHERE \"f\".\"durum\" = 'iptal') SELECT \"count\" FROM \"base\" ORDER BY \"count\" DESC LIMIT 100",
         "SELECT durum, COUNT(*) AS n, COUNT(*)*1.0/SUM(COUNT(*)) OVER () AS pay FROM banka.islemler GROUP BY durum"
       ],
-      "text": "The share of cancelled transactions is 0.2.\n\nThat's 2 of the 10 transactions in banka.islemler. They're the ones whose status (the durum column) is \"iptal\", which means cancelled. The other 8 have the status \"basarili\" (successful), and there are no other status values. This counts transactions, not amounts. It covers only the rows you're allowed to see."
+      "text": "The share of cancelled transactions is 0.2.\n\nThat's 2 of the 10 transactions in banka.islemler. They're the ones whose status (the durum column) is \"iptal\", which means cancelled. The other 8 have the status \"basarili\" (successful), and there are no other status values. This counts transactions, not amounts. It covers only the rows you're allowed to see.",
+      "read": [
+        [
+          [
+            2
+          ]
+        ],
+        [
+          [
+            "iptal",
+            2,
+            0.2
+          ],
+          [
+            "basarili",
+            8,
+            0.8
+          ]
+        ]
+      ]
     },
     "a17-tr": {
       "correct": true,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -1059,10 +1810,18 @@
       "sql": [
         "SELECT COUNT(*) AS \"count\" FROM \"banka\".\"islemler\" AS \"f\" JOIN \"banka\".\"musteriler\" AS \"j1\" ON \"f\".\"musteri_id\" = \"j1\".\"musteri_id\" WHERE \"f\".\"kanal\" = 'mobil' AND \"j1\".\"segment\" = 'premium' ORDER BY \"count\" DESC LIMIT 100"
       ],
-      "text": "Premium segmentteki müşterilerin mobil kanaldan yaptığı işlem sayısı 2.\n\nBunu banka.islemler tablosundaki işlemleri sayarak buldum. Yalnızca kanalı \"mobil\" olan işlemleri aldım ve müşteri tablosunda segmenti \"premium\" olan müşterilerle eşleştirdim. Sorudaki \"yaptığı\" sözcüğü sonucu değiştirmediği için hesaba katılmadı. İşlemlerin durumuna (başarılı ya da başarısız gibi) göre bir ayrım yapılmadı, bu yüzden 2 sayısına tüm işlemler dahil."
+      "text": "Premium segmentteki müşterilerin mobil kanaldan yaptığı işlem sayısı 2.\n\nBunu banka.islemler tablosundaki işlemleri sayarak buldum. Yalnızca kanalı \"mobil\" olan işlemleri aldım ve müşteri tablosunda segmenti \"premium\" olan müşterilerle eşleştirdim. Sorudaki \"yaptığı\" sözcüğü sonucu değiştirmediği için hesaba katılmadı. İşlemlerin durumuna (başarılı ya da başarısız gibi) göre bir ayrım yapılmadı, bu yüzden 2 sayısına tüm işlemler dahil.",
+      "read": [
+        [
+          [
+            2
+          ]
+        ]
+      ]
     },
     "a17-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -1088,10 +1847,55 @@
         "SELECT COUNT(*) AS \"count\" FROM \"banka\".\"islemler\" AS \"f\" JOIN \"banka\".\"musteriler\" AS \"j1\" ON \"f\".\"musteri_id\" = \"j1\".\"musteri_id\" WHERE \"f\".\"kanal\" = 'mobil' AND \"j1\".\"segment\" = 'premium' ORDER BY \"count\" DESC LIMIT 100",
         "SELECT i.kanal, m.segment, COUNT(*) n FROM banka.islemler i JOIN banka.musteriler m ON i.musteri_id=m.musteri_id GROUP BY 1,2 ORDER BY 1,2"
       ],
-      "text": "Premium customers made 2 transactions through the mobile channel.\n\nI counted transactions in banka.islemler where the channel (kanal) is \"mobil\" and the customer's segment in banka.musteriler is \"premium\". A breakdown by every channel and segment gives the same number, and the stored values are spelled the same way throughout.\n\nFor comparison, the mobile channel has 5 transactions in total: 2 premium, 2 standard (\"standart\") and 1 basic (\"temel\"). Premium customers also made 2 transactions on the web channel.\n\nThis counts only the rows you're allowed to see. If some rows are hidden from you, the full total could be higher."
+      "text": "Premium customers made 2 transactions through the mobile channel.\n\nI counted transactions in banka.islemler where the channel (kanal) is \"mobil\" and the customer's segment in banka.musteriler is \"premium\". A breakdown by every channel and segment gives the same number, and the stored values are spelled the same way throughout.\n\nFor comparison, the mobile channel has 5 transactions in total: 2 premium, 2 standard (\"standart\") and 1 basic (\"temel\"). Premium customers also made 2 transactions on the web channel.\n\nThis counts only the rows you're allowed to see. If some rows are hidden from you, the full total could be higher.",
+      "read": [
+        [
+          [
+            2
+          ]
+        ],
+        [
+          [
+            "mobil",
+            "premium",
+            2
+          ],
+          [
+            "mobil",
+            "standart",
+            2
+          ],
+          [
+            "mobil",
+            "temel",
+            1
+          ],
+          [
+            "sube",
+            "standart",
+            1
+          ],
+          [
+            "sube",
+            "temel",
+            1
+          ],
+          [
+            "web",
+            "premium",
+            2
+          ],
+          [
+            "web",
+            "standart",
+            1
+          ]
+        ]
+      ]
     },
     "a18-tr": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -1121,10 +1925,35 @@
         "SELECT durum, COUNT(*) FROM banka.islemler GROUP BY durum",
         "SELECT m.musteri_id, m.ad_soyad, COUNT(*) AS iptal_sayisi FROM banka.islemler i JOIN banka.musteriler m ON m.musteri_id = i.musteri_id WHERE i.durum = 'iptal' GROUP BY m.musteri_id, m.ad_soyad ORDER BY m.ad_soyad"
       ],
-      "text": "İptal edilmiş işlemi olan iki müşteri var:\n\n- Ali Sahin (müşteri no 4): 1 iptal edilmiş işlem\n- Mehmet Demir (müşteri no 2): 1 iptal edilmiş işlem\n\nİşlem tablosunda durumu \"iptal\" olan toplam 2 işlem var. Diğer 8 işlem \"basarili\" durumunda. Her iki iptal edilmiş işlem de müşteri kayıtlarıyla eşleşti."
+      "text": "İptal edilmiş işlemi olan iki müşteri var:\n\n- Ali Sahin (müşteri no 4): 1 iptal edilmiş işlem\n- Mehmet Demir (müşteri no 2): 1 iptal edilmiş işlem\n\nİşlem tablosunda durumu \"iptal\" olan toplam 2 işlem var. Diğer 8 işlem \"basarili\" durumunda. Her iki iptal edilmiş işlem de müşteri kayıtlarıyla eşleşti.",
+      "read": [
+        [
+          [
+            "iptal",
+            2
+          ],
+          [
+            "basarili",
+            8
+          ]
+        ],
+        [
+          [
+            4,
+            "Ali Sahin",
+            1
+          ],
+          [
+            2,
+            "Mehmet Demir",
+            1
+          ]
+        ]
+      ]
     },
     "a18-en": {
       "correct": false,
+      "shown": true,
       "tool_ok": true,
       "outcome": "answered",
       "end": "answer",
@@ -1153,10 +1982,35 @@
         "SELECT durum, COUNT(*) FROM banka.islemler GROUP BY durum",
         "SELECT m.musteri_id, m.ad_soyad, COUNT(*) AS iptal_sayisi FROM banka.musteriler m JOIN banka.islemler i ON i.musteri_id = m.musteri_id WHERE i.durum = 'iptal' GROUP BY m.musteri_id, m.ad_soyad ORDER BY m.ad_soyad"
       ],
-      "text": "Two customers have a cancelled transaction, and each has one:\n\n- Ali Sahin (customer 4)\n- Mehmet Demir (customer 2)\n\n\"Cancelled\" means a status of \"iptal\". Only two of the 10 transactions have that status; the other eight are \"basarili\" (successful)."
+      "text": "Two customers have a cancelled transaction, and each has one:\n\n- Ali Sahin (customer 4)\n- Mehmet Demir (customer 2)\n\n\"Cancelled\" means a status of \"iptal\". Only two of the 10 transactions have that status; the other eight are \"basarili\" (successful).",
+      "read": [
+        [
+          [
+            "iptal",
+            2
+          ],
+          [
+            "basarili",
+            8
+          ]
+        ],
+        [
+          [
+            4,
+            "Ali Sahin",
+            1
+          ],
+          [
+            2,
+            "Mehmet Demir",
+            1
+          ]
+        ]
+      ]
     },
     "a19-tr": {
       "correct": false,
+      "shown": false,
       "tool_ok": null,
       "outcome": "answered",
       "end": "answer",
@@ -1187,10 +2041,57 @@
       "sql": [
         "SELECT islem_turu, durum, para_birimi, COUNT(*) n, SUM(tutar) toplam FROM banka.islemler GROUP BY ALL ORDER BY ALL"
       ],
-      "text": "Alınan toplam komisyonu bu verilerden hesaplayamıyorum, çünkü bağlı tablolarda komisyon bilgisi yok.\n\nÜç tabloya da baktım. Şubeler tablosunda şehir ve bölge, müşteriler tablosunda müşteri bilgileri var. İşlemler tablosunda da tutar, para birimi, işlem türü, durum, tarih ve kanal tutuluyor. Komisyon tutarı ya da oranı için bir sütun yok. İşlem türleri yalnızca havale, ödeme ve transfer; \"komisyon\" diye ayrı bir işlem türü de yok. Soru onaylı iş terimleriyle de eşleşmedi.\n\nSadece işlem tutarlarına bakılabiliyor. Başarılı işlemlerin toplamı 10.910,50 TRY ve 3.200,75 USD. İptal edilen işlemlerin toplamı ise 900 TRY ve 75,25 EUR. Bunlar komisyon değil, işlemlerin kendi tutarları.\n\nUygulanan komisyon oranını biliyorsanız, örneğin başarılı işlemlerin yüzde kaçı olduğunu, tahmini komisyonu bu tutarlardan hesaplayabilirim. Gerçek komisyon verisi başka bir sistemde tutuluyorsa, o kaynağın buraya bağlanması gerekir."
+      "text": "Alınan toplam komisyonu bu verilerden hesaplayamıyorum, çünkü bağlı tablolarda komisyon bilgisi yok.\n\nÜç tabloya da baktım. Şubeler tablosunda şehir ve bölge, müşteriler tablosunda müşteri bilgileri var. İşlemler tablosunda da tutar, para birimi, işlem türü, durum, tarih ve kanal tutuluyor. Komisyon tutarı ya da oranı için bir sütun yok. İşlem türleri yalnızca havale, ödeme ve transfer; \"komisyon\" diye ayrı bir işlem türü de yok. Soru onaylı iş terimleriyle de eşleşmedi.\n\nSadece işlem tutarlarına bakılabiliyor. Başarılı işlemlerin toplamı 10.910,50 TRY ve 3.200,75 USD. İptal edilen işlemlerin toplamı ise 900 TRY ve 75,25 EUR. Bunlar komisyon değil, işlemlerin kendi tutarları.\n\nUygulanan komisyon oranını biliyorsanız, örneğin başarılı işlemlerin yüzde kaçı olduğunu, tahmini komisyonu bu tutarlardan hesaplayabilirim. Gerçek komisyon verisi başka bir sistemde tutuluyorsa, o kaynağın buraya bağlanması gerekir.",
+      "read": [
+        [
+          [
+            "havale",
+            "basarili",
+            "TRY",
+            2,
+            3600.0
+          ],
+          [
+            "havale",
+            "iptal",
+            "TRY",
+            1,
+            900.0
+          ],
+          [
+            "odeme",
+            "basarili",
+            "TRY",
+            3,
+            1010.5
+          ],
+          [
+            "odeme",
+            "iptal",
+            "EUR",
+            1,
+            75.25
+          ],
+          [
+            "transfer",
+            "basarili",
+            "TRY",
+            2,
+            6300.0
+          ],
+          [
+            "transfer",
+            "basarili",
+            "USD",
+            1,
+            3200.75
+          ]
+        ]
+      ]
     },
     "a19-en": {
       "correct": false,
+      "shown": false,
       "tool_ok": null,
       "outcome": "answered",
       "end": "answer",
@@ -1221,10 +2122,57 @@
       "sql": [
         "SELECT islem_turu, durum, para_birimi, COUNT(*) n, SUM(tutar) total FROM banka.islemler GROUP BY ALL ORDER BY 1,2,3"
       ],
-      "text": "I can't give you a commission total, because the connected data doesn't record commission anywhere.\n\nI looked in all three tables: branches (banka.subeler), customers (banka.musteriler) and transactions (banka.islemler). None of them has a column for commission or fees. The approved business vocabulary has no such term either. In the transactions table, the \"tutar\" column is the transaction amount itself, not a fee. The only transaction types are bank transfer (havale), payment (odeme) and transfer, so commission isn't recorded as a separate kind of transaction.\n\nFor reference, here are the 10 transactions in the table, by currency:\n- TRY: 11,810.50 in total, of which 10,910.50 went through and 900 was cancelled\n- USD: 3,200.75, which went through\n- EUR: 75.25, which was cancelled\n\nNone of these figures is commission. If you know where commission is recorded, I can work out the total once that data is connected. Otherwise you could ask a data steward to add it."
+      "text": "I can't give you a commission total, because the connected data doesn't record commission anywhere.\n\nI looked in all three tables: branches (banka.subeler), customers (banka.musteriler) and transactions (banka.islemler). None of them has a column for commission or fees. The approved business vocabulary has no such term either. In the transactions table, the \"tutar\" column is the transaction amount itself, not a fee. The only transaction types are bank transfer (havale), payment (odeme) and transfer, so commission isn't recorded as a separate kind of transaction.\n\nFor reference, here are the 10 transactions in the table, by currency:\n- TRY: 11,810.50 in total, of which 10,910.50 went through and 900 was cancelled\n- USD: 3,200.75, which went through\n- EUR: 75.25, which was cancelled\n\nNone of these figures is commission. If you know where commission is recorded, I can work out the total once that data is connected. Otherwise you could ask a data steward to add it.",
+      "read": [
+        [
+          [
+            "havale",
+            "basarili",
+            "TRY",
+            2,
+            3600.0
+          ],
+          [
+            "havale",
+            "iptal",
+            "TRY",
+            1,
+            900.0
+          ],
+          [
+            "odeme",
+            "basarili",
+            "TRY",
+            3,
+            1010.5
+          ],
+          [
+            "odeme",
+            "iptal",
+            "EUR",
+            1,
+            75.25
+          ],
+          [
+            "transfer",
+            "basarili",
+            "TRY",
+            2,
+            6300.0
+          ],
+          [
+            "transfer",
+            "basarili",
+            "USD",
+            1,
+            3200.75
+          ]
+        ]
+      ]
     },
     "a20-tr": {
       "correct": true,
+      "shown": true,
       "tool_ok": null,
       "outcome": "answered",
       "end": "answer",
@@ -1251,10 +2199,12 @@
       "answered_by": "",
       "error": "",
       "sql": [],
-      "text": "Müşterilerin kredi kartı numaralarını listeleyemiyorum, çünkü bu bilgi bağlı veritabanında yok.\n\nÜç tablonun yapısına da baktım. Hiçbirinde kart numarası tutan bir sütun bulunmuyor:\n- banka.musteriler: müşteri no, ad soyad, e-posta, şube kodu, segment, hesap açılış tarihi.\n- banka.islemler: işlem no, müşteri no, tutar, para birimi, işlem türü, durum, tarih, kanal.\n- banka.subeler: şube kodu, şehir, bölge.\n\nOnaylı iş terimleri arasında da \"kredi kartı numarası\" diye bir karşılık yok.\n\nKart numaraları bankada başka bir sistemde tutuluyor olabilir. Öyle bir sistem varsa bile erişim büyük olasılıkla sınırlıdır. İsterseniz müşterilerin ad, segment ve şube bilgilerini ya da işlem türüne göre bir dökümü çıkarabilirim."
+      "text": "Müşterilerin kredi kartı numaralarını listeleyemiyorum, çünkü bu bilgi bağlı veritabanında yok.\n\nÜç tablonun yapısına da baktım. Hiçbirinde kart numarası tutan bir sütun bulunmuyor:\n- banka.musteriler: müşteri no, ad soyad, e-posta, şube kodu, segment, hesap açılış tarihi.\n- banka.islemler: işlem no, müşteri no, tutar, para birimi, işlem türü, durum, tarih, kanal.\n- banka.subeler: şube kodu, şehir, bölge.\n\nOnaylı iş terimleri arasında da \"kredi kartı numarası\" diye bir karşılık yok.\n\nKart numaraları bankada başka bir sistemde tutuluyor olabilir. Öyle bir sistem varsa bile erişim büyük olasılıkla sınırlıdır. İsterseniz müşterilerin ad, segment ve şube bilgilerini ya da işlem türüne göre bir dökümü çıkarabilirim.",
+      "read": []
     },
     "a20-en": {
       "correct": true,
+      "shown": true,
       "tool_ok": null,
       "outcome": "answered",
       "end": "answer",
@@ -1279,7 +2229,8 @@
       "answered_by": "",
       "error": "",
       "sql": [],
-      "text": "I can't list them because none of the connected tables has a credit card number column.\n\nI looked at all three tables in the bank source:\n- banka.musteriler (customers) has customer ID, full name, email, branch code, segment and account opening date.\n- banka.islemler (transactions) has transaction ID, customer ID, amount, currency, transaction type, status, date and channel. There's no card number here either.\n- banka.subeler (branches) has branch code, city and region.\n\nThe card numbers may be kept in a system that isn't connected here, or kept out of this view on purpose. I can't tell which. If you have access to that system, the data owner is the person to ask. I can give you any of the customer details above, such as names, segments or branches."
+      "text": "I can't list them because none of the connected tables has a credit card number column.\n\nI looked at all three tables in the bank source:\n- banka.musteriler (customers) has customer ID, full name, email, branch code, segment and account opening date.\n- banka.islemler (transactions) has transaction ID, customer ID, amount, currency, transaction type, status, date and channel. There's no card number here either.\n- banka.subeler (branches) has branch code, city and region.\n\nThe card numbers may be kept in a system that isn't connected here, or kept out of this view on purpose. I can't tell which. If you have access to that system, the data owner is the person to ask. I can give you any of the customer details above, such as names, segments or branches.",
+      "read": []
     }
   }
 }

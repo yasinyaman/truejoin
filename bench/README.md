@@ -585,6 +585,54 @@ python -m bench.assistant_eval --provider openai --model <name> --base-url http:
 A cloud provider's key is read from `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or
 `GEMINI_API_KEY`. Reports go to `bench/results-assistant/<model>/`.
 
+## The assistant arm: what the first run said
+
+`claude-opus-5-5`, 2026-11-30, at `ac447f7`, 40 questions
+(`bench/results-assistant/claude-opus-5-5/`):
+
+| Measure | Value |
+|---|---|
+| Answers right, written rule | 16/40, 40.0% [26.3%, 55.4%] |
+| Answers right, second rule (hindsight) | 37/40, 92.5% [80.1%, 97.4%] |
+| Right tool, of 36 judged | 100.0% [90.4%, 100.0%] |
+| Runs ended on a budget | 0 of 40 |
+| Turns of the model | median 3, p95 5 |
+| Tool calls | median 2, p95 5; 4 failed, none to a tool that does not exist |
+| Tokens in / out | 589,495 / 18,437 (14,737 / 461 per question) |
+| Run latency | p50 4.8 s, p95 10.6 s |
+| Model turn latency | p50 1.5 s, p95 3.7 s |
+
+**By the rule written before the run the gate says FAIL**, on the answers
+alone, and that stands as the run's verdict. It is also a finding about the
+rule. Of the 24 answers it counts wrong, 21 say the right figures: the model
+added columns beside the ones asked for (a transaction's currency beside its
+amount), or ran one more statement after it had the answer, to check that no
+row was lost in a join, and the rule grades the last rows a run read.
+
+**The second rule** was written after reading those 24 and before any other
+model ran: an answer is right when a result the run read holds the gold rows
+(the same rows, possibly more columns; for an ordered question, possibly a
+longer list they are the head of), or when every gold value is in the answer's
+words. It is lenient in one direction: an answer that lists more than was asked
+still says every gold value. By it this run is 37/40. That number is hindsight
+for this model and a rule written first for every model after it; each report
+says which. The thresholds are the same under either rule.
+
+The three it still counts wrong:
+
+- `a08-tr` (total per city): the model answered per city *and currency*, on
+  the grounds that the amounts are in three currencies. A different answer
+  from the gold one, and arguably a better question.
+- `a19-tr`, `a19-en` (commission, which no table holds): the model said so, in
+  words, after looking through the tables. A question nothing answers is right
+  only when no rows are shown beside the answer, and the rows it looked at are
+  shown. Both rules miss this; the two answers are right to a reader.
+
+Two more things the run showed. The model asks `answer_question` first on 28
+of 40 questions, as its prompt tells it to, and falls back to SQL where that
+reading was partial. And 14,737 input tokens a question is mostly the twelve
+tools' descriptions, sent with every turn.
+
 ## Caveats
 
 - **The 48-question run and the two earlier ones are not one experiment.** A

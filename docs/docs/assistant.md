@@ -201,6 +201,23 @@ The console's Assistant mode ran with the same model the same day, for the
 README's film (`scripts/demo/record.js`, its `assistant` scene): five tool
 calls and an answer in about sixteen seconds, with no Markdown in it.
 
+**Measured over 40 questions** (`python -m bench.assistant_eval`, the bench's
+made-up bank tables; thresholds written before the first run: 70% of answers
+right, the right tool 80% of the time, at most 10% of runs ended on a budget,
+a median of at most 4 turns):
+
+| Model | Answers right, written rule | Second rule | Right tool | Ended on a budget | Turns (median) | Tokens in / out per question | Run p50 / p95 |
+|---|---|---|---|---|---|---|---|
+| Anthropic `claude-opus-5-5`, 2026-11-30 | 16/40 | 37/40 (hindsight) | 36/36 | 0 | 3 | 14,737 / 461 | 4.8 s / 10.6 s |
+
+The written rule compares the rows shown beside the answer with a gold
+query's rows, and by it this model fails the gate. Most of what it counts
+wrong is a right answer beside more rows than were asked for: the model adds
+columns, or runs one more statement to check itself. A second rule, written
+after that run and before any other, counts an answer right when a result the
+run read holds the gold rows or the words say every gold value. The method,
+both rules and what each still misses are in `bench/README.md`.
+
 **Not run live:** the OpenAI-compatible, Gemini and Ollama adapters, which
 have the SDK-level tests only. Small local models call tools
 less reliably than the one above; the step budget and the `exhausted` outcome
