@@ -42,6 +42,7 @@ from truejoin.domain.olap.assistant import (
     clip_result,
 )
 from truejoin.ports.audit import AuditSink, NullAuditSink
+from truejoin.ports.tracing import NullSpan, NullTracer, Span, Tracer
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +107,7 @@ class AssistantService:
         audit: AuditSink | None = None,
         mask_everyone: bool = False,
         clock: Callable[[], float] = time.monotonic,
+        tracer: Tracer | None = None,
     ) -> None:
         self._tools = tools
         self._chat = chat
@@ -118,6 +120,8 @@ class AssistantService:
         #: Whether every caller's run is under the default masks (a model outside the process).
         self.mask_everyone = mask_everyone
         self._clock = clock
+        #: Spans of a run, its turns and its tool calls: numbers and names, never text.
+        self._tracer: Tracer = tracer or NullTracer()
         self._slots = threading.BoundedSemaphore(max(1, self.limits.max_concurrent))
 
     @property
@@ -147,6 +151,9 @@ class AssistantService:
             scope = replace(scope, request_id=uuid.uuid4().hex)
         started = self._clock()
         state = _Run()
+        state.span = self._tracer.start(
+            "assistant.run", provider=self.provider, model=self.model, request_id=scope.request_id
+        )
         if not self._slots.acquire(blocking=False):
             state.end("refused", "every assistant slot is busy", "busy")
             self._record(scope, conversation, question, state, started)
@@ -203,23 +210,39 @@ class AssistantService:
         if left <= 0:
             yield self._failed(state, "timeout", self._timed_out())
             return None
+        # A turn's span is the wait for the model and then the tools it asked
+        # for; it is closed when the next turn opens, or with the run.
+        state.turn.end()
+        span = state.turn = self._tracer.start(
+            "assistant.turn", state.span, index=state.steps + 1, allow_tools=allow_tools
+        )
         began = time.perf_counter()
         try:
             turn = self._chat(messages, self._specs, allow_tools, left)
         except TimeoutError:
+            span.set(failed=True)
             yield self._failed(state, "timeout", self._timed_out())
             return None
         except LLMError as e:
+            span.set(failed=True)
             yield self._failed(state, "model", e.message)
             return None
         except Exception as e:  # the server's own stop mid-run, a provider's surprise
             logger.warning("The assistant's model failed: %s", e)
+            span.set(failed=True)
             yield self._failed(state, "model", f"The model did not answer: {e}")
             return None
         finally:
-            state.model_ms += (time.perf_counter() - began) * 1000
+            waited = (time.perf_counter() - began) * 1000
+            state.model_ms += waited
+            span.set(model_ms=round(waited, 1))
         state.steps += 1
         state.count(turn)
+        span.set(
+            input_tokens=turn.input_tokens,
+            output_tokens=turn.output_tokens,
+            requested=len(turn.tool_calls),
+        )
         return turn
 
     def _timed_out(self) -> str:
@@ -237,6 +260,9 @@ class AssistantService:
         index = state.index
         arguments = dict(call.arguments)
         yield StepEvent(index, "call", call.name, arguments)
+        # The tool's name only when it is one of ours: any other is a word a model wrote.
+        named = call.name if call.name in self._allowed else "unknown"
+        span = self._tracer.start("assistant.tool", state.turn, index=index, tool=named)
         began = time.perf_counter()
         if call.error:
             result: dict[str, Any] = {"error": call.error}
@@ -251,6 +277,12 @@ class AssistantService:
             state.keep(call.name, arguments, result)
         error = str(result.get("error", "")) if isinstance(result, Mapping) else ""
         rows = result.get("row_count")
+        span.set(
+            failed=bool(error),
+            row_count=rows if isinstance(rows, int) and rows >= 0 else None,
+            duration_ms=round((time.perf_counter() - began) * 1000, 1),
+        )
+        span.end()
         yield StepEvent(
             index,
             "result",
@@ -330,6 +362,22 @@ class AssistantService:
         self, scope: AccessScope, conversation: str, question: str, state: _Run, started: float
     ) -> None:
         """One run in the audit trail: how it went, never what was said."""
+        duration = (self._clock() - started) * 1000
+        try:
+            state.turn.end()
+            state.span.set(
+                outcome=state.outcome,
+                end=state.how,
+                steps=state.steps,
+                tool_calls=state.tool_calls,
+                input_tokens=state.input_tokens,
+                output_tokens=state.output_tokens,
+                duration_ms=round(duration, 1),
+                model_ms=round(state.model_ms, 1),
+            )
+            state.span.end()
+        except Exception:  # a trace, never a reason a run fails
+            logger.exception("Could not close the assistant's spans")
         try:
             self._audit.record(
                 AssistantRun(
@@ -343,7 +391,7 @@ class AssistantService:
                     model=self.model,
                     steps=state.steps,
                     tool_calls=state.tool_calls,
-                    duration_ms=(self._clock() - started) * 1000,
+                    duration_ms=duration,
                     input_tokens=state.input_tokens,
                     output_tokens=state.output_tokens,
                     reason=state.reason,
@@ -367,6 +415,8 @@ class _Run:
         self.reason = "stopped before it ended"
         self.how: AssistantEnd = "stopped"
         self.model_ms = 0.0
+        self.span: Span = NullSpan()
+        self.turn: Span = NullSpan()
         self.steps = 0
         self.index = 0
         self.tool_calls = 0

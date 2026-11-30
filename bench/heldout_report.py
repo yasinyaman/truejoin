@@ -56,7 +56,7 @@ def run_schema(schema: BenchSchema, model: Any = None) -> tuple[list[str], list[
 
 
 def build(model: Any = None, label: str = "") -> dict[str, Any]:
-    """Per schema and pooled: right answers with their interval, invented names, pairs."""
+    """Per schema and pooled: right answers with their interval, answers that did not run, pairs."""
     per: dict[str, dict[str, dict[str, bool]]] = {}
     invented: dict[str, dict[str, int]] = {}
     sizes: dict[str, int] = {}
@@ -68,8 +68,11 @@ def build(model: Any = None, label: str = "") -> dict[str, Any]:
             per.setdefault(result.name, {})[schema.source] = {
                 qid: grades[qid].correct for qid in ids
             }
+            # Not the count of invented names: read out of SQL, it takes a table's
+            # short name or a function for one. A statement that ran named nothing
+            # that is not there, so what is counted is what did not run.
             invented.setdefault(result.name, {})[schema.source] = sum(
-                grades[qid].hallucinated_any for qid in ids
+                bool(grades[qid].error) for qid in ids
             )
     arms: dict[str, Any] = {}
     for name, by_schema in per.items():
@@ -82,13 +85,13 @@ def build(model: Any = None, label: str = "") -> dict[str, Any]:
                 "right": sum(values),
                 "of": len(values),
                 "interval": wilson_interval(sum(values), len(values)).as_dict(),
-                "invented": invented[name][source],
+                "failed": invented[name][source],
             }
         row["pooled"] = {
             "right": sum(pooled),
             "of": len(pooled),
             "interval": wilson_interval(sum(pooled), len(pooled)).as_dict(),
-            "invented": sum(invented[name].values()),
+            "failed": sum(invented[name].values()),
         }
         arms[name] = row
     pairs = []
@@ -131,12 +134,12 @@ def to_markdown(report: dict[str, Any]) -> str:
         "",
         "| Arm | "
         + " | ".join(f"{source} ({n})" for source, n in sizes.items())
-        + f" | pooled ({total}) | Invented a name |",
+        + f" | pooled ({total}) | Did not run |",
         "|---|" + "---|" * (len(sizes) + 2),
     ]
     for name, row in report["arms"].items():
         cells = " | ".join(_cell(row[source]) for source in sizes)
-        lines.append(f"| {name} | {cells} | {_cell(row['pooled'])} | {row['pooled']['invented']} |")
+        lines.append(f"| {name} | {cells} | {_cell(row['pooled'])} | {row['pooled']['failed']} |")
     if report["pairs"]:
         lines += [
             "",

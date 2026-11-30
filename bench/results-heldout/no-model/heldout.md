@@ -2,6 +2,6 @@
 
 No model.
 
-| Arm | banka (16) | perakende (64) | pooled (80) | Invented a name |
+| Arm | banka (16) | perakende (64) | pooled (80) | Did not run |
 |---|---|---|---|---|
-| terms | 12/16 [51%, 90%] | 32/64 [38%, 62%] | 44/80 [44%, 65%] | 0 |
+| terms | 12/16 [51%, 90%] | 32/64 [38%, 62%] | 44/80 [44%, 65%] | 9 |

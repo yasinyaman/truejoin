@@ -1,0 +1,4 @@
+{
+  "note": "Dollars per million tokens, input and output, for the assistant arm's cost column. Empty on purpose: a price belongs here with its source and the date it was read, entered by whoever pays it. A model that is not listed gets no cost.",
+  "models": {}
+}

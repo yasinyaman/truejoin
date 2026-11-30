@@ -650,6 +650,18 @@ def _wire_assistant(
         result: ModelTurn = loop.submit(turn, timeout=timeout + 5)
         return result
 
+    tracer = None
+    if config.tracing:
+        from truejoin.adapters.outbound.tracing.otel import otlp_tracer
+
+        try:
+            tracer = otlp_tracer()
+        except RuntimeError as e:
+            # The assistant still answers; what is missing is said once, here.
+            logger.warning("%s", e)
+        else:
+            fusion.on_close.append(tracer.close)
+
     masking = settings.settings.masking
     masked_by_default = MaskingPolicy(
         rules=dict(masking.rules),
@@ -673,6 +685,7 @@ def _wire_assistant(
         # Rows sent to a model outside the server are masked as for a caller with
         # no roles, whoever asks. With no masks configured there are none to force.
         mask_everyone=slot.is_cloud_provider and bool(masked_by_default),
+        tracer=tracer,
     )
     fusion.assistant_unavailable = ""
     fusion.on_close.insert(0, lambda: loop.submit(model.close(), timeout=10))

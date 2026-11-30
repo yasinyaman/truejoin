@@ -378,6 +378,11 @@ olap:
     rate_limit: 10/minute         # per API key
     history_turns: 6              # earlier questions and answers sent along; 0 = none
     max_concurrent: 4             # questions answered at once
+    # A trace of each question with OpenTelemetry (pip install 'truejoin[otel]'):
+    # the run, each turn of the model, each tool call; timings, tokens and how
+    # it ended, never the question, the answer or SQL. Sent with OTLP over HTTP
+    # to OTEL_EXPORTER_OTLP_ENDPOINT (default http://localhost:4318).
+    tracing: false
   # How fresh the data is. A table, once loaded, answers from what was loaded.
   # Every refresh_interval seconds the running server reads again each table it
   # holds whole: a table under `refresh` is topped up (only rows above the

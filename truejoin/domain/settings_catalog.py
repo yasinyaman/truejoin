@@ -209,6 +209,7 @@ HELP: dict[str, str] = {
     "olap.assistant.rate_limit": "Questions allowed per API key (else per client), as in 10/minute.",
     "olap.assistant.history_turns": "Earlier questions and answers of a conversation sent with a new one. 0 = none.",
     "olap.assistant.max_concurrent": "Questions answered at once; one more is told to try again.",
+    "olap.assistant.tracing": "Send a trace of each question (the run, each turn of the model, each tool call) with OpenTelemetry: timings, tokens and how it ended, never the question, the answer or SQL. Where to is OTEL_EXPORTER_OTLP_ENDPOINT.",
     "olap.remote.url": "Another Truejoin node to read over HTTP. Empty = none.",
     "olap.remote.databases": "Its databases to connect. Empty = every one it lists.",
     "olap.remote.api_key": "The key this server presents to it.",

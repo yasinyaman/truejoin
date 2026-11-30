@@ -102,7 +102,6 @@ class TestTheReportOverBothSchemas:
         assert report["questions"] == {"banka": 16, "perakende": 64}
         assert terms["pooled"]["of"] == 80
         assert terms["pooled"]["right"] == terms["banka"]["right"] + terms["perakende"]["right"]
-        assert terms["pooled"]["invented"] == 0
         # Floors at what the first run said (2026-11-30), not targets: do not
         # change the planner to pass one of these questions.
         assert terms["banka"]["right"] >= 12
@@ -117,7 +116,9 @@ class TestTheReportOverBothSchemas:
         model = ScriptedModel(["SELECT 1"])
         report = heldout_report.build(model, "scripted")
         assert list(report["arms"]) == ["raw", "catalog", "terms"]
-        assert report["arms"]["raw"]["pooled"]["right"] == 0
+        raw = report["arms"]["raw"]["pooled"]
+        # One scripted reply: the first statement runs and is wrong, the rest never come.
+        assert (raw["right"], raw["of"], raw["failed"]) == (0, 80, 79)
         pairs = {(p["first"], p["second"]): p for p in report["pairs"]}
         assert pairs[("raw", "terms")]["only_second"] == report["arms"]["terms"]["pooled"]["right"]
         assert "Paired over the 80" in heldout_report.to_markdown(report)

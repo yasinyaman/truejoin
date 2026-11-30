@@ -667,6 +667,9 @@ class AssistantConfig(BaseModel):
     history_turns: int = Field(default=6, ge=0, le=20)
     # Questions answered at once; one more is told to try again.
     max_concurrent: int = Field(default=4, ge=1, le=32)
+    # Spans of each run, turn and tool call, sent with OTLP (the `otel` extra;
+    # where to is OTEL_EXPORTER_OTLP_ENDPOINT). Numbers and names, never text.
+    tracing: bool = False
 
     @field_validator("rate_limit")
     @classmethod

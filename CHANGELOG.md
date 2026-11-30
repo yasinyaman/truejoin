@@ -8,6 +8,13 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
+- **The assistant's runs can be traced.** `olap.assistant.tracing` sends each
+  question as an OpenTelemetry trace (the `otel` extra, OTLP over HTTP): the
+  run, each turn of the model and each tool call under the turn that asked
+  for it, with timings, tokens and how it ended. Never the question, the
+  answer, an argument, SQL or a value: the adapter keeps a list of the
+  attributes a span may carry. The bench's assistant report gains p50 and p95
+  latency and, for a model listed in `bench/prices.json`, a cost.
 - **The assistant is measured with a real model.** `python -m bench.assistant_eval`
   runs the product's own loop over 40 questions and reports right answers
   (the rows beside the answer, against a gold query), the right tool, turns,
@@ -1155,6 +1162,12 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Anthropic text generation failed on a reply that opened with reasoning,
+  and on JSON in a fence.** `generate()` read the first block of a reply for
+  its text, and a thinking block has none; and the Messages API has no JSON
+  mode, so a reply asked for as JSON could come wrapped and fail to parse. In
+  catalog analysis both showed as a table that "kept its bare names". Found by
+  running term extraction against the live API.
 - **Anthropic as the model works again.** The locked `anthropic` SDK's
   `messages.create` no longer takes `temperature`, and the provider sent it:
   every call failed with a `TypeError` before anything left the process, so

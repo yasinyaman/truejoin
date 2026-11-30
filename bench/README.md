@@ -633,6 +633,83 @@ of 40 questions, as its prompt tells it to, and on 11 that one call is the
 whole run. And 14,737 input tokens a question is mostly the twelve tools'
 descriptions, sent with every turn.
 
+## The held-out questions on two schemas
+
+Sixteen held-out questions on one schema left every interval wide. There is
+now a second schema (`bench/schemas.py`, `PERAKENDE`: retail, six tables, an
+order-line table between orders and products, a city on both the store and the
+customer) and 64 held-out questions on it
+(`questions/perakende-heldout.json`, 32 in each language, 28 of them joins).
+The order things were done in is the point: the questions were committed
+(`d99764c`, 2026-11-30) before the schema had a catalog, a
+term or a word list; its terms were then written by `claude-opus-5-5` through
+the product's own term extraction (`catalogs/perakende.json`; the bank's were
+written by `qwen2.5-coder:7b`); and the planner has not been changed since.
+
+`python -m bench.heldout_report --provider anthropic --model claude-opus-5-5`
+(2026-11-30, `bench/results-heldout/claude-opus-5-5/`):
+
+| Arm | banka (16) | perakende (64) | pooled (80) | Did not run |
+|---|---|---|---|---|
+| raw | 10/16 [39%, 82%] | 53/64 [72%, 90%] | 63/80 [69%, 86%] | 0 |
+| catalog | 11/16 [44%, 86%] | 59/64 [83%, 97%] | 70/80 [78%, 93%] | 0 |
+| terms | 12/16 [51%, 90%] | 32/64 [38%, 62%] | 44/80 [44%, 65%] | 9 |
+
+| Paired over the 80 | Only first right | Only second right | p |
+|---|---|---|---|
+| raw vs catalog | 1 | 8 | 0.039 |
+| raw vs terms | 27 | 8 | 0.002 |
+| catalog vs terms | 29 | 3 | < 0.001 |
+
+What this says, and it is not what the earlier runs said:
+
+- **With a strong model, writing SQL from the catalog beats the term layer on
+  right answers, and the difference is not noise**: 70 against 44 of 80. The
+  earlier comparison (`terms` 13 of 16 against `catalog` 10 of 16) was with a
+  7b local model and on the schema the planner was tuned beside. On a schema
+  it had never seen, `terms` reads half the questions.
+- The intervals did narrow: `terms` was [51%, 90%] on 16 and is [44%, 65%] on
+  80. The pooled number is lower than the bank's, which is what a held-out set
+  on a second schema is for.
+- What the term layer still has is not in this table: it asks no model, takes
+  milliseconds, answers the same question the same way every time, and when
+  it cannot read a question it says so (the 9 that did not run) where a model
+  writes something. Whether that is worth 26 answers in 80 depends on whether
+  a model of this size may be used at all, which on-premises it often may not.
+- "Did not run" replaces the earlier reports' count of invented names here.
+  That count reads names out of the SQL and takes a table's short name (`k`,
+  `u`), `USING` or a function such as `strftime` for an invented one: on this
+  model's SQL it reported 45 for `raw`, an arm with 63 right answers. A
+  statement that ran named nothing that is not there. The old count is left as
+  it is in the earlier reports, whose gate was written against it.
+
+The same rule as before holds for both sets: do not change the planner to pass
+one of these questions. `bench/tests/test_schemas.py` holds floors at what
+this first run said (12 and 32); they are not targets. The local-model arms on
+the second schema have not been run: `python -m bench.heldout_report
+--provider ollama --model qwen2.5-coder:7b`.
+
+## The assistant arm: three models
+
+`python -m bench.assistant_compare` (`bench/results-assistant/compare-banka-assistant.md`):
+
+| Model | Written rule | Second rule | Right tool | Ended on a budget | Turns (median, p95) | Tokens in / out per question | Run p50 / p95 |
+|---|---|---|---|---|---|---|---|
+| `claude-haiku-5-5` | 16/40 | 37/40 | 36/36 | 0/40 | 3, 4 | 13,872 / 542 | 3.7 s / 5.5 s |
+| `claude-opus-5-5` | 16/40 | 37/40 (hindsight) | 36/36 | 0/40 | 3, 5 | 14,737 / 461 | 4.8 s / 10.6 s |
+| `claude-sonnet-5-5` | 12/40 | 37/40 | 35/36 | 0/40 | 3, 4 | 16,210 / 434 | 4.5 s / 6.7 s |
+
+The two models run after the second rule was written pass the gate by it. The
+three do not separate: each misses three, and the same three kinds (a total
+per city answered per city and currency, and the two questions about a
+commission no table holds, where both rules count a correct refusal wrong).
+Forty questions over 18 rows are too easy to tell these models apart; what the
+arm shows is that the loop works with each, what it costs in tokens, and how
+long it takes. Only one provider was run: an OpenAI key and a Gemini key were
+not available to the session that ran these, and no local model was. There is
+no cost column because `bench/prices.json` is empty: a price goes there with
+its source and date, from whoever pays it.
+
 ## Caveats
 
 - **The 48-question run and the two earlier ones are not one experiment.** A
