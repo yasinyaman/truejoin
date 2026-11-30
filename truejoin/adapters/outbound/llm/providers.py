@@ -271,7 +271,13 @@ class AnthropicProvider(LLMProvider):
         try:
             create = self.client.messages.create
             response = await create(**_accepted(create, kwargs))
-            content: str | None = response.content[0].text
+            # The words are the text blocks: a reply may open with the model's
+            # reasoning, a block of another kind that has no text.
+            content = "".join(
+                block.text
+                for block in response.content
+                if getattr(block, "type", "text") == "text" and getattr(block, "text", None)
+            )
             if not content:
                 raise LLMGenerationError("Empty response from Anthropic")
             return content.strip()
