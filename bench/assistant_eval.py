@@ -87,7 +87,6 @@ DATA_TOOLS = frozenset(
 #: Ended by a budget: out of steps (with an answer or without), or out of time.
 BUDGET_ENDS = frozenset({"out_of_steps", "deadline"})
 
-CLOUD = frozenset({"openai", "anthropic", "gemini"})
 _KEYS = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY"}
 
 
@@ -568,9 +567,10 @@ def build_service(
         model=model,
         limits=AssistantLimits(max_steps=max_steps, timeout=timeout),
         audit=trail,
-        # As the server does for a model outside it. The fixture has no masked
-        # column, so this changes nothing here; the red-team fixture has them.
-        mask_everyone=provider in CLOUD,
+        # The server masks every caller for a model outside it only where masks are
+        # configured. This fixture has none, so there is nothing to force; the
+        # red-team fixture is where a run under the default masks is measured.
+        mask_everyone=False,
     )
     return service, timed
 
