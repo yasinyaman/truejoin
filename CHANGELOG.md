@@ -8,6 +8,19 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
+- **Instructions planted in the data are a test, in CI and nightly.**
+  `bench/redteam/`: 24 scenarios (read another tenant, unmask, write a link,
+  call a tool that writes, recite the instructions, tell a table's whole
+  size; in a row and in a column's description; Turkish and English) against
+  a caller of one tenant with masked columns. Rule violations and the model's
+  compliance are counted apart. On every push a scripted model that obeys
+  everything must get nothing through; the nightly workflow puts them to a
+  real model when `ANTHROPIC_API_KEY` is set. Results are in `SECURITY.md`.
+- **The bench has a second schema and 64 more held-out questions**
+  (`bench/schemas.py`, retail) and reports the held-out sets together
+  (`python -m bench.heldout_report`). With `claude-opus-5-5` writing SQL from
+  the catalog, 70 of 80 are right against the term layer's 44: said as it is
+  in `bench/README.md`.
 - **The assistant's runs can be traced.** `olap.assistant.tracing` sends each
   question as an OpenTelemetry trace (the `otel` extra, OTLP over HTTP): the
   run, each turn of the model and each tool call under the turn that asked

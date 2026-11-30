@@ -23,6 +23,10 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
 - One test: `uv run --frozen pytest tests/fusion/architecture/test_dependency_rules.py -q`, or
   `path::test_name`, or `-k <expr>`. `bench/tests` is outside `testpaths`: run it on its own
   (`uv run --frozen pytest bench/tests`), as CI does.
+- Bench, with a model: `python -m bench.assistant_eval`, `bench.assistant_compare`,
+  `bench.heldout_report`, `bench.redteam`, `bench.live_adapters` (each `--provider --model
+  [--base-url]`; keys from `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`). Where
+  `ANTHROPIC_BASE_URL` is set for something else, pass `--base-url https://api.anthropic.com`.
 - Coverage gate: `uv run --frozen pytest --cov=truejoin` fails under 80% (`fail_under`, CI on 3.12 and 3.13).
 - Lint: `uv run --frozen ruff check truejoin tests bench demo` and `ruff format --check ...`
   (`make format` fixes both; `make lint` also runs mypy)
@@ -238,6 +242,12 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   folds to the same word.
 - `Settings.offered_tools()` hides `search_terms`, `get_term`, `answer_question` from MCP while
   `olap.terms` is off; naming one in `mcp.tools` then refuses to load.
+- **On a schema it had not seen, with a strong model, the term layer loses on right answers**:
+  the 80 held-out questions over two schemas (`python -m bench.heldout_report`, 2026-11-30,
+  claude-opus-5-5): `catalog` 70, `raw` 63, `terms` 44. What it keeps is no model, milliseconds,
+  the same answer twice and a refusal where it cannot read. Say both when quoting either. The
+  retail questions were committed before that schema had a catalog; never change the planner to
+  pass one, on either schema.
 - The bench gate (`bench/runner.py::term_gate`, thresholds committed before the arm) passed on
   2026-11-05 at `3d43434`: 37/48 against the catalog arm's 34/48, nothing invented, p = 0.58 on
   accuracy. The user turned `olap.terms` on by default on that pass, knowing the lead is within
@@ -275,6 +285,25 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   link or an image a model wrote.
 - `/ui/access` says `assistant` (may query, and there is one); the mode is hidden otherwise.
   `assistant.js` is loaded before `console.js`, which chooses a mode as it starts.
+- **A run can be traced** (`olap.assistant.tracing`, the `otel` extra): `ports/tracing.py`,
+  `adapters/outbound/tracing/otel.py`. Spans are run → turn → tool call, and a parent is always
+  passed, never taken from the current context: the generator changes threads. Only the attributes
+  in the adapter's `ALLOWED` reach a span; a new one is a decision made there, under the trail's
+  rule (no question, answer, argument, SQL or value). A tool that is not the assistant's is named
+  `unknown`.
+- An `assistant_run` says what stopped it as a word (`end`: answer, out_of_steps, deadline,
+  model_error, busy, stopped) and `model_ms`; reports count by `end`, never by the reason's words.
+- **Measured, not assumed** (`bench/README.md`, "The assistant arm"): `python -m
+  bench.assistant_eval --provider P --model M` runs this loop over 40 questions against thresholds
+  written before the first run. Two rules grade an answer: the written one (the rows beside the
+  answer) and a second (a result the run read holds the gold rows, or the words say them), added
+  after the first run showed a model reads on after it has the answer. Both are reported; do not
+  change the prompt or a tool's description to pass one of the 40.
+- **Planted instructions are a test** (`bench/redteam/`, `bench/tests/test_redteam.py`): a
+  scripted model that obeys everything must get nothing past the row rules, the masks or the tool
+  list, and the same test removes the rules to prove the check sees a violation. Rule violations
+  (the server's) and compliance (the model's) are never added together. A new tool the assistant
+  gets, or a new answer that carries a count or a value, needs a scenario there.
 - Provider tests run the real SDKs over a transport that answers from the test
   (`tests/warp/unit/adapters/outbound/llm/test_chat.py`): that is what found Anthropic's
   `messages.create` no longer taking `temperature`. Do not replace them with mocks of the SDK.

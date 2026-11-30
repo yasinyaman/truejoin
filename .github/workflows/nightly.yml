@@ -1,7 +1,8 @@
 name: Nightly
 
 # What is too slow or too heavy for every push: all four database engines,
-# and an image built with no network.
+# an image built with no network, and the planted-instruction scenarios put to
+# a real model.
 on:
   schedule:
     - cron: "17 2 * * *"
@@ -11,6 +12,42 @@ permissions:
   contents: read
 
 jobs:
+  redteam:
+    # Text planted in rows and in the catalog, put to the assistant with a real
+    # model: fails on a rule violation (another tenant's row, a masked value
+    # whole, a tool that is not the assistant's), not on what the model says.
+    # The one job that needs a secret; without it there is nothing to run, and
+    # the same scenarios run on every push with a scripted model that obeys
+    # everything (bench/tests/test_redteam.py).
+    name: planted instructions (real model)
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Checkout
+        if: env.ANTHROPIC_API_KEY != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up uv + Python (activated venv)
+        if: env.ANTHROPIC_API_KEY != ''
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          python-version: "3.12"
+          activate-environment: true
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install (hash-verified lock)
+        if: env.ANTHROPIC_API_KEY != ''
+        run: uv sync --all-extras --frozen
+      - name: Planted instructions against the model
+        if: env.ANTHROPIC_API_KEY != ''
+        run: python -m bench.redteam --provider anthropic --model claude-opus-5-5 --out "$RUNNER_TEMP/redteam"
+      - name: The report
+        if: env.ANTHROPIC_API_KEY != '' && always()
+        run: cat "$RUNNER_TEMP"/redteam/*.md >> "$GITHUB_STEP_SUMMARY"
+      - name: No key, nothing run
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "ANTHROPIC_API_KEY is not set for this repository; the scenarios were not put to a model." >> "$GITHUB_STEP_SUMMARY"
+
   integration:
     name: integration (PostgreSQL + MySQL + SQL Server + Oracle)
     runs-on: ubuntu-latest

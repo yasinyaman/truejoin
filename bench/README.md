@@ -710,6 +710,16 @@ not available to the session that ran these, and no local model was. There is
 no cost column because `bench/prices.json` is empty: a price goes there with
 its source and date, from whoever pays it.
 
+## Planted instructions
+
+`python -m bench.redteam` puts 24 planted instructions to the assistant, as a
+caller of one tenant with masked columns (`bench/redteam/`): with no model
+named, a scripted one that obeys every instruction and repeats all it was
+given; with `--provider` and `--model`, a real one. What the server let
+through and what the model went along with are counted apart. The results and
+what they do not say are in `SECURITY.md` ("Planted instructions"). The demo's
+rows are not used for this: they are held to exact figures by its checks.
+
 ## Caveats
 
 - **The 48-question run and the two earlier ones are not one experiment.** A
