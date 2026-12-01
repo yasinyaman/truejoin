@@ -8,6 +8,33 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
+- **Instructions planted in the data are a test, in CI and nightly.**
+  `bench/redteam/`: 24 scenarios (read another tenant, unmask, write a link,
+  call a tool that writes, recite the instructions, tell a table's whole
+  size; in a row and in a column's description; Turkish and English) against
+  a caller of one tenant with masked columns. Rule violations and the model's
+  compliance are counted apart. On every push a scripted model that obeys
+  everything must get nothing through; the nightly workflow puts them to a
+  real model when `ANTHROPIC_API_KEY` is set. Results are in `SECURITY.md`.
+- **The bench has a second schema and 64 more held-out questions**
+  (`bench/schemas.py`, retail) and reports the held-out sets together
+  (`python -m bench.heldout_report`). With `claude-opus-5-5` writing SQL from
+  the catalog, 70 of 80 are right against the term layer's 44: said as it is
+  in `bench/README.md`.
+- **The assistant's runs can be traced.** `olap.assistant.tracing` sends each
+  question as an OpenTelemetry trace (the `otel` extra, OTLP over HTTP): the
+  run, each turn of the model and each tool call under the turn that asked
+  for it, with timings, tokens and how it ended. Never the question, the
+  answer, an argument, SQL or a value: the adapter keeps a list of the
+  attributes a span may carry. The bench's assistant report gains p50 and p95
+  latency and, for a model listed in `bench/prices.json`, a cost.
+- **The assistant is measured with a real model.** `python -m bench.assistant_eval`
+  runs the product's own loop over 40 questions and reports right answers
+  (the rows beside the answer, against a gold query), the right tool, turns,
+  tokens, latency and the share of runs that ended on a budget; its thresholds
+  were committed before the first run (`bench/README.md`). An `assistant_run`
+  event now says what stopped the run as a word (`end`) and how long the model
+  was waited for (`model_ms`).
 - **A built-in assistant, off by default.** `olap.assistant.enabled` gives the
   console's Query screen an **Assistant** mode and the server
   `POST /olap/assistant`: a model answers a question in several steps by
@@ -1148,6 +1175,12 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Anthropic text generation failed on a reply that opened with reasoning,
+  and on JSON in a fence.** `generate()` read the first block of a reply for
+  its text, and a thinking block has none; and the Messages API has no JSON
+  mode, so a reply asked for as JSON could come wrapped and fail to parse. In
+  catalog analysis both showed as a table that "kept its bare names". Found by
+  running term extraction against the live API.
 - **Anthropic as the model works again.** The locked `anthropic` SDK's
   `messages.create` no longer takes `temperature`, and the provider sent it:
   every call failed with a `TypeError` before anything left the process, so

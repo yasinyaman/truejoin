@@ -69,6 +69,8 @@ odbc = ["aioodbc>=0.5.0"]
 # Oracle through python-oracledb thin mode: pure Python, no Instant Client.
 oracle = ["oracledb>=3.0,<4"]
 pandas = ["pandas>=3.0,<4"]
+# Spans of the built-in assistant's runs (olap.assistant.tracing), sent with OTLP over HTTP.
+otel = ["opentelemetry-sdk>=1.30", "opentelemetry-exporter-otlp-proto-http>=1.30"]
 demo = ["truejoin[pandas]", "numpy>=2.5,<3"]
 docs = ["mkdocs>=1.5.0", "mkdocs-material>=9.5.0", "mkdocstrings[python]>=0.24.0"]
 dev = [
@@ -82,8 +84,9 @@ dev = [
     "pip-audit>=2.7",
     "types-PyYAML>=6.0",
     "testcontainers[postgres,mysql]>=4.0",
+    "opentelemetry-sdk>=1.30",
 ]
-all = ["truejoin[llm,odbc,oracle,pandas,demo,docs,dev]"]
+all = ["truejoin[llm,odbc,oracle,pandas,otel,demo,docs,dev]"]
 
 [project.urls]
 Homepage = "https://github.com/yasinyaman/truejoin"

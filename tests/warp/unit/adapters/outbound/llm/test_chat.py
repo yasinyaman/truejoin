@@ -612,6 +612,44 @@ class TestThroughTheSdk:
         assert await anthropic_provider(server).generate("How many?", system_prompt="s") == "Four."
         assert server.sent["messages"] == [{"role": "user", "content": "How many?"}]
 
+    async def test_anthropic_generate_reads_the_words_after_the_reasoning(self):
+        """Found by a live run: a reply that opened with a thinking block had no ``text``."""
+        reply = {
+            **ANTHROPIC_TEXT,
+            "content": [
+                {"type": "thinking", "thinking": "Count them.", "signature": "c2ln"},
+                *ANTHROPIC_TEXT["content"],
+            ],
+        }
+        assert await anthropic_provider(Server(reply)).generate("How many?") == "Four."
+
+    @pytest.mark.parametrize(
+        "said",
+        [
+            '{"a": [1, 2]}',
+            '```json\n{"a": [1, 2]}\n```',
+            'Here it is:\n{"a": [1, 2]}\nAnything else?',
+        ],
+    )
+    async def test_anthropic_json_comes_without_what_was_put_around_it(self, said):
+        """Found by a live run: there is no JSON mode to ask this API for."""
+        reply = {**ANTHROPIC_TEXT, "content": [{"type": "text", "text": said}]}
+        client = LLMClient(anthropic_provider(Server(reply)))
+        assert await client.generate_json("As JSON.") == '{"a": [1, 2]}'
+
+    async def test_anthropic_json_that_is_not_json_is_left_for_the_caller_to_refuse(self):
+        reply = {**ANTHROPIC_TEXT, "content": [{"type": "text", "text": " I cannot. "}]}
+        client = LLMClient(anthropic_provider(Server(reply)))
+        assert await client.generate_json("As JSON.") == "I cannot."
+
+    async def test_anthropic_generate_with_only_reasoning_is_an_empty_answer(self):
+        reply = {
+            **ANTHROPIC_TEXT,
+            "content": [{"type": "thinking", "thinking": "Hm.", "signature": "c2ln"}],
+        }
+        with pytest.raises(LLMGenerationError, match="Empty response"):
+            await anthropic_provider(Server(reply)).generate("How many?")
+
     async def test_gemini_asks_for_a_tool_then_answers_with_its_result(self):
         server = Server(GEMINI_CALLS, GEMINI_TEXT)
         provider = gemini_provider(server)

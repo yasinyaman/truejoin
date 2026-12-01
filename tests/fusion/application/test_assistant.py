@@ -267,7 +267,8 @@ class TestItEnds:
         last = chat.calls[-1]
         assert last["allow_tools"] is False
         assert last["messages"][-1].role == "user" and "no tool calls left" in chat.sent[-1].text
-        assert recorded(audit, "assistant_run")[0]["outcome"] == "exhausted"
+        run = recorded(audit, "assistant_run")[0]
+        assert (run["outcome"], run["end"]) == ("exhausted", "out_of_steps")
 
     def test_a_model_that_never_stops_asking_is_stopped(self, app, audit):
         service, chat = assistant(app, audit, ask("list_sources"), limit={"max_steps": 3})
@@ -277,6 +278,30 @@ class TestItEnds:
         assert error.code == "model" and "ran out of steps" in error.message
         run = recorded(audit, "assistant_run")[0]
         assert (run["outcome"], run["tool_calls"]) == ("failed", 3)
+        assert run["end"] == "out_of_steps"
+
+    def test_the_record_says_what_stopped_the_run_as_a_word(self, app, audit):
+        """A report counts runs by how they ended without reading a sentence."""
+        answered, _ = assistant(app, audit, say("done"))
+        list(answered.run("q"))
+        broken, _ = assistant(app, audit, RuntimeError("down"))
+        list(broken.run("q"))
+        late, _ = assistant(
+            app, audit, say("late"), limit={"timeout": 10}, clock=self.clock(0.0, 11.0)
+        )
+        list(late.run("q"))
+        left, _ = assistant(app, audit, ask("list_sources"), say("never read"))
+        events = left.run("q")
+        next(events)
+        events.close()
+        runs = recorded(audit, "assistant_run")
+        assert [run["end"] for run in runs] == ["answer", "model_error", "deadline", "stopped"]
+
+    def test_the_record_says_how_long_the_model_was_waited_for(self, app, audit):
+        service, _ = assistant(app, audit, ask("list_sources"), say("done"))
+        list(service.run("q"))
+        run = recorded(audit, "assistant_run")[0]
+        assert 0 <= run["model_ms"] <= run["duration_ms"] + 1
 
     @staticmethod
     def clock(*times: float):

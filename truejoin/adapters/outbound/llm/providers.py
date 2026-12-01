@@ -232,6 +232,20 @@ class OpenAIProvider(LLMProvider):
         await self.client.close()
 
 
+def _json_body(text: str) -> str:
+    """The JSON in a reply that was asked to be JSON, without what a model puts around it.
+
+    The Messages API has no JSON mode to ask for, so a reply may come in a
+    Markdown fence or after a sentence. From the first brace or bracket to the
+    last; text with neither is returned as it is, for the caller to refuse.
+    """
+    starts = [at for at in (text.find("{"), text.find("[")) if at >= 0]
+    end = max(text.rfind("}"), text.rfind("]"))
+    if not starts or end < min(starts):
+        return text.strip()
+    return text[min(starts) : end + 1]
+
+
 class AnthropicProvider(LLMProvider):
     """Anthropic API provider (Claude models)."""
 
@@ -271,10 +285,16 @@ class AnthropicProvider(LLMProvider):
         try:
             create = self.client.messages.create
             response = await create(**_accepted(create, kwargs))
-            content: str | None = response.content[0].text
+            # The words are the text blocks: a reply may open with the model's
+            # reasoning, a block of another kind that has no text.
+            content = "".join(
+                block.text
+                for block in response.content
+                if getattr(block, "type", "text") == "text" and getattr(block, "text", None)
+            )
             if not content:
                 raise LLMGenerationError("Empty response from Anthropic")
-            return content.strip()
+            return _json_body(content) if response_format == "json" else content.strip()
         except LLMError:
             raise
         except Exception as e:

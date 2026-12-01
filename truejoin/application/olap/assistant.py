@@ -26,7 +26,7 @@ from typing import Any
 from truejoin.application.olap.tools import ToolService
 from truejoin.domain.gateway.errors import LLMError
 from truejoin.domain.governance.access import UNRESTRICTED, AccessScope
-from truejoin.domain.governance.audit import AssistantOutcome, AssistantRun
+from truejoin.domain.governance.audit import AssistantEnd, AssistantOutcome, AssistantRun
 from truejoin.domain.olap.assistant import (
     AnswerEvent,
     AssistantEvent,
@@ -42,6 +42,7 @@ from truejoin.domain.olap.assistant import (
     clip_result,
 )
 from truejoin.ports.audit import AuditSink, NullAuditSink
+from truejoin.ports.tracing import NullSpan, NullTracer, Span, Tracer
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +107,7 @@ class AssistantService:
         audit: AuditSink | None = None,
         mask_everyone: bool = False,
         clock: Callable[[], float] = time.monotonic,
+        tracer: Tracer | None = None,
     ) -> None:
         self._tools = tools
         self._chat = chat
@@ -118,6 +120,8 @@ class AssistantService:
         #: Whether every caller's run is under the default masks (a model outside the process).
         self.mask_everyone = mask_everyone
         self._clock = clock
+        #: Spans of a run, its turns and its tool calls: numbers and names, never text.
+        self._tracer: Tracer = tracer or NullTracer()
         self._slots = threading.BoundedSemaphore(max(1, self.limits.max_concurrent))
 
     @property
@@ -147,8 +151,11 @@ class AssistantService:
             scope = replace(scope, request_id=uuid.uuid4().hex)
         started = self._clock()
         state = _Run()
+        state.span = self._tracer.start(
+            "assistant.run", provider=self.provider, model=self.model, request_id=scope.request_id
+        )
         if not self._slots.acquire(blocking=False):
-            state.end("refused", "every assistant slot is busy")
+            state.end("refused", "every assistant slot is busy", "busy")
             self._record(scope, conversation, question, state, started)
             yield ErrorEvent(
                 "busy", "The assistant is answering as many questions as it may: try again."
@@ -190,7 +197,7 @@ class AssistantService:
         if turn is None:
             return
         if not turn.text:
-            state.end("failed", "out of steps, and the model gave no answer")
+            state.end("failed", "out of steps, and the model gave no answer", "out_of_steps")
             yield ErrorEvent("model", "The model ran out of steps and gave no answer.")
             return
         yield self._answer(turn, "exhausted", state)
@@ -203,27 +210,46 @@ class AssistantService:
         if left <= 0:
             yield self._failed(state, "timeout", self._timed_out())
             return None
+        # A turn's span is the wait for the model and then the tools it asked
+        # for; it is closed when the next turn opens, or with the run.
+        state.turn.end()
+        span = state.turn = self._tracer.start(
+            "assistant.turn", state.span, index=state.steps + 1, allow_tools=allow_tools
+        )
+        began = time.perf_counter()
         try:
             turn = self._chat(messages, self._specs, allow_tools, left)
         except TimeoutError:
+            span.set(failed=True)
             yield self._failed(state, "timeout", self._timed_out())
             return None
         except LLMError as e:
+            span.set(failed=True)
             yield self._failed(state, "model", e.message)
             return None
         except Exception as e:  # the server's own stop mid-run, a provider's surprise
             logger.warning("The assistant's model failed: %s", e)
+            span.set(failed=True)
             yield self._failed(state, "model", f"The model did not answer: {e}")
             return None
+        finally:
+            waited = (time.perf_counter() - began) * 1000
+            state.model_ms += waited
+            span.set(model_ms=round(waited, 1))
         state.steps += 1
         state.count(turn)
+        span.set(
+            input_tokens=turn.input_tokens,
+            output_tokens=turn.output_tokens,
+            requested=len(turn.tool_calls),
+        )
         return turn
 
     def _timed_out(self) -> str:
         return f"The assistant did not finish within {self.limits.timeout:g} seconds."
 
     def _failed(self, state: _Run, code: ErrorCode, message: str) -> ErrorEvent:
-        state.end("failed", message)
+        state.end("failed", message, "deadline" if code == "timeout" else "model_error")
         return ErrorEvent(code, message)
 
     def _call(
@@ -234,6 +260,9 @@ class AssistantService:
         index = state.index
         arguments = dict(call.arguments)
         yield StepEvent(index, "call", call.name, arguments)
+        # The tool's name only when it is one of ours: any other is a word a model wrote.
+        named = call.name if call.name in self._allowed else "unknown"
+        span = self._tracer.start("assistant.tool", state.turn, index=index, tool=named)
         began = time.perf_counter()
         if call.error:
             result: dict[str, Any] = {"error": call.error}
@@ -248,6 +277,12 @@ class AssistantService:
             state.keep(call.name, arguments, result)
         error = str(result.get("error", "")) if isinstance(result, Mapping) else ""
         rows = result.get("row_count")
+        span.set(
+            failed=bool(error),
+            row_count=rows if isinstance(rows, int) and rows >= 0 else None,
+            duration_ms=round((time.perf_counter() - began) * 1000, 1),
+        )
+        span.end()
         yield StepEvent(
             index,
             "result",
@@ -268,7 +303,7 @@ class AssistantService:
         )
 
     def _answer(self, turn: ModelTurn, outcome: AssistantOutcome, state: _Run) -> AnswerEvent:
-        state.end(outcome)
+        state.end(outcome, how="out_of_steps" if outcome == "exhausted" else "answer")
         return AnswerEvent(
             text=turn.text,
             outcome="exhausted" if outcome == "exhausted" else "answered",
@@ -327,6 +362,22 @@ class AssistantService:
         self, scope: AccessScope, conversation: str, question: str, state: _Run, started: float
     ) -> None:
         """One run in the audit trail: how it went, never what was said."""
+        duration = (self._clock() - started) * 1000
+        try:
+            state.turn.end()
+            state.span.set(
+                outcome=state.outcome,
+                end=state.how,
+                steps=state.steps,
+                tool_calls=state.tool_calls,
+                input_tokens=state.input_tokens,
+                output_tokens=state.output_tokens,
+                duration_ms=round(duration, 1),
+                model_ms=round(state.model_ms, 1),
+            )
+            state.span.end()
+        except Exception:  # a trace, never a reason a run fails
+            logger.exception("Could not close the assistant's spans")
         try:
             self._audit.record(
                 AssistantRun(
@@ -340,10 +391,12 @@ class AssistantService:
                     model=self.model,
                     steps=state.steps,
                     tool_calls=state.tool_calls,
-                    duration_ms=(self._clock() - started) * 1000,
+                    duration_ms=duration,
                     input_tokens=state.input_tokens,
                     output_tokens=state.output_tokens,
                     reason=state.reason,
+                    end=state.how,
+                    model_ms=state.model_ms,
                     question=question[: self.limits.question_chars]
                     if self._tools.keep_questions
                     else None,
@@ -360,6 +413,10 @@ class _Run:
         # Until it ends some other way, a run is one its caller stopped listening to.
         self.outcome: AssistantOutcome = "failed"
         self.reason = "stopped before it ended"
+        self.how: AssistantEnd = "stopped"
+        self.model_ms = 0.0
+        self.span: Span = NullSpan()
+        self.turn: Span = NullSpan()
         self.steps = 0
         self.index = 0
         self.tool_calls = 0
@@ -368,8 +425,10 @@ class _Run:
         self.sql: list[str] = []
         self.result: dict[str, Any] | None = None
 
-    def end(self, outcome: AssistantOutcome, reason: str = "") -> None:
-        self.outcome, self.reason = outcome, reason
+    def end(
+        self, outcome: AssistantOutcome, reason: str = "", how: AssistantEnd = "answer"
+    ) -> None:
+        self.outcome, self.reason, self.how = outcome, reason, how
 
     def count(self, turn: ModelTurn) -> None:
         if turn.input_tokens is not None:

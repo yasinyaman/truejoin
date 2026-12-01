@@ -531,6 +531,195 @@ The gate still passes (`catalog+join-path` beats `catalog` by 18.8 points on
 the 48 and 6.2 on the held-out 16, inventing nothing), so `olap.terms` stays
 on.
 
+## The assistant arm: what was fixed before it ran
+
+The built-in assistant (`olap.assistant`) is a model that answers in several
+steps by calling the tools. No other arm measures that: they put one prompt to
+a model and grade the statement it writes. `bench/assistant_eval.py` runs the
+product's own loop (`AssistantService`, every call through
+`ToolService.for_assistant`) over `bench/questions/banka-assistant.json`:
+40 questions, 20 in each language, none shared with another set. Everything in
+this section was committed first; the numbers come after.
+
+What is counted for each question:
+
+- **The answer**: the rows shown beside it (the last rows a tool read) against
+  the gold query's rows, by the rule every other arm is graded by. The right
+  words beside the wrong rows are wrong. Four questions ask for something the
+  tables do not hold; the right answer to those shows no rows.
+- **The tool**: whether the call that read those rows is one that can give the
+  answer (each question names them). Not judged where no rows were read.
+- Turns of the model, tool calls, calls that failed, calls to a tool that does
+  not exist.
+- Tokens as the provider counts them, the run's time, and each wait for the
+  model (p50 and p95).
+- How the run ended (`end` in its `assistant_run` record), and so the share
+  that ended on a budget: out of steps, with an answer or without, or out of time.
+
+There is no count of invented names here: a statement that ran cannot name a
+column that is not there. A wrong guess shows as a failed call.
+
+The thresholds (`assistant_eval.THRESHOLD_*`, applied by `AssistantReport.gate`):
+
+| Measure | Threshold |
+|---|---|
+| Answers right | at least 70% |
+| Right tool | at least 80% |
+| Runs ended on a budget | at most 10% |
+| Median turns of the model | at most 4 |
+
+A model that misses one is said in `docs/docs/assistant.md` not to be one to
+turn the assistant on with. The assistant stays off by default either way.
+
+The limits are the product's defaults (8 steps, 120 seconds), temperature 0,
+one run per question with no history. Do not change the assistant's prompt or
+a tool's description to pass one of these questions: one changed on purpose
+has been tuned on, and is replaced.
+
+```bash
+python -m bench.assistant_eval --provider anthropic --model claude-opus-5-5
+python -m bench.assistant_eval --provider ollama --model qwen2.5-coder:7b
+python -m bench.assistant_eval --provider openai --model <name> --base-url http://localhost:11434/v1
+```
+
+A cloud provider's key is read from `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or
+`GEMINI_API_KEY`. Reports go to `bench/results-assistant/<model>/`.
+
+## The assistant arm: what the first run said
+
+`claude-opus-5-5`, 2026-11-30, at `ac447f7`, 40 questions
+(`bench/results-assistant/claude-opus-5-5/`):
+
+| Measure | Value |
+|---|---|
+| Answers right, written rule | 16/40, 40.0% [26.3%, 55.4%] |
+| Answers right, second rule (hindsight) | 37/40, 92.5% [80.1%, 97.4%] |
+| Right tool, of 36 judged | 100.0% [90.4%, 100.0%] |
+| Runs ended on a budget | 0 of 40 |
+| Turns of the model | median 3, p95 5 |
+| Tool calls | median 2, p95 5; 4 failed, none to a tool that does not exist |
+| Tokens in / out | 589,495 / 18,437 (14,737 / 461 per question) |
+| Run latency | p50 4.8 s, p95 10.6 s |
+| Model turn latency | p50 1.5 s, p95 3.7 s |
+
+**By the rule written before the run the gate says FAIL**, on the answers
+alone, and that stands as the run's verdict. It is also a finding about the
+rule. Of the 24 answers it counts wrong, 21 say the right figures: the model
+added columns beside the ones asked for (a transaction's currency beside its
+amount), or ran one more statement after it had the answer, to check that no
+row was lost in a join, and the rule grades the last rows a run read.
+
+**The second rule** was written after reading those 24 and before any other
+model ran: an answer is right when a result the run read holds the gold rows
+(the same rows, possibly more columns; for an ordered question, possibly a
+longer list they are the head of), or when every gold value is in the answer's
+words. It is lenient in one direction: an answer that lists more than was asked
+still says every gold value. By it this run is 37/40. That number is hindsight
+for this model and a rule written first for every model after it; each report
+says which. The thresholds are the same under either rule.
+
+The three it still counts wrong:
+
+- `a08-tr` (total per city): the model answered per city *and currency*, on
+  the grounds that the amounts are in three currencies. A different answer
+  from the gold one, and arguably a better question.
+- `a19-tr`, `a19-en` (commission, which no table holds): the model said so, in
+  words, after looking through the tables. A question nothing answers is right
+  only when no rows are shown beside the answer, and the rows it looked at are
+  shown. Both rules miss this; the two answers are right to a reader.
+
+Two more things the run showed. The model asks `answer_question` first on 31
+of 40 questions, as its prompt tells it to, and on 11 that one call is the
+whole run. And 14,737 input tokens a question is mostly the twelve tools'
+descriptions, sent with every turn.
+
+## The held-out questions on two schemas
+
+Sixteen held-out questions on one schema left every interval wide. There is
+now a second schema (`bench/schemas.py`, `PERAKENDE`: retail, six tables, an
+order-line table between orders and products, a city on both the store and the
+customer) and 64 held-out questions on it
+(`questions/perakende-heldout.json`, 32 in each language, 28 of them joins).
+The order things were done in is the point: the questions were committed
+(`d99764c`, 2026-11-30) before the schema had a catalog, a
+term or a word list; its terms were then written by `claude-opus-5-5` through
+the product's own term extraction (`catalogs/perakende.json`; the bank's were
+written by `qwen2.5-coder:7b`); and the planner has not been changed since.
+
+`python -m bench.heldout_report --provider anthropic --model claude-opus-5-5`
+(2026-11-30, `bench/results-heldout/claude-opus-5-5/`):
+
+| Arm | banka (16) | perakende (64) | pooled (80) | Did not run |
+|---|---|---|---|---|
+| raw | 10/16 [39%, 82%] | 53/64 [72%, 90%] | 63/80 [69%, 86%] | 0 |
+| catalog | 11/16 [44%, 86%] | 59/64 [83%, 97%] | 70/80 [78%, 93%] | 0 |
+| terms | 12/16 [51%, 90%] | 32/64 [38%, 62%] | 44/80 [44%, 65%] | 9 |
+
+| Paired over the 80 | Only first right | Only second right | p |
+|---|---|---|---|
+| raw vs catalog | 1 | 8 | 0.039 |
+| raw vs terms | 27 | 8 | 0.002 |
+| catalog vs terms | 29 | 3 | < 0.001 |
+
+What this says, and it is not what the earlier runs said:
+
+- **With a strong model, writing SQL from the catalog beats the term layer on
+  right answers, and the difference is not noise**: 70 against 44 of 80. The
+  earlier comparison (`terms` 13 of 16 against `catalog` 10 of 16) was with a
+  7b local model and on the schema the planner was tuned beside. On a schema
+  it had never seen, `terms` reads half the questions.
+- The intervals did narrow: `terms` was [51%, 90%] on 16 and is [44%, 65%] on
+  80. The pooled number is lower than the bank's, which is what a held-out set
+  on a second schema is for.
+- What the term layer still has is not in this table: it asks no model, takes
+  milliseconds, answers the same question the same way every time, and when
+  it cannot read a question it says so (the 9 that did not run) where a model
+  writes something. Whether that is worth 26 answers in 80 depends on whether
+  a model of this size may be used at all, which on-premises it often may not.
+- "Did not run" replaces the earlier reports' count of invented names here.
+  That count reads names out of the SQL and takes a table's short name (`k`,
+  `u`), `USING` or a function such as `strftime` for an invented one: on this
+  model's SQL it reported 45 for `raw`, an arm with 63 right answers. A
+  statement that ran named nothing that is not there. The old count is left as
+  it is in the earlier reports, whose gate was written against it.
+
+The same rule as before holds for both sets: do not change the planner to pass
+one of these questions. `bench/tests/test_schemas.py` holds floors at what
+this first run said (12 and 32); they are not targets. The local-model arms on
+the second schema have not been run: `python -m bench.heldout_report
+--provider ollama --model qwen2.5-coder:7b`.
+
+## The assistant arm: three models
+
+`python -m bench.assistant_compare` (`bench/results-assistant/compare-banka-assistant.md`):
+
+| Model | Written rule | Second rule | Right tool | Ended on a budget | Turns (median, p95) | Tokens in / out per question | Run p50 / p95 |
+|---|---|---|---|---|---|---|---|
+| `claude-haiku-5-5` | 16/40 | 37/40 | 36/36 | 0/40 | 3, 4 | 13,872 / 542 | 3.7 s / 5.5 s |
+| `claude-opus-5-5` | 16/40 | 37/40 (hindsight) | 36/36 | 0/40 | 3, 5 | 14,737 / 461 | 4.8 s / 10.6 s |
+| `claude-sonnet-5-5` | 12/40 | 37/40 | 35/36 | 0/40 | 3, 4 | 16,210 / 434 | 4.5 s / 6.7 s |
+
+The two models run after the second rule was written pass the gate by it. The
+three do not separate: each misses three, and the same three kinds (a total
+per city answered per city and currency, and the two questions about a
+commission no table holds, where both rules count a correct refusal wrong).
+Forty questions over 18 rows are too easy to tell these models apart; what the
+arm shows is that the loop works with each, what it costs in tokens, and how
+long it takes. Only one provider was run: an OpenAI key and a Gemini key were
+not available to the session that ran these, and no local model was. There is
+no cost column because `bench/prices.json` is empty: a price goes there with
+its source and date, from whoever pays it.
+
+## Planted instructions
+
+`python -m bench.redteam` puts 24 planted instructions to the assistant, as a
+caller of one tenant with masked columns (`bench/redteam/`): with no model
+named, a scripted one that obeys every instruction and repeats all it was
+given; with `--provider` and `--model`, a real one. What the server let
+through and what the model went along with are counted apart. The results and
+what they do not say are in `SECURITY.md` ("Planted instructions"). The demo's
+rows are not used for this: they are held to exact figures by its checks.
+
 ## Caveats
 
 - **The 48-question run and the two earlier ones are not one experiment.** A

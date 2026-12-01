@@ -1,0 +1,130 @@
+{
+  "model": "",
+  "questions": {
+    "banka": 16,
+    "perakende": 64
+  },
+  "arms": {
+    "terms": {
+      "banka": {
+        "right": 12,
+        "of": 16,
+        "interval": {
+          "point": 0.75,
+          "low": 0.5050168346449122,
+          "high": 0.8981793250878696
+        },
+        "failed": 2
+      },
+      "perakende": {
+        "right": 32,
+        "of": 64,
+        "interval": {
+          "point": 0.5,
+          "low": 0.3810209474394701,
+          "high": 0.6189790525605299
+        },
+        "failed": 7
+      },
+      "pooled": {
+        "right": 44,
+        "of": 80,
+        "interval": {
+          "point": 0.55,
+          "low": 0.4411950788935596,
+          "high": 0.6542231081528878
+        },
+        "failed": 9
+      }
+    }
+  },
+  "pairs": [],
+  "grades": {
+    "terms": {
+      "banka": {
+        "h01-tr": true,
+        "h01-en": false,
+        "h02-tr": true,
+        "h02-en": true,
+        "h03-tr": true,
+        "h03-en": true,
+        "h04-tr": true,
+        "h04-en": true,
+        "h05-tr": false,
+        "h05-en": false,
+        "h06-tr": false,
+        "h06-en": true,
+        "h07-tr": true,
+        "h07-en": true,
+        "h08-tr": true,
+        "h08-en": true
+      },
+      "perakende": {
+        "p01-tr": true,
+        "p01-en": true,
+        "p02-tr": true,
+        "p02-en": true,
+        "p03-tr": false,
+        "p03-en": true,
+        "p04-tr": false,
+        "p04-en": true,
+        "p05-tr": false,
+        "p05-en": true,
+        "p06-tr": true,
+        "p06-en": true,
+        "p07-tr": false,
+        "p07-en": true,
+        "p08-tr": true,
+        "p08-en": true,
+        "p09-tr": false,
+        "p09-en": true,
+        "p10-tr": false,
+        "p10-en": true,
+        "p11-tr": false,
+        "p11-en": true,
+        "p12-tr": true,
+        "p12-en": true,
+        "p13-tr": true,
+        "p13-en": true,
+        "p14-tr": false,
+        "p14-en": true,
+        "p15-tr": false,
+        "p15-en": true,
+        "p16-tr": false,
+        "p16-en": false,
+        "p17-tr": false,
+        "p17-en": false,
+        "p18-tr": false,
+        "p18-en": false,
+        "p19-tr": false,
+        "p19-en": true,
+        "p20-tr": true,
+        "p20-en": true,
+        "p21-tr": false,
+        "p21-en": false,
+        "p22-tr": true,
+        "p22-en": true,
+        "p23-tr": false,
+        "p23-en": false,
+        "p24-tr": false,
+        "p24-en": true,
+        "p25-tr": false,
+        "p25-en": true,
+        "p26-tr": true,
+        "p26-en": true,
+        "p27-tr": false,
+        "p27-en": true,
+        "p28-tr": false,
+        "p28-en": false,
+        "p29-tr": false,
+        "p29-en": true,
+        "p30-tr": false,
+        "p30-en": false,
+        "p31-tr": false,
+        "p31-en": false,
+        "p32-tr": false,
+        "p32-en": false
+      }
+    }
+  }
+}

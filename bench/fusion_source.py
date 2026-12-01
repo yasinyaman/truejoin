@@ -59,10 +59,20 @@ class FixtureSource:
 
     source_type = "fixture"
 
-    def __init__(self, name: str, tables: dict[str, list[dict[str, Any]]]) -> None:
+    def __init__(
+        self, name: str, tables: dict[str, list[dict[str, Any]]], schema: Any = None
+    ) -> None:
         self.name = name
         self._tables = tables
         self.connected = False
+        # The bank fixture's own types and keys, unless another schema is served.
+        self._columns = SCHEMAS
+        self._primary = PRIMARY_KEYS
+        self._foreign: dict[str, tuple[ForeignKey, ...]] = FOREIGN_KEYS
+        if schema is not None:
+            self._columns = {n: list(t.columns) for n, t in schema.tables.items()}
+            self._primary = {n: t.primary_key for n, t in schema.tables.items()}
+            self._foreign = {n: t.foreign_keys for n, t in schema.tables.items()}
 
     def connect(self) -> None:
         self.connected = True
@@ -73,13 +83,13 @@ class FixtureSource:
     def discover_schema(self) -> dict[str, TableSchema]:
         return {
             table: TableSchema(
-                columns=[ColumnInfo(name=n, type=t) for n, t in SCHEMAS[table]],
+                columns=[ColumnInfo(name=n, type=t) for n, t in self._columns[table]],
                 row_count=len(rows),
                 row_estimate=len(rows),
-                primary_key=(PRIMARY_KEYS[table],),
+                primary_key=(self._primary[table],),
                 foreign_keys=tuple(
                     key
-                    for key in FOREIGN_KEYS.get(table, ())
+                    for key in self._foreign.get(table, ())
                     if key.references_table in self._tables
                 ),
             )
@@ -111,10 +121,10 @@ class FixtureSource:
         return False
 
 
-def fixture_factory(tables: dict[str, list[dict[str, Any]]]):
-    """A ``SourceFactory`` serving ``tables``."""
+def fixture_factory(tables: dict[str, list[dict[str, Any]]], schema: Any = None):
+    """A ``SourceFactory`` serving ``tables`` (of ``schema``, a ``BenchSchema``, when given)."""
 
     def create(name: str, config: Any) -> FixtureSource:
-        return FixtureSource(name, tables)
+        return FixtureSource(name, tables, schema)
 
     return create

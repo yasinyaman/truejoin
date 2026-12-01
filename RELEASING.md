@@ -26,7 +26,9 @@ sent anywhere.
   the image built with `--network none` from the wheelhouse, then the
   release smoke against it. `ci.yml` runs on every pull request; it was green
   on every commit of yasinyaman/truejoin#4, merged as `394e732`.
-- **Takes:** nothing in the workflows needs a secret.
+- **Takes:** one optional secret, `ANTHROPIC_API_KEY`, for the nightly
+  `redteam` job (planted instructions put to a real model). Without it that
+  job says so and runs nothing; no other job reads a secret.
 - **From the maintainer:** nothing. The first nightly run on `394e732` is the
   first with the new SQL Server and Oracle identity code on `main`.
 

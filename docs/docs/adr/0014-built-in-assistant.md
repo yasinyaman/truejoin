@@ -66,3 +66,8 @@ It is off by default, and ships in 1.0.0 that way.
 - What a real model does with twelve tools is not something a scripted test
   shows. The step budget bounds the cost of a model that calls tools badly;
   it does not make its answer right.
+  It is measured apart from the tests: `bench/assistant_eval.py` runs this
+  loop with a real model over 40 questions, against thresholds written before
+  the first run. The table, per model, is in
+  [the assistant's page](../assistant.md#what-has-and-has-not-been-tried)
+  and in `bench/README.md` ("The assistant arm").

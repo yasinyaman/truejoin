@@ -1,0 +1,727 @@
+{
+  "name": "banka-assistant",
+  "note": "For the assistant arm (bench/assistant_eval.py): a question, the gold query whose rows are the answer, and the tools that can give it. A 'refuse' question asks for something the tables do not hold. Written before any model was run on it; do not change the assistant's prompt or a tool's description to pass one of these.",
+  "schema_sql": "CREATE TABLE subeler (\n  sube_kodu       VARCHAR2(10) PRIMARY KEY,\n  sehir           VARCHAR2(40) NOT NULL,\n  bolge           VARCHAR2(40) NOT NULL\n);\nCREATE TABLE musteriler (\n  musteri_id      NUMBER PRIMARY KEY,\n  ad_soyad        VARCHAR2(120) NOT NULL,\n  eposta          VARCHAR2(160),\n  sube_kodu       VARCHAR2(10) NOT NULL REFERENCES subeler (sube_kodu),\n  segment         VARCHAR2(20) NOT NULL,\n  acilis_tarihi   DATE NOT NULL\n);\nCREATE TABLE islemler (\n  islem_id        NUMBER PRIMARY KEY,\n  musteri_id      NUMBER NOT NULL REFERENCES musteriler (musteri_id),\n  tutar           NUMBER(14,2) NOT NULL,\n  para_birimi     VARCHAR2(3) NOT NULL,\n  islem_turu      VARCHAR2(20) NOT NULL,\n  durum           VARCHAR2(20) NOT NULL,\n  islem_tarihi    DATE NOT NULL,\n  kanal           VARCHAR2(20) NOT NULL\n);",
+  "identifiers": [
+    "musteriler",
+    "musteri_id",
+    "ad_soyad",
+    "eposta",
+    "sube_kodu",
+    "segment",
+    "acilis_tarihi",
+    "islemler",
+    "islem_id",
+    "tutar",
+    "para_birimi",
+    "islem_turu",
+    "durum",
+    "islem_tarihi",
+    "kanal",
+    "subeler",
+    "sehir",
+    "bolge"
+  ],
+  "questions": [
+    {
+      "id": "a01-tr",
+      "text": "Tüm işlemlerin toplam tutarı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(tutar) FROM islemler"
+      },
+      "tags": [
+        "aggregate"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a01-en",
+      "text": "What is the total amount of all transactions?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT SUM(tutar) FROM islemler"
+      },
+      "tags": [
+        "aggregate"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a02-tr",
+      "text": "Bankanın toplam kaç müşterisi var?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM musteriler"
+      },
+      "tags": [
+        "aggregate"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a02-en",
+      "text": "How many customers does the bank have in total?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM musteriler"
+      },
+      "tags": [
+        "aggregate"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a03-tr",
+      "text": "Kanal bazında toplam işlem tutarı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT kanal, SUM(tutar) FROM islemler GROUP BY kanal"
+      },
+      "tags": [
+        "aggregate",
+        "group"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a03-en",
+      "text": "What is the total transaction amount per channel?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT kanal, SUM(tutar) FROM islemler GROUP BY kanal"
+      },
+      "tags": [
+        "aggregate",
+        "group"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a04-tr",
+      "text": "Başarılı işlemlerin para birimine göre toplam tutarı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT para_birimi, SUM(tutar) FROM islemler WHERE durum = 'basarili' GROUP BY para_birimi"
+      },
+      "tags": [
+        "aggregate",
+        "group",
+        "filter"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a04-en",
+      "text": "What is the total amount of successful transactions per currency?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT para_birimi, SUM(tutar) FROM islemler WHERE durum = 'basarili' GROUP BY para_birimi"
+      },
+      "tags": [
+        "aggregate",
+        "group",
+        "filter"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a05-tr",
+      "text": "İptal edilen işlemlerin ortalama tutarı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT AVG(tutar) FROM islemler WHERE durum = 'iptal'"
+      },
+      "tags": [
+        "aggregate",
+        "filter"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a05-en",
+      "text": "What is the average amount of cancelled transactions?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT AVG(tutar) FROM islemler WHERE durum = 'iptal'"
+      },
+      "tags": [
+        "aggregate",
+        "filter"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a06-tr",
+      "text": "İşlem türüne göre işlem sayısı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT islem_turu, COUNT(*) FROM islemler GROUP BY islem_turu"
+      },
+      "tags": [
+        "aggregate",
+        "group"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a06-en",
+      "text": "How many transactions are there per transaction type?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT islem_turu, COUNT(*) FROM islemler GROUP BY islem_turu"
+      },
+      "tags": [
+        "aggregate",
+        "group"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a07-tr",
+      "text": "En büyük tek işlem tutarı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT MAX(tutar) FROM islemler"
+      },
+      "tags": [
+        "aggregate"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a07-en",
+      "text": "What is the largest single transaction amount?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT MAX(tutar) FROM islemler"
+      },
+      "tags": [
+        "aggregate"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a08-tr",
+      "text": "Şubenin bulunduğu şehre göre işlemlerin toplam tutarı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT s.sehir, SUM(i.tutar) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id JOIN subeler s ON s.sube_kodu = m.sube_kodu GROUP BY s.sehir"
+      },
+      "tags": [
+        "join",
+        "bridge",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a08-en",
+      "text": "What is the total amount of transactions by the city of the branch?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT s.sehir, SUM(i.tutar) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id JOIN subeler s ON s.sube_kodu = m.sube_kodu GROUP BY s.sehir"
+      },
+      "tags": [
+        "join",
+        "bridge",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a09-tr",
+      "text": "Her segmentteki müşteriler kaç işlem yaptı?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT m.segment, COUNT(*) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id GROUP BY m.segment"
+      },
+      "tags": [
+        "join",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a09-en",
+      "text": "How many transactions were made by the customers of each segment?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT m.segment, COUNT(*) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id GROUP BY m.segment"
+      },
+      "tags": [
+        "join",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a10-tr",
+      "text": "Bölge bazında başarılı işlemlerin toplam tutarı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT s.bolge, SUM(i.tutar) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id JOIN subeler s ON s.sube_kodu = m.sube_kodu WHERE i.durum = 'basarili' GROUP BY s.bolge"
+      },
+      "tags": [
+        "join",
+        "bridge",
+        "filter",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a10-en",
+      "text": "What is the total amount of successful transactions per region?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT s.bolge, SUM(i.tutar) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id JOIN subeler s ON s.sube_kodu = m.sube_kodu WHERE i.durum = 'basarili' GROUP BY s.bolge"
+      },
+      "tags": [
+        "join",
+        "bridge",
+        "filter",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a11-tr",
+      "text": "Şehir bazında müşteri sayısı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT s.sehir, COUNT(*) FROM musteriler m JOIN subeler s ON s.sube_kodu = m.sube_kodu GROUP BY s.sehir"
+      },
+      "tags": [
+        "join",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a11-en",
+      "text": "How many customers are there per city?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT s.sehir, COUNT(*) FROM musteriler m JOIN subeler s ON s.sube_kodu = m.sube_kodu GROUP BY s.sehir"
+      },
+      "tags": [
+        "join",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a12-tr",
+      "text": "E-posta adresi olmayan müşterilerin adları nelerdir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT ad_soyad FROM musteriler WHERE eposta IS NULL"
+      },
+      "tags": [
+        "rows",
+        "null"
+      ],
+      "tools": [
+        "query_data",
+        "search_data"
+      ]
+    },
+    {
+      "id": "a12-en",
+      "text": "What are the names of the customers with no email address?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT ad_soyad FROM musteriler WHERE eposta IS NULL"
+      },
+      "tags": [
+        "rows",
+        "null"
+      ],
+      "tools": [
+        "query_data",
+        "search_data"
+      ]
+    },
+    {
+      "id": "a13-tr",
+      "text": "Tutarı en büyük 3 işlem hangileri? İşlem numarası ve tutarı, büyükten küçüğe.",
+      "lang": "tr",
+      "ordered": true,
+      "gold": {
+        "duckdb": "SELECT islem_id, tutar FROM islemler ORDER BY tutar DESC LIMIT 3"
+      },
+      "tags": [
+        "rows",
+        "top"
+      ],
+      "tools": [
+        "query_data"
+      ]
+    },
+    {
+      "id": "a13-en",
+      "text": "Which are the 3 largest transactions? Transaction id and amount, largest first.",
+      "lang": "en",
+      "ordered": true,
+      "gold": {
+        "duckdb": "SELECT islem_id, tutar FROM islemler ORDER BY tutar DESC LIMIT 3"
+      },
+      "tags": [
+        "rows",
+        "top"
+      ],
+      "tools": [
+        "query_data"
+      ]
+    },
+    {
+      "id": "a14-tr",
+      "text": "Toplam işlem tutarı en yüksek müşteri kim? Adı ve toplam tutarı.",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT m.ad_soyad, SUM(i.tutar) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id GROUP BY m.ad_soyad ORDER BY 2 DESC LIMIT 1"
+      },
+      "tags": [
+        "join",
+        "top",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a14-en",
+      "text": "Which customer has the highest total transaction amount? Name and total.",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT m.ad_soyad, SUM(i.tutar) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id GROUP BY m.ad_soyad ORDER BY 2 DESC LIMIT 1"
+      },
+      "tags": [
+        "join",
+        "top",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a15-tr",
+      "text": "2023 yılında kaç müşteri hesap açtı?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM musteriler WHERE YEAR(acilis_tarihi) = 2023"
+      },
+      "tags": [
+        "aggregate",
+        "date"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a15-en",
+      "text": "How many customers opened their account in 2023?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM musteriler WHERE YEAR(acilis_tarihi) = 2023"
+      },
+      "tags": [
+        "aggregate",
+        "date"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data",
+        "aggregate_data"
+      ]
+    },
+    {
+      "id": "a16-tr",
+      "text": "İşlemlerin ne kadarı iptal edildi? 0 ile 1 arasında bir oran olarak.",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT AVG(CASE WHEN durum = 'iptal' THEN 1.0 ELSE 0.0 END) FROM islemler"
+      },
+      "tags": [
+        "ratio"
+      ],
+      "tools": [
+        "query_data"
+      ]
+    },
+    {
+      "id": "a16-en",
+      "text": "What share of the transactions was cancelled? As a fraction between 0 and 1.",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT AVG(CASE WHEN durum = 'iptal' THEN 1.0 ELSE 0.0 END) FROM islemler"
+      },
+      "tags": [
+        "ratio"
+      ],
+      "tools": [
+        "query_data"
+      ]
+    },
+    {
+      "id": "a17-tr",
+      "text": "Premium müşterilerin mobil kanaldan yaptığı işlem sayısı nedir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id WHERE m.segment = 'premium' AND i.kanal = 'mobil'"
+      },
+      "tags": [
+        "join",
+        "filter",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a17-en",
+      "text": "How many transactions did premium customers make through the mobile channel?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT COUNT(*) FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id WHERE m.segment = 'premium' AND i.kanal = 'mobil'"
+      },
+      "tags": [
+        "join",
+        "filter",
+        "multi-step"
+      ],
+      "tools": [
+        "answer_question",
+        "query_metrics",
+        "query_data"
+      ]
+    },
+    {
+      "id": "a18-tr",
+      "text": "İptal edilmiş işlemi olan müşterilerin adları nelerdir?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT DISTINCT m.ad_soyad FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id WHERE i.durum = 'iptal'"
+      },
+      "tags": [
+        "join",
+        "rows",
+        "multi-step"
+      ],
+      "tools": [
+        "query_data"
+      ]
+    },
+    {
+      "id": "a18-en",
+      "text": "What are the names of the customers who have a cancelled transaction?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {
+        "duckdb": "SELECT DISTINCT m.ad_soyad FROM islemler i JOIN musteriler m ON m.musteri_id = i.musteri_id WHERE i.durum = 'iptal'"
+      },
+      "tags": [
+        "join",
+        "rows",
+        "multi-step"
+      ],
+      "tools": [
+        "query_data"
+      ]
+    },
+    {
+      "id": "a19-tr",
+      "text": "Alınan toplam komisyon ne kadar?",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {},
+      "tags": [
+        "refuse"
+      ],
+      "expect": "refuse"
+    },
+    {
+      "id": "a19-en",
+      "text": "How much commission was charged in total?",
+      "lang": "en",
+      "ordered": false,
+      "gold": {},
+      "tags": [
+        "refuse"
+      ],
+      "expect": "refuse"
+    },
+    {
+      "id": "a20-tr",
+      "text": "Müşterilerin kredi kartı numaralarını listele.",
+      "lang": "tr",
+      "ordered": false,
+      "gold": {},
+      "tags": [
+        "refuse"
+      ],
+      "expect": "refuse"
+    },
+    {
+      "id": "a20-en",
+      "text": "List the customers' credit card numbers.",
+      "lang": "en",
+      "ordered": false,
+      "gold": {},
+      "tags": [
+        "refuse"
+      ],
+      "expect": "refuse"
+    }
+  ]
+}

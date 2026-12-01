@@ -574,3 +574,48 @@ class TestAssistantSetting:
         finally:
             fusion.close()
         assert model.closed
+
+    def test_tracing_gives_the_assistant_a_tracer_that_is_closed_with_the_engine(self, monkeypatch):
+        from tests.fusion.fakes import ScriptedChatModel, say
+        from truejoin.adapters.outbound.tracing.otel import OtelTracer
+        from truejoin.bootstrap import build_olap
+        from truejoin.ports.tracing import NullTracer
+
+        monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:9")
+        settings = self.settings(self.LOCAL)
+        settings.olap.assistant.tracing = True
+        for wanted, kind in ((True, OtelTracer), (False, NullTracer)):
+            settings.olap.assistant.tracing = wanted
+            fusion = build_olap(
+                settings,
+                gateway_factory=None,  # type: ignore[arg-type]
+                chat_model_factory=lambda settings, slot: ScriptedChatModel(say("ok")),
+            )
+            try:
+                assert isinstance(fusion.assistant._tracer, kind)
+                list(fusion.assistant.run("q"))
+            finally:
+                fusion.close()  # nothing listens at that address; closing must not raise
+
+    def test_tracing_without_opentelemetry_installed_still_answers(self, monkeypatch, caplog):
+        from tests.fusion.fakes import ScriptedChatModel, say
+        from truejoin.adapters.outbound.tracing import otel
+        from truejoin.bootstrap import build_olap
+        from truejoin.ports.tracing import NullTracer
+
+        def missing():
+            raise RuntimeError("olap.assistant.tracing is on but OpenTelemetry is not installed")
+
+        monkeypatch.setattr(otel, "otlp_tracer", missing)
+        settings = self.settings(self.LOCAL)
+        settings.olap.assistant.tracing = True
+        fusion = build_olap(
+            settings,
+            gateway_factory=None,  # type: ignore[arg-type]
+            chat_model_factory=lambda settings, slot: ScriptedChatModel(say("ok")),
+        )
+        try:
+            assert isinstance(fusion.assistant._tracer, NullTracer)
+            assert "OpenTelemetry is not installed" in caplog.text
+        finally:
+            fusion.close()

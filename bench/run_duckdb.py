@@ -74,7 +74,11 @@ islemler — transactions, one row per transaction (10 rows)
 
 
 def term_arms(
-    model: Any, tables: dict, names: list[str], catalog_path: str | Path = CATALOG_PATH
+    model: Any,
+    tables: dict,
+    names: list[str],
+    catalog_path: str | Path = CATALOG_PATH,
+    schema: Any = None,
 ) -> list:
     """The two arms that answer from the catalog's certified terms.
 
@@ -88,13 +92,15 @@ def term_arms(
     from truejoin.application.olap.lexicon import LexiconPlanner, Vocabulary
     from truejoin.domain.olap.models import TableRef
 
-    engine = build_app(Settings(grounding="advise"), source_factory=fixture_factory(tables))
-    engine.sources.connect("banka", {"type": "fixture"})
+    # The bank fixture unless another schema (a ``BenchSchema``) is named.
+    source = schema.source if schema is not None else "banka"
+    engine = build_app(Settings(grounding="advise"), source_factory=fixture_factory(tables, schema))
+    engine.sources.connect(source, {"type": "fixture"})
     catalog = load_certified(catalog_path)
-    engine.semantic.use_catalog("banka", catalog)
+    engine.semantic.use_catalog(source, catalog)
 
     vocabulary = Vocabulary()
-    vocabulary.add("banka", catalog.certified_terms)
+    vocabulary.add(source, catalog.certified_terms)
     parents = {
         name: [p.full_name for p in engine.catalog.joins.parents(TableRef.parse(name))]
         for name in names

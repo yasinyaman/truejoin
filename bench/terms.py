@@ -118,6 +118,36 @@ def fixture_catalog() -> DatabaseCatalog:
     return DatabaseCatalog(database_name="banka", database_type="duckdb", tables=tables)
 
 
+def catalog_for(schema: Any) -> DatabaseCatalog:
+    """The catalog analysis would produce for ``schema`` (a ``BenchSchema``), before any term."""
+    tables = {}
+    for name, table in schema.tables.items():
+        keys = {key.column: key for key in table.foreign_keys}
+        entries = []
+        for index, (column, kind) in enumerate(table.columns):
+            seen = dict.fromkeys(row[index] for row in table.rows if row[index] is not None)
+            key = keys.get(column)
+            entries.append(
+                ColumnCatalogEntry(
+                    name=column,
+                    data_type=kind.lower(),
+                    description=LocalizedText(texts={"en": table.column_descriptions[column]}),
+                    is_primary_key=table.primary_key == column,
+                    is_foreign_key=key is not None,
+                    references=f"{key.references_table}.{key.references_column}" if key else None,
+                    sample_values=[] if column in table.personal else list(seen)[:SAMPLES],
+                )
+            )
+        tables[name] = TableCatalogEntry(
+            table_name=name,
+            description=LocalizedText(texts={"en": table.description}),
+            columns=entries,
+            primary_key=table.primary_key,
+            row_count=len(table.rows),
+        )
+    return DatabaseCatalog(database_name=schema.source, database_type="duckdb", tables=tables)
+
+
 class OllamaText:
     """A local model behind the product's ``TextGenerator`` port."""
 
@@ -134,10 +164,23 @@ class OllamaText:
         return None
 
 
-def generate(model: str, path: str | Path = CATALOG_PATH) -> Path:
-    """Write the fixture's catalog with the terms ``model`` gave it, uncertified."""
-    catalog = fixture_catalog()
-    catalog.terms = asyncio.run(extract_terms(catalog, OllamaText(model), ("tr", "en")))
+def generate(
+    model: str,
+    path: str | Path = CATALOG_PATH,
+    *,
+    schema: Any = None,
+    provider: str = "ollama",
+    generator: Any = None,
+) -> Path:
+    """Write a schema's catalog with the terms ``model`` gave it, uncertified.
+
+    The bank fixture and a local model unless said otherwise. ``generator`` is
+    anything behind the product's ``TextGenerator`` port.
+    """
+    catalog = fixture_catalog() if schema is None else catalog_for(schema)
+    catalog.terms = asyncio.run(
+        extract_terms(catalog, generator or OllamaText(model), ("tr", "en"))
+    )
     # The product keeps a table's bare names when the model fails on it. Here
     # that would be a vocabulary nobody wrote, checked in as if someone had.
     silent = [
@@ -147,7 +190,7 @@ def generate(model: str, path: str | Path = CATALOG_PATH) -> Path:
     ]
     if silent:
         raise SystemExit(f"{model} wrote no words for: {', '.join(silent)}. Is it running?")
-    catalog.llm_provider, catalog.llm_model = "ollama", model
+    catalog.llm_provider, catalog.llm_model = provider, model
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(

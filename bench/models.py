@@ -198,3 +198,45 @@ def oracle_executor() -> OdbcExecutor:
     return OdbcExecutor(
         "DRIVER={Oracle 23 ODBC driver};DBQ=127.0.0.1:1521/FREEPDB1;UID=warp;PWD=Warp_Integr4tion1;"
     )
+
+
+class ClientModel:
+    """A model behind the product's own adapter, as a ``LanguageModel`` for the SQL arms.
+
+    For a provider the bench has no client of its own for. One prompt in, text
+    out, temperature 0; a schema to constrain the reply is not passed on.
+    """
+
+    def __init__(self, provider: str, model: str, base_url: str = "") -> None:
+        from types import SimpleNamespace
+
+        from truejoin.adapters.outbound.llm.providers import LLMClient
+        from truejoin.adapters.outbound.warp_inproc.loop import GatewayLoop
+        from truejoin.application.settings import LLMSlot, LLMTriplet
+
+        keys = {
+            "openai": "OPENAI_API_KEY",
+            "anthropic": "ANTHROPIC_API_KEY",
+            "gemini": "GEMINI_API_KEY",
+        }
+        slot = LLMSlot(
+            provider=provider,
+            model=model,
+            base_url=base_url,
+            api_key=os.environ.get(keys.get(provider, ""), "") or "set-by-the-proxy",
+            temperature=0.0,
+        )
+        settings = SimpleNamespace(settings=SimpleNamespace(llm=LLMTriplet(default=slot)))
+        self.client = LLMClient.from_config(settings, "reasoning")
+        self._loop = GatewayLoop("bench-model-loop").start()
+        self.model = model
+
+    def complete(self, prompt: str, schema: Mapping[str, Any] | None = None) -> str:
+        text: str = self._loop.submit(self.client.generate(prompt), timeout=180)
+        return text
+
+    def close(self) -> None:
+        try:
+            self._loop.submit(self.client.close(), timeout=10)
+        finally:
+            self._loop.stop()
