@@ -59,13 +59,13 @@ dev:
 	uv run truejoin serve
 
 test:
-	uv run pytest tests/ -v --cov=truejoin --cov-report=html
+	uv run --frozen pytest tests/ -v --cov=truejoin --cov-report=html
 
 # Real PostgreSQL + MySQL via testcontainers (Docker must be running). SQL
 # Server runs too when the Microsoft ODBC driver is installed and the Docker
 # engine is x86-64 (CI); otherwise it is skipped with a reason.
 test-integration:
-	uv run pytest tests -m integration -v
+	uv run --frozen pytest tests -m integration -v
 
 # SQL Server and Oracle, with a runner image that has their ODBC drivers
 # (docker/it/README.md). The first `it-up` pulls and builds several GB.
@@ -137,16 +137,16 @@ helm-check:
 	helm template truejoin helm/truejoin -f helm/snapshots/hardened.values.yaml | diff -u helm/snapshots/hardened.yaml -
 
 docs:
-	uv run mkdocs build --strict
+	uv run --frozen mkdocs build --strict
 
 lint:
-	uv run ruff check truejoin tests bench demo
-	uv run ruff format --check truejoin tests bench demo
-	uv run mypy truejoin
+	uv run --frozen ruff check truejoin tests bench demo
+	uv run --frozen ruff format --check truejoin tests bench demo
+	uv run --frozen mypy truejoin
 
 format:
-	uv run ruff check --fix truejoin tests bench demo
-	uv run ruff format truejoin tests bench demo
+	uv run --frozen ruff check --fix truejoin tests bench demo
+	uv run --frozen ruff format truejoin tests bench demo
 
 # ===========================================
 # Docker Development
