@@ -79,8 +79,9 @@ Version ranges live in `pyproject.toml`; exact, hash-pinned versions live in
   `truejoin.adapters.outbound.db.params`. Dynamic identifiers go through
   `truejoin.adapters.outbound.db.identifiers`.
 - **Console text:** every string the console shows goes through `tr(...)` and needs a
-  Turkish translation (`scripts/console_tr/`, then `python scripts/build_console_tr.py
-  scripts/console_tr` and `python scripts/console_i18n.py check`).
+  Turkish translation (`scripts/console_tr/`, then
+  `uv run --frozen python scripts/build_console_tr.py scripts/console_tr` and
+  `python scripts/console_i18n.py check`).
 - **Formatting:** `ruff format` (run `make format`); no other formatter.
 - **Commits:** small, focused commits with clear messages.
 

@@ -31,7 +31,23 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
 - Lint: `uv run --frozen ruff check truejoin tests bench demo` and `ruff format --check ...`
   (`make format` fixes both; `make lint` also runs mypy)
 - Types: `uv run --frozen mypy truejoin` (strict on `domain`, `ports`, `application`)
-- Lock check: `uv lock --check`
+- Lock check: `uv lock --check`. After changing a dependency in `pyproject.toml`: `uv lock`
+  (`make lock`), and commit both files together.
+- Docs: `uv run --frozen mkdocs build --strict` (`make docs`): a warning fails it, and CI runs it.
+- What CI holds a change to (`ci.yml`): tests and the coverage gate on 3.12 and 3.13, `bench/tests`,
+  integration on PostgreSQL, MySQL and Oracle in thin mode (the ODBC engines skip there), ruff,
+  mypy, the lock check, `make helm-check`, the docs build, `make smoke`, `make demo-check`, and
+  `pip-audit` against the locked runtime set. `nightly.yml` adds SQL Server and Oracle's ODBC
+  route with their drivers required, the image built with no network, and the planted-instruction
+  scenarios put to a real model (`bench.redteam`, only when `ANTHROPIC_API_KEY` is set).
+- pytest is strict: an unknown marker fails, an unexpected pass of an `xfail` fails, and a
+  `DeprecationWarning` raised from `truejoin.*` is an error.
+- SQL Server or Oracle on a server of your own: `WARP_REQUIRE_MSSQL=1 WARP_MSSQL_HOST=...
+  WARP_MSSQL_PASSWORD=... uv run --frozen pytest tests -m integration -k "mssql or SqlServer"`
+  (Oracle: `WARP_ORACLE_*`, `-k oracle`; thin mode needs no driver, and `WARP_REQUIRE_ORACLE=1`
+  makes its ODBC route fail when the driver is missing). Without `WARP_REQUIRE_MSSQL=1` a missing
+  ODBC driver skips every SQL Server test and the run still passes; `-k mssql` alone misses
+  `TestSqlServer` in `test_query_history.py`.
 - Serve: `uv run truejoin serve -c config/database.yaml` — one process, one port (8000): the REST
   gateway under `settings.api_prefix`, OLAP at `/olap`, MCP (streamable HTTP) at `mcp.http_path`.
   `truejoin serve --transport stdio` runs the MCP tools alone. The ASGI target is `truejoin.main:app`.
@@ -105,7 +121,10 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `POST /olap/tables/{t}/refresh` (admin, unrestricted scope; **Reload** in the console).
 - **The console speaks two languages.** Text written in a console script goes through `tr("...")`
   or ``tr`... ${x} ...` `` (i18n.js; Turkish in tr.js, built by `scripts/build_console_tr.py`). After
-  adding text: add its Turkish, then `python scripts/console_i18n.py wrap`. Never pass a value
+  adding text: add its Turkish (`scripts/console_tr/tr_*.py`), rebuild (`uv run --frozen python
+  scripts/build_console_tr.py scripts/console_tr`: it imports `truejoin`), then `python
+  scripts/console_i18n.py wrap`;
+  `console_i18n.py check` exits 1 when a wrapped literal has no Turkish. Never pass a value
   from the server through `tr` (the settings' help, section, label and group names are the one
   exception: they are interface text, and the build fails when one has no Turkish). `wrap` wraps
   every literal the dictionary knows, so a badge's word is capitalised ("Key", "Draft"): a
@@ -379,8 +398,20 @@ Phase 0 took on purpose; each names when to pay it.
 - Warp: `create_table_as` only for `mv_*`; raw `/query/execute` is off by default and
   refused in production; masking uses the **approved** catalog only; a key with
   `row_filters` cannot run raw SQL.
+- Values never go into SQL text: `:name` placeholders bound by `adapters/outbound/db/params.py`;
+  a dynamic identifier goes through `adapters/outbound/db/identifiers.py`.
+- New I/O goes behind a port and is wired in `bootstrap.py`. Typing is modern syntax only
+  (`X | None`, `list[...]`); Python 3.12 is the floor.
+- The decisions behind the rules are in `docs/docs/adr/` (0007 hexagonal, 0010 one process,
+  0011 the sync/async bridge, 0012 the access rewrite, 0013 the certified gate): read the one
+  that covers a rule before bending it.
+- Tests are hermetic: no real database, network or model call outside `-m integration`.
 - Tests use fakes, not mocks (`tests/fusion/fakes` incl. `FakeGateway`, `tests/warp/conftest.py`
   MockDatabaseAdapter). `tests/fusion/rest_app.py` puts the OLAP router on a bare app.
-- Version lives only in `truejoin/__init__.py`; `tests/fusion/test_packaging.py` checks the
-  CHANGELOG heading and the one console script (`truejoin`).
+- What is left before `v1.0.0` is tagged is in `RELEASING.md`. A version bump also changes
+  `helm/truejoin/Chart.yaml` (`version` and `appVersion`, held equal by
+  `tests/unified/test_packaging.py`).
+- The package version lives only in `truejoin/__init__.py` (hatch reads it; the chart mirrors
+  it); `tests/fusion/test_packaging.py` checks the CHANGELOG heading and the one console script
+  (`truejoin`).
 - Origin READMEs and changelogs are frozen under `docs/origins/` and `docs/changelog/`.
