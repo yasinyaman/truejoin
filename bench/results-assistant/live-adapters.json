@@ -8,5 +8,15 @@
     "answered_in_words": true,
     "error": "",
     "tokens_counted": true
+  },
+  {
+    "provider": "openai",
+    "model": "qwen/qwen3.8-27b",
+    "server": "a server by address",
+    "at": "2026-12-01",
+    "asked_for_the_tool": true,
+    "answered_in_words": true,
+    "error": "",
+    "tokens_counted": true
   }
 ]
