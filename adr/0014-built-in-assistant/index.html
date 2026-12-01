@@ -1202,7 +1202,12 @@ sent rows.</p>
   not seen, would make the table disagree with the answer written from it.</li>
 <li>What a real model does with twelve tools is not something a scripted test
   shows. The step budget bounds the cost of a model that calls tools badly;
-  it does not make its answer right.</li>
+  it does not make its answer right.
+  It is measured apart from the tests: <code>bench/assistant_eval.py</code> runs this
+  loop with a real model over 40 questions, against thresholds written before
+  the first run. The table, per model, is in
+  <a href="../../assistant/#what-has-and-has-not-been-tried">the assistant's page</a>
+  and in <code>bench/README.md</code> ("The assistant arm").</li>
 </ul>
 
 

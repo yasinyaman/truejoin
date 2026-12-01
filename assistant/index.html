@@ -514,6 +514,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tracing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tracing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-has-and-has-not-been-tried" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1174,6 +1185,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tracing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tracing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-has-and-has-not-been-tried" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1445,7 +1467,9 @@ questions of one conversation can be read together.</p>
 <p>One question leaves, under one request id:</p>
 <ul>
 <li>an <code>assistant_run</code> event: who asked, which provider and model, how many
-  turns and tool calls, how long, tokens, how it ended;</li>
+  turns and tool calls, how long (<code>duration_ms</code>, and <code>model_ms</code> of it waiting
+  for the model), tokens, how it ended (<code>outcome</code>) and what stopped it (<code>end</code>:
+  <code>answer</code>, <code>out_of_steps</code>, <code>deadline</code>, <code>model_error</code>, <code>busy</code> or <code>stopped</code>);</li>
 <li>a <code>tool_call</code> event for each tool, as the caller, marked <code>via: assistant</code>;</li>
 <li>the <code>data_access</code> events of the reads behind them, with what was withheld.</li>
 </ul>
@@ -1453,6 +1477,51 @@ questions of one conversation can be read together.</p>
 only where <code>settings.audit.question_text</code> keeps questions. In the console's
 Audit page <strong>Its calls</strong> on a run lists the rest; over REST it is
 <code>GET /api/v1/audit?request_id=&lt;id&gt;</code>.</p>
+<h2 id="tracing">Tracing<a class="headerlink" href="#tracing" title="Permanent link">&para;</a></h2>
+<p><code>olap.assistant.tracing: true</code> sends a trace of each question with
+OpenTelemetry (<code>pip install 'truejoin[otel]'</code>), with OTLP over HTTP to
+<code>OTEL_EXPORTER_OTLP_ENDPOINT</code> (default <code>http://localhost:4318</code>) under the
+service name <code>OTEL_SERVICE_NAME</code> (default <code>truejoin</code>). Jaeger, Tempo and an
+OpenTelemetry Collector all take it. Without the extra installed the assistant
+still answers, and the log says once what is missing.</p>
+<p>One question is one trace of three kinds of span:</p>
+<table>
+<thead>
+<tr>
+<th>Span</th>
+<th>Under</th>
+<th>Attributes (<code>truejoin.assistant.*</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assistant.run</code></td>
+<td>the request's span, if there is one</td>
+<td><code>provider</code>, <code>model</code>, <code>request_id</code>, <code>outcome</code>, <code>end</code>, <code>steps</code>, <code>tool_calls</code>, <code>input_tokens</code>, <code>output_tokens</code>, <code>duration_ms</code>, <code>model_ms</code></td>
+</tr>
+<tr>
+<td><code>assistant.turn</code></td>
+<td>the run</td>
+<td><code>index</code>, <code>allow_tools</code>, <code>model_ms</code>, <code>input_tokens</code>, <code>output_tokens</code>, <code>requested</code> (tool calls asked for), <code>failed</code></td>
+</tr>
+<tr>
+<td><code>assistant.tool</code></td>
+<td>the turn that asked for it</td>
+<td><code>index</code>, <code>tool</code>, <code>row_count</code>, <code>duration_ms</code>, <code>failed</code></td>
+</tr>
+</tbody>
+</table>
+<p>A turn's span is the wait for the model and then the tools it asked for, so
+<code>model_ms</code> is the model's part of it. <code>request_id</code> is the one the audit trail
+keeps, which is how a slow trace is tied to its <code>assistant_run</code> event.</p>
+<p>The rule is the audit trail's: never the question, the answer, an argument,
+SQL or a value. The adapter puts only the attributes above on a span whatever
+it is handed, and a tool that is not one of the assistant's is named
+<code>unknown</code>, since its name is a word a model wrote.</p>
+<p><img alt="One question as a trace: the run, two turns of the model, and a tool call under the first" src="../assets/assistant-trace.png" /></p>
+<p>The picture is the spans of one real run (<code>claude-opus-5-5</code>, the bench's bank
+tables), drawn by <code>python -m bench.trace_picture</code>; it is not a screenshot of a
+trace viewer.</p>
 <h2 id="what-has-and-has-not-been-tried">What has and has not been tried<a class="headerlink" href="#what-has-and-has-not-been-tried" title="Permanent link">&para;</a></h2>
 <p>The loop, the scope, the trail, the route and the console are tested with a
 scripted model. Each provider's request and response shapes are tested through
@@ -1478,10 +1547,78 @@ typed; the instructions now ask for none (that wording has not been run live).</
 <p>The console's Assistant mode ran with the same model the same day, for the
 README's film (<code>scripts/demo/record.js</code>, its <code>assistant</code> scene): five tool
 calls and an answer in about sixteen seconds, with no Markdown in it.</p>
+<p><strong>Measured over 40 questions</strong> (<code>python -m bench.assistant_eval</code>, the bench's
+made-up bank tables; thresholds written before the first run: 70% of answers
+right, the right tool 80% of the time, at most 10% of runs ended on a budget,
+a median of at most 4 turns):</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Answers right, written rule</th>
+<th>Second rule</th>
+<th>Right tool</th>
+<th>Ended on a budget</th>
+<th>Turns (median)</th>
+<th>Tokens in / out per question</th>
+<th>Run p50 / p95</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Anthropic <code>claude-opus-5-5</code>, 2026-11-30</td>
+<td>16/40</td>
+<td>37/40 (hindsight)</td>
+<td>36/36</td>
+<td>0</td>
+<td>3</td>
+<td>14,737 / 461</td>
+<td>4.8 s / 10.6 s</td>
+</tr>
+<tr>
+<td>Anthropic <code>claude-haiku-5-5</code>, 2026-11-30</td>
+<td>16/40</td>
+<td>37/40</td>
+<td>36/36</td>
+<td>0</td>
+<td>3</td>
+<td>13,872 / 542</td>
+<td>3.7 s / 5.5 s</td>
+</tr>
+<tr>
+<td>Anthropic <code>claude-sonnet-5-5</code>, 2026-11-30</td>
+<td>12/40</td>
+<td>37/40</td>
+<td>35/36</td>
+<td>0</td>
+<td>3</td>
+<td>16,210 / 434</td>
+<td>4.5 s / 6.7 s</td>
+</tr>
+</tbody>
+</table>
+<p>The written rule compares the rows shown beside the answer with a gold
+query's rows, and by it this model fails the gate. Most of what it counts
+wrong is a right answer beside more rows than were asked for: the model adds
+columns, or runs one more statement to check itself. A second rule, written
+after that run and before any other, counts an answer right when a result the
+run read holds the gold rows or the words say every gold value; the two
+models run after it pass the gate by it. The three do not separate on these
+questions, which are too easy to tell them apart. The method, both rules and
+what each still misses are in <code>bench/README.md</code>.</p>
 <p><strong>Not run live:</strong> the OpenAI-compatible, Gemini and Ollama adapters, which
-have the SDK-level tests only. Small local models call tools
-less reliably than the one above; the step budget and the <code>exhausted</code> outcome
-are what bound that.</p>
+have the SDK-level tests only; on 2026-11-30 no key for the first two and no
+local model was at hand. <code>python -m bench.live_adapters --provider &lt;name&gt;
+--model &lt;name&gt; [--base-url &lt;url&gt;]</code> is one real exchange through an adapter (a
+tool asked for, then words) and adds its line to
+<code>bench/results-assistant/live-adapters.json</code>, where the Anthropic adapter's
+is. Small local models call tools less reliably than the ones above; the step
+budget and the <code>exhausted</code> outcome are what bound that.</p>
+<p>The same day's live runs found two faults in the Anthropic adapter's text
+path, the one catalog analysis uses, both fixed: a reply that opened with the
+model's reasoning had no text where it was looked for, and JSON came back in a
+Markdown fence. The tests that run the real SDK over a scripted transport had
+not sent either shape.</p>
 
 
 
