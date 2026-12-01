@@ -15,6 +15,7 @@ a key, and nothing a model said.
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -68,6 +69,22 @@ def record(entry: dict[str, Any], path: str | Path = LOG_PATH) -> None:
     log.write_text(json.dumps(kept, indent=2) + "\n", "utf-8")
 
 
+def server_label(base_url: str) -> str:
+    """Where the exchange went, as the log may say it: a host's name, never its address.
+
+    The host only, because an address can carry a name or a token; and a numeric
+    address is not written at all, because it places a machine on someone's network.
+    """
+    host = urlsplit(base_url).hostname
+    if not host:
+        return "the provider's own"
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    return "a server by address"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m bench.live_adapters")
     parser.add_argument("--provider", required=True)
@@ -82,8 +99,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     entry = {
         "provider": args.provider,
         "model": args.model,
-        # The host only: an address can carry a name or a token.
-        "server": urlsplit(args.base_url).hostname or "the provider's own",
+        "server": server_label(args.base_url),
         "at": datetime.now(UTC).date().isoformat(),
         **result,
     }

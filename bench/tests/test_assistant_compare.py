@@ -63,6 +63,13 @@ class TestOneLiveExchange:
         result = live_adapters.check(ScriptedChat(RuntimeError("no such model")))
         assert result["error"] == "RuntimeError: no such model"
 
+    def test_the_log_names_a_host_and_never_writes_an_address(self):
+        label = live_adapters.server_label
+        assert label("") == "the provider's own"
+        assert label("http://user:token@studio.example:1234/v1") == "studio.example"
+        assert label("http://100.64.0.7:1234/v1") == "a server by address"
+        assert label("http://[fd7a::1]:1234/v1") == "a server by address"
+
     def test_the_log_keeps_one_line_for_an_adapter_and_model(self, tmp_path):
         path = tmp_path / "log.json"
         live_adapters.record(
