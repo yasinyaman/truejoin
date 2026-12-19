@@ -1,0 +1,42 @@
+# Worked out by hand from data.sql; nothing here was copied from a run.
+#   144.00 + 102.00 + 304.00 + 162.00 + 95.00 + 34.00 = 841.00
+#   (27.20 x 5 x 0.75 = 102; 18 x 10 x 0.9 = 162; 34 x 2 x 0.5 = 34)
+dialect: postgres
+referee:
+  rows: 6
+  documents: 3
+  measure_1: "841.00"
+  measure_2: "52"
+  # No header: an order carries no total of its lines (freight is not one).
+by:
+  dimension_1: {Beverages: "705.00", Dairy: "136.00"}
+  dimension_2: {Germany: "537.00", France: "304.00"}
+  dimension_3: {Chai: "306.00", Chang: "399.00", Brie: "136.00"}
+traps:
+  catalogue_price:
+    why: The product's price today is used instead of the price on the line
+    sql: >
+      SELECT SUM(p.unit_price * d.quantity) FROM order_details d
+      JOIN products p ON p.product_id = d.product_id
+    gives: "1073.00"
+    caught_by: none (no header to reconcile with; a question)
+  no_discount:
+    why: The discount is left out
+    sql: SELECT SUM(unit_price * quantity) FROM order_details
+    gives: "927.00"
+    caught_by: none (no header to reconcile with; a question)
+  freight_as_total:
+    why: The only amount on the order is taken for its total
+    sql: SELECT SUM(freight) FROM orders
+    gives: "109.82"
+    caught_by: header_matches_lines
+  shipped_date:
+    why: A date that is empty until the order ships loses the orders not shipped yet
+    sql: SELECT COUNT(*) FROM orders WHERE shipped_date IS NULL
+    gives: "1"
+    caught_by: date_range
+  line_has_no_id:
+    why: Neither column of the line's key tells one line from another
+    sql: SELECT COUNT(*) - COUNT(DISTINCT order_id) FROM order_details
+    gives: "3"
+    caught_by: grain_unique

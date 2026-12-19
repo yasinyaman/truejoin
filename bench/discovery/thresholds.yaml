@@ -1,0 +1,10 @@
+# What discovery is held to. Written on 2026-12-19, before any discovery code
+# existed, and applied by bench.discovery.score.verdict. These are not tuned:
+# a threshold that is not met is reported as not met. tests/dashboards/
+# test_discovery_bench.py pins every value, so a change here shows in review.
+fact_in_top: 5              # the expected fact table is among the first N candidates, in every schema
+join_recall_min: 0.90       # of all expected joins, over every schema
+role_accuracy_min: 0.80     # of all expected date, measure and dimension roles, over every schema
+wrong_but_sure_max: 0       # something wrong that discovery did not flag as unsure: none, anywhere
+questions_max: 3            # per fact table, to reach the referee's figures
+approvals_min: 1            # nothing is published on discovery's word alone

@@ -18,6 +18,34 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.7-publish-safety` | F1.7 | Gönderildi, PR yok |
 | `feat/f1.8-commands` | F1.8 | Gönderildi, PR yok |
 | `feat/f1.9-superset-role` | F1.9 (Docker hariç) | Gönderildi, PR yok |
+| `feat/f2.0-discovery-bench` | F2.0 | Gönderildi, PR yok |
+
+## 2026-12-19 — F2.0: keşif için ölçüm düzeni (`feat/f2.0-discovery-bench`)
+
+Keşif kodundan önce yazıldı: puanlayıcı, eşikler, ayrılmış dünyalar, iki koruma testi.
+
+**Puanlayıcı neyi yakalıyor (iki görülmüş dünyada denendi):**
+
+| Öneri | Puan |
+|---|---|
+| Elle yazılmış profilin kendisi | Tam: 5/5 join, 6/6 rol, yanlış yok |
+| Aynı okuma, başka yazım ve başka rol numaraları | Tam (değere bakıyor, metne değil) |
+| Kur ters uygulanmış | `measure` yanlış; işaretlenmemişse eşik düşüyor, "emin değilim" dendiyse düşmüyor |
+| Durum filtresi eksik | `rows` yanlış: 3 satır fazla |
+| Başka tarih | `date` yanlış |
+| Başka işlem tablosu | Her şey yanlış; tablo sırası yine raporlanıyor |
+
+**Ayrılmış dünyalar ve neden bunlar:** görülmüş ikisinde olmayan zorlukları taşıyorlar.
+- `northwind`: satırın kendi kimliği yok; satır tutarı kolon değil hesap (fiyat × miktar × iskonto); durum yok; başlıkta toplam yok (mutabakat yapılamaz).
+- `dolibarr`: tablo ön eki, `fk_*` anahtarlar, sayı olarak durum, tutar iki para biriminde, aynı biçimde ikinci bir belge (fatura).
+- `logo`: Türkiye'de yaygın muhasebe paketi düzeni; adların hiçbiri neye işaret ettiğini söylemiyor, belge türü işareti çeviriyor (iade), alışlar satışlarla aynı tabloda, para `FLOAT`.
+
+**Sınırları (dürüstçe):**
+- Bu dünyaları keşfi yazacak olan ben yazdım. Ayrım bilgisizlikten değil, kuraldan geliyor: keşif kodu ve testleri klasörü okuyamaz (test denetliyor), ayar yaparken bakılmayacak.
+- Küçükler (8–11 tablo): "ilk 5 aday" ölçüsü bunlarda kolay. Görülmüş şemalar bu yüzden gerçek kurulumlarda da (yaklaşık 600 ve 700 tablo) puanlanacak.
+- `logo` adları hatırlanan düzene göre, satıcının dosyasından değil. SQL Server burada yok; o dünya yalnız DuckDB'ye çevrilerek çalıştı. `dolibarr` gerçek MariaDB'de de çalıştı.
+
+**Düzen değişikliği:** dünya makinesi `tests/dashboards/support.py`'den `bench/discovery/worlds.py`'ye taşındı; testler oradan alıyor. DuckDB, MySQL'in `DOUBLE(24,8)` türünü kabul etmediği için çeviride boyut atılıyor.
 
 ## 2026-12-19 — F1.9: en dar Superset rolü (`feat/f1.9-superset-role`)
 

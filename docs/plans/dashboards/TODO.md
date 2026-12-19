@@ -173,20 +173,21 @@ truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
 
 ## Faz 2: Otomatik keşif
 
-### [ ] F2.0 Ölçüm düzeni ve eşikler — **koddan önce** (O)
-- `bench/discovery/`: her şema için beklenen profil; çıktı ile karşılaştıran puanlayıcı; müdahale sayacı.
-- Test: keşif kodunda ürüne özgü kelime yok (yasak kelime listesi, `truejoin/application/packs` ve `domain/dashboards` taranır).
-- Ayrılmış şemalar ve beklenen cevapları **şimdi** commit'lenir (Faz 4'te kullanılacak).
-- **Eşikler (bugün yazıldı):**
+### [x] F2.0 Ölçüm düzeni ve eşikler — **koddan önce** (O) — bitti 2026-12-19
+- `bench/discovery/score.py`: öneriyi elle yazılmış profille **okudukları satırlar üzerinden** karşılaştırır (metne bakmaz). Çıktı: işlem tablosunun sırası, join'lerin kaçı bulundu, rollerin kaçı doğru, neyin yanlış olduğu, yanlış olup **işaretlenmemiş** olan, soru ve onay sayısı.
+- `bench/discovery/thresholds.yaml`: eşikler bugün yazıldı; test değerleri sabitliyor (değişirse incelemede görünür).
+- Yasak kelime testi: dashboard kodunun hiçbir dosyasında ürün adı ya da ürüne özgü kolon adı geçemez (30 kelime, 8 yer).
+- **Ayrılmış üç dünya commit'lendi** (`bench/discovery/heldout/`): `northwind` (PostgreSQL), `dolibarr` (MySQL), `logo` (SQL Server). Sayıları önce elle hesaplandı, ilk çalıştırmada tuttu. Keşif kodu ve testleri bu klasörü okuyamaz; bunu bir test denetliyor.
+- **Eşikler:**
 
 | Ölçü | Eşik |
 |---|---|
 | Beklenen işlem tablosu ilk 5 adayda | her şemada |
-| Join yolu doğru | ≥ %90 |
-| Rol doğru (tarih, ölçü, boyut) | ≥ %80 |
-| Yanlış ama "emin" sonuç | 0 |
+| Join yolu doğru | ≥ %90 (tüm şemalar birlikte) |
+| Rol doğru (tarih, ölçü, boyut) | ≥ %80 (tüm şemalar birlikte) |
+| Yanlış ama işaretlenmemiş sonuç | 0 |
 | Hakem sayısına ulaşmak için soru | ≤ 3 |
-| Sıfır soruyla yayın | **yasak** (onay kapısı) |
+| Onaysız yayın | **yasak** |
 
 ### [ ] F2.1 Tablo profilleyici (O)
 - `ports/table_profiler.py`, `adapters/outbound/db/profiler.py`: satır tahmini, kolon başına kardinalite, boşluk oranı, en sık değerler (yalnız düşük kardinalitede), min/max tarih.
