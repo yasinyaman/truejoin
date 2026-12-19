@@ -295,8 +295,10 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 ### [x] Deneme yayını (plana ek, gerçek çalıştırmada görülen kusur üzerine) — 2026-12-19
 - Güncelleme sırasında Superset hesabının yeni bir tabloyu okuyamadığı ortaya çıkınca çalışan dashboard bozuluyordu (gerçek Odoo'da yaşandı). Artık her yayın önce ayrı adreste **deneme** olarak yazılıyor, sorguları ve toplamları sınanıyor, deneme siliniyor; asıl dashboard ancak ondan sonra yazılıyor. Başarısız yayın kullanılan dashboard'a dokunmuyor.
 
-### [ ] F3.6 Belgeler (O)
-- `docs/docs/dashboards.md`, README özeti, `compare.md`, `llms.txt`, CHANGELOG. "Apache Superset" tam adıyla, logosuz.
+### [x] F3.6 Belgeler (O) — 2026-12-20 (`feat/f3.6-docs-titles`)
+- `docs/docs/dashboards.md`, README (yetenek satırı, belge tablosu, Türkçe özet), iki `llms.txt`, CHANGELOG. "Apache Superset" tam adıyla, logosuz; "deneysel" diye ve ayrılmış şema sonucuyla birlikte.
+- [ ] `compare.md` değişmedi: o sayfa MCP geçitlerini karşılaştırıyor; dashboard üreten araçlarla karşılaştırma kaynak gösterilerek ayrıca yazılmalı.
+- Keşfedilen profilde kırılım başlığı artık tablo adı değil, oraya götüren kolondan: `partner_id` → "Partner", `categ_id` → "Category", `salesman_id` → "Salesman". Ad uydurulmuyor; kolon anahtar adıyla bitmiyorsa tablo adı kalıyor. Ölçü ve tarih başlıkları kolon adı olarak duruyor.
 
 **🛑 Kontrol noktası 3, ilk sürüm.** Temiz makinede belgelerdeki adımlarla: keşif → onay → dashboard; ikinci kurulumda sıfır soru.
 

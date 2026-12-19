@@ -27,6 +27,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f2.3b-number-keys` | FK'sız sayı anahtarları, miktar seçimi | Gönderildi, PR yok |
 | `feat/f4.0-breakdown-scoring` | Kırılım ölçüsü, üç adım, eş kırılımlar | Gönderildi, PR yok |
 | `feat/f4.1-heldout-run` | Ayrılmış şemaların tek çalıştırması ve sonucu | Gönderildi, PR yok |
+| `feat/f3.6-docs-titles` | README, llms.txt, kırılım başlıkları | Gönderildi, PR yok |
 
 ## 2026-12-20 — Ayrılmış şemalar: tek çalıştırma (`feat/f4.1-heldout-run`) 🛑 Kontrol noktası 4
 

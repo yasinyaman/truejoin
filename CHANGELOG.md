@@ -89,7 +89,9 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   mistaken when the document keeps a total of it. Breakdowns are looked for
   up to three tables away and weighed on the rows that count; two are taken
   for one only when they put the same rows together, and the second is then
-  listed beside the first instead of being dropped. The Superset account needs nine permissions and access to the
+  listed beside the first instead of being dropped. A breakdown is titled
+  after the column that leads to it ("Partner", "Category", "Salesman"), not
+  after the table's name. The Superset account needs nine permissions and access to the
   connections it publishes through, not an admin role; they are listed in
   *Dashboards in Superset* in the docs.
 - **A database can say which of its tables are served.**

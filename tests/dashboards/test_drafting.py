@@ -15,9 +15,10 @@ from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
 from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.application.dashboards.discovery import survey
-from truejoin.application.dashboards.drafting import Draft, DraftError, draft
+from truejoin.application.dashboards.drafting import Draft, DraftError, _titled, draft
 from truejoin.application.dashboards.reconciliation import headline_of as _headline
 from truejoin.domain.dashboards.questions import answered, sql_literal
+from truejoin.domain.dashboards.table_profile import Reference
 
 PATTERN = builtin_patterns()["transactions"]
 TODAY = dt.date(2026, 12, 19)
@@ -315,7 +316,7 @@ async def test_without_declared_keys_the_breakdowns_are_still_found_and_said_to_
         assert join.evidence is not None and join.evidence.source == "data"
         assert join.evidence.note == "not declared: named after that key, every value found"
     (note,) = [n for n in made.notes if "does not declare" in n]
-    assert note.startswith("Crm team, ")
+    assert note.startswith("Team, Product, Category, Company: ")
     # The same questions: a column that points somewhere is not offered as a state.
     assert [q.ask for q in made.questions] == [q.ask for q in seen.questions]
 
@@ -398,3 +399,20 @@ async def test_a_column_a_condition_fixes_is_not_a_breakdown() -> None:
     made, _ = await drafted("erpnext")
     assert [f.expr for f in made.profile.filters] == ["f.parenttype = 'Sales Order'"]
     assert "f.parenttype" not in {b.expr for b in made.breakdowns}
+
+
+@pytest.mark.parametrize(
+    ("column", "table", "key", "title"),
+    [
+        ("partner_id", "res_partner", "id", "Partner"),  # not "Res partner"
+        ("categ_id", "product_category", "id", "Category"),  # the table spells it out
+        ("product_tmpl_id", "product_template", "id", "Product template"),
+        ("salesman_id", "res_users", "id", "Salesman"),  # the column says what the user is
+        ("CustomerID", "Customers", "ID", "Customers"),
+        ("fk_soc", "llx_societe", "rowid", "Llx societe"),  # not named after the key: the table
+    ],
+)
+def test_a_breakdown_is_called_after_the_column_that_leads_to_it(
+    column: str, table: str, key: str, title: str
+) -> None:
+    assert _titled(Reference(column, table, key)) == title

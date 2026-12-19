@@ -23,6 +23,7 @@ from truejoin.application.dashboards.discovery import (
     DATE_FILLED,
     FactCandidate,
     Survey,
+    _words,
     supposed_references,
 )
 from truejoin.application.dashboards.reconciliation import settle
@@ -147,6 +148,37 @@ class _Builder:
                         self.profiles[name] = profile
                 onward += [reference.table for reference in profile.references]
             level = onward
+
+
+def _titled(reference: Reference) -> str:
+    """What to call the thing a column points at.
+
+    The column says it better than the table does: ``partner_id`` of a table
+    ``res_partner`` is a partner, ``categ_id`` a category (the table spells the
+    word out), and ``salesman_id`` of a table of users is a salesman. A column
+    that is not named "something, then the key" leaves only the table's name.
+    """
+    mine, key = _words(reference.column), _words(reference.to_column)
+    if not key or len(mine) <= len(key) or mine[-len(key) :] != key:
+        return _title(reference.table)
+    table = _words(reference.table)
+    said: list[str] = []
+    for word in mine[: -len(key)]:
+        full = next((t for t in table if t == word), None) or next(
+            (
+                t
+                for t in table
+                if 4 <= len(word) < len(t) and word[0] == t[0] and _in_order(word, t)
+            ),
+            word,
+        )
+        said.append(full)
+    return _title(" ".join(said))
+
+
+def _in_order(short: str, long: str) -> bool:
+    rest = iter(long)
+    return all(letter in rest for letter in short)
 
 
 def _how(reference: Reference) -> dict[str, str]:
@@ -443,7 +475,7 @@ async def _dimensions(
                 found.append(
                     Breakdown(
                         expr,
-                        _title(reference.table),
+                        _titled(reference),
                         column.distinct or 0,
                         near * _trust(reference) * (column.filled_share(rows) or 0),
                         (join, *more),
@@ -478,7 +510,7 @@ async def _dimensions(
                     found.append(
                         Breakdown(
                             expr,
-                            _title(onward.table),
+                            _titled(onward),
                             min(onward_column.distinct or 0, column.distinct or 0),
                             near
                             * HOP
@@ -517,7 +549,7 @@ async def _dimensions(
                         found.append(
                             Breakdown(
                                 expr,
-                                _title(third.table),
+                                _titled(third),
                                 min(
                                     third_column.distinct or 0,
                                     onward_column.distinct or 0,
