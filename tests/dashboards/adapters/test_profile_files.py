@@ -45,4 +45,3 @@ def test_a_file_edited_by_hand_after_certification_is_a_draft():
 def test_a_file_that_is_no_profile_names_itself(text, said):
     with pytest.raises(ProfileError, match=said):
         read_profile(text, "mine.yaml")
-
