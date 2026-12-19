@@ -195,3 +195,40 @@ async def test_a_key_into_another_schema_is_not_reported(pg_gateway: DatabaseGat
     join to, and a bare name could be taken for a table of the same name inside it."""
     async with _keyed_tables(pg_gateway):
         assert (await pg_gateway.get_table_schema("shipments"))["foreign_keys"] == []
+
+
+HOSTILE = 'Sales Order"; DROP TABLE users; --'
+
+
+async def test_a_table_the_database_reports_is_read_whatever_its_name(
+    pg_gateway: DatabaseGateway,
+) -> None:
+    """A name with a space, or with the quote and a statement inside it, is one the
+    database itself reported: it is read as that table, and nothing in it runs."""
+    quoted = '"' + HOSTILE.replace('"', '""') + '"'
+    await pg_gateway.execute_query(f"DROP TABLE IF EXISTS {quoted}")
+    await pg_gateway.execute_query(f'CREATE TABLE {quoted} (id INTEGER, "net total" NUMERIC)')
+    await pg_gateway.execute_query(f"INSERT INTO {quoted} VALUES (1, 10), (2, 5)")
+    try:
+        # Not yet reported to this gateway: refused before any SQL is sent.
+        with pytest.raises(ValueError, match="Invalid SQL identifier"):
+            await pg_gateway.select(HOSTILE)
+
+        assert HOSTILE in await pg_gateway.get_tables()
+        schema = await pg_gateway.get_table_schema(HOSTILE)
+        assert [c["name"] for c in schema["columns"]] == ["id", "net total"]
+
+        rows, total = await pg_gateway.select(
+            HOSTILE, columns=["id", "net total"], sort=[("net total", "asc")]
+        )
+        assert total == 2 and [r["id"] for r in rows] == [2, 1]
+        streamed = [row async for batch in pg_gateway.stream_select(HOSTILE) for row in batch]
+        assert len(streamed) == 2
+
+        # The statement inside the name did not run.
+        assert (await pg_gateway.select("users"))[1] == 3
+        # A name the database did not report is still refused.
+        with pytest.raises(ValueError, match="Invalid SQL identifier"):
+            await pg_gateway.select('users"; DROP TABLE users; --')
+    finally:
+        await pg_gateway.execute_query(f"DROP TABLE IF EXISTS {quoted}")

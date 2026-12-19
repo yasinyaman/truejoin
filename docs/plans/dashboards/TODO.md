@@ -63,10 +63,16 @@ Hepsi gerçekçi şemalarda bulundu; keşiften bağımsız değerli.
 - `options.included_tables` (ad veya kalıp), önce izin sonra `excluded_tables`. Veritabanı başına.
 - **Sonuç:** REST, OLAP kaynağı ve katalog analizi aynı süzgeci kullanıyor (`domain/gateway/table_filter.py`). Odoo'da 6 tabloyla açılış 28 sn → 4 sn. Ayrıntı: `GUNLUK.md`.
 
-### [ ] F0.4 Boşluklu ve özel karakterli tablo adları (B) — 🛑 DUR
-- Genel keşif taban tabloları okuyacağı için artık gerekli (ERPNext'te 614 tablo).
-- `sanitize_identifier` bilerek katı; gevşetmek güvenlik kararıdır. Önce kısa ADR taslağı: yalnız şema keşfinden gelen adlar, motora göre kaçışlı tırnaklama, kullanıcıdan gelen ad için kural değişmez.
-- Ara çözüm: keşif ve kontrol sorguları sqlglot üreteciyle tırnaklanır (F1.3), REST route'ları bu tabloları atlar.
+### [x] F0.4a Veritabanının bildirdiği adlar: geçit katmanı (B) — bitti 2026-12-19
+- Katı kuralı geçemeyen ad, yalnız veritabanının kendi kataloğu aynen o adı bildirdiyse tırnaklanır (ADR 15). PostgreSQL ve MySQL/MariaDB.
+- **Sonuç:** gerçek ERPNext'te REST ve kullanıcının yazdığı SQL boşluklu tabloları okuyor; satır + başlık sorgusu 373.000 veriyor (hakemle aynı). Düşmanca adlı tabloyla (`…"; DROP TABLE …`) iki motorda da denendi. Ayrıntı: `GUNLUK.md`.
+
+### [ ] F0.4b OLAP araçlarında boşluklu adlar (B) — ertelendi
+- `describe_table`, `search_data`, `aggregate_data`, `list_metrics`, şema route'u adları DuckDB SQL'ine tırnaksız yazıyor (`application/olap/tools.py`, ~10 yer). Bugün temiz bir 4xx ile reddediyorlar.
+- Keşif, profil ve yayın (Faz 1–3) bu araçlara ihtiyaç duymuyor; geçit ve SQL yolu yetiyor. Terim katmanı ve `answer_question` bu tablolar için ancak bundan sonra çalışır.
+
+### [ ] F0.4c SQL Server ve Oracle'da bildirilen adlar (O) — Faz 4 ile
+- Mekanizma ortak (`SafeQueryBuilder.report`), ama bu iki adaptör ad kaydetmiyor. Sürücüleri gerektirdiği için CI'da ya da Faz 4 ortamında yapılmalı.
 
 ---
 

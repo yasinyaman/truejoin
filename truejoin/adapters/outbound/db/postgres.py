@@ -15,11 +15,11 @@ from truejoin.adapters.outbound.db.query_builder import SafeQueryBuilder
 class PostgreSQLAdapter(DatabaseAdapter):
     """PostgreSQL database adapter using asyncpg."""
 
-    _qb = SafeQueryBuilder(POSTGRESQL)
-
     def __init__(self, config: dict[str, Any]):
         """Resolve the schema to introspect from ``options.schema``."""
         super().__init__(config)
+        # Per adapter, not per class: it remembers the names this database reported.
+        self._qb = SafeQueryBuilder(POSTGRESQL)
         self._schema = POSTGRESQL.default_schema(
             str(config.get("database") or ""), config.get("options") or {}
         )
@@ -56,7 +56,9 @@ class PostgreSQLAdapter(DatabaseAdapter):
         """
         async with self._pool.acquire() as conn:
             rows = await conn.fetch(query, self._schema)
-            return [row["table_name"] for row in rows]
+            tables = [row["table_name"] for row in rows]
+        self._qb.report(tables)
+        return tables
 
     async def get_table_schema(self, table: str) -> dict[str, Any]:
         """Get detailed schema information for a table."""
@@ -87,6 +89,8 @@ class PostgreSQLAdapter(DatabaseAdapter):
                 ORDER BY c.ordinal_position
             """
             columns = await conn.fetch(columns_query, self._schema, table)
+            if columns:  # the table is there: its name and its columns' are the catalog's
+                self._qb.report([table, *(col["column_name"] for col in columns)])
 
             for col in columns:
                 schema["columns"].append(

@@ -1184,6 +1184,17 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **A table whose name is outside the strict alphabet could not be read.**
+  Every identifier written into SQL had to be letters, digits and underscores,
+  so an application's `tabSales Order` (614 of the 707 tables of a stock
+  ERPNext 15) answered 500 on its REST route and failed an analytical query at
+  the fetch. A name the strict rule refuses is now quoted when, and only when,
+  the database's own catalog reported exactly that name to the adapter; the
+  closing quote inside it is doubled, and a name from a request never joins
+  that set (ADR 15). PostgreSQL and MySQL/MariaDB; SQL Server and Oracle are
+  unchanged. A table of the strict alphabet behaves as it did. The OLAP tools
+  that take a table name (`describe_table`, `search_data`, `aggregate_data`,
+  `list_metrics`) still refuse such a name; SQL a caller writes reads it.
 - **A column whose name starts with an underscore stopped the server.**
   pydantic takes no field of such a name, so the table's request and response
   models could not be built, and one such table failed the whole database at

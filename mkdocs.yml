@@ -52,6 +52,7 @@ nav:
       - 12. Access by rewriting the query: adr/0012-access-rewrite.md
       - 13. The certified gate: adr/0013-certified-gate.md
       - 14. The built-in assistant: adr/0014-built-in-assistant.md
+      - 15. Names the database reported: adr/0015-reported-identifiers.md
   - API Reference: reference.md
 
 markdown_extensions:

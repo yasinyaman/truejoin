@@ -7,6 +7,34 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/dashboards-plan-and-pg-keys` | Plan + F0.1 | Gönderildi, PR yok |
 | `feat/f0.2-underscore-columns` | F0.2 | Gönderildi, PR yok |
 | `feat/f0.3-included-tables` | F0.3 | Gönderildi, PR yok |
+| `feat/f0.4-reported-identifiers` | F0.4a + ADR 15 | Gönderildi, PR yok |
+
+## 2026-12-19 — F0.4a: veritabanının bildirdiği adlar (`feat/f0.4-reported-identifiers`)
+
+**Karar (kabul edildi, ADR 15):** katı kural aynen kalır; onu geçemeyen ad yalnız veritabanının kataloğunun bu adaptöre bildirdiği adlardan biriyse, harfi harfine, tırnaklanır. İstekten gelen ad kümeye asla eklenmez.
+
+**Değişen:** `Dialect.quote_reported`, `SafeQueryBuilder.report` ve `quote`; PostgreSQL ve MySQL adaptörlerinde sorgu kurucu artık adaptör başına (sınıf başına değil) ve `get_tables` / `get_table_schema` adları kaydediyor; `DatabaseAdapter.quote_identifier`; `SampleReader` adaptör üzerinden tırnaklıyor.
+
+**Kanıt:**
+
+| Deneme | PostgreSQL 16 | MariaDB 10.11 |
+|---|---|---|
+| Adında kapanış tırnağı ve `DROP TABLE` olan tablo: bildirilmeden | Reddedildi, SQL gitmedi | Reddedildi, SQL gitmedi |
+| Aynı tablo: bildirildikten sonra | Okundu, boşluklu kolona göre sıralandı | Okundu, sıralandı |
+| Addaki komut çalıştı mı | Hayır, diğer tablo yerinde | Hayır, diğer tablo yerinde |
+| Aynı metin, bildirilmemiş ad olarak | Reddedildi | – |
+
+**Gerçek ERPNext 15, Truejoin üzerinden:**
+
+| Yol | Sonuç |
+|---|---|
+| `GET /tabSales Order` | 200 |
+| SQL: `tabSales Order Item` ⋈ `tabSales Order`, `docstatus = 1` | 373.000 / 6 sipariş (hakemle aynı) |
+| `describe_table`, `search_data`, `aggregate_data`, `list_metrics`, şema route'u | 4xx: "Only alphanumeric, underscore, and dot allowed" |
+
+**Neden ikiye bölündü:** araç katmanı adları DuckDB SQL'ine tırnaksız yazıyor; orayı açmak ayrı ve daha büyük bir değişiklik (F0.4b). Dashboard hattı (keşif, kontrol, yayın) geçit ve SQL yolunu kullandığı için buna bağlı değil; bunu yukarıdaki 373.000 sonucu gösteriyor.
+
+**Öğrenilen:** MariaDB sonu boşlukla biten tablo adını kabul etmiyor. Katı kuralı geçen adlarda uzunluk sınırı yok (eski davranış); 128 sınırı yalnız bildirilen adlar için.
 
 ## 2026-12-19 — F0.3: tablo izin listesi (`feat/f0.3-included-tables`)
 

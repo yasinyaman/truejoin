@@ -8,6 +8,7 @@ qualification, the row-count catalog query) come from the :class:`Dialect`.
 import logging
 from typing import Any
 
+from truejoin.adapters.outbound.db.base import DatabaseAdapter
 from truejoin.adapters.outbound.db.dialect import Dialect, dialect_or_generic
 from truejoin.domain.gateway.samples import ColumnStats, TableSamples
 from truejoin.ports.database import SqlReader
@@ -37,6 +38,11 @@ class SampleReader:
         instead of being silently stripped, so a crafted table/column name can
         never escape the quotes.
         """
+        # Through the adapter when there is a real one: it knows the names its
+        # database reported (a table with a space in its name), the dialect alone
+        # knows only the strict alphabet.
+        if isinstance(self.adapter, DatabaseAdapter):
+            return self.adapter.quote_identifier(name)
         return self.dialect.quote(name)
 
     def _qualified_table(self, table_name: str) -> str:

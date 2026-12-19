@@ -16,7 +16,11 @@ from truejoin.adapters.outbound.db.query_builder import SafeQueryBuilder
 class MySQLAdapter(DatabaseAdapter):
     """MySQL database adapter using aiomysql."""
 
-    _qb = SafeQueryBuilder(MYSQL)
+    def __init__(self, config: dict[str, Any]):
+        """Give the adapter a query builder of its own."""
+        super().__init__(config)
+        # Per adapter, not per class: it remembers the names this database reported.
+        self._qb = SafeQueryBuilder(MYSQL)
 
     async def connect(self) -> None:
         """Create connection pool to MySQL."""
@@ -59,7 +63,9 @@ class MySQLAdapter(DatabaseAdapter):
         async with self._pool.acquire() as conn, conn.cursor(aiomysql.DictCursor) as cur:
             await cur.execute(query, (self.config["database"],))
             rows = await cur.fetchall()
-            return [row["TABLE_NAME"] for row in rows]
+            tables = [row["TABLE_NAME"] for row in rows]
+        self._qb.report(tables)
+        return tables
 
     async def get_table_schema(self, table: str) -> dict[str, Any]:
         """Get detailed schema information for a table."""
@@ -94,6 +100,8 @@ class MySQLAdapter(DatabaseAdapter):
                 """
             await cur.execute(columns_query, (db_name, table))
             columns = await cur.fetchall()
+            if columns:  # the table is there: its name and its columns' are the catalog's
+                self._qb.report([table, *(col["COLUMN_NAME"] for col in columns)])
 
             for col in columns:
                 schema["columns"].append(

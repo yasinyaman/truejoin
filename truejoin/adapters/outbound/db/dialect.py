@@ -28,6 +28,10 @@ SampleStyle = Literal["limit", "top", "fetch_first"]
 IdentifierCase = Literal["preserve", "upper"]
 
 
+#: The longest identifier any engine here takes (SQL Server and Oracle: 128).
+MAX_REPORTED_IDENTIFIER = 128
+
+
 @dataclass(frozen=True)
 class CommentQueries:
     """Catalog queries that read table and column comments.
@@ -122,6 +126,31 @@ class Dialect:
         safe = self.fold_identifier(sanitize_identifier(name, self.identifier_extra_chars))
         open_q, close_q = self.quote_chars
         return f"{open_q}{safe}{close_q}"
+
+    def quote_reported(self, name: str) -> str:
+        """Quote a name the database itself reported, whatever characters it holds.
+
+        For a table or column an application named outside the strict alphabet
+        (Frappe's ``tabSales Order``). The caller vouches that the name came
+        from the engine's own catalog, never from a request: see
+        :meth:`SafeQueryBuilder.report`. The closing quote inside the name is
+        doubled, which is how every engine here writes it, so nothing in the
+        name can end the quoting. It is not folded: the catalog's spelling is
+        the exact one.
+
+        Raises:
+            ValueError: For an empty name, one longer than any engine allows,
+                or one with a control character, reported or not.
+        """
+        if (
+            not isinstance(name, str)
+            or not name
+            or len(name) > MAX_REPORTED_IDENTIFIER
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in name)
+        ):
+            raise ValueError(f"Invalid SQL identifier: {name!r}")
+        open_q, close_q = self.quote_chars
+        return f"{open_q}{name.replace(close_q, close_q * 2)}{close_q}"
 
     def fold_identifier(self, name: str) -> str:
         """Apply the engine's identifier case folding to an already-safe name."""
