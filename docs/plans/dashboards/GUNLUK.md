@@ -26,6 +26,31 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f3-profile-store` | F3.1–F3.5 + deneme yayını | Gönderildi, PR yok |
 | `feat/f2.3b-number-keys` | FK'sız sayı anahtarları, miktar seçimi | Gönderildi, PR yok |
 | `feat/f4.0-breakdown-scoring` | Kırılım ölçüsü, üç adım, eş kırılımlar | Gönderildi, PR yok |
+| `feat/f4.1-heldout-run` | Ayrılmış şemaların tek çalıştırması ve sonucu | Gönderildi, PR yok |
+
+## 2026-12-20 — Ayrılmış şemalar: tek çalıştırma (`feat/f4.1-heldout-run`) 🛑 Kontrol noktası 4
+
+Keşif `59c21d2`'de donduruldu, çalıştırıcı önce bir geliştirme dünyasında denendi, sonra üç ayrılmış dünyada **bir kez** çalıştırıldı. Sonuç olduğu gibi:
+
+| Dünya | Olgu | Join | Tarih+ölçü | Kırılım | Yanlış | Yanlış ve işaretsiz | Soru |
+|---|---|---|---|---|---|---|---|
+| northwind | aday değil | 0/1 | 0/3 | 0/3 | olgu, satır, ölçü, tarih | olgu | 0 |
+| dolibarr | 1. | 1/1 | 3/3 | 0/3 | satır | satır | 3 |
+| logo | 1. | 0/1 | 1/3 | 0/3 | satır, ölçü | satır | 1 |
+
+Eşikler: join %33 (≥%90), rol %44 (≥%80), kırılım %0 (≥%80), "yanlış ve işaretsiz" üçünde de var (0 olmalı). **Hiçbiri tutmadı.**
+
+**Neden (çalıştırmadan sonra bakıldı):** üç dünya da FK bildirmiyor ve sayı anahtarlı. Geliştirme şemalarından biri FK bildiriyor, öbürü metin anahtarlı; keşfin bildirilmiş anahtara ne kadar yaslandığını ikisi de göstermedi.
+
+1. **Satır–belge bağı** yalnız toplam tutuyorsa kuruluyor. dolibarr'da tuttu. northwind'de ne satır tutarı var ne belge toplamı (fiyat × adet × indirim); logo'da satırlar olduğu hâliyle faturaya gelmiyor (iade işareti, indirim satırı).
+2. **Kırılım bağı** kolon adı hedefin anahtar adıyla bitiyorsa varsayılıyor. `fk_soc`, `CLIENTREF` öyle değil; Odoo'da %97 isabet veren kural burada hiçbir şey bulmadı. Bir gün önce "rakam iyimser" diye yazdığım şey bu.
+3. **Durum kolonu:** bildirilmemiş sayı anahtarı (`fk_soc`, `CLIENTREF`) "durum" sanıldı, soru onun üzerine soruldu, gerçek durum kolonu (`fk_statut`, `CANCELLED`) hiç sorulmadı. Satırlar yanlış ve işaretsiz. Aynı kusuru Odoo'da anahtarları gizleyince görmüş ve yalnız ad kuralıyla kapatmıştım; ad kuralı tutmayınca geri geldi.
+
+**Tutanlar:** olgu tablosu 3'te 2 ilk sırada; dolibarr'da toplamla belge bağı, tarih, tutar, miktar ve iki para birimi sorusu.
+
+**Çalıştırmadan sonra alınan bir ölçü (seçenekleri tartmak için):** cevap kâğıtlarının beklediği 10 join'de doğru tablo, kolonun tüm değerlerini anahtarında bulunduran tablolar arasında 8'inde var; kapsama sırasına göre 6'sında ilk. Listeler 1–8 tablo uzunluğunda. Yani veri kısa liste çıkarabiliyor, seçemiyor.
+
+**Bu üç dünya harcandı.** Bundan sonraki her değişiklik onları görmüş sayılır.
 
 ## 2026-12-20 — Kırılım ölçüsü ve üç adım (`feat/f4.0-breakdown-scoring`)
 

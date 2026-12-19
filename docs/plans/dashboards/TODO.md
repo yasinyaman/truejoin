@@ -314,7 +314,10 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 - [ ] F4.1 SQL Server örnek şeması: Truejoin ODBC yolu + Superset sürücüsü; keşif **hiç ayarlanmadan** çalıştırılır, sonuç raporlanır. (B)
 - [ ] F4.2 Oracle örnek şeması: aynı. Büyük harfli adlar. (B)
 - [ ] F4.3 Hacim: 1 ve 5 milyon satır üreteci; profilleme ve dashboard süreleri; hacim sinyalinin aday sıralamasına etkisi. (O)
-- [ ] F4.4 Sonuç yazısı: ayrılmış şemalarda eşikler tuttu mu, tutmadıysa neden. Rakamlar olduğu gibi yazılır. (K)
+- [x] F4.4 Ayrılmış şemalar bir kez çalıştırıldı (2026-12-20, keşif `59c21d2`'de donduruldu). **Eşikler tutmadı.** Sonuç `bench/discovery/heldout_result.json`, anlatımı `bench/discovery/README.md` ve `GUNLUK.md`.
+  - northwind: olgu tablosu aday değil; dolibarr: tarih ve ölçüler 3/3, satırlar yanlış; logo: ölçü ve satırlar yanlış. Join %33, rol %44, kırılım %0; üçünde de "yanlış ve işaretsiz".
+  - Ortak neden: üçü de FK bildirmiyor ve sayı anahtarlı. Görülen şemalar bunu gizlemişti.
+  - Üç şema artık harcandı; yeni bir "görülmemiş şema" iddiası yeni şema ister.
 
 **🛑 Kontrol noktası 4.** Ayrılmış şemalarda eşikler tutmuyorsa: kural mı eksik, yaklaşım mı yanlış? Kullanıcıyla karar.
 

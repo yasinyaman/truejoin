@@ -44,3 +44,42 @@ convention as remembered, not a vendor's file, and that world has only been
 run transpiled to DuckDB (there is no SQL Server here); `dolibarr` also ran on
 MariaDB. Each world's figures were worked out by hand first and matched on
 the first run.
+
+## The held-out run (2026-12-20)
+
+`heldout_run.py` ran once, with discovery frozen at the commit recorded in
+`heldout_result.json`. The thresholds were not met:
+
+| World | Fact | Joins | Date and measures | Breakdowns offered | Wrong | Wrong and not flagged | Questions |
+|---|---|---|---|---|---|---|---|
+| northwind | not a candidate | 0/1 | 0/3 | 0/3 | fact, rows, measure, date | fact | 0 |
+| dolibarr | 1st | 1/1 | 3/3 | 0/3 | rows | rows | 3 |
+| logo | 1st | 0/1 | 1/3 | 0/3 | rows, measure | rows | 1 |
+
+Joins 33% (at least 90%), roles 44% (at least 80%), breakdowns 0% (at least
+80%), and something wrong and not flagged in every world (none allowed).
+
+Why, looked into after the run: none of the three declares a foreign key and
+all three key their tables by number. The seen worlds hid how much discovery
+leans on declared keys (one declares them, the other keys by text).
+
+- Lines are tied to a document only when they add up to its total. That held
+  in `dolibarr`. `northwind` keeps neither a line amount nor an order total,
+  and in `logo` the lines do not add up to the invoice as they stand.
+- A column is supposed to point at a table when it is named after that
+  table's key. `fk_soc` and `CLIENTREF` are not, so no breakdown from
+  another table was reached.
+- A number key nobody declared was then taken for the document's state
+  (`fk_soc`, `CLIENTREF`), the question was asked about it, and the rows that
+  count came out wrong without being flagged.
+
+What did hold: the fact table first in two of three, the document found by
+sums, the date, the amounts and the two-currency question in `dolibarr`.
+
+One more figure, taken after the run: for the ten joins the answer sheets
+expect, the right table is among those whose key holds every value of the
+column for eight, and first by coverage for six; the lists are one to eight
+tables long. The data can shortlist; it cannot pick.
+
+**These three worlds are spent.** Anything changed after this run has seen
+them. A new claim about schemas discovery has not seen needs new ones.
