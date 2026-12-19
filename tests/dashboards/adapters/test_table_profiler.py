@@ -238,3 +238,66 @@ async def test_the_languages_a_name_is_kept_in() -> None:
     assert await made.json_keys("sale_order", "name") == ()  # not JSON: no keys, no error
     with pytest.raises(TableProfileError, match="looks personal"):
         await made.json_keys("res_company", "email")
+
+
+async def test_lines_of_one_kind_alone() -> None:
+    made, _ = profiler("erpnext")
+    where = (
+        "tabSales Order Item", "parent", "net_amount", "tabSales Order", "name", "net_total",
+    )  # fmt: skip
+    by_kind = await made.lines_add_up_by(*where, "parenttype")
+    orders, agreeing = by_kind["Sales Order"]
+    assert orders == agreeing and orders >= 3  # the lines that are an order's own add up
+    everything = await made.lines_add_up(
+        where[0], where[1], [where[2]], where[3], where[4], [where[5]]
+    )
+    assert everything.agreeing[("net_amount", "net_total")] < everything.documents
+    only = await made.lines_add_up(
+        where[0], where[1], [where[2]], where[3], where[4], [where[5]],
+        only=("parenttype", "Sales Order"),
+    )  # fmt: skip
+    assert only.agreeing[("net_amount", "net_total")] == only.documents
+
+
+async def test_two_totals_a_rate_apart() -> None:
+    made, _ = profiler("erpnext")
+    found = await made.totals_related(
+        "tabSales Order", "net_total", "base_net_total", ["conversion_rate"]
+    )
+    differing, times, divided = found["conversion_rate"]
+    # Where the two differ at all, the company's total is the order's times the rate.
+    assert differing >= 1 and times == differing and divided == 0
+
+
+async def test_a_rate_is_one_for_some_currency() -> None:
+    made, _ = profiler()
+    by_currency = await made.ranges_by("sale_order", "currency", ["currency_rate"])
+    assert by_currency["TRY"][1]["currency_rate"] == (Decimal("1.000000"), Decimal("1.000000"))
+    assert by_currency["EUR"][1]["currency_rate"][0] == Decimal("0.025000")
+    assert by_currency["TRY"][0] == 6
+
+
+async def test_rows_marked_as_something_else_carry_no_amount() -> None:
+    made, _ = profiler()
+    rows, came_to = await made.amounts_where_filled(
+        "sale_order_line", "display_type", ["price_subtotal", "product_uom_qty"]
+    )
+    assert rows == 2 and came_to == {
+        "price_subtotal": Decimal("0.00"),
+        "product_uom_qty": Decimal("0.00"),
+    }
+
+
+async def test_a_quantity_times_a_price() -> None:
+    made, gateway = profiler()
+    gateway.speaking._run("ALTER TABLE sale_order_line ADD COLUMN price_unit NUMERIC(12, 2)")
+    gateway.speaking._run(
+        "UPDATE sale_order_line SET price_unit = price_subtotal / NULLIF(product_uom_qty, 0)"
+    )
+    rows, found = await made.products_match(
+        "sale_order_line", ["product_uom_qty", "price_unit"], ["price_subtotal"]
+    )
+    assert rows == 11
+    assert (
+        found[("product_uom_qty", "price_unit", "price_subtotal")] == 9
+    )  # the two headings have none

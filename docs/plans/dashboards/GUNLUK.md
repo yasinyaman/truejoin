@@ -21,6 +21,41 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f2.0-discovery-bench` | F2.0 | Gönderildi, PR yok |
 | `feat/f2.1-table-profiler` | F2.1 + F2.2 | Gönderildi, PR yok |
 | `feat/f2.3-relations-roles` | F2.3 (kısmen) + F2.4 | Gönderildi, PR yok |
+| `feat/f2.5-reconciliation` | F2.5 | Gönderildi, PR yok |
+
+## 2026-12-19 — F2.5: mutabakat ve sorular (`feat/f2.5-reconciliation`)
+
+Plan bu adım için "en riskli parça; önce küçük deneme; fikir tutmuyorsa dur" diyordu. **Fikir tuttu**, bir farkla (aşağıda).
+
+**Puanlar: sorular, doğru profili bilen biri tarafından cevaplandıktan sonra** (`bench/discovery/run.py` bunu taklit ediyor)
+
+| Şema | İşlem tablosu sırası | Soru | Yanlış kalan | İşaretlenmemiş yanlış | Join | Rol |
+|---|---|---|---|---|---|---|
+| Odoo test dünyası | 1 | 2 | yok | yok | 5/5 | 6/6 |
+| ERPNext test dünyası | 1 | 2 | yok | yok | 1/1 | 6/6 |
+| **Gerçek Odoo 19** | 2 | **1** | **yok** | yok | 3/5 | 4/6 |
+| **Gerçek ERPNext 15** | 3 | **3** | **yok** | yok | 1/1 | 2/6 |
+
+Eşiklere göre: işlem tablosu ilk 5'te ✔, işaretlenmemiş yanlış 0 ✔, soru ≤ 3 ✔ (1 ve 3), onaysız yayın yok ✔. **Tutmayan iki eşik aynı:** gerçek kurulumlarda join %67 (eşik %90) ve rol %50 (eşik %80). Kalan kaçırmaların altısından beşi boyut, biri ERPNext'te miktar.
+
+**Sayı açısından sonuç:** dört şemada da, soruları cevapladıktan sonra hangi satırların sayıldığı, tutar ve tarih doğru. Yani dashboard'un ana sayısı hakem sayısına 1–3 soruyla ulaşıyor.
+
+**Keşfin kendi bulduğu (soru sormadan):**
+- ERPNext dünyası: `parenttype = 'Sales Order'` (tüm satırlar toplamı vermiyor, bu türün satırları veriyor).
+- Odoo dünyası: `display_type IS NULL` (o kolonun dolu olduğu satırların tutarı sıfır).
+- İki dünyada da para birimi kolonu ve kur kolonu; ERPNext'te iki tutarın aynı tutarın iki para birimindeki hali olduğu ve aralarındaki kur.
+- Durum kolonu: Odoo'da `state`, ERPNext dünyasında `docstatus`, gerçek ERPNext'te `status` (ikisi de çalışıyor).
+
+**Sorulan sorular (gerçek kurulumlar):**
+- Odoo: "state'in hangi değerleri sayılır?" (sale 19, draft 4, sent 1). Veride tek para birimi olduğu için kur sorulmadı.
+- ERPNext: durum; "iki para birimindeki tutardan hangisi şirketin?"; "hangi tarih?" (dört aday).
+
+**Planla fark:** kurun yönü mutabakattan çıkmıyor. Satır ve başlık aynı kurla çevrildiği için yanlış yön de "tutuyor"; bunu gösteren test var. Kur yönü bu yüzden kanıt değil soru. Kanıt merdiveninde bunu ancak şirket para biriminde ayrı tutulan bir toplam (ERPNext'te var) ya da insan çözer.
+
+**Dürüst sınırlar:**
+- "Bilen biri cevapladı" bir taklit: seçeneklerden doğru profile en yakın olanı seçiyor. Gerçek kullanıcının seçeneği anlayıp anlamadığını ölçmüyor.
+- Boyut ve miktar için soru yok; yanlışsa kullanıcı onay ekranında değiştirir (F2.7), bu da müdahaledir ve bugün sayılmıyor.
+- Ölçümler iki görülmüş şemada; ayrılmış üç şema hâlâ kapalı.
 
 ## 2026-12-19 — F2.3 + F2.4: ilişkiler ve roller (`feat/f2.3-relations-roles`)
 

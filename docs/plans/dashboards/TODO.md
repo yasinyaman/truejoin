@@ -220,11 +220,22 @@ truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
 - Kişisel görünen kolon boyut olmaz.
 - Taslak her zaman `rows` (hangi satırlar sayılır) ve `measure` (para birimi) için "emin değilim" der; bunlar F2.5 ve F2.6'nın işi.
 
-### [ ] F2.5 Mutabakat (B) — en riskli parça
-- `application/dashboards/reconciliation.py`: satır toplamı ile başlık toplamını karşılaştır.
-- Kur: çarp / böl / hazır kolon adaylarını dene; tutanı seç ve kanıtı kaydet. Hiçbiri tutmuyorsa soru.
-- Filtre: hangi durum değerleri dışlanınca mutabakat bozulmuyor; bu yalnız **kanıttır**, karar değildir.
-- **Önce küçük deneme** (kurlu Odoo verisiyle); sonuç `ANALIZ.md`'ye. Fikir tutmuyorsa 🛑 DUR.
+### [x] F2.5 Mutabakat (B) — bitti 2026-12-19 (`application/dashboards/reconciliation.py`)
+Satırların belgeye toplanması tek bir olgu; kaynakta birkaç toplam sorgusuyla şunları söylüyor:
+- **Hangi tutar:** belgenin toplamını veren satır kolonu (F2.4'ten buraya taşındı).
+- **Hangi tür satır:** tüm satırlar toplamı vermiyor ama bir türün satırları veriyorsa o tür filtredir (ERPNext dünyasında `parenttype = 'Sales Order'`; kanıt: mutabakat).
+- **Tutar taşımayan satırlar:** az satırda dolu bir kolonun dolu olduğu satırların tutarı sıfırsa `kolon IS NULL` filtresi (Odoo dünyasında bölüm ve not satırları; kanıt: veri).
+- **Para birimi:** üç büyük harfli kodlar taşıyan kolon (doğrudan ya da işaret edilen tabloda) ölçünün birimi olur. Veride tek para birimi varsa tutar olduğu gibi doğrudur.
+- **İki para biriminde tutulan tutar:** iki toplam bir kur kolonuyla çarpım/bölüm ilişkisindeyse bulunur; hangisinin şirketin para birimi olduğu **sorulur**.
+- **Kur kolonu:** bazı para birimlerinde hep 1, diğerlerinde başka olan sayı kolonu; çarp/böl **sorulur**.
+- **Durum:** belgelerin şemada ortak taşıdığı az değerli kolon (ada bakmadan, sıklıktan); hangi değerlerin sayılacağı **sorulur**, değerler ve satır sayılarıyla.
+- **Miktar:** bir fiyatla çarpımı tutarı veren kolon.
+- Sorular hazır seçeneklerle gelir (`domain/dashboards/questions.py`); cevap profili önceden yazılmış biçimde değiştirir, kanıt `human` olur.
+
+**Planla fark (ölçüldü):** plan "kurun yönünü mutabakat bulur" diyordu. **Bulamıyor:** satır da başlık da aynı kurla çevrilince ikisi birlikte yanlış olup yine tutuyor (testi var). Yön ancak şirket para biriminde ayrı bir toplam varsa ya da insandan gelir. Bu yüzden kur her zaman bir soru.
+
+- [ ] **Açık:** soru metinlerinde seçeneğin etkisi (ciro kaç olur) her soru için yok; F2.7 ile.
+- [ ] **Açık:** miktar, gerçek ERPNext'te yanlış kolonu seçti (teslim edilen); "fiyat × miktar"da hangisinin miktar olduğu ayrımı zayıf.
 
 ### [ ] F2.6 View ve sorgu geçmişinden filtre (O)
 - Mevcut `catalog suggest` altyapısı (`history_mining.py`): view'lardaki ve geçmişteki `WHERE` koşulları filtre **önerisi** olur.

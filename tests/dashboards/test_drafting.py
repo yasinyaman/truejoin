@@ -15,7 +15,9 @@ from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
 from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.application.dashboards.discovery import survey
-from truejoin.application.dashboards.drafting import Draft, DraftError, _headline, draft
+from truejoin.application.dashboards.drafting import Draft, DraftError, draft
+from truejoin.application.dashboards.reconciliation import headline_of as _headline
+from truejoin.domain.dashboards.questions import answered, sql_literal
 
 PATTERN = builtin_patterns()["transactions"]
 TODAY = dt.date(2026, 12, 19)
@@ -61,10 +63,67 @@ async def test_the_odoo_world_draft() -> None:
     assert profile.header is not None and profile.header.total == "d.amount_untaxed"
     assert profile.roles["measure_1"].evidence.source == "reconciliation"
     assert found["measure_2"] == "f.product_uom_qty"
-    # Which rows count is not looked into here, and an amount per document may be
-    # in a currency of its own: neither is vouched for.
-    assert made.unsure == frozenset({"rows", "measure"})
-    assert profile.filters == [] and profile.status == "draft"
+    assert profile.roles["measure_1"].unit == "d.currency"
+    # Section and note lines are marked as such and carry no amount: found in the data.
+    assert [f.expr for f in profile.filters] == ["f.display_type IS NULL"]
+    assert profile.filters[0].evidence.source == "data"
+    # Which states count and how a foreign amount is converted are a person's to say.
+    assert made.unsure == frozenset({"rows", "measure"}) and profile.status == "draft"
+
+
+async def test_the_odoo_world_questions_and_their_answers() -> None:
+    made, _ = await drafted("odoo")
+    states, currency = made.questions
+
+    assert (states.about, states.ask, states.values_of) == (
+        "rows", "Which values of state count?", "d.state",
+    )  # fmt: skip
+    assert (states.choices[0].label, states.choices[0].effect) == ("sale", "5 of 8 rows")
+    assert {c.label for c in states.choices} == {"sale", "cancel", "draft", "sent"}
+    assert states.assumed == (0, 1, 2, 3)  # unanswered, every state counts
+    assert currency.about == "measure" and "currency_rate is 1 for some of them" in currency.ask
+    assert [c.label for c in currency.choices] == [
+        "leave it as it is", "divide by currency_rate", "multiply by currency_rate",
+    ]  # fmt: skip
+
+    sale = [i for i, c in enumerate(states.choices) if c.label == "sale"]
+    profile = answered(made.profile, states, sale)
+    assert profile.filters[-1].expr == "d.state = 'sale'"
+    assert profile.filters[-1].evidence.source == "human"
+    profile = answered(profile, currency, [1])
+    assert profile.roles["measure_1"].expr == (
+        "f.price_subtotal / COALESCE(NULLIF(d.currency_rate, 0), 1)"
+    )
+    assert profile.header.total == "d.amount_untaxed / COALESCE(NULLIF(d.currency_rate, 0), 1)"
+    assert profile.roles["measure_1"].evidence.source == "human"
+    # Two states become one condition; all of them, none.
+    two = answered(made.profile, states, [0, 1])
+    assert two.filters[-1].expr.startswith("d.state IN ('sale', ")
+    assert answered(made.profile, states, [0, 1, 2, 3]).filters == made.profile.filters
+    with pytest.raises(ValueError, match="pick one"):
+        answered(made.profile, states, [])
+    with pytest.raises(ValueError, match="one answer"):
+        answered(made.profile, currency, [0, 1])
+
+
+async def test_the_answered_draft_passes_its_own_checks() -> None:
+    from truejoin.application.dashboards.checker import ProfileChecker
+
+    made, gateway = await drafted("odoo")
+    states, currency = made.questions
+    sale = [i for i, c in enumerate(states.choices) if c.label == "sale"]
+    profile = answered(answered(made.profile, states, sale), currency, [1])
+    report = await ProfileChecker(SqlglotDatasetCompiler()).check(profile, gateway)
+
+    # The one thing left is the trap the world was built with: two company currencies.
+    assert [r.name for r in report.stops] == ["unit_mixed"]
+    assert report.of("header_matches_lines").outcome == "pass"
+    assert report.of("grain_unique").outcome == "pass"
+    # Which way the rate goes cannot be read off the documents: multiplied instead,
+    # lines and totals are both wrong alike and still agree. That is why it is asked.
+    wrong = answered(answered(made.profile, states, sale), currency, [2])
+    again = await ProfileChecker(SqlglotDatasetCompiler()).check(wrong, gateway)
+    assert again.of("header_matches_lines").outcome == "pass"
 
 
 async def test_breakdowns_are_names_of_things_pointed_at_through_their_joins() -> None:
@@ -98,9 +157,20 @@ async def test_the_erpnext_world_draft_has_no_join_but_the_order() -> None:
     )  # fmt: skip
     found = exprs(made)
     assert found["row_id"] == "f.name" and found["date"] == "d.transaction_date"
-    # Rows of another kind of parent sit in the same table, so nothing adds up yet.
-    assert "no line amount adds up to a total of its document" in made.notes
-    assert profile.header is None and "measure" in made.unsure
+    # Rows of another kind of parent sit in the same table: all lines together do not
+    # add up to their orders, the lines of one kind do. That kind is the condition.
+    assert [f.expr for f in profile.filters] == ["f.parenttype = 'Sales Order'"]
+    assert profile.filters[0].evidence.source == "reconciliation"
+    assert profile.header is not None and profile.roles["measure_1"].unit == "d.currency"
+    states, currency = made.questions
+    assert states.values_of == "d.docstatus" and [c.value for c in states.choices][0] == 1
+    # The same amount is kept in the order's currency and in the company's, and the
+    # rate between them was found; which of the two is the company's is asked.
+    assert "are the same amount in two currencies" in currency.ask
+    assert "conversion_rate" in currency.ask
+    assert {c.label for c in currency.choices} == {"net_amount", "base_net_amount"}
+    counted = answered(made.profile, states, [0])
+    assert counted.filters[-1].expr == "d.docstatus = 1"
     assert {found[f"dimension_{i}"] for i in (1, 2, 3, 4) if f"dimension_{i}" in found} >= {
         "f.item_group", "d.territory",
     }  # fmt: skip
@@ -119,12 +189,22 @@ async def test_both_worlds_scored_end_to_end() -> None:
 
     odoo, erpnext = scores
     assert (odoo.fact_rank, odoo.joins_found, odoo.joins_expected) == (1, 5, 5)
-    # The amount is the right column in the wrong currency for one order: wrong, and flagged.
-    assert odoo.roles_missed == ("measure_1",) and odoo.wrong == frozenset({"measure", "rows"})
-    assert odoo.wrong_but_sure == frozenset() == erpnext.wrong_but_sure
-    assert erpnext.roles_missed == () and erpnext.wrong == frozenset({"rows"})
-    assert odoo.notes == ("rows: 5 too many, 0 missing",)  # no condition is proposed yet
+    # Two questions each, answered by someone who knows: nothing is left wrong.
+    for one in scores:
+        assert one.wrong == frozenset() and one.roles_missed == () and one.questions == 2
     assert verdict(scores) == []
+
+
+async def test_unanswered_the_draft_is_wrong_where_it_said_it_was_unsure() -> None:
+    world = load_world("odoo")
+    gateway = WorldGateway(world)
+    profiler = SqlTableProfiler(gateway, ENGINE_OF[world.dialect], quote=gateway.quote)
+    one, _ = await discover_and_score(
+        "odoo", PATTERN, world.profile, profiler, gateway, today=TODAY, answer=False
+    )
+    assert one.wrong == frozenset({"rows", "measure"}) and one.wrong_but_sure == frozenset()
+    assert one.notes == ("rows: 3 too many, 0 missing",)  # the draft, the quotation, the cancelled
+    assert one.questions == 0
 
 
 async def test_without_the_data_breakdowns_are_ranked_by_the_catalog_alone() -> None:
@@ -196,3 +276,12 @@ def test_net_tax_and_gross_are_told_apart_by_what_adds_up() -> None:
     assert _headline(["a", "b"], same) == ("a", True, ["b"])
     apart = {"amount": Decimal(900), "quantity": Decimal(40)}
     assert _headline(["quantity", "amount"], apart) == ("amount", False, ["quantity"])
+
+
+def test_values_are_written_back_as_literals_or_not_at_all() -> None:
+    assert sql_literal("O'Brien") == "'O''Brien'"
+    assert sql_literal(3) == "3" and sql_literal(Decimal("1.50")) == "1.50"
+    assert sql_literal(True) == "TRUE"
+    for refused in ("a\\b", "nul\x00", None, b"x", ["x"]):
+        with pytest.raises(ValueError):
+            sql_literal(refused)

@@ -18,22 +18,17 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-from truejoin.application.dashboards.discovery import (
-    DATE_FILLED,
-    FactCandidate,
-    Survey,
-    measures_of,
-)
+from truejoin.application.dashboards.discovery import DATE_FILLED, FactCandidate, Survey
+from truejoin.application.dashboards.reconciliation import settle
 from truejoin.domain.dashboards.identity import output_column
 from truejoin.domain.dashboards.pattern import Pattern
 from truejoin.domain.dashboards.profile import PROFILE_FORMAT, Profile
+from truejoin.domain.dashboards.questions import Choice, Question
 from truejoin.domain.dashboards.table_profile import ColumnProfile, TableProfile
 from truejoin.ports.database import SqlReader
 from truejoin.ports.dataset_sql import DatasetSqlCompiler, DatasetSqlError
 from truejoin.ports.table_profiler import TableProfileError, TableProfiler
 
-#: A line amount is the one a total is made of when they agree on this share of documents.
-RECONCILED_SHARE = 0.95
 #: A breakdown drawn as bars wants few values; more than this goes to a top-N table.
 FEW_VALUES = 30
 #: Each join further from the fact table makes a breakdown a little less likely the one meant.
@@ -86,6 +81,8 @@ class Draft:
     #: Every breakdown found, best first, with the joins each needs: the first
     #: four are in the profile, the rest are what a person can swap in.
     breakdowns: tuple[Breakdown, ...] = ()
+    #: What a person is asked, in order; each settles one of ``unsure``.
+    questions: tuple[Question, ...] = ()
 
 
 class _Builder:
@@ -137,7 +134,8 @@ async def draft(
     build = _Builder(dialect, found)
     fact = found.profiles[candidate.table]
     today = today or dt.datetime.now(dt.UTC).date()
-    unsure = {"rows"}  # which rows count is not looked into here
+    unsure: set[str] = set()
+    questions: list[Question] = []
     notes: list[str] = []
     alternatives: dict[str, tuple[str, ...]] = {}
     joins: list[dict[str, Any]] = []
@@ -191,55 +189,46 @@ async def draft(
     if len(exprs) > 1:
         unsure.add("date")
         alternatives["date"] = tuple(exprs[1:])
+        questions.append(
+            Question(
+                about="date",
+                ask="Which date is when it happened?",
+                choices=tuple(
+                    Choice(
+                        label=expr,
+                        roles={"date": {"expr": expr, "title": {"en": _title(pair[1].name)}}},
+                    )
+                    for expr, pair in zip(exprs, ranked, strict=True)
+                ),
+            )
+        )
 
-    # -- which amount ------------------------------------------------------------
-    header: dict[str, str] | None = None
-    amounts = list(candidate.measures)
-    headline, second, sure = amounts[0], None, False
-    if document is not None and candidate.document is not None:
-        totals = list(measures_of(document, build.housekeeping))
-        try:
-            compared = await profiler.lines_add_up(
-                fact.table, candidate.document.column, amounts,
-                document.table, candidate.document.to_column, totals,
-            )  # fmt: skip
-        except TableProfileError as error:
-            notes.append(f"lines could not be compared with their documents: {error}")
-            compared = None
-        if compared is not None and compared.documents:
-            needed = math.ceil(RECONCILED_SHARE * compared.documents)
-            made_of = {}
-            for (amount, total), agreeing in compared.agreeing.items():
-                if agreeing >= needed and amount not in made_of:
-                    made_of[amount] = total
-            if made_of:
-                headline, sure, others = _headline(list(made_of), compared.sums)
-                header = {"alias": "d", "total": build.column("d", made_of[headline])}
-                alternatives["measure_1"] = tuple(build.column("f", a) for a in others)
-                different = [
-                    a for a in others if not _close(compared.sums[a], compared.sums[headline])
-                ]
-                second = different[0] if different else None
-            else:
-                # Nothing agrees: the amount that comes to the most is the likeliest money.
-                headline = max(amounts, key=lambda name: abs(compared.sums[name]))
-                notes.append("no line amount adds up to a total of its document")
-    # An amount that adds up to its document's total is the right column, and may
-    # still be in the wrong unit (a currency per document): that is not looked into
-    # here, so the figure is not vouched for yet.
-    del sure
-    unsure.add("measure")
+    # -- which amount, which rows ------------------------------------------------
+    settled = await settle(
+        profiler, build.column, found.profiles, build.housekeeping, fact, document, candidate,
+        build.alias,
+    )  # fmt: skip
+    notes += settled.notes
+    unsure |= settled.unsure
+    questions += settled.questions
+    header = {"alias": "d", "total": settled.total} if settled.total else None
     roles["measure_1"] = {
-        "expr": build.column("f", headline),
-        "title": {"en": _title(headline)},
+        "expr": settled.measure,
+        "title": {"en": _title(settled.headline)},
         "evidence": {"source": "reconciliation", "note": "adds up to its document's total"}
         if header
         else {"source": "unstated"},
+        **({"unit": settled.unit} if settled.unit else {}),
     }
-    rest = [a for a in amounts if a != headline]
-    if second is None and rest:
-        # Of what is left, a count of things is smaller than a sum of money.
-        second = min(rest, key=lambda name: abs(_number(fact.column(name).maximum)))
+    joins += [join for join in settled.unit_joins if join not in joins]
+    alternatives["measure_1"] = tuple(build.column("f", name) for name in settled.others)
+    # The second figure is not another reading of the first (its tax, its gross,
+    # the same in another currency): of what is left, a count of things is smaller
+    # than a sum of money.
+    rest = [n for n in candidate.measures if n != settled.headline and n not in settled.others]
+    second = settled.quantity or (
+        min(rest, key=lambda name: abs(_number(fact.column(name).maximum))) if rest else None
+    )
     if second is not None:
         roles["measure_2"] = {"expr": build.column("f", second), "title": {"en": _title(second)}}
 
@@ -270,44 +259,21 @@ async def draft(
             "dialect": dialect,
             "fact": {"alias": "f", "table": fact.table},
             "joins": joins,
-            "filters": [],
+            "filters": settled.filters,
             "roles": {name: role for name, role in roles.items() if name in pattern.roles},
             **({"header": header} if header else {}),
         }
     )
-    return Draft(profile, frozenset(unsure), alternatives, tuple(notes), tuple(found_dimensions))
+    # Rows first, then the amount, then the date: the order a person is asked in.
+    order = {"rows": 0, "measure": 1, "date": 2}
+    questions.sort(key=lambda question: order.get(question.about, 9))
+    return Draft(
+        profile, frozenset(unsure), alternatives, tuple(notes), tuple(found_dimensions),
+        tuple(questions),
+    )  # fmt: skip
 
 
 # -- amounts ----------------------------------------------------------------------
-
-
-def _close(a: Decimal, b: Decimal) -> bool:
-    return abs(a - b) <= max(Decimal("0.01"), abs(b) * Decimal("0.005"))
-
-
-def _headline(made_of: list[str], sums: dict[str, Decimal]) -> tuple[str, bool, list[str]]:
-    """Of the amounts that add up to a total: the one to show, whether that is
-    certain, and the others."""
-    # Net, tax and gross all add up to their own totals; net + tax = gross tells
-    # them apart, and the larger part of the two is the net amount.
-    for whole in made_of:
-        for part in made_of:
-            for other in made_of:
-                if len({whole, part, other}) == 3 and _close(sums[part] + sums[other], sums[whole]):
-                    if sums[part] >= sums[other]:
-                        return part, True, [a for a in made_of if a != part]
-    groups: list[list[str]] = []
-    for amount in made_of:
-        for group in groups:
-            if _close(sums[amount], sums[group[0]]):
-                group.append(amount)
-                break
-        else:
-            groups.append([amount])
-    # Amounts that come to the same are one answer; different sums are a choice.
-    groups.sort(key=lambda group: -abs(sums[group[0]]))
-    first = groups[0][0]
-    return first, len(groups) == 1, [a for a in made_of if a != first]
 
 
 def _number(value: Any) -> Decimal:

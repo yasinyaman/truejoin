@@ -209,6 +209,10 @@ tests/dashboards/ … fixtures/{odoo,erpnext}/ (şema + veri + beklenen profil +
 - Modele tablo/kolon adı ve etiket gider; satır değeri gitmez (mevcut `share_samples_with_cloud_llm` kuralı geçerli).
 - Audit: `profile_certified`, `dashboard_published`. Ad, parmak izi; SQL ve değer yok.
 
+### 5.7b Mutabakatın sınırı (F2.5'te ölçüldü)
+
+Mutabakat (satırların başlığa toplanması) tutar kolonunu, satır türünü ve tutarsız satırları buluyor. **Kurun yönünü bulamıyor:** satır ve başlık aynı kurla çevrildiğinde yanlış yön de tutar. Yön için ya şirket para biriminde ayrı tutulan bir toplam gerekir ya da insan. Bu belgenin önceki bölümlerinde "mutabakat kur yönünü bulur" anlamına gelen ifadeler bu sınırla okunmalı.
+
 ### 5.8 DuckDB'nin yeri: kaynakta süz, az çek, orada birleştir
 
 Truejoin'de DuckDB büyük bir OLAP deposu değildir. Amaçlanan kullanım: her kaynaktan yalnız sorgunun gerektirdiği satır ve kolonları (dilim) süzerek çekmek, farklı kaynaklardan gelenleri DuckDB'de birleştirmek, işi bitince bırakmak. Tabloyu bütünüyle yükleyip üstünde sorgu koşmak amaç değil.

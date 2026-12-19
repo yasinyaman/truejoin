@@ -18,6 +18,7 @@ from typing import Any
 
 from truejoin.adapters.outbound.db.base import DatabaseAdapter
 from truejoin.adapters.outbound.db.dialect import Dialect, dialect_or_generic
+from truejoin.domain.dashboards.questions import sql_literal
 from truejoin.domain.dashboards.table_profile import (
     ColumnProfile,
     Reference,
@@ -190,10 +191,12 @@ class SqlTableProfiler:
         document: str,
         key: str,
         totals: Sequence[str],
+        only: tuple[str, Any] | None = None,
     ) -> LinesAgainstDocuments:
         added = ", ".join(f"SUM({self._quote(a)}) AS a{i}" for i, a in enumerate(amounts))
+        kept = f" WHERE {self._quote(only[0])} = {sql_literal(only[1])}" if only else ""
         per_document = (
-            f"SELECT {self._quote(link)} AS k, {added} FROM ({self._rows_of(lines)}) q "
+            f"SELECT {self._quote(link)} AS k, {added} FROM ({self._rows_of(lines)}) q{kept} "
             f"GROUP BY {self._quote(link)}"
         )
         pairs = [(i, j) for i in range(len(amounts)) for j in range(len(totals))]
@@ -219,6 +222,114 @@ class SqlTableProfiler:
             for i, j in pairs[start : start + PAIRS_PER_QUERY]:
                 agreeing[(amounts[i], totals[j])] = int(row.get(f"p{i}_{j}") or 0)
         return LinesAgainstDocuments(documents, agreeing, sums)
+
+    async def lines_add_up_by(
+        self,
+        lines: str,
+        link: str,
+        amount: str,
+        document: str,
+        key: str,
+        total: str,
+        by: str,
+    ) -> dict[Any, tuple[int, int]]:
+        if is_pii_column(by, self._pii):
+            raise TableProfileError(f"'{by}' looks personal: its values are not read")
+        kind = self._quote(by)
+        said = f"h.{self._quote(total)}"
+        rows = await self._ask(
+            f"SELECT s.v AS v, COUNT(*) AS n, "
+            f"SUM(CASE WHEN ABS(s.a - {said}) <= 0.01 + 0.005 * ABS({said}) THEN 1 ELSE 0 END) AS agreeing "
+            f"FROM (SELECT {self._quote(link)} AS k, {kind} AS v, SUM({self._quote(amount)}) AS a "
+            f"FROM ({self._rows_of(lines)}) q GROUP BY {self._quote(link)}, {kind}) s "
+            f"JOIN {self._named(document)} h ON h.{self._quote(key)} = s.k GROUP BY s.v"
+        )
+        return {
+            row.get("v"): (int(row.get("n") or 0), int(row.get("agreeing") or 0))
+            for row in map(_lower_keys, rows)
+        }
+
+    async def totals_related(
+        self, table: str, one: str, other: str, rates: Sequence[str]
+    ) -> dict[str, tuple[int, int, int]]:
+        a, b = self._quote(one), self._quote(other)
+        apart = f"ABS({a} - {b}) > 0.01 + 0.005 * ABS({b})"
+        near = f"<= 0.01 + 0.005 * ABS({b})"
+        asked = [f"SUM(CASE WHEN {apart} THEN 1 ELSE 0 END) AS apart"]
+        for index, rate in enumerate(rates):
+            r = self._quote(rate)
+            asked += [
+                f"SUM(CASE WHEN {apart} AND ABS({a} * {r} - {b}) {near} THEN 1 ELSE 0 END) AS x{index}",
+                f"SUM(CASE WHEN {apart} AND {r} <> 0 AND ABS({a} / NULLIF({r}, 0) - {b}) {near} "
+                f"THEN 1 ELSE 0 END) AS d{index}",
+            ]
+        row = await self._one(f"SELECT {', '.join(asked)} FROM ({self._rows_of(table)}) q")
+        differing = int(row.get("apart") or 0)
+        return {
+            rate: (differing, int(row.get(f"x{i}") or 0), int(row.get(f"d{i}") or 0))
+            for i, rate in enumerate(rates)
+        }
+
+    async def ranges_by(
+        self, table: str, by: str, columns: Sequence[str], limit: int = 12
+    ) -> dict[Any, tuple[int, dict[str, tuple[Any, Any]]]]:
+        if is_pii_column(by, self._pii):
+            raise TableProfileError(f"'{by}' looks personal: its values are not read")
+        kind = self._quote(by)
+        asked = [f"{kind} AS v", "COUNT(*) AS n"]
+        for index, column in enumerate(columns):
+            asked += [
+                f"MIN({self._quote(column)}) AS lo{index}",
+                f"MAX({self._quote(column)}) AS hi{index}",
+            ]
+        grouped = f"SELECT {', '.join(asked)} FROM ({self._rows_of(table)}) q GROUP BY {kind}"
+        rows = await self._ask(self._dialect.order_and_limit(f"{grouped} ORDER BY n DESC", limit))
+        return {
+            row.get("v"): (
+                int(row.get("n") or 0),
+                {c: (row.get(f"lo{i}"), row.get(f"hi{i}")) for i, c in enumerate(columns)},
+            )
+            for row in map(_lower_keys, rows)
+        }
+
+    async def amounts_where_filled(
+        self, table: str, column: str, amounts: Sequence[str]
+    ) -> tuple[int, dict[str, Decimal]]:
+        marked = self._quote(column)
+        asked = ["COUNT(*) AS n"] + [
+            f"SUM(ABS({self._quote(amount)})) AS a{index}" for index, amount in enumerate(amounts)
+        ]
+        row = await self._one(
+            f"SELECT {', '.join(asked)} FROM ({self._rows_of(table)}) q WHERE {marked} IS NOT NULL"
+        )
+        return int(row.get("n") or 0), {
+            amount: Decimal(str(row.get(f"a{index}") or 0)) for index, amount in enumerate(amounts)
+        }
+
+    async def products_match(
+        self, table: str, factors: Sequence[str], amounts: Sequence[str]
+    ) -> tuple[int, dict[tuple[str, str, str], int]]:
+        triples = [
+            (one, other, amount)
+            for i, one in enumerate(factors)
+            for other in factors[i + 1 :]
+            for amount in amounts
+        ]
+        found: dict[tuple[str, str, str], int] = {}
+        rows = 0
+        for start in range(0, max(len(triples), 1), PAIRS_PER_QUERY):
+            asked = ["COUNT(*) AS n"]
+            for index, (one, other, amount) in enumerate(triples[start : start + PAIRS_PER_QUERY]):
+                a = self._quote(amount)
+                asked.append(
+                    f"SUM(CASE WHEN {a} <> 0 AND ABS({self._quote(one)} * {self._quote(other)} - {a}) "
+                    f"<= 0.01 + 0.005 * ABS({a}) THEN 1 ELSE 0 END) AS m{index}"
+                )
+            row = await self._one(f"SELECT {', '.join(asked)} FROM ({self._rows_of(table)}) q")
+            rows = int(row.get("n") or 0)
+            for index, triple in enumerate(triples[start : start + PAIRS_PER_QUERY]):
+                found[triple] = int(row.get(f"m{index}") or 0)
+        return rows, found
 
     async def json_keys(self, table: str, column: str, limit: int = 50) -> tuple[str, ...]:
         if is_pii_column(column, self._pii):

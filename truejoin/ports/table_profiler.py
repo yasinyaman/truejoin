@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Protocol
+from typing import Any, Protocol
 
 from truejoin.domain.dashboards.table_profile import TableProfile, ValueCount
 
@@ -68,16 +68,78 @@ class TableProfiler(Protocol):
         document: str,
         key: str,
         totals: Sequence[str],
+        only: tuple[str, Any] | None = None,
     ) -> LinesAgainstDocuments:
         """Add up each of ``amounts`` over the lines of every document and say,
         for each pair with one of the document's ``totals``, on how many
-        documents the two agree (to rounding).
+        documents the two agree (to rounding). With ``only`` (a column and a
+        value), the lines that have that value there and no others.
 
         This is how a line amount is recognised as the one a document's total
         is made of, without knowing either by name.
 
         Raises:
             TableProfileError: When the comparison cannot be made.
+        """
+        ...
+
+    async def lines_add_up_by(
+        self,
+        lines: str,
+        link: str,
+        amount: str,
+        document: str,
+        key: str,
+        total: str,
+        by: str,
+    ) -> dict[Any, tuple[int, int]]:
+        """The same comparison for one pair, taking only the lines with each
+        value of ``by`` in turn: value to (documents with such lines, documents
+        where those lines alone come to the total).
+
+        When all lines together do not add up and the lines of one kind do,
+        that kind is what the document's total is made of.
+        """
+        ...
+
+    async def totals_related(
+        self, table: str, one: str, other: str, rates: Sequence[str]
+    ) -> dict[str, tuple[int, int, int]]:
+        """For each of ``rates``: on how many rows of ``table`` the two amounts
+        differ at all, on how many of those ``other`` is ``one`` times the
+        rate, and on how many ``one`` divided by it.
+
+        This is how the same amount kept in two currencies is recognised, and
+        which way the rate between them goes.
+        """
+        ...
+
+    async def ranges_by(
+        self, table: str, by: str, columns: Sequence[str], limit: int = 12
+    ) -> dict[Any, tuple[int, dict[str, tuple[Any, Any]]]]:
+        """For each value of ``by`` (the most frequent ``limit``): how many rows
+        have it, and the least and the greatest of each of ``columns`` there."""
+        ...
+
+    async def amounts_where_filled(
+        self, table: str, column: str, amounts: Sequence[str]
+    ) -> tuple[int, dict[str, Decimal]]:
+        """How many rows have a value in ``column``, and what each of ``amounts``
+        comes to on those rows in absolute terms.
+
+        Rows that are marked as something and carry no amount (a heading, a
+        note) are not lines of the document in the sense a total means.
+        """
+        ...
+
+    async def products_match(
+        self, table: str, factors: Sequence[str], amounts: Sequence[str]
+    ) -> tuple[int, dict[tuple[str, str, str], int]]:
+        """How many rows were read, and for each two of ``factors`` and each of
+        ``amounts``, on how many rows the two multiplied give the amount.
+
+        A line's amount is a quantity times a price: the pair that multiplies
+        to it is that quantity and that price, whatever they are called.
         """
         ...
 
