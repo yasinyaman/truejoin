@@ -1,5 +1,7 @@
 """Schema analyzer for discovering and analyzing database structures."""
 
+import logging
+from collections.abc import Sequence
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
@@ -12,7 +14,10 @@ from truejoin.domain.gateway.schema import (
     TableSchema,
 )
 from truejoin.domain.gateway.sql_types import DB_TYPE_MAPPING, python_type_for
+from truejoin.domain.gateway.table_filter import select_tables, unmatched_patterns
 from truejoin.ports.database import DatabaseGateway
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["DB_TYPE_MAPPING", "SchemaAnalyzer", "TYPE_EXAMPLES"]
 
@@ -116,15 +121,23 @@ class SchemaAnalyzer:
         UserModel = analyzer.generate_pydantic_model(schema.tables['users'])
     """
 
-    def __init__(self, db_adapter: DatabaseGateway, excluded_tables: list[str] | None = None):
+    def __init__(
+        self,
+        db_adapter: DatabaseGateway,
+        excluded_tables: list[str] | None = None,
+        included_tables: Sequence[str] = (),
+    ):
         """Initialize the schema analyzer.
 
         Args:
             db_adapter: Database adapter instance.
             excluded_tables: List of table names to exclude from analysis.
+            included_tables: Names or patterns of the only tables to analyse;
+                none means every table.
         """
         self.db = db_adapter
         self.excluded_tables = set(excluded_tables or [])
+        self.included_tables = tuple(included_tables)
         self._pydantic_models: dict[str, type[BaseModel]] = {}
 
     async def analyze(self) -> DatabaseSchema:
@@ -136,10 +149,10 @@ class SchemaAnalyzer:
         tables = await self.db.get_tables()
         schema = DatabaseSchema(database_name=self.db.name)
 
-        for table_name in tables:
-            if table_name in self.excluded_tables:
-                continue
+        for pattern in unmatched_patterns(tables, self.included_tables):
+            logger.warning(f"included_tables of {self.db.name}: no table matches '{pattern}'")
 
+        for table_name in select_tables(tables, self.included_tables, self.excluded_tables):
             table_schema = await self.analyze_table(table_name)
             schema.tables[table_name] = table_schema
 

@@ -59,8 +59,9 @@ Hepsi gerçekçi şemalarda bulundu; keşiften bağımsız değerli.
 - **Yap:** güvenli iç ad + gerçek adla `alias`; dışarıda her yerde gerçek ad. Tek tablonun modeli kurulamıyorsa sunucu düşmesin, tablo atlansın ve nedeni yazılsın.
 - **Sonuç:** hata yalnız sunucu açılışındaydı (model yalnız REST route'ları için kuruluyor; komut satırı etkilenmiyordu). Düzeltmeden sonra gerçek ERPNext'te sunucu açıldı (702 tablo, 54 sn) ve `_user_tags` okundu. Ayrıntı: `GUNLUK.md`.
 
-### [ ] F0.3 Tablo izin listesi (K)
-- `options.included_tables` (ad veya kalıp), önce izin sonra `excluded_tables`. Dosyalar: `application/settings.py`, `schema_discovery.py`, `domain/settings_catalog.py`, konsol çevirileri.
+### [x] F0.3 Tablo izin listesi (O) — bitti 2026-12-19
+- `options.included_tables` (ad veya kalıp), önce izin sonra `excluded_tables`. Veritabanı başına.
+- **Sonuç:** REST, OLAP kaynağı ve katalog analizi aynı süzgeci kullanıyor (`domain/gateway/table_filter.py`). Odoo'da 6 tabloyla açılış 28 sn → 4 sn. Ayrıntı: `GUNLUK.md`.
 
 ### [ ] F0.4 Boşluklu ve özel karakterli tablo adları (B) — 🛑 DUR
 - Genel keşif taban tabloları okuyacağı için artık gerekli (ERPNext'te 614 tablo).

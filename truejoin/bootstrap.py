@@ -146,6 +146,7 @@ def build_analysis_service(
         cross_reference=cross_reference,
         db_type=db_config.type,
         database_name=db_config.name,
+        included_tables=db_config.included_tables,
     )
 
 
@@ -765,6 +766,7 @@ def build_olap(
                 "raw_query": cfg.enable_raw_query,
                 "raw_query_whitelist": cfg.raw_query_whitelist,
                 "excluded_tables": cfg.excluded_tables,
+                "included_tables": db.included_tables,
                 "batch_size": cfg.export.batch_size,
                 "statement_timeout_ms": cfg.export.statement_timeout_ms,
             },

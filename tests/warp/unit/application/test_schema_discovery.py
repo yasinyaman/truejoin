@@ -253,6 +253,20 @@ class TestSchemaAnalyzer:
         assert "products" not in schema.tables
 
     @pytest.mark.asyncio
+    async def test_analyze_keeps_only_included_tables(self, mock_db_with_data):
+        analyzer = SchemaAnalyzer(mock_db_with_data, included_tables=["user*"])
+        schema = await analyzer.analyze()
+
+        assert list(schema.tables) == ["users"]
+
+    @pytest.mark.asyncio
+    async def test_an_excluded_table_stays_out_of_an_include_list(self, mock_db_with_data):
+        analyzer = SchemaAnalyzer(
+            mock_db_with_data, excluded_tables=["users"], included_tables=["users", "products"]
+        )
+        assert list((await analyzer.analyze()).tables) == ["products"]
+
+    @pytest.mark.asyncio
     async def test_analyze_table(self, analyzer):
         """Test analyzing single table."""
         table_schema = await analyzer.analyze_table("users")

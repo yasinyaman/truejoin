@@ -8,6 +8,15 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
+- **A database can say which of its tables are served.**
+  `databases[].options.included_tables` takes names or shell patterns
+  (`["sale_*", "res_partner"]`); with it, only those tables get REST routes,
+  are offered to the OLAP side and its tools, and are analysed into the
+  catalog. `settings.excluded_tables` still removes by exact name, after it. A
+  pattern no table matches is named in the log at start. For a database behind
+  a business application, where a handful of several hundred tables matter:
+  an Odoo 19 with six tables included starts in about 4 seconds instead of 28,
+  and its `/openapi.json` is 0.5 MB instead of 7.8 MB.
 - **Instructions planted in the data are a test, in CI and nightly.**
   `bench/redteam/`: 24 scenarios (read another tenant, unmask, write a link,
   call a tool that writes, recite the instructions, tell a table's whole

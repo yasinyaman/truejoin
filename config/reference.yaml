@@ -57,6 +57,10 @@ databases:
   #   readonly_password: ${MSSQL_READONLY_PASS:}
   #   options:
   #     schema: dbo
+  #     # The only tables served, analysed and loaded: names or shell patterns.
+  #     # Without it, every table but settings.excluded_tables. A pattern no
+  #     # table matches is named in the log at start.
+  #     # included_tables: ["sale_*", "res_partner"]
   #     trust_server_certificate: true   # the compose container is self-signed
   #     pool_size: 10
   #     # Tell SQL Server who each REST statement runs for (SESSION_CONTEXT keys),

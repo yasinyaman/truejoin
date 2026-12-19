@@ -619,3 +619,26 @@ class TestAssistantSetting:
             assert "OpenTelemetry is not installed" in caplog.text
         finally:
             fusion.close()
+
+
+class TestIncludedTables:
+    """`options.included_tables`: the tables of one database that are served at all."""
+
+    def _database(self, **options):
+        from truejoin.application.settings import DatabaseConfig
+
+        return DatabaseConfig(
+            name="erp", type="postgresql", database="erp", username="u", options=options
+        )
+
+    def test_none_means_every_table(self):
+        assert self._database().included_tables == ()
+
+    def test_names_and_patterns_are_kept_as_written(self):
+        db = self._database(included_tables=["sale_*", "res_partner"])
+        assert db.included_tables == ("sale_*", "res_partner")
+
+    @pytest.mark.parametrize("bad", ["sale_*", [""], ["ok", 3], [" "], {"a": 1}])
+    def test_anything_but_a_list_of_names_refuses_to_load(self, bad):
+        with pytest.raises(ValueError, match="included_tables"):
+            self._database(included_tables=bad)

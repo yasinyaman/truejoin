@@ -6,6 +6,28 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 |---|---|---|
 | `feat/dashboards-plan-and-pg-keys` | Plan + F0.1 | Gönderildi, PR yok |
 | `feat/f0.2-underscore-columns` | F0.2 | Gönderildi, PR yok |
+| `feat/f0.3-included-tables` | F0.3 | Gönderildi, PR yok |
+
+## 2026-12-19 — F0.3: tablo izin listesi (`feat/f0.3-included-tables`)
+
+**Karar:** izin listesi veritabanı başına (`databases[].options.included_tables`), ad veya kabuk kalıbı (`sale_*`), büyük/küçük harfe duyarsız. Dışlama listesi eskisi gibi genel ve tam ad.
+
+**Değişen:** yeni `domain/gateway/table_filter.py` (tek süzgeç); onu kullanan üç yol: `SchemaAnalyzer` (REST), `InProcessSource` (OLAP ve araçlar), `CatalogAnalysisService` (katalog). `DatabaseConfig.included_tables` ve yükleme anında doğrulama.
+
+**Gerçek Odoo 19 ile (6 tablo dahil):**
+
+| | Önce (534 tablo) | Sonra |
+|---|---|---|
+| Açılış | ~28 sn | ~4 sn |
+| `/openapi.json` | 7,8 MB | 0,47 MB |
+| Listede olmayan tablo, REST | – | 404 |
+| Listede olmayan tablo, analitik sorgu | – | Reddedildi (tablo yok) |
+| Hiçbir tabloyla eşleşmeyen kalıp | – | Açılışta log'da uyarı |
+
+**Açık kalan:**
+- `catalog analyze -t <tablo>` ile açıkça adı verilen tablo izin listesine bakmıyor; dışlama listesi için de öyleydi, davranışı değiştirmedim.
+- Konsoldan veritabanı eklerken bu seçenek için alan yok; `options` içinde elle verilebiliyor.
+- Keşif (Faz 2) izin listesiyle nasıl geçinecek: keşif bütün şemayı görmeli, servis yalnız seçileni. Tasarımda ele alınmalı.
 
 ## 2026-12-19 — F0.2: `_` ile başlayan kolon (`feat/f0.2-underscore-columns`)
 

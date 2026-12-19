@@ -438,7 +438,11 @@ async def _connect_and_mount(  # noqa: PLR0913
     if not settings.auto_discover_tables:
         return
 
-    analyzer = SchemaAnalyzer(gateway, excluded_tables=settings.excluded_tables)
+    analyzer = SchemaAnalyzer(
+        gateway,
+        excluded_tables=settings.excluded_tables,
+        included_tables=db_config.included_tables,
+    )
     schema = await analyzer.analyze()
     runtime.schemas[db_name] = schema
     masking = runtime.maskings[db_name]

@@ -24,7 +24,9 @@ class DatabaseConfig(BaseModel):
 
     ``options`` reaches the adapter untouched. Common keys: ``pool_size``,
     ``pool_min_size``, ``ssl`` (PostgreSQL) and ``schema`` (the schema to
-    introspect; defaults to ``public`` / the database name / ``dbo``). The ODBC
+    introspect; defaults to ``public`` / the database name / ``dbo``) and
+    ``included_tables`` (names or shell patterns: the only tables served, analysed
+    and loaded; without it, every table but ``settings.excluded_tables``). The ODBC
     adapter (``mssql``, ``sqlserver``, ``odbc``) also reads ``driver`` (ODBC
     driver name), ``connection_string`` (used verbatim instead of
     host/port/database), ``encrypt`` and ``trust_server_certificate`` (SQL
@@ -57,7 +59,21 @@ class DatabaseConfig(BaseModel):
         # Fails at load, not at the first statement: a procedure name is written
         # into SQL, and a setting the engine has no use for would never apply.
         parse_session_identity(self.type, self.options)
+        included = self.options.get("included_tables")
+        if included is not None and not (
+            isinstance(included, list)
+            and all(isinstance(name, str) and name.strip() for name in included)
+        ):
+            raise ValueError(
+                f"databases[{self.name}].options.included_tables must be a list of table "
+                f"names or patterns (for example ['sale_*', 'res_partner']), got {included!r}"
+            )
         return self
+
+    @property
+    def included_tables(self) -> tuple[str, ...]:
+        """The tables of this database that are served at all; none means every one."""
+        return tuple(self.options.get("included_tables") or ())
 
     def readonly_config(self) -> dict[str, Any] | None:
         """Build an adapter config for the read-only connection, or None.
