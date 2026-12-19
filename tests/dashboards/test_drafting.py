@@ -10,7 +10,7 @@ import pytest
 
 from bench.discovery.run import discover_and_score
 from bench.discovery.score import verdict
-from tests.dashboards.support import ENGINE_OF, WorldGateway, load_world
+from tests.dashboards.support import ENGINE_OF, KeysHidden, WorldGateway, load_world
 from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
 from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
@@ -26,7 +26,9 @@ TODAY = dt.date(2026, 12, 19)
 async def drafted(world_name: str, *, weigh: bool = True, table: str | None = None, **options: Any):
     world = load_world(world_name)
     gateway = options.pop("gateway", None) or WorldGateway(world)
-    profiler = SqlTableProfiler(gateway, ENGINE_OF[world.dialect], quote=gateway.quote)
+    profiler: Any = SqlTableProfiler(gateway, ENGINE_OF[world.dialect], quote=gateway.quote)
+    if options.pop("keys_hidden", False):
+        profiler = KeysHidden(profiler)
     found = await survey(profiler)
     candidate = next(c for c in found.candidates if c.table == (table or world.profile.fact.table))
     made = await draft(
@@ -290,3 +292,60 @@ def test_values_are_written_back_as_literals_or_not_at_all() -> None:
     for refused in ("a\\b", "nul\x00", None, b"x", ["x"]):
         with pytest.raises(ValueError):
             sql_literal(refused)
+
+
+async def test_without_declared_keys_the_breakdowns_are_still_found_and_said_to_be_supposed() -> (
+    None
+):
+    seen, _ = await drafted("odoo")
+    made, _ = await drafted("odoo", keys_hidden=True)
+
+    def reads(d: Draft) -> set[str]:
+        return {role.expr.split(".", 1)[1] for role in d.profile.roles.values()}
+
+    # The same columns, through joins numbered differently and ranked a little lower.
+    assert reads(made) == reads(seen)
+    assert sorted(j.table for j in made.profile.joins) == sorted(
+        j.table for j in seen.profile.joins
+    )
+    order, *others = made.profile.joins
+    assert order.evidence is not None and order.evidence.source == "reconciliation"
+    for join in others:
+        assert join.evidence is not None and join.evidence.source == "data"
+        assert join.evidence.note == "not declared: named after that key, every value found"
+    (note,) = [n for n in made.notes if "does not declare" in n]
+    assert note.startswith("Crm team, ")
+    # The same questions: a column that points somewhere is not offered as a state.
+    assert [q.ask for q in made.questions] == [q.ask for q in seen.questions]
+
+
+async def test_keys_hidden_the_odoo_world_scores_as_with_them() -> None:
+    world = load_world("odoo")
+    gateway = WorldGateway(world)
+    profiler = KeysHidden(SqlTableProfiler(gateway, ENGINE_OF[world.dialect], quote=gateway.quote))
+    score, _ = await discover_and_score(
+        "odoo, keys hidden", PATTERN, world.profile, profiler, gateway, today=TODAY
+    )
+    assert (score.joins_found, score.roles_right) == (score.joins_expected, score.roles_expected)
+    assert not score.wrong and not score.wrong_but_sure
+
+
+async def test_a_quantity_the_document_totals_is_still_the_quantity() -> None:
+    # An order that keeps its number of pieces makes the quantity "add up" like an
+    # amount. It is still what, times the price, gives the amount, and it is
+    # preferred to a column that merely equals it on most lines.
+    gateway = WorldGateway(load_world("odoo"))
+    for statement in (
+        "ALTER TABLE sale_order ADD COLUMN pieces NUMERIC(12, 2)",
+        "UPDATE sale_order SET pieces = (SELECT SUM(product_uom_qty) FROM sale_order_line l "
+        "WHERE l.order_id = sale_order.id)",
+        "ALTER TABLE sale_order_line ADD COLUMN delivered NUMERIC(12, 2)",
+        "ALTER TABLE sale_order_line ADD COLUMN price NUMERIC(12, 2)",
+        "UPDATE sale_order_line SET delivered = CASE WHEN id % 4 = 0 THEN 0 ELSE product_uom_qty END, "
+        "price = price_subtotal / NULLIF(product_uom_qty, 0)",
+    ):
+        await gateway.execute_query(statement)
+
+    made, _ = await drafted("odoo", gateway=gateway)
+    assert made.profile.roles["measure_1"].expr == "f.price_subtotal"
+    assert made.profile.roles["measure_2"].expr == "f.product_uom_qty"

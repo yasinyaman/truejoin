@@ -209,7 +209,11 @@ truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
 - Satır → belge: bildirilmiş FK ya da metin anahtarda değer kapsaması (F2.2'de).
 - Boyut join'leri: bildirilmiş FK üzerinden, en çok iki adım (ürün → kategori gibi).
 - **Devretme:** kendi adı olmayan ve bire bir başka tabloya işaret eden tablo (ürün çeşidi → ürün, kullanıcı → kişi) adını oradan alır.
-- [ ] **Açık:** FK'sız ve sayı anahtarlı şema (ayrılmış `logo` dünyası bu türden). Sayı her uzun tabloda "bulunur"; ek kanıt gerekiyor.
+- [x] FK'sız ve sayı anahtarlı şema — 2026-12-20 (`feat/f2.3b-number-keys`)
+  - **Satır → belge:** bulunma yetmez (gerçek Odoo'da FK'lar gizlenince 469 aday, çoğu tesadüf). Bağ ancak satırlar belgenin toplamına geliyorsa kabul: toplamı sıfır olmayan en az 3 belgede, onda dokuzunda (eşik ölçümden önce yazıldı). Sıfırın sıfıra eşitliği sayılmaz. Ölçüm: 3 bağdan 3'ü, yanlış 0; sıralama aynı.
+  - **Kırılımlar:** toplamla kanıtlanamaz. Kolon, hedef tablonun anahtarının adıyla bitiyorsa ve kalan kelimeleri tablonun adındaysa (kısaltma dahil), ve tüm değerleri orada anahtarsa bağ **varsayılır**. Ölçüm (gerçek Odoo, 510 bildirilmiş bağ gizli): 229 doğru, 8 yanlış → isabet %96,6, bulma %45. Varsayım olarak işaretlenir, taslak notu düşer, sırada 0,8 ile çarpılır.
+  - Sonuç: anahtarlar gizliyken Odoo dünyası 5/5 join, 6/6 rol; gerçek Odoo anahtarlıyla aynı (3/5, 4/6, yanlış yok).
+  - [ ] Toplam tutmayan belgenin satırları bulunmaz (`--table` ile verilir). Kural yalnız Odoo üzerinde ayarlandı ve ölçüldü; rakam iyimserdir.
 - [ ] **Açık:** üç adımlı yol (satır → ürün çeşidi → ürün → kategori) aranmıyor.
 
 ### [x] F2.4 Roller (O) — bitti 2026-12-19 (`application/dashboards/drafting.py`)
@@ -235,7 +239,7 @@ Satırların belgeye toplanması tek bir olgu; kaynakta birkaç toplam sorgusuyl
 **Planla fark (ölçüldü):** plan "kurun yönünü mutabakat bulur" diyordu. **Bulamıyor:** satır da başlık da aynı kurla çevrilince ikisi birlikte yanlış olup yine tutuyor (testi var). Yön ancak şirket para biriminde ayrı bir toplam varsa ya da insandan gelir. Bu yüzden kur her zaman bir soru.
 
 - [ ] **Açık:** soru metinlerinde seçeneğin etkisi (ciro kaç olur) her soru için yok; F2.7 ile.
-- [ ] **Açık:** miktar, gerçek ERPNext'te yanlış kolonu seçti (teslim edilen); "fiyat × miktar"da hangisinin miktar olduğu ayrımı zayıf.
+- [x] Miktar, gerçek ERPNext'te yanlış kolonu seçiyordu (teslim edilen) — düzeltildi 2026-12-20. Neden: belge adet toplamı tutunca (`total_qty`) miktar da "belge toplamına gelen" sayılıp çarpan adaylarından çıkarılıyordu. Artık yalnız ana tutar ve onun eşi çıkarılıyor; eşitlikte belgenin topladığı, sonra ilk kolon seçiliyor. Gerçek ERPNext: rol 2/6 → 3/6.
 
 ### [ ] F2.6 View ve sorgu geçmişinden filtre (O)
 - Mevcut `catalog suggest` altyapısı (`history_mining.py`): view'lardaki ve geçmişteki `WHERE` koşulları filtre **önerisi** olur.

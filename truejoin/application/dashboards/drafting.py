@@ -10,6 +10,7 @@ a matter for the conditions step and, in the end, for a person.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import datetime as dt
 import math
 import re
@@ -18,13 +19,18 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-from truejoin.application.dashboards.discovery import DATE_FILLED, FactCandidate, Survey
+from truejoin.application.dashboards.discovery import (
+    DATE_FILLED,
+    FactCandidate,
+    Survey,
+    supposed_references,
+)
 from truejoin.application.dashboards.reconciliation import settle
 from truejoin.domain.dashboards.identity import output_column
 from truejoin.domain.dashboards.pattern import Pattern
 from truejoin.domain.dashboards.profile import PROFILE_FORMAT, Profile
 from truejoin.domain.dashboards.questions import Choice, Question
-from truejoin.domain.dashboards.table_profile import ColumnProfile, TableProfile
+from truejoin.domain.dashboards.table_profile import ColumnProfile, Reference, TableProfile
 from truejoin.ports.database import SqlReader
 from truejoin.ports.dataset_sql import DatasetSqlCompiler, DatasetSqlError
 from truejoin.ports.table_profiler import TableProfileError, TableProfiler
@@ -35,6 +41,11 @@ FEW_VALUES = 30
 HOP = 0.85
 #: A value copied onto the row (a status, a code) ranks below the name of a thing pointed at.
 RAW_TEXT = 0.7
+#: What a breakdown through a link the database does not declare is worth beside
+#: one it does, how far such links are followed, and for how many tables.
+SUPPOSED = 0.8
+SUPPOSED_STEPS = 3
+SUPPOSED_TABLES = 40
 DIMENSIONS = 4
 #: Breakdowns weighed against the data: the best this many by what the catalog says.
 WEIGHED = 24
@@ -90,6 +101,7 @@ class _Builder:
         self.dialect = dialect
         self.found = found
         self.housekeeping = frozenset(found.housekeeping)
+        self.profiles = dict(found.profiles)
         self._aliases = 0
 
     def column(self, alias: str, name: str) -> str:
@@ -106,7 +118,35 @@ class _Builder:
         return f"t{self._aliases}"
 
     def profile_of(self, table: str) -> TableProfile | None:
-        return self.found.profiles.get(table)
+        return self.profiles.get(table)
+
+    async def suppose(self, profiler: TableProfiler, tables: Sequence[str]) -> None:
+        """For each of ``tables`` that declares no foreign key, and for what they
+        then turn out to point at (two steps), suppose its references."""
+        looked: set[str] = set()
+        level = list(tables)
+        for _ in range(SUPPOSED_STEPS):
+            onward: list[str] = []
+            for name in level:
+                profile = self.profiles.get(name)
+                if profile is None or name in looked or len(looked) >= SUPPOSED_TABLES:
+                    continue
+                looked.add(name)
+                if not profile.references:
+                    supposed = await supposed_references(
+                        profiler, self.profiles, self.housekeeping, name
+                    )
+                    if supposed:
+                        profile = dataclasses.replace(profile, references=supposed)
+                        self.profiles[name] = profile
+                onward += [reference.table for reference in profile.references]
+            level = onward
+
+
+def _how(reference: Reference) -> dict[str, str]:
+    if reference.declared:
+        return {"source": "schema", "note": "declared foreign key"}
+    return {"source": "data", "note": "not declared: named after that key, every value found"}
 
 
 def _title(name: str) -> str:
@@ -212,8 +252,13 @@ async def draft(
         )
 
     # -- which amount, which rows ------------------------------------------------
+    # A schema that declares no keys still has columns that point somewhere: they
+    # are supposed first, so that one of them is not taken for a state or a kind.
+    await build.suppose(profiler, [fact.table] + ([document.table] if document else []))
+    fact = build.profiles[fact.table]
+    document = build.profiles[document.table] if document else None
     settled = await settle(
-        profiler, build.column, found.profiles, build.housekeeping, fact, document, candidate,
+        profiler, build.column, build.profiles, build.housekeeping, fact, document, candidate,
         build.alias,
     )  # fmt: skip
     notes += settled.notes
@@ -259,6 +304,17 @@ async def draft(
             if join not in joins:
                 joins.append(join)
     alternatives["dimensions"] = tuple(d.expr for d in found_dimensions if d not in chosen)[:12]
+    supposed = [
+        dimension.title
+        for dimension in chosen
+        if any(join["evidence"]["source"] == "data" for join in dimension.joins)
+    ]
+    if supposed:
+        notes.append(
+            f"{', '.join(supposed)}: reached through a link the database does not declare "
+            "(the column is named after that table's key and every value is a key there); "
+            "it is right about 97 times in 100, so look at these breakdowns"
+        )
 
     profile = Profile.model_validate(
         {
@@ -372,7 +428,7 @@ async def _dimensions(
                 "alias": first,
                 "table": reference.table,
                 "match": {reference.to_column: build.column(alias, reference.column)},
-                "evidence": {"source": "schema", "note": "declared foreign key"},
+                "evidence": _how(reference),
             }
             label = await _label(profiler, build, first, target, languages)
             if label is not None:
@@ -382,9 +438,9 @@ async def _dimensions(
                         expr,
                         _title(reference.table),
                         column.distinct or 0,
-                        near * (column.filled_share(rows) or 0),
+                        near * _trust(reference) * (column.filled_share(rows) or 0),
                         (join, *more),
-                        "schema",
+                        "schema" if reference.declared else "data",
                         column.filled_share(rows) or 0,
                     )  # fmt: skip
                 )
@@ -407,7 +463,7 @@ async def _dimensions(
                     "alias": second,
                     "table": onward.table,
                     "match": {onward.to_column: build.column(holder_alias, onward.column)},
-                    "evidence": {"source": "schema", "note": "declared foreign key"},
+                    "evidence": _how(onward),
                 }
                 label = await _label(profiler, build, second, further, languages)
                 if label is not None:
@@ -417,9 +473,13 @@ async def _dimensions(
                             expr,
                             _title(onward.table),
                             min(onward_column.distinct or 0, column.distinct or 0),
-                            near * HOP * (column.filled_share(rows) or 0),
+                            near
+                            * HOP
+                            * _trust(reference)
+                            * _trust(onward)
+                            * (column.filled_share(rows) or 0),
                             (join, *holder_joins, onward_join, *more),
-                            "schema",
+                            "schema" if reference.declared and onward.declared else "data",
                             column.filled_share(rows) or 0,
                         )  # fmt: skip
                     )
@@ -427,7 +487,13 @@ async def _dimensions(
     return found
 
 
-def _delegate(build: _Builder, table: TableProfile) -> tuple[str, TableProfile, str] | None:
+def _trust(reference: Reference) -> float:
+    return 1.0 if reference.declared else SUPPOSED
+
+
+def _delegate(
+    build: _Builder, table: TableProfile
+) -> tuple[str, TableProfile, str, Reference] | None:
     """A table that keeps its description in another, one row to one: where, and through what."""
     for reference in table.references:
         column = table.column(reference.column)
@@ -439,7 +505,7 @@ def _delegate(build: _Builder, table: TableProfile) -> tuple[str, TableProfile, 
             and (column.filled_share(table.rows_read) or 0) > DATE_FILLED
             and (column.distinct_share(table.rows_read) or 0) > DATE_FILLED
         ):
-            return reference.column, target, reference.to_column
+            return reference.column, target, reference.to_column, reference
     return None
 
 
@@ -495,7 +561,7 @@ def _holder(
         return table, alias, ()
     delegate = _delegate(build, table)
     if delegate is not None:
-        through, target, key = delegate
+        through, target, key, reference = delegate
         good = _conventional(build, target) or (
             None if _named_column(build, table) else _named_column(build, target)
         )
@@ -505,7 +571,7 @@ def _holder(
                 "alias": inner,
                 "table": target.table,
                 "match": {key: build.column(alias, through)},
-                "evidence": {"source": "schema", "note": "declared foreign key"},
+                "evidence": _how(reference),
             }
             return target, inner, (join,)
     return table, alias, ()

@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import pytest
 
-from tests.dashboards.support import ENGINE_OF, WorldGateway, load_world
+from tests.dashboards.support import ENGINE_OF, KeysHidden, WorldGateway, load_world
 from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.application.dashboards import discovery
 from truejoin.application.dashboards.discovery import (
@@ -86,21 +84,6 @@ async def test_lines_belong_to_the_document_they_cover() -> None:
     assert (lines.document.column, lines.document.to_table) == ("parent", "tabSales Order")
     # The quotation has no lines of its own and is a candidate by itself.
     assert "tabQuotation" in [c.table for c in found.candidates]
-
-
-async def test_a_number_key_with_no_foreign_key_is_not_guessed() -> None:
-    # A number is "found" in any table long enough, so without a declared key
-    # the lines are not tied to a document: the document itself is offered.
-    profiler, gateway = looking_at("odoo")
-
-    async def nothing_declared(table: str) -> dict[str, Any]:
-        schema = await WorldGateway.get_table_schema(gateway, table)
-        return {**schema, "foreign_keys": []}
-
-    gateway.get_table_schema = nothing_declared  # type: ignore[method-assign]
-    found = await survey(profiler)
-    assert [c.table for c in found.candidates] == ["sale_order"]
-    assert found.candidates[0].document is None
 
 
 async def test_limits_and_what_was_left_out(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -187,3 +170,83 @@ def test_a_business_date_is_nearly_always_there_and_is_not_housekeeping() -> Non
         column("same_day", "date", distinct=1),
     )  # fmt: skip
     assert dates_of(profile, frozenset({"made_at"})) == ("ordered",)
+
+
+# -- a schema that declares no foreign key, with number keys ----------------------
+
+
+def blind(world_name: str) -> tuple[KeysHidden, WorldGateway]:
+    profiler, gateway = looking_at(world_name)
+    return KeysHidden(profiler), gateway
+
+
+async def test_number_keys_nobody_declared_are_believed_when_the_lines_add_up() -> None:
+    profiler, _ = blind("odoo")
+    found = await survey(profiler)
+
+    (lines,) = found.candidates
+    assert lines.document == Link(
+        "sale_order_line", "order_id", "sale_order", "id", "reconciliation"
+    )
+    assert lines.reasons[2] == (
+        "lines of sale_order (8 rows) through order_id "
+        "(every value found there, and the lines add up to its total)"
+    )
+
+
+async def test_a_number_merely_found_among_the_keys_is_not_a_link() -> None:
+    # Every product number of the lines is also an order's number; nothing adds up.
+    profiler, gateway = blind("odoo")
+    await gateway.execute_query("UPDATE sale_order SET amount_untaxed = amount_untaxed + 7")
+    found = await survey(profiler)
+
+    # The order is offered by itself; lines tied to nothing are not offered.
+    assert {c.table: c.document for c in found.candidates} == {"sale_order": None}
+
+
+async def test_totals_of_zero_prove_nothing() -> None:
+    profiler, gateway = blind("odoo")
+    await gateway.execute_query("UPDATE sale_order SET amount_untaxed = 0")
+    await gateway.execute_query("UPDATE sale_order_line SET price_subtotal = 0")
+    found = await survey(profiler)
+    assert all(c.document is None for c in found.candidates)
+
+
+@pytest.mark.parametrize(
+    ("column", "table", "said"),
+    [
+        ("team_id", "crm_team", True),
+        ("product_tmpl_id", "product_template", True),  # letters left out
+        ("categ_id", "product_category", True),  # cut short
+        ("CustomerID", "Customers", True),
+        ("sequence", "ir_sequence", False),  # not named after the key
+        ("id", "crm_team", False),
+        ("salesman_id", "sale_order", False),  # the table's word is not the column's cut short
+        ("warehouse_id", "crm_team", False),
+    ],
+)
+def test_a_column_named_after_a_tables_key(column: str, table: str, said: bool) -> None:
+    key = "ID" if column == "CustomerID" else "id"
+    assert discovery._named_after(column, key, table) is said
+
+
+async def test_what_number_columns_point_at_is_supposed_and_marked_so() -> None:
+    profiler, _ = blind("odoo")
+    found = await survey(profiler)
+    housekeeping = frozenset(found.housekeeping)
+
+    lines = await discovery.supposed_references(
+        profiler, found.profiles, housekeeping, "sale_order_line"
+    )
+    # "product" fits the products and their templates; it names the products.
+    assert {(r.column, r.table, r.declared) for r in lines} == {
+        ("order_id", "sale_order", False),
+        ("product_id", "product_product", False),
+    }
+    orders = await discovery.supposed_references(
+        profiler, found.profiles, housekeeping, "sale_order"
+    )
+    assert {(r.column, r.table) for r in orders} == {
+        ("company_id", "res_company"),
+        ("team_id", "crm_team"),
+    }

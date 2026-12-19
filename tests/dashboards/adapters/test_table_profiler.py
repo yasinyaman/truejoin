@@ -217,6 +217,19 @@ async def test_lines_are_added_up_against_their_documents_in_one_statement() -> 
         "product_uom_qty": Decimal("25.00"),
     }
     assert len(gateway.speaking.asked) == 1
+    # No order's total is zero, so every agreement says something.
+    assert found.telling[("price_subtotal", "amount_untaxed")] == (8, 8)
+
+
+async def test_nothing_equal_to_nothing_is_not_counted_as_telling() -> None:
+    made, gateway = profiler()
+    await gateway.execute_query("UPDATE sale_order SET amount_untaxed = 0 WHERE id > 3")
+    await gateway.execute_query("UPDATE sale_order_line SET price_subtotal = 0 WHERE order_id > 3")
+    found = await made.lines_add_up(
+        "sale_order_line", "order_id", ["price_subtotal"], "sale_order", "id", ["amount_untaxed"]
+    )
+    assert found.agreeing[("price_subtotal", "amount_untaxed")] == 8
+    assert found.telling[("price_subtotal", "amount_untaxed")] == (3, 3)
 
 
 async def test_many_pairs_are_asked_in_parts(monkeypatch: pytest.MonkeyPatch) -> None:

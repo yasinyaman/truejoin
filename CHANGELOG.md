@@ -80,7 +80,13 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   first and writes the real one only when the trial's queries ran and its
   totals were the source's, so a failed update leaves the dashboard in use
   untouched; and it stops when a column the profile reads has changed its
-  kind since certification. The Superset account needs nine permissions and access to the
+  kind since certification. On a database that **declares no foreign keys
+  and keys its tables by number**, lines are tied to their document when they
+  add up to its total (a number merely found among another table's keys is
+  not a link), and breakdowns are reached through columns named after
+  another table's key whose every value is a key there; those joins are
+  marked as supposed and the draft says so. The quantity is no longer
+  mistaken when the document keeps a total of it. The Superset account needs nine permissions and access to the
   connections it publishes through, not an admin role; they are listed in
   *Dashboards in Superset* in the docs.
 - **A database can say which of its tables are served.**

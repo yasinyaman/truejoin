@@ -68,11 +68,16 @@ class ColumnProfile:
 
 @dataclass(frozen=True, slots=True)
 class Reference:
-    """A foreign key the database declares: this table's column to another's."""
+    """This table's column pointing at another table's key.
+
+    ``declared`` says the database states it as a foreign key. One that is not
+    was supposed from the data and the column's name, and may be wrong.
+    """
 
     column: str
     table: str
     to_column: str
+    declared: bool = True
 
 
 @dataclass(frozen=True, slots=True)

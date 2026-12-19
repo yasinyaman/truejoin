@@ -12,6 +12,7 @@ tests run the same statements untouched on the real engine.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from dataclasses import dataclass
 from decimal import Decimal
@@ -223,3 +224,17 @@ async def check_world(world: World, database: Any) -> None:
     for name, trap in world.expected["traps"].items():
         assert money(await database.scalar(trap["sql"])) == money(trap["gives"]), name
         assert trap["why"] and trap["caught_by"], name
+
+
+class KeysHidden:
+    """A table profiler that does not say which foreign keys the database
+    declares: what a schema without any looks like to discovery."""
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+    async def profile(self, table: str) -> Any:
+        return dataclasses.replace(await self._inner.profile(table), references=())

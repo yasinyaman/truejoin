@@ -101,9 +101,22 @@ from the shape of the tables and from the figures.
 
 What it does not get right by itself, and what to do: the breakdowns are the
 ones that split the data best, which may not be the ones you want (the others
-it found are listed; edit the file). A database that declares no foreign keys
-and uses numbers as keys gives it little to tie lines to documents with. And
-it cannot tell which way a currency rate goes: it asks.
+it found are listed; edit the file). And it cannot tell which way a currency
+rate goes: it asks.
+
+**A database that declares no foreign keys.** With text keys, a column whose
+every value is a key of another table points at it. With number keys that
+proves nothing (a small number is a key of every long table), so:
+
+- lines are tied to a document only when they add up to the document's own
+  total, on nearly every document whose total is not zero. Lines of a document
+  that keeps no total are not found: name the table with `--table`;
+- a breakdown from another table is reached only through a column named after
+  that table's key (`team_id` for the `id` of a table of teams, `CustomerID`
+  for `Customers.ID`) whose every value is a key there. This is a supposition:
+  against a schema whose declared keys were hidden it was right 97 times in
+  100 and found fewer than half of them. The draft says which breakdowns came
+  this way, and the profile marks those joins `not declared`. Look at them.
 
 `--table` names the fact table; `--no-input` asks nothing and writes a draft
 with the questions left open.

@@ -177,23 +177,40 @@ async def settle(
     settled.measure = column("f", settled.headline)
 
     # -- the quantity: what, times a price, gives an amount -----------------------
-    money = [settled.headline, *settled.others]
-    factors = [name for name in amounts if name not in money][: COLUMNS_TRIED * 2]
+    # A quantity adds up to a total of its document too (the order's number of
+    # pieces), so what added up is not left out here: only the headline is, and
+    # the same amount under another name (same least and greatest value).
+    headline = fact.column(settled.headline)
+    factors = [
+        name
+        for name in amounts
+        if name != settled.headline
+        and (fact.column(name).distinct or 0) >= 2
+        and (fact.column(name).minimum, fact.column(name).maximum)
+        != (headline.minimum, headline.maximum)
+    ][: COLUMNS_TRIED * 2]
     if len(factors) >= 2:
         try:
-            rows, products = await profiler.products_match(fact.table, factors, money[:4])
+            rows, products = await profiler.products_match(fact.table, factors, [settled.headline])
         except TableProfileError:
             rows, products = 0, {}
+
+        def size(name: str) -> Decimal:
+            return abs(Decimal(str(fact.column(name).maximum or 0)))
+
+        order = {name: index for index, name in enumerate(amounts)}
         pairs = [
-            (agreeing, one, other)
+            # Of a quantity and a price, the quantity is the smaller number more often than not.
+            (agreeing, min((one, other), key=size))
             for (one, other, _), agreeing in products.items()
             if rows and agreeing >= RECONCILED_SHARE * rows * 0.5
         ]
         if pairs:
-            _, one, other = max(pairs)
-            # Of a quantity and a price, the quantity is the smaller number more often than not.
+            most = max(agreeing for agreeing, _ in pairs)
+            # Among those that hold as often: one the document totals, then the first column.
             settled.quantity = min(
-                (one, other), key=lambda name: abs(Decimal(str(fact.column(name).maximum or 0)))
+                (name for agreeing, name in pairs if agreeing == most),
+                key=lambda name: (name not in settled.others, order[name]),
             )
 
     # -- rows that carry no amount ------------------------------------------------

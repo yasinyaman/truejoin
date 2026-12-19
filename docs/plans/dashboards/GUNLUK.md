@@ -24,6 +24,42 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f2.5-reconciliation` | F2.5 | Gönderildi, PR yok |
 | `feat/f2.7-auto` | F2.7 | Gönderildi, PR yok |
 | `feat/f3-profile-store` | F3.1–F3.5 + deneme yayını | Gönderildi, PR yok |
+| `feat/f2.3b-number-keys` | FK'sız sayı anahtarları, miktar seçimi | Gönderildi, PR yok |
+
+## 2026-12-20 — FK'sız sayı anahtarları ve miktar (`feat/f2.3b-number-keys`)
+
+Ayrılmış şemalara bakılmadı. Ölçümler gerçek Odoo 19'da, bildirilmiş anahtarlar keşiften gizlenerek yapıldı (doğru cevap = gizlenen anahtarlar).
+
+**Satır → belge bağı.** Sayı kolonu × belge anahtarı: 469 aday "tümüyle bulunuyor". Kapsama oranı da ayırmıyor (`payment_id → purchase_order` 11/11). Ayıran tek şey toplam:
+
+| Kural | Doğru | Yanlış |
+|---|---|---|
+| Bulunma + en iyi kapsama | — | çok (ör. ödeme vadesi satırı → satınalma siparişi) |
+| + satırlar belge toplamına geliyor | 3/3 | tesadüfi 2 bağ da "tutuyor" görünüyor (sıfır = sıfır) |
+| + yalnız toplamı sıfır olmayan belgeler | 3/3 | 0 |
+
+**Kırılım bağları (510 bildirilmiş bağ gizli).**
+
+| Kural | Doğru | Yanlış | İsabet | Bulma |
+|---|---|---|---|---|
+| Değerleri tek tabloda bulunan | 5 | 3 | %63 | %1 |
+| Adı tabloyla eşleşen | 174 | 41 | %81 | %49 |
+| + hedef anahtarının adıyla biten | 174 | 6 | %97 | %49 |
+| Üründeki son hâl (eşitlikte adı en az fazlalık taşıyan tablo; yalnız kolon kısaltabilir) | 229 | 8 | %96,6 | %45 |
+
+%97 "emin" demeye yetmez; bu yüzden bağ varsayım olarak işaretli ve taslak hangi kırılımların böyle geldiğini söylüyor.
+
+**Yan bulgu (düzeltildi):** anahtarlar gizliyken durum sorusu `partner_id` kolonunu "durum" sanıp soruyordu ve satır kümesi yanlış çıkıyordu (yanlış ve emin). Varsayım adımı artık satır/ölçü kararından önce çalışıyor; bir yere işaret eden kolon durum adayı olmuyor.
+
+**Uçtan uca:**
+
+| Şema | Join | Rol | Yanlış |
+|---|---|---|---|
+| Odoo dünyası, anahtarlı / gizli | 5/5 / 5/5 | 6/6 / 6/6 | yok |
+| Gerçek Odoo, anahtarlı / gizli | 3/5 / 3/5 | 4/6 / 4/6 | yok |
+| Gerçek ERPNext (miktar düzeltmesiyle) | 1/1 | 2/6 → 3/6 | yok |
+
+**Sınır:** kural Odoo üzerinde ayarlandı ve aynı şemada ölçüldü; başka adlandırma alışkanlığında (anahtar adıyla bitmeyen kolonlar) bulma düşer. Ayrılmış `logo` dünyası bunu Faz 4'te bir kez ölçecek.
 
 ## 2026-12-19 — Faz 3: profil deposu ve yeniden kullanım (`feat/f3-profile-store`)
 

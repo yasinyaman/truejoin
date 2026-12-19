@@ -37,7 +37,7 @@ DEFAULT_TIMEOUT_SECONDS = 30.0
 #: Columns asked about in one statement: a table of 300 columns takes five.
 COLUMNS_PER_QUERY = 60
 #: Pairs of a line amount and a document total compared in one statement.
-PAIRS_PER_QUERY = 120
+PAIRS_PER_QUERY = 40
 
 _COUNTED = frozenset({"integer", "number", "date", "datetime", "text", "boolean"})
 _RANGED = frozenset({"integer", "number", "date", "datetime"})
@@ -201,6 +201,7 @@ class SqlTableProfiler:
         )
         pairs = [(i, j) for i in range(len(amounts)) for j in range(len(totals))]
         agreeing: dict[tuple[str, str], int] = {}
+        telling: dict[tuple[str, str], tuple[int, int]] = {}
         sums: dict[str, Decimal] = {}
         documents = 0
         for start in range(0, max(len(pairs), 1), PAIRS_PER_QUERY):
@@ -212,6 +213,11 @@ class SqlTableProfiler:
                     f"SUM(CASE WHEN ABS(s.a{i} - {total}) <= 0.01 + 0.005 * ABS({total}) "
                     f"THEN 1 ELSE 0 END) AS p{i}_{j}"
                 )
+                asked.append(f"SUM(CASE WHEN {total} <> 0 THEN 1 ELSE 0 END) AS z{i}_{j}")
+                asked.append(
+                    f"SUM(CASE WHEN {total} <> 0 AND ABS(s.a{i} - {total}) <= 0.01 + 0.005 * "
+                    f"ABS({total}) THEN 1 ELSE 0 END) AS y{i}_{j}"
+                )
             row = await self._one(
                 f"SELECT {', '.join(asked)} FROM ({per_document}) s "
                 f"JOIN {self._named(document)} h ON h.{self._quote(key)} = s.k"
@@ -221,7 +227,11 @@ class SqlTableProfiler:
                 sums = {a: Decimal(str(row.get(f"t{i}") or 0)) for i, a in enumerate(amounts)}
             for i, j in pairs[start : start + PAIRS_PER_QUERY]:
                 agreeing[(amounts[i], totals[j])] = int(row.get(f"p{i}_{j}") or 0)
-        return LinesAgainstDocuments(documents, agreeing, sums)
+                telling[(amounts[i], totals[j])] = (
+                    int(row.get(f"z{i}_{j}") or 0),
+                    int(row.get(f"y{i}_{j}") or 0),
+                )
+        return LinesAgainstDocuments(documents, agreeing, sums, telling)
 
     async def lines_add_up_by(
         self,

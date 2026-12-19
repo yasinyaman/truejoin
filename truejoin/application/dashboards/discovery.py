@@ -15,11 +15,12 @@ the document comes with them as a join.
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from truejoin.domain.dashboards.table_profile import ColumnProfile, TableProfile
+from truejoin.domain.dashboards.table_profile import ColumnProfile, Reference, TableProfile
 from truejoin.ports.table_profiler import TableProfileError, TableProfiler
 
 #: A column name carried by more than this share of the tables is housekeeping
@@ -36,6 +37,14 @@ MEASURES_COUNTED = 6
 MAX_TABLES_PROFILED = 600
 #: Candidates shown.
 DEFAULT_LIMIT = 8
+#: A number is "found" among the keys of any table long enough, so a link through
+#: number keys that the database does not declare is believed only when the lines
+#: add up to the document's own total: on this many documents with a total that
+#: is not zero, and on this share of them.
+PROVEN_DOCUMENTS = 3
+PROVEN_SHARE = 0.9
+#: How many such links are put to that test for one table, best covered first.
+LINKS_TRIED = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +56,7 @@ class Link:
     to_table: str
     to_column: str
     #: "schema": the database declares it. "data": every value was found there.
+    #: "reconciliation": that, and the lines add up to the document's total.
     evidence: str
 
 
@@ -189,6 +199,13 @@ async def survey(profiler: TableProfiler, *, limit: int = DEFAULT_LIMIT) -> Surv
     )
 
 
+_SAID_BY = {
+    "schema": "declared",
+    "data": "every value found there",
+    "reconciliation": "every value found there, and the lines add up to its total",
+}
+
+
 def _candidate(shape: _Shape, link: Link | None, document: _Shape | None) -> FactCandidate:
     profile = shape.profile
     counted = min(len(shape.measures), MEASURES_COUNTED)
@@ -197,7 +214,7 @@ def _candidate(shape: _Shape, link: Link | None, document: _Shape | None) -> Fac
     if link is not None and document is not None:
         reasons.append(
             f"lines of {link.to_table} ({document.profile.rows} rows) through {link.column} "
-            f"({'declared' if link.evidence == 'schema' else 'every value found there'})"
+            f"({_SAID_BY[link.evidence]})"
         )
     if shape.dates:
         reasons.append(f"dated by {', '.join(shape.dates[:3])}")
@@ -238,6 +255,7 @@ async def _document_of(
                 )
             )
 
+    numbered: list[tuple[str, str, ColumnProfile]] = []
     if not found and not profile.references:
         # No foreign key declared: a column whose every value is a key of a document.
         # Only for keys that are text: a number is "found" in any table long enough.
@@ -247,6 +265,8 @@ async def _document_of(
                 continue
             key_column = target.profile.column(key[0])
             if key_column.kind != "text":
+                if key_column.kind == "integer":
+                    numbered.append((name, key[0], key_column))
                 continue
             for column in _own(profile, housekeeping):
                 if (
@@ -265,6 +285,8 @@ async def _document_of(
                     continue
                 if values and missing == 0:
                     found.append(Link(profile.table, column.name, name, key[0], "data"))
+        if not found:
+            found = await _proven_by_sums(profiler, shape, documents, housekeeping, numbered)
 
     if not found:
         return None
@@ -285,6 +307,154 @@ async def _document_of(
         )
     )
     return found[0]
+
+
+async def _proven_by_sums(
+    profiler: TableProfiler,
+    shape: _Shape,
+    documents: Mapping[str, _Shape],
+    housekeeping: frozenset[str],
+    numbered: Sequence[tuple[str, str, ColumnProfile]],
+) -> list[Link]:
+    """Links through number keys that the lines' own amounts bear out."""
+    profile = shape.profile
+    possible: list[tuple[float, Link]] = []
+    for name, key, key_column in numbered:
+        target = documents[name].profile
+        for column in _own(profile, housekeeping):
+            if (
+                column.kind != "integer"
+                or column.name in profile.primary_key
+                or (column.filled_share(profile.rows_read) or 0) <= DATE_FILLED
+                or not column.distinct
+                or column.distinct > target.rows
+                or column.minimum is None
+                or key_column.minimum is None
+                or column.minimum < key_column.minimum
+                or column.maximum > key_column.maximum
+            ):
+                continue
+            try:
+                values, missing = await profiler.missing_from(profile.table, column.name, name, key)
+            except TableProfileError:
+                continue
+            if values and missing == 0:
+                covered = min(1.0, column.distinct / max(target.rows, 1))
+                possible.append(
+                    (covered, Link(profile.table, column.name, name, key, "reconciliation"))
+                )
+
+    possible.sort(key=lambda p: (-p[0], p[1].to_table, p[1].column))
+    proven: list[Link] = []
+    for _, link in possible[:LINKS_TRIED]:
+        try:
+            compared = await profiler.lines_add_up(
+                profile.table,
+                link.column,
+                shape.measures[:MEASURES_COUNTED],
+                link.to_table,
+                link.to_column,
+                documents[link.to_table].measures[:MEASURES_COUNTED],
+            )
+        except TableProfileError:
+            continue
+        if any(
+            told >= PROVEN_DOCUMENTS and agreed >= PROVEN_SHARE * told
+            for told, agreed in compared.telling.values()
+        ):
+            proven.append(link)
+    return proven
+
+
+_WORD = re.compile(r"[a-z0-9]+")
+#: Letters two words must share from their start to count as one word cut short.
+SHORTENED = 4
+
+
+def _words(name: str) -> list[str]:
+    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
+    return _WORD.findall(spaced.lower())
+
+
+def _named_after(column: str, key: str, table: str) -> bool:
+    """Whether ``column`` reads as "``table``'s ``key``": it ends with the key's
+    name, and every word before that is a word of the table's name (or one of
+    them shortened)."""
+    mine, theirs = _words(column), _words(key)
+    if not theirs or len(mine) <= len(theirs) or mine[-len(theirs) :] != theirs:
+        return False
+    table_words = _words(table)
+
+    def same(one: str, other: str) -> bool:
+        if one == other:
+            return True
+        # The column shortens the table's word, never the other way: a
+        # "salesman" is not a "sale".
+        short, long = one, other
+        if not SHORTENED <= len(short) < len(long) or short[0] != long[0]:
+            return False
+        # Cut short ("categ") or with letters left out ("tmpl"): its letters, in order.
+        rest = iter(long)
+        return all(letter in rest for letter in short)
+
+    return all(any(same(word, other) for other in table_words) for word in mine[: -len(theirs)])
+
+
+async def supposed_references(
+    profiler: TableProfiler,
+    profiles: Mapping[str, TableProfile],
+    housekeeping: frozenset[str],
+    table: str,
+) -> tuple[Reference, ...]:
+    """What ``table``'s whole-number columns point at, for a table that declares nothing.
+
+    A number is found among the keys of any table long enough, so being found
+    is not enough: the column must also be named after that table's key, and
+    after no other table that holds its values. Measured against a schema whose
+    declared keys were hidden, 97 in 100 of what this says is what was declared
+    and it finds three in ten: it is a supposition, marked as one.
+    """
+    profile = profiles[table]
+    found: list[Reference] = []
+    for column in profile.columns:
+        if (
+            column.kind != "integer"
+            or column.name in profile.primary_key
+            or column.name in housekeeping
+            or not column.distinct
+            or column.minimum is None
+        ):
+            continue
+        fitting: list[Reference] = []
+        for name, other in profiles.items():
+            if len(other.primary_key) != 1:
+                continue
+            key = other.column(other.primary_key[0])
+            if (
+                key.kind != "integer"
+                or key.minimum is None
+                or column.minimum < key.minimum
+                or column.maximum > key.maximum
+                or column.distinct > other.rows
+                or not _named_after(column.name, key.name, name)
+            ):
+                continue
+            try:
+                values, missing = await profiler.missing_from(table, column.name, name, key.name)
+            except TableProfileError:
+                continue
+            if values and missing == 0:
+                fitting.append(Reference(column.name, name, key.name, declared=False))
+        if len(fitting) > 1:
+            # "partner" fits a table of partners and one of partners' banks: it
+            # names the one whose name says least beside it.
+            spelled = set(_words(column.name))
+            beside = {r.table: len(set(_words(r.table)) - spelled) for r in fitting}
+            least = min(beside.values())
+            fitting = [r for r in fitting if beside[r.table] == least]
+        if len(fitting) == 1:
+            found.append(fitting[0])
+    return tuple(found)
 
 
 def _more_lines(lines: TableProfile, document: _Shape) -> bool:

@@ -13,6 +13,7 @@ from pathlib import Path
 from bench.discovery.worlds import (
     ENGINE_OF,
     DuckDbSpeaking,
+    KeysHidden,
     Speaking,
     World,
     WorldGateway,
@@ -27,6 +28,7 @@ WORLDS = ("odoo", "erpnext")
 
 __all__ = [
     "FIXTURES",
+    "KeysHidden",
     "WORLDS",
     "DuckDbSpeaking",
     "ENGINE_OF",

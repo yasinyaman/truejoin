@@ -9,7 +9,7 @@ empty profile.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Protocol
 
@@ -160,3 +160,7 @@ class LinesAgainstDocuments:
     agreeing: dict[tuple[str, str], int]
     #: Each line amount added up over all the lines read.
     sums: dict[str, Decimal]
+    #: The same pairs, counting only documents whose total is not zero: (such
+    #: documents, those of them where the two agree). Nothing equal to nothing
+    #: says nothing about whether the lines are this document's.
+    telling: dict[tuple[str, str], tuple[int, int]] = field(default_factory=dict)
