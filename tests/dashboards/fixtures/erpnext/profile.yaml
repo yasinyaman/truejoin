@@ -13,6 +13,7 @@ filters:
   - expr: i.parenttype = 'Sales Order'
     reason: {en: "The parent column is shared by every kind of document"}
     evidence: {source: data}
+header: {alias: s, total: s.base_net_total}
 roles:
   row_id: {expr: i.name}
   document_id: {expr: s.name, title: {en: Orders, tr: Sipariş}}

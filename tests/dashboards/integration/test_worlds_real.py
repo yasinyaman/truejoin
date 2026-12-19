@@ -30,3 +30,33 @@ async def test_the_erpnext_world_on_mysql(mysql_gateway):
         await check_world(world, database)
     finally:
         await database.forget(world)
+
+
+async def _checked(world, database):
+    from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
+    from truejoin.application.dashboards.checker import ProfileChecker
+
+    await database.hold(world)
+    try:
+        return await ProfileChecker(SqlglotDatasetCompiler()).check(world.profile, database)
+    finally:
+        await database.forget(world)
+
+
+async def test_the_checks_ask_postgresql_itself(pg_gateway):
+    world = load_world("odoo")
+    report = await _checked(world, Speaking(pg_gateway))
+
+    assert report.stops == ()
+    assert report.of("header_matches_lines").outcome == "pass"
+    assert report.of("grain_unique").detail["rows"] == world.expected["referee"]["rows"]
+    assert report.of("excluded_share", "filters[0]").detail["share_of_amount"] == "0.7508"
+
+
+async def test_the_checks_ask_mysql_itself(mysql_gateway):
+    world = load_world("erpnext")
+    report = await _checked(world, Speaking(mysql_gateway))
+
+    assert report.stops == ()
+    assert report.of("header_matches_lines").outcome == "pass"
+    assert report.of("grain_unique").detail["rows"] == world.expected["referee"]["rows"]

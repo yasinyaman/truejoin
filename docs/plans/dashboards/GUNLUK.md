@@ -12,7 +12,31 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.1-pattern-model` | F1.1 | Gönderildi, PR yok |
 | `feat/f1.2-profile-model` | F1.2 | Gönderildi, PR yok |
 | `feat/f1.3-dataset-sql` | F1.3 | Gönderildi, PR yok |
-| `feat/f1.4-trap-fixtures` | F1.4a | Gönderildi, PR yok |
+| `feat/f1.4-trap-fixtures` | F1.4a + DuckDB notu | Gönderildi, PR yok |
+| `feat/f1.5-checks` | F1.5a | Gönderildi, PR yok |
+
+## 2026-12-19 — F1.5a: kontroller (`feat/f1.5-checks`)
+
+**Ne yapıldı:** profilin kendi verisine karşı denetimi. Tasarım kuralı: soru kaynağa sorulur, cevap tek satırdır.
+
+**Ölçümler**
+
+| Nerede | Sonuç |
+|---|---|
+| İki dünya, DuckDB (birim) | Doğru profil: durduran yok. 6 tuzak profili: hepsi yakalandı |
+| Gerçek PostgreSQL 16 + MariaDB 10.11 (entegrasyon) | 4 geçti |
+| Gerçek Odoo 19 demo, salt okunur | 3 sorgu, 0,08 sn; 39 satır, satırlar = başlıklar; durum filtresi 50 satırın 11'ini, 34.870,50'nin 7.210'unu dışarıda bırakıyor |
+| 2.000.000 satır + 500.000 sipariş (deneme tablosu, PostgreSQL) | **3 sorgu, geri gelen 3 satır, 4,5 sn.** Hiçbir satır taşınmadı |
+
+**Gerçek motorun yakaladığı hata:** başlık sorgusunda `lines` takma adını kullanmıştım; DuckDB kabul etti, MariaDB reddetti (ayrılmış sözcük). Gerçek motor testi olmasa görülmezdi. Takma adlar değişti.
+
+**Kararlar (sormadan, kanıtla):**
+- Başlık toplamı profilde açık bir alan (`header`). Keşif bunu F2'de kendi önerecek; şimdilik elle yazılıyor.
+- `excluded_share` durdurmaz, gösterir (`info`): hangi koşulun doğru olduğuna insan karar verir; araç payı söyler.
+- Tolerans: satır–başlık farkı %0,5 veya 0,01 (yuvarlama). Ölçümden önce yazıldı, gevşetilmedi.
+- `label_nulls` %5 üstünde uyarı.
+
+**Açık:** F1.5b (yukarıda TODO'da). SQL Server ve Oracle'da kontrol sorguları denenmedi (Docker yok); sözdizimi dört dile göre yazıldı ama kanıt yalnız PostgreSQL ve MariaDB için var.
 
 ## 2026-12-19 — Not: DuckDB'nin amaçlanan kullanımı ve bugünkü kod
 

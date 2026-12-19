@@ -115,9 +115,18 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 ### [ ] F1.4b Gerçek ERP ortamı: `docker/erp/` (O) — ertelendi
 - Odoo 19 ve ERPNext 15 için `make erp-up`. Bu ortamda Docker Hub kapalı olduğu için yazılıp denenemedi; denenmemiş compose dosyası koymadım. Gerçek kurulumlarla doğrulama şimdilik elle yapıldı (`GUNLUK.md`).
 
-### [ ] F1.5 Kontroller (O)
-- `application/dashboards/checker.py`, ANALIZ 5.6. Yalnız SELECT, süre sınırlı. Para karşılaştırması `Decimal`.
-- Her kontrol için onu bozan bir profil testi.
+### [x] F1.5a Kontroller (O) — bitti 2026-12-19
+- `application/dashboards/checker.py` + `domain/dashboards/checks.py`. Sonuç: `pass` / `info` / `warn` / `stop`; `stop` varken profil onaylanmaz (adıyla kabul edilmedikçe).
+- **Her kontrol kaynakta çalışan tek satırlık toplam sorgusu.** Toplam 3 sorgu, 3 satır; DuckDB'ye hiçbir şey yüklenmez (kural 9).
+- Kontroller: `has_rows`, `grain_unique`, `header_matches_lines`, `excluded_share`, `unit_mixed`, `label_nulls`, `date_range`.
+- Profile iki alan eklendi: `header` (belgenin kendi toplamı) ve rolde `unit` (ölçünün birimi). İkisi de izin listesinden geçer ve onay özetine girer.
+- Yakalanan tuzaklar (iki dünyada): kur çevirmeme, kuru ters uygulama, satır çoğaltan join, iki para birimi, tek dilli ad, boş sonuç. Durum filtresinin dışarıda bıraktığı pay gösteriliyor (%75).
+- Süre sınırı: sorgu başına 60 sn (ayarlanır).
+
+### [ ] F1.5b Kalan kontroller (K)
+- `date_shift` (saat dilimi kayması): saat dilimi bilgisi profilde yok; profil alanı gerekiyor.
+- `published_matches`: Superset'e bağlı, F1.9 ile birlikte.
+- Onay akışına bağlama (stop → `certify` reddeder): F1.8 komutlarıyla.
 
 ### [ ] F1.6 Superset paketi ve istemci (B)
 - `domain/dashboards/identity.py`: uuid5. Veritabanı kimliği kalıptan **bağımsız**; kalıp sürümü kimliğe girmez.

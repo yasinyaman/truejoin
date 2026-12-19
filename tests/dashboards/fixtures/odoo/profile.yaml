@@ -20,6 +20,7 @@ filters:
   - expr: l.product_id IS NOT NULL
     reason: {en: "A line with no product is not a sale of anything"}
     evidence: {source: human}
+header: {alias: s, total: "s.amount_untaxed / COALESCE(NULLIF(s.currency_rate, 0), 1)"}
 roles:
   row_id: {expr: l.id}
   document_id: {expr: s.id, title: {en: Orders, tr: Sipariş}}

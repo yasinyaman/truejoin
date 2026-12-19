@@ -39,12 +39,20 @@ class CompiledDataset:
 
 class DatasetSqlCompiler(Protocol):
     def compile(
-        self, profile: Profile, schema: Mapping[str, TableFacts] | None = None
+        self,
+        profile: Profile,
+        schema: Mapping[str, TableFacts] | None = None,
+        *,
+        extra: Mapping[str, str] | None = None,
+        filtered: bool = True,
     ) -> CompiledDataset:
         """Write ``profile`` as a SELECT in its own dialect.
 
         With ``schema`` (table name to facts), every table and column the
-        profile names must be in it.
+        profile names must be in it. ``extra`` adds output columns (name to
+        expression, held to the same rule as a role's) for a check that needs
+        to see more than the roles; ``filtered=False`` leaves the profile's
+        conditions out, for a check that counts what they exclude.
 
         Raises:
             DatasetSqlError: For an expression that is more than a scalar

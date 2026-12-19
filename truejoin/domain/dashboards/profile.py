@@ -119,11 +119,28 @@ class BoundRole(_Strict):
     expr: str
     title: LocalizedText = Field(default_factory=LocalizedText)
     evidence: Evidence = Field(default_factory=Evidence)
+    #: For a measure: the expression that says what one of it is counted in (a
+    #: currency, a unit of measure). Rows of more than one unit cannot be added
+    #: up; the check that says so needs to be told where the unit is.
+    unit: str | None = None
 
     @model_validator(mode="before")
     @classmethod
     def _plain_texts(cls, data: Any) -> Any:
         return _localized(data, "title")
+
+
+class Header(_Strict):
+    """What the documents themselves say the first measure adds up to.
+
+    Lines belong to a document (an order, an invoice) that carries its own
+    total. ``total`` is that total per document, written over the joined table
+    ``alias``; the lines must add up to it, which is how a wrong rate or a
+    missing condition shows.
+    """
+
+    alias: str
+    total: str
 
 
 class Certification(_Strict):
@@ -145,6 +162,7 @@ class Profile(_Strict):
     joins: list[Join] = Field(default_factory=list)
     filters: list[RowFilter] = Field(default_factory=list)
     roles: dict[str, BoundRole]
+    header: Header | None = None
     certification: Certification | None = None
 
     @model_validator(mode="after")
@@ -178,6 +196,13 @@ class Profile(_Strict):
                 raise ProfileError(f"roles.{name}: an empty expression")
         if any(not row_filter.expr.strip() for row_filter in self.filters):
             raise ProfileError("filters: an empty expression")
+        if self.header is not None:
+            if self.header.alias not in [join.alias for join in self.joins]:
+                raise ProfileError(
+                    f"header: '{self.header.alias}' is not a joined table of this profile"
+                )
+            if not self.header.total.strip():
+                raise ProfileError("header: an empty expression")
         return self
 
     @property
@@ -196,7 +221,7 @@ class Profile(_Strict):
         Titles, reasons and evidence are not in it, nor the order a file
         happens to list roles in, nor spacing outside a quoted value.
         """
-        canonical = {
+        canonical: dict[str, Any] = {
             "pattern": self.pattern,
             "dialect": self.dialect,
             "fact": [self.fact.alias, self.fact.table],
@@ -207,6 +232,13 @@ class Profile(_Strict):
             "filters": sorted(_normal(row_filter.expr) for row_filter in self.filters),
             "roles": sorted((name, _normal(role.expr)) for name, role in self.roles.items()),
         }
+        # Added only when present, so a profile certified before these existed
+        # keeps the digest it was certified with.
+        units = sorted((n, _normal(r.unit)) for n, r in self.roles.items() if r.unit)
+        if units:
+            canonical["units"] = units
+        if self.header is not None:
+            canonical["header"] = [self.header.alias, _normal(self.header.total)]
         text = json.dumps(canonical, ensure_ascii=False, separators=(",", ":"))
         return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 

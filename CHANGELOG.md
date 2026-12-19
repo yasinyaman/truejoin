@@ -27,6 +27,15 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   profile's own tables is made of; a deny list of subqueries and aggregates
   let `query_to_xml('select …')`, `pg_read_file(…)`, `LOAD_FILE(…)` and
   `UTL_HTTP.REQUEST(…)` through, each an ordinary function call to a parser.
+  A profile can be **checked against its own data**: whether a join repeats
+  rows, whether the lines add up to what their documents say (a profile may
+  name that total as `header`; it is how a currency rate applied the wrong
+  way round shows), how much each condition leaves out, whether a measure
+  adds up more than one unit (`unit` on a role), how many rows a breakdown
+  cannot name and what dates the rows span. Each question is one aggregate
+  SELECT answered by the source database in one row; no row is fetched and
+  nothing is loaded into the analytics store. A `stop` keeps a profile a
+  draft until it is fixed or accepted by name.
 - **A database can say which of its tables are served.**
   `databases[].options.included_tables` takes names or shell patterns
   (`["sale_*", "res_partner"]`); with it, only those tables get REST routes,

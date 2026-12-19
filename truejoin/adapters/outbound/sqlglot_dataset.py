@@ -15,6 +15,7 @@ spells them and are always quoted, as are the output columns.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 
 import sqlglot
@@ -58,21 +59,35 @@ _ALLOWED_FUNCTIONS: dict[str, frozenset[str]] = {
 }
 
 
+_EXTRA_NAME = re.compile(r"[a-z][a-z0-9_]{0,40}")
+
+
 class SqlglotDatasetCompiler:
     """Implements :class:`truejoin.ports.dataset_sql.DatasetSqlCompiler`."""
 
     def compile(
-        self, profile: Profile, schema: Mapping[str, TableFacts] | None = None
+        self,
+        profile: Profile,
+        schema: Mapping[str, TableFacts] | None = None,
+        *,
+        extra: Mapping[str, str] | None = None,
+        filtered: bool = True,
     ) -> CompiledDataset:
         """Write ``profile`` as a SELECT in its own dialect."""
         tables = {profile.fact.alias: profile.fact.table}
         tables.update({join.alias: join.table for join in profile.joins})
         check = _Checker(profile.dialect, tables, schema)
 
+        columns = {name: (role.expr, f"roles.{name}") for name, role in profile.roles.items()}
+        for name, text in (extra or {}).items():
+            if not _EXTRA_NAME.fullmatch(name) or name in columns:
+                raise DatasetSqlError(f"extra.{name}: not a free column name")
+            columns[name] = (text, f"extra.{name}")
+
         query = exp.select(
             *(
-                exp.alias_(check.scalar(role.expr, f"roles.{name}"), _name(name))
-                for name, role in profile.roles.items()
+                exp.alias_(check.scalar(text, place), _name(name))
+                for name, (text, place) in columns.items()
             )
         ).from_(_table(profile.fact.table, profile.fact.alias))
         for join in profile.joins:
@@ -85,12 +100,12 @@ class SqlglotDatasetCompiler:
             exp.paren(check.scalar(row_filter.expr, f"filters[{index}]"))
             for index, row_filter in enumerate(profile.filters)
         ]
-        if conditions:
+        if conditions and filtered:
             query = query.where(exp.and_(*conditions))
 
         return CompiledDataset(
             sql=query.sql(dialect=profile.dialect, pretty=True, comments=False),
-            columns=tuple(profile.roles),
+            columns=tuple(columns),
             unproven_joins=tuple(j.alias for j in profile.joins if not check.reaches_one_row(j)),
         )
 
