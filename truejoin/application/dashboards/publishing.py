@@ -53,16 +53,11 @@ class DriftError(PublishError):
 class AccessError(PublishError):
     """The host's database account may not read what the dashboard reads."""
 
-    def __init__(self, reason: str, statements: tuple[str, ...], kept: bool) -> None:
+    def __init__(self, reason: str, statements: tuple[str, ...]) -> None:
         self.statements = statements
-        after = (
-            "The dashboard is published and will not load until then."
-            if kept
-            else "Nothing was left in the BI tool."
-        )
         super().__init__(
-            f"The BI tool could not run the dashboard's queries ({reason}). {after} "
-            "Its database account needs: " + " ".join(statements)
+            f"The BI tool could not run the dashboard's queries ({reason}). Nothing was "
+            "changed in the BI tool. Its database account needs: " + " ".join(statements)
         )
 
 
@@ -192,6 +187,10 @@ class Publisher:
     ) -> PublishReport:
         """Publish, or raise having left the host as it was found.
 
+        The publication is tried first as a dashboard of its own, which is
+        asked for its figures and then taken away; only when those are right
+        is the real one written. A failure leaves what was there as it was.
+
         Raises:
             DriftError: The dashboard was edited on the host; ``force`` writes over.
             AccessError: The host's account cannot read the tables.
@@ -205,20 +204,32 @@ class Publisher:
         if plan.differences and not force:
             raise DriftError(publication.slug, plan.differences)
 
+        # A trial first, under an address of its own: the dashboard people use is not
+        # replaced by one whose queries the BI tool's account turns out not to be
+        # allowed to run, or whose figures are another database's.
+        trial = self._writer.write(
+            pattern, profile, self._compiler.compile(profile, schema),
+            database_uuid=plan.database.uuid, lang=lang,
+            title=f"{publication.title} (trial)", variant=f"{copy}#trial",
+        )  # fmt: skip
+        left = await self._host.state(trial)
+        if left is not None:  # a trial an earlier run could not take away
+            await self._host.unpublish(left)
+        trial_state = await self._host.publish(trial)
+        compared = False
+        try:
+            try:
+                figures = await self._ask_everything(trial_state, trial)
+            except DashboardHostError as error:
+                raise AccessError(str(error), plan.grants) from None
+            if source is not None:
+                await self._same_as_source(source, profile, schema, trial, figures)
+                compared = True
+        finally:
+            await self._host.unpublish(trial_state)
+
         before = await self._host.state(publication)
         state = await self._host.publish(publication)
-        try:
-            figures = await self._ask_everything(state, publication)
-        except DashboardHostError as error:
-            if plan.creates:
-                await self._host.unpublish(state)
-            raise AccessError(str(error), plan.grants, kept=not plan.creates) from None
-
-        compared = False
-        if source is not None:
-            await self._same_as_source(source, profile, schema, publication, figures, plan, state)
-            compared = True
-
         orphans = _orphans(before, publication) if before is not None else ()
         await self._host.remove_charts(orphans)
 
@@ -282,8 +293,6 @@ class Publisher:
         schema: Mapping[str, TableFacts] | None,
         publication: Publication,
         figures: Mapping[str, Any],
-        plan: PublishPlan,
-        state: HostState,
     ) -> None:
         dataset = self._compiler.compile(profile, schema)
         # A metric may be called "rows", which MySQL will not take as a bare alias.
@@ -299,10 +308,8 @@ class Publisher:
             if not within_tolerance(_number(figures.get(name)), _number(own.get(name)))
         ]
         if apart:
-            if plan.creates:
-                await self._host.unpublish(state)
             raise PublishError(
-                "The published dashboard does not show the source's figures ("
+                "Nothing was published: the BI tool does not show the source's figures ("
                 + "; ".join(apart)
                 + "). The BI tool's connection may point at another database than the one checked."
             )

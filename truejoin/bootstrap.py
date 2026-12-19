@@ -24,6 +24,7 @@ from truejoin.adapters.outbound.audit.log_sink import FanOutAuditSink
 from truejoin.adapters.outbound.catalog_store.file_store import CatalogFileStore
 from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
 from truejoin.adapters.outbound.dashboards.profile_files import read_profile, write_profile
+from truejoin.adapters.outbound.dashboards.profile_store import FileProfileStore
 from truejoin.adapters.outbound.database_store.encrypted_json import (
     DatabaseStoreKeyError,
     EncryptedJsonDatabaseStore,
@@ -935,4 +936,5 @@ def _dashboards(settings: AppSettings) -> Dashboards:
         host_factory=open_superset if superset.enabled else None,
         connection_for=superset.connection_for,
         profiler_for=profiler_for,
+        store=FileProfileStore(settings.settings.dashboards.storage_path),
     )

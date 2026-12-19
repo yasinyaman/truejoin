@@ -7,7 +7,7 @@ where they are held to what a profile may say.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from truejoin.domain.dashboards.profile import Profile
@@ -35,6 +35,8 @@ class CompiledDataset:
     #: not the table's whole primary key, or no schema was given. Each can
     #: multiply rows until the data says otherwise.
     unproven_joins: tuple[str, ...]
+    #: Every column the profile reads, by table: what it needs a database to have.
+    touched: dict[str, frozenset[str]] = field(default_factory=dict)
 
 
 class DatasetSqlCompiler(Protocol):

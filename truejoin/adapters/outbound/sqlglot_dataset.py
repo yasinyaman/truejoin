@@ -107,6 +107,7 @@ class SqlglotDatasetCompiler:
             sql=query.sql(dialect=profile.dialect, pretty=True, comments=False),
             columns=tuple(columns),
             unproven_joins=tuple(j.alias for j in profile.joins if not check.reaches_one_row(j)),
+            touched={table: frozenset(columns) for table, columns in check.touched.items()},
         )
 
 
@@ -134,6 +135,8 @@ class _Checker:
         self._tables = tables
         self._schema = schema
         self._functions = _ALLOWED_FUNCTIONS.get(dialect, frozenset())
+        #: Every column an expression or a join named, by table.
+        self.touched: dict[str, set[str]] = {table: set() for table in tables.values()}
         if schema is not None:
             for table in tables.values():
                 if table not in schema:
@@ -185,6 +188,7 @@ class _Checker:
         self._known(table, column.name, place)
 
     def _known(self, table: str, column: str, place: str) -> None:
+        self.touched[table].add(column)
         if self._schema is None:
             return
         names = self._schema[table].columns

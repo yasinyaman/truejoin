@@ -608,6 +608,12 @@ class SettingsStoreConfig(BaseModel):
     key_env: str = "TRUEJOIN_SECRET_KEY"
 
 
+class DashboardsConfig(BaseModel):
+    """Where certified dashboard profiles are kept, to be recognised again."""
+
+    storage_path: str = "./profiles"
+
+
 class SettingsConfig(BaseModel):
     """Application settings."""
 
@@ -627,6 +633,7 @@ class SettingsConfig(BaseModel):
     database_store: DatabaseStoreConfig = Field(default_factory=DatabaseStoreConfig)
     settings_store: SettingsStoreConfig = Field(default_factory=SettingsStoreConfig)
     catalog: CatalogConfig = Field(default_factory=CatalogConfig)
+    dashboards: DashboardsConfig = Field(default_factory=DashboardsConfig)
     masking: MaskingConfig = Field(default_factory=MaskingConfig)
     audit: AuditConfig = Field(default_factory=AuditConfig)
     analysis: AnalysisConfig = Field(default_factory=AnalysisConfig)

@@ -70,7 +70,17 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   their documents, and asks what the data cannot say (which states count,
   which currency is the company's) with what each choice comes to. Every
   figure is an aggregate the source database works out; it knows no product
-  by name. The Superset account needs nine permissions and access to the
+  by name. A certified profile is **kept and recognised again**: with a
+  fingerprint of the tables it reads (names, columns and kinds; no database
+  name, no row), so a second database with the same tables is asked nothing
+  and approved once, after its checks pass on its own data. A certification
+  belongs to the installation that made it: a profile file certified
+  elsewhere is a draft until certified here. `truejoin profile list | show |
+  forget`. Publishing now tries the dashboard under an address of its own
+  first and writes the real one only when the trial's queries ran and its
+  totals were the source's, so a failed update leaves the dashboard in use
+  untouched; and it stops when a column the profile reads has changed its
+  kind since certification. The Superset account needs nine permissions and access to the
   connections it publishes through, not an admin role; they are listed in
   *Dashboards in Superset* in the docs.
 - **A database can say which of its tables are served.**

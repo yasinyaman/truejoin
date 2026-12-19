@@ -422,6 +422,13 @@ mcp:
   # stdio_api_key_name: analyst   # with auth enabled, the key a stdio session acts as
   http_path: /mcp
 
+# Certified dashboard profiles are kept in settings.dashboards.storage_path
+# ("./profiles" by default), each with a fingerprint of the tables it reads, so
+# a database with the same tables is recognised and not asked again:
+# settings:
+#   dashboards:
+#     storage_path: "./profiles"
+
 # Apache Superset, to publish dashboards to (see docs: Dashboards in Superset).
 # File only: none of this can be changed from the console. Superset must
 # already have a connection to the database; no database password is sent.

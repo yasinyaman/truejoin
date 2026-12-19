@@ -9,16 +9,19 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from truejoin.application.dashboards.checker import ProfileChecker
 from truejoin.application.dashboards.publishing import Publisher
+from truejoin.application.dashboards.reuse import fingerprint_here
 from truejoin.domain.dashboards.grants import tables_read
 from truejoin.domain.dashboards.pattern import Pattern
 from truejoin.domain.dashboards.profile import Profile, ProfileError
 from truejoin.ports.dashboard_host import DashboardHost, PublicationWriter
 from truejoin.ports.database import DatabaseGateway
 from truejoin.ports.dataset_sql import DatasetSqlCompiler, TableFacts
+from truejoin.ports.profile_store import ProfileStore, StoredProfile
 from truejoin.ports.table_profiler import TableProfiler
 
 #: A configured database's ``type``, as the dialect a profile is written in.
@@ -51,6 +54,33 @@ class Dashboards:
     #: Profiles the tables of a connected database (its type, its name and its
     #: options say how). None = this build cannot discover.
     profiler_for: Callable[[DatabaseGateway, Any], TableProfiler] | None = None
+    #: Certified profiles, kept to be recognised again. None = nothing is kept,
+    #: and a profile certified anywhere is taken at its word.
+    store: ProfileStore | None = None
+
+    def certified_here(self, profile: Profile) -> bool:
+        """Whether ``profile`` is certified, and by this installation.
+
+        A certification travels with its file. With a store, only what was
+        certified here counts: a file from elsewhere is a draft until someone
+        here certifies it.
+        """
+        if profile.status != "certified":
+            return False
+        if self.store is None:
+            return True
+        return any(kept.profile.definition == profile.definition for kept in self.store.all())
+
+    async def keep(
+        self, profile: Profile, profiler: TableProfiler, now: datetime
+    ) -> StoredProfile | None:
+        """Keep a profile just certified, with this database's fingerprint; None without a store."""
+        if self.store is None:
+            return None
+        here = await fingerprint_here(self.compiler, profiler, profile)
+        if here is None:
+            return None
+        return self.store.save(profile, here, now)
 
     def dialect_of(self, database_type: str) -> str:
         """The dialect a profile for a database of this type is written in.

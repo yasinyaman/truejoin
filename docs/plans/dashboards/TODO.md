@@ -263,27 +263,33 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 
 ## Faz 3: Profil deposu
 
-### [ ] F3.1 Parmak izi (O)
-- `domain/dashboards/fingerprint.py`: profilin dokunduğu tablo, kolon ve tür ailesinden. Veritabanı adı, şema adı ve satır girmez.
-- Eşleşme düzeyleri: tam; uyumlu (gereken her kolon aynı tür ailesiyle var); yok.
+### [x] F3.1 Parmak izi (O) — bitti 2026-12-19
+- `domain/dashboards/fingerprint.py`: profilin okuduğu tablolar, kolonlar ve tür aileleri. Veritabanı adı, şema adı ve satır yok.
+- İki iz: `needed` (okuduğu kolonlar) ve `whole` (o tabloların tüm kolonları). Düzeyler: **tam** (ikisi de aynı), **uyumlu** (gerekenler aynı, tablolarda başka fark var), **yok**.
+- Derleyici artık profilin okuduğu kolonları da veriyor (`CompiledDataset.touched`).
 
-### [ ] F3.2 Depo (O)
-- `ports/profile_store.py` + dosya deposu (`settings.packs.storage_path`). Atomik yazma; yol dışına çıkan ad reddedilir.
-- Her profil: içerik, parmak izi, kim onayladı, ne zaman, kaç soruyla.
+### [x] F3.2 Depo (O) — bitti 2026-12-19
+- `ports/profile_store.py` + `adapters/outbound/dashboards/profile_store.py`; yol `settings.dashboards.storage_path` (`./profiles`), yalnız dosyadan okunur.
+- Yalnız **onaylı** profil saklanır. Atomik yazma (yanına yaz, yerine taşı). Ad yalnız modülün ürettiği biçimde olabilir; klasör dışı adlanamaz. Elle düzenlenip tanımı değişen dosya sunulmaz.
+- Her kayıt: profil (kim, ne zaman, kaç soruyla onayladı içinde), parmak izi, saklanma zamanı.
 
-### [ ] F3.3 Yeniden kullanım (O)
-- Yeni veritabanında: depoda eşleşen profil ara → taslak uygula → kontroller → tek onay.
-- **Ölç:** aynı şemanın ikinci kurulumunda soru sayısı 0, onay 1.
-- Parmak izi tutup kontroller tutmuyorsa (özelleştirilmiş kurulum) profil reddedilir, keşif çalışır.
+### [x] F3.3 Yeniden kullanım (O) — bitti 2026-12-19
+- `dashboard auto`: depoda parmak izi tutan profil varsa keşif çalışmaz; profil **taslak** olarak uygulanır, kontroller bu veritabanının verisinde koşar, tek onay istenir.
+- **Ölçüm:** aynı şemanın ikinci kurulumunda soru 0, onay 1 (test); `--yes` ile onay önceden verilmişse cevap 0, yalnız **tam** eşleşmede. Gerçek Odoo'da ikinci çalıştırma: 0 soru, 1,2 sn.
+- Kontroller tutmuyorsa (değiştirilmiş kurulum) profil bırakılır, keşif çalışır (test).
+- **Onay kuruluma aittir:** başka yerde onaylanmış dosya burada taslaktır; `publish` reddeder, `profile certify` burada kontrolleri koşup onaylar.
 
-### [ ] F3.4 Şema değişimi (O)
-- Kurulumda parmak izi her yayında yeniden hesaplanır; değiştiyse yayın durur, yalnız etkilenen roller için keşif yeniden çalışır.
+### [x] F3.4 Şema değişimi (O) — bitti 2026-12-19 (kısmen)
+- Yayında parmak izi yeniden hesaplanır; profilin okuduğu bir kolon gitmiş ya da türü değişmişse yayın durur.
+- [ ] Yalnız etkilenen roller için keşfi yeniden çalıştırma yok; tümü `--fresh` ile yeniden yapılır.
 
-### [ ] F3.5 Dışa ve içe aktarma (K)
-```
-truejoin profile list | show | export | import
-```
-- İçe alınan her zaman taslaktır. Dışa aktarılanda sabit değer taşıyan filtreler listelenip onay istenir.
+### [~] F3.5 Dışa ve içe aktarma (K)
+- [x] `truejoin profile list | show | forget`. `show` çıktısı dosya olarak kullanılır (dışa aktarma budur).
+- [x] İçe alınan her zaman taslak: kural yukarıdaki "onay kuruluma aittir" ile sağlanıyor.
+- [ ] Dışa aktarırken sabit değer taşıyan filtreleri listeleyip onay isteme yok.
+
+### [x] Deneme yayını (plana ek, gerçek çalıştırmada görülen kusur üzerine) — 2026-12-19
+- Güncelleme sırasında Superset hesabının yeni bir tabloyu okuyamadığı ortaya çıkınca çalışan dashboard bozuluyordu (gerçek Odoo'da yaşandı). Artık her yayın önce ayrı adreste **deneme** olarak yazılıyor, sorguları ve toplamları sınanıyor, deneme siliniyor; asıl dashboard ancak ondan sonra yazılıyor. Başarısız yayın kullanılan dashboard'a dokunmuyor.
 
 ### [ ] F3.6 Belgeler (O)
 - `docs/docs/dashboards.md`, README özeti, `compare.md`, `llms.txt`, CHANGELOG. "Apache Superset" tam adıyla, logosuz.

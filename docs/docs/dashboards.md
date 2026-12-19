@@ -17,9 +17,9 @@ design and its reasons are in [ADR 16](adr/0016-discovered-profiles-and-dashboar
 !!! note "What is not there yet"
     One pattern ships (`transactions`). Tested against Superset 6.1 with
     PostgreSQL and MySQL/MariaDB sources; SQL Server and Oracle profiles
-    compile but have not been published in a test. A profile found
-    automatically is kept as a file: there is no store that recognises a
-    database it has seen before yet.
+    compile but have not been published in a test. Recognising a database
+    seen before was measured on copies of one schema, not yet on two real
+    installations of one product.
 
 ## Configure
 
@@ -108,6 +108,42 @@ it cannot tell which way a currency rate goes: it asks.
 `--table` names the fact table; `--no-input` asks nothing and writes a draft
 with the questions left open.
 
+### The second time
+
+A certified profile is kept (`settings.dashboards.storage_path`, `./profiles`
+by default) with a fingerprint of the tables it reads: their names, their
+columns and each column's kind. No database name and no row is in it.
+
+When `dashboard auto` meets a database whose tables give the same
+fingerprint, it does not ask the questions again:
+
+```text
+A profile for order_line is on file (postgres-order-line-2727e595cbe2), certified
+by ayse on 2026-12-19 after 2 question(s): the tables it reads are the same here.
+```
+
+The profile is a draft again on the new database: its checks run on that
+database's own data, and only then are you asked, once, whether to certify
+it. If a check says stop (an installation that was changed, or data that does
+not behave the same), the kept profile is set aside and the database is
+looked at afresh.
+
+`--yes` certifies without asking, and only when the tables the profile reads
+are the same in every column. Where they merely have every column the profile
+needs (an installation with columns of its own), you are asked. `--fresh`
+ignores what is kept.
+
+```bash
+truejoin profile list            # what is kept
+truejoin profile show <name>     # as a file
+truejoin profile forget <name>
+```
+
+**A certification belongs to the installation that made it.** A profile file
+that was certified somewhere else is a draft here: `dashboard publish` refuses
+it until `profile certify` is run here, which runs the checks on this
+database.
+
 ## A profile
 
 ```yaml
@@ -156,10 +192,16 @@ a join, a condition or an expression afterwards and it is a draft again;
 reword a title and it is not. A `STOP` can be accepted by name
 (`--accept header_matches_lines`); the acceptance is kept in the file.
 
-**Publish** refuses a draft (unless `--draft`), runs the checks again, writes
-one dataset, the charts and the dashboard, runs every chart's query through
-Superset and compares Superset's totals with the database's own. A first
-publication that fails any of that is removed again.
+**Publish** refuses a draft (unless `--draft`) and runs the checks again. It
+then publishes a **trial** dashboard under an address of its own, runs every
+chart's query through Superset, compares Superset's totals with the
+database's own, and removes the trial. Only when all of that held is the real
+dashboard written. A publication that fails leaves the dashboard people use
+exactly as it was.
+
+It also stops when a column the profile reads has changed its kind since the
+profile was certified (a date that became text): the queries might still run
+and mean something else.
 
 Publishing twice updates the same dashboard. If someone **changed the
 dashboard in Superset** since, publishing stops and says what changed:

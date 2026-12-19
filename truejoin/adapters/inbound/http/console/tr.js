@@ -292,6 +292,7 @@ const TR = {
  "Counting…": "Sayılıyor…",
  "covers {0}": "kapsadığı tablolar: {0}",
  "Current password": "Mevcut şifre",
+ "Dashboards": "Dashboard'lar",
  "Dashboards (Superset)": "Dashboard'lar (Superset)",
  "Database": "Veritabanı",
  "Database name": "Veritabanı adı",

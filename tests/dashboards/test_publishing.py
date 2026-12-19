@@ -243,19 +243,49 @@ async def test_an_account_that_may_not_read_leaves_nothing_behind(setup: Setup) 
     with pytest.raises(AccessError) as refused:
         await setup.publish()
 
-    assert "permission denied" in str(refused.value) and "Nothing was left" in str(refused.value)
+    assert "permission denied" in str(refused.value)
+    assert "Nothing was changed in the BI tool." in str(refused.value)
     assert refused.value.statements == grants(setup.profile, "bi_ro")
     assert len(refused.value.statements) == 6
     assert not setup.server.dashboards and not setup.server.charts and not setup.server.datasets
 
 
-async def test_access_lost_later_keeps_the_dashboard_and_says_so(setup: Setup) -> None:
+async def test_a_failed_update_leaves_the_dashboard_people_use_as_it_was(setup: Setup) -> None:
     await setup.publish()
-    setup.server.deny = "permission denied for table sale_order"
+    before = {u: dict(c) for u, c in setup.server.charts.items()}
+    (board,) = setup.server.dashboards.values()
+    setup.server.deny = "permission denied for table res_currency"
+    newer = changed(setup.profile, roles__dimension_3=None).certify(by="ayse", at=WHEN)
 
-    with pytest.raises(AccessError, match="will not load until then"):
-        await setup.publish()
+    with pytest.raises(AccessError, match="Nothing was changed in the BI tool"):
+        await setup.publish(newer)
+
+    # The trial was written, asked and taken away; the real one was never touched.
+    assert list(setup.server.dashboards.values()) == [board]
+    assert {u: dict(c) for u, c in setup.server.charts.items()} == before
+    assert len(setup.server.datasets) == 1
+
+
+async def test_every_publication_is_tried_first_and_the_trial_is_taken_away(setup: Setup) -> None:
+    await setup.publish()
+    assert setup.server.imports == 2  # the trial, then the real one
+    assert len(setup.server.dashboards) == 1 and len(setup.server.charts) == 9
+    assert "(trial)" not in next(iter(setup.server.dashboards.values()))["dashboard_title"]
+
+
+async def test_a_trial_left_behind_by_an_earlier_run_does_not_stand_in_the_way(
+    setup: Setup,
+) -> None:
+    left = SupersetWriter().write(
+        PATTERN, setup.profile, SqlglotDatasetCompiler().compile(setup.profile),
+        database_uuid="db-8", variant="#trial",
+    )  # fmt: skip
+    await setup.host.publish(left)
     assert len(setup.server.dashboards) == 1
+
+    await setup.publish()
+    (board,) = setup.server.dashboards.values()
+    assert board["uuid"] != left.dashboard_uuid and len(setup.server.charts) == 9
 
 
 async def test_figures_of_another_database_are_not_accepted(setup: Setup) -> None:
@@ -295,7 +325,7 @@ async def test_a_plan_says_what_would_happen(setup: Setup) -> None:
     assert not plan.creates
     assert plan.differences == ("chart 'Line count' was changed",)
     assert plan.removes == ("Top Product",)
-    assert setup.server.imports == 1
+    assert setup.server.imports == 2  # the one publication: its trial and itself
 
 
 # -- mysql ---------------------------------------------------------------------------

@@ -266,7 +266,8 @@ def test_access_denied_prints_what_to_grant(stage: Stage) -> None:
     result = stage.run(cli.dashboard, "publish")
 
     assert result.exit_code == 1
-    assert "permission denied" in result.output and "Nothing was left" in result.output
+    assert "permission denied" in result.output
+    assert "Nothing was changed in the BI tool." in result.output
     assert 'GRANT SELECT ON "crm_team" TO "bi_ro";' in result.output
     assert not stage.server.dashboards
 

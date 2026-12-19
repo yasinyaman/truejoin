@@ -23,6 +23,31 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f2.3-relations-roles` | F2.3 (kısmen) + F2.4 | Gönderildi, PR yok |
 | `feat/f2.5-reconciliation` | F2.5 | Gönderildi, PR yok |
 | `feat/f2.7-auto` | F2.7 | Gönderildi, PR yok |
+| `feat/f3-profile-store` | F3.1–F3.5 + deneme yayını | Gönderildi, PR yok |
+
+## 2026-12-19 — Faz 3: profil deposu ve yeniden kullanım (`feat/f3-profile-store`)
+
+**Gerçek zincir (Odoo 19 + Superset 6.1, Truejoin yapılandırma dosyasıyla):**
+
+| Adım | Sonuç |
+|---|---|
+| 1. `dashboard auto` (ilk kez) | 3 cevap (aday, durum, onay); onaylandı; depoya yazıldı |
+| 2. `dashboard auto --yes` (ikinci kez) | "dosyada var, tablolar aynı"; **0 soru, 0 cevap**, 1,2 sn |
+| 3. `profile list` | kayıt görünüyor |
+| 4. `dashboard publish` | **reddedildi:** Superset hesabı `res_currency` tablosunu okuyamıyor (keşif para birimi için yeni bir join eklemişti); GRANT cümleleri listelendi |
+| 5. Listelenen yetkiler verildi → `publish` | 10 grafik; 27.660,5 / 19 sipariş / 39 satır (hakem sayısı) |
+| 6. Başka yerde onaylanmış dosya | reddedildi: "burada onaylayın" |
+
+**4. adımın gösterdiği kusur ve düzeltmesi:** ilk denemede bu bir güncellemeydi ve çalışan dashboard bozuldu (dataset artık okunamayan tabloya bağlıydı). Daha önce "güncellemede eskisini silmek daha kötü" diye bırakmıştım; gerçek çalıştırma bunun yetmediğini gösterdi. Artık her yayın önce ayrı adreste deneme olarak yazılıyor, sınanıyor, siliniyor. Aynı adım düzeltmeden sonra: "Nothing was changed in the BI tool", `status`: "published, as it was left". Bedeli: yayın başına iki içe aktarma.
+
+**Ekran görüntüsü:** `f3_odoo_auto.png` — keşiften çıkan profille yayınlanan dashboard. Başlıklar ham (kolon ve tablo adlarından: "Price subtotal", "Res users"); keşif ad uydurmuyor, kullanıcı dosyada düzeltir.
+
+**Ölçümün sınırı:** "ikinci kurulum" aynı şemanın kopyalarıyla (test) ve aynı gerçek veritabanının ikinci çalıştırmasıyla ölçüldü. Aynı ürünün iki ayrı gerçek kurulumu elimde yok.
+
+**Kararlar:**
+- Depo yalnız onaylı profili tutar; yeniden kullanımda ilk kayıt (kaç soruyla bulunduğu bilgisiyle) korunur, üstüne yazılmaz.
+- `--yes` yalnız tam eşleşmede; uyumlu eşleşmede (kuruluma özel kolon var) sorulur.
+- Onay kuruluma aittir (ADR 13 ile aynı kural): dosyayla gelen onay, depoda karşılığı yoksa geçersiz.
 
 ## 2026-12-19 — F2.7: `truejoin dashboard auto` (`feat/f2.7-auto`)
 

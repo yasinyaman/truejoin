@@ -17,7 +17,7 @@ from __future__ import annotations
 import asyncio
 import getpass
 import sys
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncIterator, Callable, Coroutine, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -31,6 +31,7 @@ from truejoin.application.dashboards.asking import with_effects
 from truejoin.application.dashboards.discovery import survey
 from truejoin.application.dashboards.drafting import DraftError, draft
 from truejoin.application.dashboards.publishing import DriftError, PublishError, PublishPlan
+from truejoin.application.dashboards.reuse import Reusable, fingerprint_here, reusable_here
 from truejoin.application.dashboards.service import Dashboards, DashboardsNotConfiguredError
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import Pattern, PatternError
@@ -41,6 +42,7 @@ from truejoin.domain.governance.audit import AuditAction, AuditEvent
 from truejoin.ports.dashboard_host import DashboardHostError
 from truejoin.ports.database import DatabaseGateway
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
+from truejoin.ports.profile_store import ProfileStore, ProfileStoreError
 from truejoin.ports.table_profiler import TableProfileError
 
 _MARKS = {"pass": "ok  ", "info": "info", "warn": "WARN", "stop": "STOP"}
@@ -86,6 +88,7 @@ class _Work:
     container: Container
     dashboards: Dashboards
     database: str
+    config: Any
     path: Path
     profile: Profile
     pattern: Pattern
@@ -127,7 +130,7 @@ async def _work(ctx: click.Context, database: str, path: Path) -> AsyncIterator[
     dashboards.fits(profile, config.type)
     async with container.open_gateway(config) as gateway:
         facts = await dashboards.facts(gateway, profile)
-        yield _Work(container, dashboards, database, path, profile, pattern, gateway, facts)
+        yield _Work(container, dashboards, database, config, path, profile, pattern, gateway, facts)
 
 
 def _run(work: Coroutine[Any, Any, None]) -> None:
@@ -147,6 +150,7 @@ def _run(work: Coroutine[Any, Any, None]) -> None:
         DatasetSqlError,
         DraftError,
         PatternError,
+        ProfileStoreError,
         ProfileError,
         TableProfileError,
         ValueError,
@@ -256,6 +260,77 @@ async def _certify(
         target.write_text(work.dashboards.write_profile(certified), encoding="utf-8")
         work.record("update", f"profile certify {certified.digest}")
         click.echo(f"Certified by {who}: {target} ({certified.digest})")
+        await _keep(work.dashboards, certified, work.gateway, work.config)
+
+
+async def _keep(
+    dashboards: Dashboards, profile: Profile, gateway: DatabaseGateway, config: Any
+) -> None:
+    """Keep a profile just certified, so the same database is recognised next time."""
+    if dashboards.profiler_for is None:
+        return
+    try:
+        kept = await dashboards.keep(
+            profile, dashboards.profiler_for(gateway, config), datetime.now(UTC)
+        )
+    except (ProfileStoreError, TableProfileError) as error:
+        click.echo(f"  note: not kept for next time: {error}", err=True)
+        return
+    if kept is not None:
+        click.echo(f"Kept as {kept.name}: a database with the same tables will not be asked again.")
+
+
+@profile.command(name="list")
+@click.pass_context
+def list_profiles(ctx: click.Context) -> None:
+    """List the certified profiles kept on this installation."""
+    store = _store(ctx)
+    kept = store.all()
+    if not kept:
+        click.echo("No profile is kept yet.")
+    for stored in kept:
+        certification = stored.profile.certification
+        assert certification is not None  # the store keeps certified profiles only
+        click.echo(
+            f"{stored.name}  {stored.profile.fact.table} ({stored.profile.dialect}), "
+            f"certified by {certification.by} on {certification.at:%Y-%m-%d} "
+            f"after {certification.questions_asked} question(s)"
+        )
+
+
+@profile.command()
+@click.argument("name")
+@click.pass_context
+def show(ctx: click.Context, name: str) -> None:
+    """Print a kept profile as the file it can be used as."""
+    try:
+        stored = _store(ctx).get(name)
+    except ProfileStoreError as error:
+        raise click.ClickException(str(error)) from None
+    factory = ctx.obj["container_factory"]
+    click.echo(factory(ctx.obj["config_path"]).dashboards.write_profile(stored.profile), nl=False)
+
+
+@profile.command()
+@click.argument("name")
+@click.pass_context
+def forget(ctx: click.Context, name: str) -> None:
+    """Stop keeping a profile. Dashboards already published are not touched."""
+    try:
+        removed = _store(ctx).remove(name)
+    except ProfileStoreError as error:
+        raise click.ClickException(str(error)) from None
+    click.echo("Forgotten." if removed else "No such profile is kept.")
+
+
+def _store(ctx: click.Context) -> ProfileStore:
+    factory = ctx.obj.get("container_factory")
+    if factory is None:
+        raise click.UsageError("No container factory configured; run through `truejoin`.")
+    dashboards = factory(ctx.obj["config_path"]).dashboards
+    if dashboards is None or dashboards.store is None:
+        raise click.ClickException("This configuration keeps no profiles.")
+    return dashboards.store
 
 
 # -- dashboard ----------------------------------------------------------------
@@ -319,8 +394,14 @@ def _options(work: _Work, connection: str | None) -> dict[str, Any]:
     is_flag=True,
     help="Ask nothing: take the first candidate, leave every question open, write a draft",
 )
+@click.option(
+    "--yes",
+    is_flag=True,
+    help="Certify without asking, only for a kept profile whose tables are the same here",
+)
+@click.option("--fresh", is_flag=True, help="Ignore the kept profiles and look at the database")
 @click.pass_context
-def auto(
+def auto(  # noqa: PLR0913
     ctx: click.Context,
     database: str,
     table: str | None,
@@ -328,6 +409,8 @@ def auto(
     lang: str | None,
     by: str | None,
     no_input: bool,
+    yes: bool,
+    fresh: bool,
 ) -> None:
     """Find what a dashboard could be made from, and draft its profile.
 
@@ -336,7 +419,7 @@ def auto(
     and what each comes to. Nothing is published: the result is a profile
     file, certified only if you say so here.
     """
-    _run(_auto(ctx, database, table, output, lang, by, no_input))
+    _run(_auto(ctx, database, table, output, lang, by, no_input, yes, fresh))
 
 
 async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
@@ -347,6 +430,8 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
     lang: str | None,
     by: str | None,
     no_input: bool,
+    yes: bool = False,
+    fresh: bool = False,
 ) -> None:
     factory = ctx.obj.get("container_factory")
     if factory is None:
@@ -366,6 +451,20 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
 
     async with container.open_gateway(config) as gateway:
         profiler = dashboards.profiler_for(gateway, config)
+        if dashboards.store is not None and not fresh:
+            known = await reusable_here(
+                dashboards.store, dashboards.compiler, profiler, dialect, pattern.ref
+            )
+            for reusable in known:
+                if table is not None and reusable.stored.profile.fact.table != table:
+                    continue
+                if await _reuse(
+                    container, dashboards, database, config, gateway, reusable, output, by, yes,
+                    no_input,
+                ):  # fmt: skip
+                    return
+        if yes:
+            click.echo("--yes applies to a kept profile whose tables are the same here; none is.")
         found = await survey(profiler)
         click.echo(
             f"{database}: {found.tables_seen} tables, {found.tables_with_rows} with rows. "
@@ -413,25 +512,15 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
             profile = answered(profile, question, picked)
             interventions += 1
 
-        click.echo(f"\nProfile for {chosen.table} ({profile.pattern}):")
-        for join in profile.joins:
-            click.echo(
-                f"  join    {join.table} as {join.alias} on {join.match}  [{join.evidence.source}]"
-            )
-        for row_filter in profile.filters:
-            click.echo(f"  rows    {row_filter.expr}  [{row_filter.evidence.source}]")
-        for name, role in profile.roles.items():
-            unit = f" in {role.unit}" if role.unit else ""
-            click.echo(f"  {name:<12}{role.expr}{unit}  [{role.evidence.source}]")
-        for note in made.notes:
-            click.echo(f"  note: {note}")
-        others = [
-            b.expr
-            for b in made.breakdowns
-            if b.expr not in [r.expr for r in profile.roles.values()]
-        ]
-        if others:
-            click.echo(f"  other breakdowns found: {', '.join(others[:8])}")
+        _show_profile(
+            profile,
+            made.notes,
+            [
+                b.expr
+                for b in made.breakdowns
+                if b.expr not in [r.expr for r in profile.roles.values()]
+            ],
+        )
 
         facts = await dashboards.facts(gateway, profile)
         report = await dashboards.checker().check(profile, gateway, facts)
@@ -463,10 +552,103 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
             f"{'Certified' if certified else 'Draft'}: {target} ({profile.digest}), "
             f"after {interventions} answer(s) from you."
         )
+        if certified:
+            await _keep(dashboards, profile, gateway, config)
         click.echo(
             f"Next: truejoin dashboard publish -d {database} -f {target}"
             + ("" if certified else " --draft")
         )
+
+
+def _show_profile(profile: Profile, notes: Sequence[str] = (), others: Sequence[str] = ()) -> None:
+    """The profile on one screen: every part with what it rests on."""
+    click.echo(f"\nProfile for {profile.fact.table} ({profile.pattern}):")
+    for join in profile.joins:
+        click.echo(
+            f"  join    {join.table} as {join.alias} on {join.match}  [{join.evidence.source}]"
+        )
+    for row_filter in profile.filters:
+        click.echo(f"  rows    {row_filter.expr}  [{row_filter.evidence.source}]")
+    for name, role in profile.roles.items():
+        unit = f" in {role.unit}" if role.unit else ""
+        click.echo(f"  {name:<12}{role.expr}{unit}  [{role.evidence.source}]")
+    for note in notes:
+        click.echo(f"  note: {note}")
+    if others:
+        click.echo(f"  other breakdowns found: {', '.join(list(others)[:8])}")
+
+
+async def _reuse(  # noqa: PLR0913
+    container: Container,
+    dashboards: Dashboards,
+    database: str,
+    config: Any,
+    gateway: DatabaseGateway,
+    found: Reusable,
+    output: Path | None,
+    by: str | None,
+    yes: bool,
+    no_input: bool,
+) -> bool:
+    """Offer a profile certified on a database like this one. False when it does not hold here."""
+    stored = found.stored
+    was = stored.profile.certification
+    assert was is not None  # the store keeps certified profiles only
+    same = (
+        "the tables it reads are the same here"
+        if found.match == "exact"
+        else "every column it reads is here; these tables have other columns that differ"
+    )
+    click.echo(
+        f"A profile for {stored.profile.fact.table} is on file ({stored.name}), certified by "
+        f"{was.by} on {was.at:%Y-%m-%d} after {was.questions_asked} question(s): {same}."
+    )
+    # What was approved there is a draft here until its checks pass on this data.
+    profile = stored.profile.as_draft()
+    _show_profile(profile)
+    facts = await dashboards.facts(gateway, profile)
+    report = await dashboards.checker().check(profile, gateway, facts)
+    click.echo("\nChecks:")
+    accepted = frozenset(was.accepted)
+    _show_checks(report, accepted)
+    if report.blocking(accepted):
+        click.echo(
+            "\nIt does not hold on this database (an installation that was changed, or other "
+            "data). Looking at the database afresh.\n"
+        )
+        return False
+
+    target = output or Path(f"{database}-{_file_name(profile.fact.table)}.yaml")
+    answers = 0
+    # Saying yes beforehand is allowed for the same tables only, and is still someone's yes.
+    agreed = yes and found.match == "exact"
+    if not agreed and not no_input:
+        agreed = click.confirm("\nCertify it for this database?", default=False)
+        answers = 1
+    if agreed:
+        who = by or getpass.getuser()
+        profile = profile.certify(by=who, at=datetime.now(UTC), accepted=was.accepted)
+    target.write_text(dashboards.write_profile(profile), encoding="utf-8")
+    container.audit.record(
+        AuditEvent(
+            action="create",
+            database=database,
+            table=profile.fact.table,
+            actor=f"cli:{by or getpass.getuser()}",
+            change=f"profile {'certified' if agreed else 'drafted'} {profile.digest} from {stored.name}",
+        )
+    )
+    click.echo(
+        f"{'Certified' if agreed else 'Draft'}: {target} ({profile.digest}), no questions asked, "
+        f"{answers} answer(s) from you."
+    )
+    if not agreed:
+        click.echo("To look at the database afresh instead: truejoin dashboard auto --fresh")
+    click.echo(
+        f"Next: truejoin dashboard publish -d {database} -f {target}"
+        + ("" if agreed else " --draft")
+    )
+    return True
 
 
 def _file_name(table: str) -> str:
@@ -566,6 +748,15 @@ async def _publish(  # noqa: PLR0913
     title: str | None,
 ) -> None:
     async with _work(ctx, database, path) as work, work.dashboards.open_publisher() as publisher:
+        if work.profile.status == "certified" and not work.dashboards.certified_here(work.profile):
+            if not draft:
+                raise PublishError(
+                    "The profile was certified somewhere else, not on this installation. "
+                    f"Certify it here (truejoin profile certify -d {database} -f {path}), "
+                    "or publish it as a draft on purpose (--draft)."
+                )
+            work.profile = work.profile.as_draft()
+        await _unchanged_since_certified(work)
         options = {
             **_options(work, connection),
             "source": work.gateway,
@@ -601,6 +792,35 @@ async def _publish(  # noqa: PLR0913
             click.echo(f"  not drawn: {chart} (no {', '.join(lacking)})")
         for warning in report.warnings:
             click.echo(f"  warning: {warning}")
+
+
+async def _unchanged_since_certified(work: _Work) -> None:
+    """Stop when a column the profile reads is not what it was when the profile was certified.
+
+    A column that changed its kind (a date that became text) can still run and
+    mean something else. The fingerprint kept with the certification says what
+    the tables were; what they are is read from the catalog now.
+    """
+    dashboards = work.dashboards
+    if dashboards.store is None or dashboards.profiler_for is None:
+        return
+    if work.profile.status != "certified":
+        return
+    kept = next(
+        (k for k in dashboards.store.all() if k.profile.definition == work.profile.definition), None
+    )
+    if kept is None:
+        return
+    here = await fingerprint_here(
+        dashboards.compiler, dashboards.profiler_for(work.gateway, work.config), work.profile
+    )
+    if kept.fingerprint.against(here) == "none":
+        raise PublishError(
+            "A table this profile reads has changed since it was certified (a column it "
+            "reads is gone or is of another kind). Look at the database again "
+            f"(truejoin dashboard auto -d {work.database} --fresh) or certify the profile "
+            "again if the change is meant."
+        )
 
 
 @dashboard.command()
