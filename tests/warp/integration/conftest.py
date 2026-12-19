@@ -9,8 +9,9 @@ a reason when one is missing; CI sets WARP_REQUIRE_MSSQL=1 / WARP_REQUIRE_ORACLE
 to turn those skips into failures. To run them against a server you already
 have, set WARP_MSSQL_HOST / WARP_ORACLE_HOST (and optionally the matching
 _PORT / _USER / _PASSWORD / _DATABASE / _SERVICE); no container is started then.
-WARP_POSTGRES_HOST does the same for PostgreSQL, where Docker cannot be had: the
-user must be allowed to create tables, schemas and roles in that database.
+WARP_POSTGRES_HOST and WARP_MYSQL_HOST do the same for PostgreSQL and MySQL or
+MariaDB, where Docker cannot be had: the user must be allowed to create tables
+(and, for PostgreSQL, schemas and roles) in that database.
 
 SQL Server's image is x86-64 only, so it is skipped on Apple Silicon unless
 required. Oracle Free publishes arm64 builds, so it runs natively there.
@@ -123,8 +124,28 @@ def postgres_config() -> Iterator[DatabaseConfig]:
         )
 
 
+def _external_mysql_config(name: str) -> DatabaseConfig | None:
+    """A MySQL or MariaDB the caller already runs (WARP_MYSQL_HOST), or None."""
+    host = os.environ.get("WARP_MYSQL_HOST")
+    if not host:
+        return None
+    return DatabaseConfig(
+        name=name,
+        type="mysql",
+        host=host,
+        port=int(os.environ.get("WARP_MYSQL_PORT", "3306")),
+        database=os.environ.get("WARP_MYSQL_DATABASE", "test"),
+        username=os.environ.get("WARP_MYSQL_USER", "test"),
+        password=os.environ.get("WARP_MYSQL_PASSWORD", "test"),
+    )
+
+
 @pytest.fixture(scope="session")
 def mysql_config() -> Iterator[DatabaseConfig]:
+    external = _external_mysql_config("my")
+    if external is not None:
+        yield external
+        return
     if not _docker_available():
         pytest.skip("Docker is not available")
     from testcontainers.mysql import MySqlContainer

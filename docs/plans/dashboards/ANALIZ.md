@@ -209,6 +209,25 @@ tests/dashboards/ … fixtures/{odoo,erpnext}/ (şema + veri + beklenen profil +
 - Modele tablo/kolon adı ve etiket gider; satır değeri gitmez (mevcut `share_samples_with_cloud_llm` kuralı geçerli).
 - Audit: `profile_certified`, `dashboard_published`. Ad, parmak izi; SQL ve değer yok.
 
+### 5.8 DuckDB'nin yeri: kaynakta süz, az çek, orada birleştir
+
+Truejoin'de DuckDB büyük bir OLAP deposu değildir. Amaçlanan kullanım: her kaynaktan yalnız sorgunun gerektirdiği satır ve kolonları (dilim) süzerek çekmek, farklı kaynaklardan gelenleri DuckDB'de birleştirmek, işi bitince bırakmak. Tabloyu bütünüyle yükleyip üstünde sorgu koşmak amaç değil.
+
+Bu tasarımın dashboard işine etkisi:
+
+| Parça | Nerede çalışır | DuckDB |
+|---|---|---|
+| Tek kaynaklı dashboard | Superset → kaynak veritabanı (profilin SELECT'i) | Yok |
+| Kontroller (F1.5) | Kaynakta, tek satır dönen toplam sorguları | Yok |
+| Keşif ve profilleme (F2) | Kaynakta: sayım, kardinalite, örnekleme | Yok |
+| Çok kaynaklı profil (ileride) | Dilimler kaynaklardan, birleştirme DuckDB'de | Var, yalnız birleştirme için |
+
+Kural: **dashboard kodu hiçbir tabloyu DuckDB'ye yüklemez.** Toplamı kaynak hesaplar; satır taşınmaz.
+
+Çok kaynaklı dashboard ayrı bir iş: Superset tek veritabanı okuduğu için Truejoin'in sorgu yolunda olması gerekir (dilim + birleştirme). İlk sürümün kapsamı dışında.
+
+Testlerdeki `DuckDbSpeaking` bununla karıştırılmamalı: o yalnız bir test çiftidir (birkaç satırlık dünyayı Docker'sız çalıştırmak için), ürün mimarisi değil.
+
 ## 6. Sistem testi şemaları
 
 | Şema | Motor | Neyi sınar | Hakem | Eşleyici için |

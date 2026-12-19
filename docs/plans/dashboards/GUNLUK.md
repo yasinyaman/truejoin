@@ -12,6 +12,61 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.1-pattern-model` | F1.1 | Gönderildi, PR yok |
 | `feat/f1.2-profile-model` | F1.2 | Gönderildi, PR yok |
 | `feat/f1.3-dataset-sql` | F1.3 | Gönderildi, PR yok |
+| `feat/f1.4-trap-fixtures` | F1.4a | Gönderildi, PR yok |
+
+## 2026-12-19 — Not: DuckDB'nin amaçlanan kullanımı ve bugünkü kod
+
+**İstenen (kullanıcı):** kaynakta süz, ilgili veriyi çek, DuckDB'de birleştir. Tam tablo yükleyip üstünde sorgu koşmak değil; farklı sorgular için ayrı DuckDB'ler ve kaynak yönetimi; büyük OLAP değil.
+
+**Bugünkü kod ne yapıyor (ölçüldü, gerçek Odoo):** planlayıcının tercih sırası `yeniden kullan → tablo tam → dilim → reddet` (`application/olap/planner.py`). Tablo 500.000 satırın altındaysa (`full_load_max_rows`) dilim hiç denenmiyor.
+
+| Sorgu | Varsayılan ayar | Tam yükleme kapalıyken (`FUSION_FULL_LOAD_MAX_ROWS=1`) |
+|---|---|---|
+| Filtreli join (`state = 'sale'`) | İki tablo **bütünüyle**: 24 satır × 51 kolon, 50 × 45 | **Dilim:** `sale_order` 19 satır × 2 kolon (filtre kaynakta), `sale_order_line` 3 kolon. Sonuç aynı: 27.660,50 |
+| Filtresiz `COUNT(*)` | Tam yükleme | Reddedildi |
+| Alt sorguya sarılmış aynı join | Tam yükleme | Reddedildi (analiz alt sorgunun içini görmüyor) |
+
+Yani dilim mekanizması var ve istenen gibi çalışıyor, ama **varsayılan onu ikinci sıraya koyuyor**. Ayrıca kullanılmayan tablo (`product_product`) hiç yüklenmedi; bu kısım zaten doğru.
+
+**İstenenle arasındaki üç fark (çekirdek için, dashboard işinin dışında):**
+1. Tercih sırası: filtre varsa önce dilim denenmeli; tam yükleme yalnız filtresiz küçük tablo için kalmalı.
+2. Filtresiz toplamlar (`COUNT`, `SUM`) kaynağa itilebilir; bugün ya tablo yükleniyor ya reddediliyor.
+3. Alt sorguya sarılı SQL'de dilim çıkarılamıyor.
+
+Ayrıca bugün tek bir paylaşılan DuckDB deposu var; "sorgu başına ayrı DuckDB" bugünkü yapıda yok (ayrıntısına bakmadım).
+
+**Dashboard işine etkisi:** `ANALIZ.md` 5.8. Kısaca: dashboard kodu DuckDB'ye tablo yüklemez; kontroller ve keşif toplamı kaynakta hesaplar.
+
+## 2026-12-19 — F1.4a: tuzaklı test dünyaları (`feat/f1.4-trap-fixtures`)
+
+**Karar, kanıtıyla: testler hangi motorda koşacak?** Profil SQL'i kaynak veritabanının diliyle üretiliyor; onu sınamak için bir motor lazım ve Docker her yerde yok. Denedim: üretilen PostgreSQL SQL'i DuckDB'de doğrudan da çalışıyor; MySQL SQL'i (ters tırnak) çalışmıyor ama sqlglot ile çevrilince çalışıyor. Çevrilmiş hali iki dilde de doğru sonucu verdi (100 EUR ÷ 0,025 = 4.000). Bu yüzden:
+
+- **Birim testleri:** dünya kendi diliyle yazılı, bellek içi DuckDB'ye çevrilerek yükleniyor. Her yerde koşar.
+- **Entegrasyon testleri:** aynı sorgular çevrilmeden gerçek PostgreSQL ve MySQL/MariaDB'de. "Çeviri soruyu değiştirmedi" kanıtı bu.
+
+İkisi de aynı elle hesaplanmış sayıları veriyor (burada: PostgreSQL 16 ve MariaDB 10.11'de geçti).
+
+**Dünyalar ve doğru sayılar (elle hesap):**
+
+| | Satır | Belge | Ciro | Miktar |
+|---|---|---|---|---|
+| Odoo benzeri | 6 | 5 | 6.000,00 | 13 |
+| ERPNext benzeri | 4 | 3 | 5.750,00 | 9 |
+
+**Tuzakların verdiği yanlış sayılar (her biri testte doğrulanıyor):**
+
+| Tuzak | Odoo dünyası | ERPNext dünyası |
+|---|---|---|
+| Durum filtresi yok | 24.076 | 23.526 |
+| Kur çevrilmemiş | 2.100 | 1.850 |
+| Kur ters uygulanmış | 2.002,50 (çarpılmış) | 1.752,50 (bölünmüş) |
+| Çoğalan join / yabancı satır | 7.500 | 5.873 |
+
+İki dünyada kur **ters yönde** (Odoo böler, ERPNext çarpar): mutabakatın yönü bulup bulamayacağını (F2.5) tam bu sınayacak.
+
+**Öğrenilen:** MySQL'de `"x"` bir metindir, ad değil. Sorgu sararken adlar motorun kendi tırnağıyla yazılmalı (`ident`); kontroller de (F1.5) SQL'i böyle kurmalı.
+
+**Eklenen:** `WARP_MYSQL_HOST` (PostgreSQL için olanın eşi): Docker'sız yerde MySQL/MariaDB testlerini kendi sunucuna bağlar.
 
 ## 2026-12-19 — F1.3: dataset SQL üretici (`feat/f1.3-dataset-sql`)
 

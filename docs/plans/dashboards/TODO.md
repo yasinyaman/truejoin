@@ -13,7 +13,8 @@ Claude Code için iş listesi. Gerekçe ve ölçümler `ANALIZ.md`'de; önce onu
 5. Eşikler ölçümden önce yazılır ve commit'lenir. Test geçsin diye eşik veya kural gevşetilmez.
 6. Ayrılmış şemalara bakarak kural ayarlanmaz.
 7. Odoo/ERPNext kodu veya SQL'i kopyalanmaz.
-8. **🛑 DUR** olan yerde kod yazmadan kullanıcıya sorulur.
+8. **🛑 DUR** olan yerde kod yazmadan kullanıcıya sorulur; sormadan önce seçenekler denenir ve kanıtıyla gelinir.
+9. **Dashboard kodu DuckDB'ye tablo yüklemez.** Toplam, sayım ve profilleme kaynakta hesaplanır (ANALIZ 5.8).
 
 Her görevin sonunda:
 
@@ -104,22 +105,15 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 - Şema verilirse bilinmeyen tablo/kolon reddediliyor; anahtara bağlanmayan join `unproven_joins` olarak dönüyor (satır çoğalması kontrolü F1.5'te).
 - **Yapılmadı:** `view_sql` (view modu ikincil; F5). Odoo profilinde birim çevrimi ve saat dilimi yok (F1.4 tuzak verisiyle birlikte).
 
-### [ ] F1.4 Sistem testi şemaları (O)
-- `tests/dashboards/fixtures/{odoo,erpnext}/`: gereken tabloların **elle yazılmış** küçük kopyası, veri, beklenen profil, hakem sayılar.
-- Verideki tuzaklar (her biri bir yanlışı görünür kılar):
+### [x] F1.4a Tuzaklı test dünyaları (O) — bitti 2026-12-19
+- `tests/dashboards/fixtures/{odoo,erpnext}/`: elle yazılmış şema + veri (ürünün kendi dilinde), profil, **elle hesaplanmış** beklenen sayılar ve tuzaklar (`expected.yaml`).
+- `tests/dashboards/support.py`: dünyayı yükler; `DuckDbSpeaking` dünyanın diliyle yazılmış SQL'i bellek içi DuckDB'de çalıştırır (Docker gerekmez); `Speaking` aynı sorguları gerçek motorda çalıştırır.
+- Aynı denetim (`check_world`) DuckDB'de (birim) ve gerçek PostgreSQL + MariaDB'de (entegrasyon) geçiyor.
+- Tuzaklar: Odoo dünyasında 8 (durum filtresi, kur çevirmeme, kuru ters uygulama, etiket join'i, bölüm satırları, iki para birimi, tek dilli ad, gün kayması), ERPNext dünyasında 4.
+- **Plandan eksik kalan:** farklı birimle satış tuzağı ve 24 aya yayılmış dönem karşılaştırması verisi yok (veri 2025–2026'ya yayılı ama karşılaştırma sınanmıyor).
 
-| Tuzak | Yakaladığı hata |
-|---|---|
-| Taslak ve iptal kayıt | Eksik durum filtresi |
-| Yabancı para, kur ≠ 1 | Kur yönü (Odoo demo verisi bunu sınamıyor) |
-| Not/bölüm satırı | Satır filtresi |
-| İki etiketli kayıt | Çoğalan join |
-| Yalnız bir dilde adı olan ürün | Boş etiket |
-| Farklı para birimli iki şirket | Karışan toplam |
-| Gece yarısına yakın kayıt | Gün kayması |
-| 24 aya yayılmış tarih | Dönem karşılaştırması |
-
-- `docker/erp/`: gerçek Odoo 19 ve ERPNext 15 (`make erp-up`), CI dışı. Hakem: `sale.report`, Sales Analytics.
+### [ ] F1.4b Gerçek ERP ortamı: `docker/erp/` (O) — ertelendi
+- Odoo 19 ve ERPNext 15 için `make erp-up`. Bu ortamda Docker Hub kapalı olduğu için yazılıp denenemedi; denenmemiş compose dosyası koymadım. Gerçek kurulumlarla doğrulama şimdilik elle yapıldı (`GUNLUK.md`).
 
 ### [ ] F1.5 Kontroller (O)
 - `application/dashboards/checker.py`, ANALIZ 5.6. Yalnız SELECT, süre sınırlı. Para karşılaştırması `Decimal`.
@@ -272,6 +266,14 @@ truejoin profile list | show | export | import
 - [ ] İlk gerçek kullanıcıyla deneme ve vazgeçme ölçütleri (🛑 kullanıcı)
 
 ---
+
+## Çekirdek notları (dashboard işinin dışında, kanıtı `GUNLUK.md`'de)
+
+- [ ] Planlayıcı tercih sırası: filtre varken önce dilim, sonra tam tablo (bugün tersine; 500.000 satıra kadar tam yükleme)
+- [ ] Filtresiz toplamları kaynağa itme
+- [ ] Alt sorguya sarılı SQL'de dilim çıkarma
+- [ ] F0.4b: OLAP araçlarında boşluklu adlar
+- [ ] F0.4c: SQL Server ve Oracle'da bildirilen adlar
 
 ## Açık sorular (varsayılanla ilerlenir)
 

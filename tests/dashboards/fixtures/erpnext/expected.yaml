@@ -1,0 +1,47 @@
+# Worked out by hand from data.sql; nothing here was copied from a run.
+# Items that count: a, b, c, f (orders SO-1, SO-2, SO-5, all docstatus 1).
+#   1000 + 500 + 4000 + 250 = 5750
+dialect: mysql
+referee:
+  rows: 4
+  documents: 3
+  measure_1: "5750.00"
+  measure_2: "9"
+  header:
+    sql: SELECT SUM(base_net_total) FROM `tabSales Order` WHERE docstatus = 1
+    gives: "5750.00"
+by:
+  dimension_1: {Mobilya: "5500.00", Aksesuar: "250.00"}
+  dimension_2: {Türkiye: "1500.00", Avrupa: "4000.00", null: "250.00"}
+  dimension_3: {Masa: "5000.00", Sandalye: "500.00", Lamba: "250.00"}
+traps:
+  no_docstatus_filter:
+    why: Drafts (0) and cancelled orders (2) are counted
+    sql: >
+      SELECT SUM(i.base_net_amount) FROM `tabSales Order Item` i
+      JOIN `tabSales Order` s ON s.name = i.parent WHERE i.parenttype = 'Sales Order'
+    gives: "23526.00"
+    caught_by: excluded_share
+  no_conversion:
+    why: The amount in the order's own currency is added up, euros with lira
+    sql: >
+      SELECT SUM(i.net_amount) FROM `tabSales Order Item` i
+      JOIN `tabSales Order` s ON s.name = i.parent
+      WHERE s.docstatus = 1 AND i.parenttype = 'Sales Order'
+    gives: "1850.00"
+    caught_by: header_matches_lines
+  rate_divided:
+    why: The rate is applied the way Odoo's is, the wrong way round here
+    sql: >
+      SELECT SUM(i.net_amount / s.conversion_rate) FROM `tabSales Order Item` i
+      JOIN `tabSales Order` s ON s.name = i.parent
+      WHERE s.docstatus = 1 AND i.parenttype = 'Sales Order'
+    gives: "1752.50"
+    caught_by: header_matches_lines
+  other_parent_type:
+    why: A row that belongs to a document of another kind with the same name is counted
+    sql: >
+      SELECT SUM(i.base_net_amount) FROM `tabSales Order Item` i
+      JOIN `tabSales Order` s ON s.name = i.parent WHERE s.docstatus = 1
+    gives: "5873.00"
+    caught_by: header_matches_lines

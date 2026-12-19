@@ -1,0 +1,74 @@
+# Worked out by hand from data.sql; nothing here was copied from a run.
+# Lines that count: 1, 2, 3, 4, 10, 11 (orders 1, 2, 3, 7, 8, all in state "sale").
+#   1000 + 500 + 100/0.025 + 250 + 200 + 50 = 6000
+dialect: postgres
+referee:
+  rows: 6
+  documents: 5
+  measure_1: "6000.00"
+  measure_2: "13"
+  header:          # what the order headers say, the lines must add up to it
+    sql: SELECT SUM(amount_untaxed / COALESCE(NULLIF(currency_rate, 0), 1)) FROM sale_order WHERE state = 'sale'
+    gives: "6000.00"
+by:
+  dimension_1: {Mobilya: "5700.00", Aksesuar: "300.00"}
+  dimension_2: {Satış: "5500.00", Web: "450.00", null: "50.00"}
+  dimension_3: {Masa: "5000.00", Sandalye: "700.00", Lamba: "250.00", Cable: "50.00"}
+# Each trap is a way to get the figure wrong that looks reasonable. The query is the
+# naive one; `gives` is the wrong figure it returns; `caught_by` is the check that must stop it.
+traps:
+  no_state_filter:
+    why: Drafts, quotations and cancelled orders are counted
+    sql: >
+      SELECT SUM(l.price_subtotal / COALESCE(NULLIF(s.currency_rate, 0), 1))
+      FROM sale_order_line l JOIN sale_order s ON s.id = l.order_id
+    gives: "24076.00"
+    caught_by: excluded_share
+  no_conversion:
+    why: An amount in euros is added to amounts in lira
+    sql: >
+      SELECT SUM(l.price_subtotal) FROM sale_order_line l
+      JOIN sale_order s ON s.id = l.order_id WHERE s.state = 'sale'
+    gives: "2100.00"
+    caught_by: header_matches_lines
+  rate_multiplied:
+    why: The rate is applied the wrong way round
+    sql: >
+      SELECT SUM(l.price_subtotal * s.currency_rate) FROM sale_order_line l
+      JOIN sale_order s ON s.id = l.order_id WHERE s.state = 'sale'
+    gives: "2002.50"
+    caught_by: header_matches_lines
+  tag_join:
+    why: A join to a table with several rows per order repeats its lines
+    sql: >
+      SELECT SUM(l.price_subtotal / COALESCE(NULLIF(s.currency_rate, 0), 1))
+      FROM sale_order_line l JOIN sale_order s ON s.id = l.order_id
+      LEFT JOIN sale_order_tag_rel r ON r.order_id = s.id WHERE s.state = 'sale'
+    gives: "7500.00"
+    caught_by: grain_unique
+  section_lines:
+    why: Section and note lines are counted as rows
+    sql: >
+      SELECT COUNT(*) FROM sale_order_line l
+      JOIN sale_order s ON s.id = l.order_id WHERE s.state = 'sale'
+    gives: "8"
+    caught_by: none (the amount is right, the row count is not)
+  two_currencies:
+    why: Company 2 keeps its books in dollars; 200 of the 6000 are not lira
+    sql: >
+      SELECT COUNT(DISTINCT c.currency) FROM sale_order s
+      JOIN res_company c ON c.id = s.company_id WHERE s.state = 'sale'
+    gives: "2"
+    caught_by: unit_mixed
+  only_one_language:
+    why: A name kept per language is read in a language one product lacks
+    sql: SELECT COUNT(*) FROM product_template WHERE name->>'tr_TR' IS NULL
+    gives: "1"
+    caught_by: label_nulls
+  day_shift:
+    why: An order placed at 01:30 in Istanbul is the day before in UTC, and the month before
+    sql: >
+      SELECT COUNT(*) FROM sale_order
+      WHERE CAST(date_order AS DATE) <> CAST(date_order + INTERVAL '3 hours' AS DATE)
+    gives: "1"
+    caught_by: date_shift
