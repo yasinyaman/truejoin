@@ -64,12 +64,13 @@ class SupersetHost:
         *,
         provider: str = "db",
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        verify_tls: bool = True,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._base = base_url.rstrip("/")
         self._credentials = {"username": username, "password": password, "provider": provider}
         self._http = httpx.AsyncClient(
-            base_url=self._base, timeout=timeout_seconds, transport=transport
+            base_url=self._base, timeout=timeout_seconds, verify=verify_tls, transport=transport
         )
         self._signed_in = False
 

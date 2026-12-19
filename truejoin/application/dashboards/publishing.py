@@ -77,6 +77,8 @@ class PublishPlan:
     creates: bool
     differences: tuple[str, ...]
     removes: tuple[str, ...]
+    #: What publishing now would write differently from what the BI tool holds.
+    changes: tuple[str, ...]
     checks: CheckReport | None
 
 
@@ -134,6 +136,9 @@ class Publisher:
                 "Certify it, or publish it as a draft on purpose."
             )
         dataset = self._compiler.compile(profile, schema)
+        if profile.status == "certified" and profile.certification is not None:
+            # What was accepted when certifying is not asked for again.
+            accept = accept | frozenset(profile.certification.accepted)
 
         checks = None
         if source is not None:
@@ -160,6 +165,13 @@ class Publisher:
             creates=state is None,
             differences=() if state is None else drift(state.sealed, state.held, state.titles),
             removes=() if state is None else tuple(c.title for c in _orphans(state, publication)),
+            changes=()
+            if state is None
+            else tuple(
+                state.titles.get(key, key)
+                for key, value in publication.seal.items()
+                if state.held.get(key) != value
+            ),
             checks=checks,
         )
 

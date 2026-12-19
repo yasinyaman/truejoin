@@ -22,6 +22,8 @@ from typing import Any
 from truejoin.adapters.outbound.audit import JsonlAuditReader, LoggingAuditSink
 from truejoin.adapters.outbound.audit.log_sink import FanOutAuditSink
 from truejoin.adapters.outbound.catalog_store.file_store import CatalogFileStore
+from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
+from truejoin.adapters.outbound.dashboards.profile_files import read_profile, write_profile
 from truejoin.adapters.outbound.database_store.encrypted_json import (
     DatabaseStoreKeyError,
     EncryptedJsonDatabaseStore,
@@ -41,8 +43,11 @@ from truejoin.adapters.outbound.mcp_gateway.parsers.openapi import OpenAPIParser
 from truejoin.adapters.outbound.mcp_gateway.parsers.postman import PostmanParser
 from truejoin.adapters.outbound.mcp_gateway.spec_loader import default_spec_loader
 from truejoin.adapters.outbound.settings_store.encrypted_json import EncryptedJsonSettingsStore
+from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.adapters.outbound.sqlglot_expressions import SqlglotExpressionMiner
 from truejoin.adapters.outbound.sqlglot_policy import SqlglotAnalyzer, SqlglotValidator
+from truejoin.adapters.outbound.superset.bundle import SupersetWriter
+from truejoin.adapters.outbound.superset.client import SupersetHost
 from truejoin.adapters.outbound.user_store.json_file import JsonFileUserStore
 from truejoin.application.access_keys import AccessKeyService
 from truejoin.application.catalog.catalog_analysis import CatalogAnalysisService
@@ -51,6 +56,7 @@ from truejoin.application.catalog.catalog_review import CatalogReviewService
 from truejoin.application.catalog.cross_reference import CrossReferenceService
 from truejoin.application.catalog.history_mining import HistoryMiningService
 from truejoin.application.container import AnalysisFactory, Container, MiningFactory
+from truejoin.application.dashboards.service import Dashboards
 from truejoin.application.databases import DatabaseService
 from truejoin.application.local_users import LocalUsers
 from truejoin.application.mcpgen.convert import ConversionService, ParserRegistry
@@ -233,6 +239,7 @@ def build_container(
         sql_analyzer=SqlglotAnalyzer(),
         sql_fingerprint=sql_fingerprinter(settings),
         semantic_readers=_semantic_readers(),
+        dashboards=_dashboards(settings),
         audit_reader=(
             JsonlAuditReader(settings.settings.audit.file)
             if settings.settings.audit.enabled and settings.settings.audit.file
@@ -894,3 +901,28 @@ def parse_spec(
 def detect_format(spec: dict[str, Any]) -> SpecParser | None:
     """Detects specification format and returns an appropriate parser, or None."""
     return parser_registry().detect(spec)
+
+
+def _dashboards(settings: AppSettings) -> Dashboards:
+    """Profiles and publishing; Superset only when the configuration names one."""
+    superset = settings.superset
+
+    def open_superset() -> SupersetHost:
+        return SupersetHost(
+            superset.url,
+            superset.username,
+            superset.password,
+            provider=superset.provider,
+            timeout_seconds=superset.timeout_seconds,
+            verify_tls=superset.verify_tls,
+        )
+
+    return Dashboards(
+        compiler=SqlglotDatasetCompiler(),
+        writer=SupersetWriter(),
+        patterns=builtin_patterns(),
+        read_profile=read_profile,
+        write_profile=write_profile,
+        host_factory=open_superset if superset.enabled else None,
+        connection_for=superset.connection_for,
+    )

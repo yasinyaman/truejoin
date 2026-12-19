@@ -56,9 +56,14 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   tables the error carries the `GRANT SELECT` statements it needs. Charts a
   newer publication no longer has are removed; charts a person added never
   are. A dashboard can be unpublished.
-  Not yet reachable from a command; and what Superset shows is read by
-  Superset's own database account, so Truejoin's row rules, masks and audit
-  do not apply to it.
+  The commands are `truejoin profile check | certify` and
+  `truejoin dashboard publish | status | unpublish`, with a `superset:`
+  block in the configuration (file only; `https` and TLS verification are
+  required in production). A check that says stop can be accepted by name
+  when certifying, and the acceptance is kept in the profile. Certifying and
+  publishing are audited. What Superset shows is read by Superset's own
+  database account, so Truejoin's row rules, masks and audit do not apply
+  to it. See *Dashboards in Superset* in the docs.
 - **A database can say which of its tables are served.**
   `databases[].options.included_tables` takes names or shell patterns
   (`["sale_*", "res_partner"]`); with it, only those tables get REST routes,

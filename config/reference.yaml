@@ -421,3 +421,17 @@ mcp:
   # tools: [query_data, list_sources, describe_table]   # narrow it further by name
   # stdio_api_key_name: analyst   # with auth enabled, the key a stdio session acts as
   http_path: /mcp
+
+# Apache Superset, to publish dashboards to (see docs: Dashboards in Superset).
+# File only: none of this can be changed from the console. Superset must
+# already have a connection to the database; no database password is sent.
+# What Superset shows is read by Superset's own database account: the row
+# rules, masks and audit of this server do not apply to it.
+# superset:
+#   url: "https://superset.example.com"     # https in production
+#   username: "${SUPERSET_USER}"
+#   password: "${SUPERSET_PASSWORD}"
+#   provider: db                            # db | ldap: how that account signs in
+#   verify_tls: true
+#   timeout_seconds: 60
+#   connections: {}                         # database name here -> connection name in Superset

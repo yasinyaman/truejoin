@@ -36,8 +36,10 @@ def _config(tmp_path, **blocks) -> str:
 
 
 class TestTree:
-    def test_the_four_branches(self, runner):
-        assert set(cli.main.commands) == {"serve", "catalog", "mcp", "config", "pilot", "users"}
+    def test_the_branches(self, runner):
+        assert set(cli.main.commands) == {
+            "serve", "catalog", "mcp", "config", "pilot", "users", "profile", "dashboard",
+        }  # fmt: skip
         assert set(cli.main.commands["catalog"].commands) == {
             "analyze",
             "review",

@@ -642,3 +642,56 @@ class TestIncludedTables:
     def test_anything_but_a_list_of_names_refuses_to_load(self, bad):
         with pytest.raises(ValueError, match="included_tables"):
             self._database(included_tables=bad)
+
+
+class TestSuperset:
+    def test_off_by_default_and_needs_an_account_with_an_address(self):
+        assert not Settings().superset.enabled
+        with pytest.raises(ValueError, match=r"superset\.username and superset\.password"):
+            Settings(superset={"url": "https://s.example.com"})
+        with pytest.raises(ValueError, match="http:// or https://"):
+            Settings(superset={"url": "s.example.com", "username": "a", "password": "b"})
+
+    def test_a_database_maps_to_its_namesake_unless_said(self):
+        superset = Settings(
+            superset={
+                "url": "https://s.example.com",
+                "username": "a",
+                "password": "b",
+                "connections": {"erp": "ERP (read only)"},
+            }
+        ).superset
+        assert superset.enabled
+        assert superset.connection_for("erp") == "ERP (read only)"
+        assert superset.connection_for("crm") == "crm"
+
+    def test_production_wants_https_and_tls_verification(self):
+        def found(**superset):
+            settings = Settings(
+                settings={"auth": {"enabled": True, "api_keys": [{"name": "k", "key": "k" * 40}]}},
+                superset={"username": "a", "password": "b", **superset},
+            )
+            return [
+                v
+                for v in validate_production_config(settings, "production", ["https://a"])
+                if v.startswith("superset.")
+            ]
+
+        assert len(found(url="http://s.example.com")) == 1
+        assert "password" in found(url="http://s.example.com")[0]
+        assert len(found(url="https://s.example.com", verify_tls=False)) == 1
+        assert found(url="https://s.example.com") == []
+        plain = Settings(superset={"url": "http://s", "username": "a", "password": "b"})
+        assert validate_production_config(plain, "development") == []
+
+    def test_the_password_is_masked_and_the_block_is_file_only(self):
+        from truejoin.application.settings import masked
+        from truejoin.domain.settings_catalog import is_bootstrap, is_secret
+
+        settings = Settings(
+            superset={"url": "https://s.example.com", "username": "a", "password": "hunter2hunter2"}
+        )
+        assert "hunter2" not in str(masked(settings.model_dump(mode="json")))
+        assert is_bootstrap("superset.url") and is_bootstrap("superset.password")
+        # The console lists file-only settings too: the password must not be among the values.
+        assert is_secret("superset.password") and not is_secret("superset.url")

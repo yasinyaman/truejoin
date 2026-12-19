@@ -74,7 +74,7 @@ def build_publication(
 
     dashboard_title = title or f"{pattern.title.get(lang) or pattern.name} · {profile.fact.table}"
     certified = profile.status == "certified"
-    stamp = f"{pattern.ref} · {profile.definition[:12]}"
+    stamp = f"{pattern.ref} · {profile.digest}"
     files: dict[str, dict[str, Any]] = {}
 
     files[f"datasets/{identity.dataset_name}.yaml"] = {

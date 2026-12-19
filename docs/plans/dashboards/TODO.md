@@ -145,15 +145,20 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 - **GRANT listesi:** `domain/dashboards/grants.py`; yetki hatasında hata mesajının içinde gelir.
 - Gerçek Superset 6.1'de uçtan uca sınandı (ilk yayın, tekrar, elle değişiklik, ezme, grafik düşmesi, geri alma, yetkisiz hesap).
 
-### [ ] F1.8 Komutlar ve ayarlar (O)
+### [x] F1.8 Komutlar ve ayarlar (O) — bitti 2026-12-19
 ```
-truejoin profile check   -d <db> -f profil.yaml
-truejoin profile certify -d <db> -f profil.yaml
-truejoin dashboard publish   -d <db> [--dry-run] [--mode view]
-truejoin dashboard status    -d <db>
-truejoin dashboard unpublish -d <db>
+truejoin profile check     -d <db> -f profil.yaml
+truejoin profile certify   -d <db> -f profil.yaml [--by] [--accept KONTROL] [-o]
+truejoin dashboard publish   -d <db> -f profil.yaml [--dry-run] [--force] [--copy AD] [--draft] [--lang] [--title]
+truejoin dashboard status    -d <db> -f profil.yaml
+truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
 ```
-- `superset: {url, username, password, verify_tls}`; şifre gizli, adres tehlikeli ayar; üretimde `http://` reddedilir.
+- `superset: {url, username, password, provider, verify_tls, timeout_seconds, connections}`. Yalnız dosyadan okunur (konsoldan değişmez); şifre konsolda ve `config show`'da gizli; üretimde `http://` ve `verify_tls: false` reddedilir.
+- Komutlar veritabanı kataloğunu okuyup profili ona karşı derler: olmayan tablo/kolon adıyla reddedilir.
+- Onayda kabul edilen durdurma profilde saklanır (`certification.accepted`); yayında yeniden sorulmaz.
+- Onay, yayın ve geri alma denetim kaydına yazılır (yalnız adlar).
+- Kullanıcı belgesi: `docs/docs/dashboards.md`.
+- **Yapılmadı:** `--mode view` (F5). Profil henüz dosyadan geliyor; profil deposu Faz 3.
 
 ### [ ] F1.9 Gerçek Superset testi (O)
 - `docker/superset/`: 6.1.0, PostgreSQL meta veritabanı, `mysqlclient`.

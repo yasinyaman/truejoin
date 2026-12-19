@@ -40,6 +40,8 @@ BOOTSTRAP: tuple[str, ...] = (
     "olap.max_temp_directory_size",
     "mcp.http_path",
     "mcp.stdio_api_key_name",
+    # Where dashboards are sent, and as whom: not something to change from a browser.
+    "superset.",
 )
 
 #: Nothing reads them; the console does not offer them.
@@ -72,7 +74,7 @@ DANGEROUS: tuple[str, ...] = (
 )
 
 #: Kept encrypted and never shown.
-SECRET_SUFFIXES: tuple[str, ...] = (".api_key", ".bind_password", ".hash_secret")
+SECRET_SUFFIXES: tuple[str, ...] = (".api_key", ".bind_password", ".hash_secret", ".password")
 
 #: The console's sections, in order: (path prefix, title).
 SECTIONS: tuple[tuple[str, str], ...] = (
@@ -88,6 +90,7 @@ SECTIONS: tuple[tuple[str, str], ...] = (
     ("olap.assistant.", "Built-in assistant"),
     ("olap.", "Analytics engine"),
     ("mcp.", "Agents (MCP)"),
+    ("superset.", "Dashboards (Superset)"),
     ("settings.", "API"),
 )
 

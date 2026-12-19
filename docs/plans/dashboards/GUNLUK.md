@@ -16,6 +16,33 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.5-checks` | F1.5a | Gönderildi, PR yok |
 | `feat/f1.6-superset-bundle` | F1.6 | Gönderildi, PR yok |
 | `feat/f1.7-publish-safety` | F1.7 | Gönderildi, PR yok |
+| `feat/f1.8-commands` | F1.8 | Gönderildi, PR yok |
+
+## 2026-12-19 — F1.8: komutlar ve ayarlar (`feat/f1.8-commands`)
+
+**Gerçek çalıştırma (Odoo 19 demo + Superset 6.1, Truejoin'in kendi yapılandırma dosyasıyla):**
+
+| Komut | Sonuç |
+|---|---|
+| `profile check` | 10 satır sonuç, durduran yok |
+| `dashboard publish` (taslak) | Reddetti: "The profile is a draft" |
+| `profile certify --by yasin` | Dosyaya onay yazıldı |
+| `dashboard publish --dry-run` | Ne olacağını ve 6 GRANT cümlesini yazdı, hiçbir şey yazmadı |
+| `dashboard publish` | 9 grafik; toplamlar kaynakla aynı (27.660,5 / 19 / 39) |
+| `dashboard status` | "published, as it was left" |
+| Profilde koşulu değiştir → `status` | "Profile: draft" ve "Publishing now would rewrite: <dataset>" |
+| `config validate --production` (http adresle) | Reddetti |
+| Denetim kaydı | Onay ve yayın satırları var; şifre yok |
+
+**Gerçek çalıştırmanın gösterdiği ve düzeltilen hatalar:**
+- Özetin kısa hali `sha256:da6f3` çıkıyordu (ön ek yüzünden 5 karakter). Artık 12 karakter, ön eksiz (`Profile.digest`). Superset'teki onay damgası da aynı hatayı taşıyordu.
+- `status` başlığı varsayılan dil yerine İngilizce kuruyordu.
+- Konsol, dosyadan okunan ayarları da listeliyor: `superset.password` düz görünecekti. `.password` gizli ayar eklerine alındı; testi var.
+- Konsolun Türkçe sözlüğüne üç yeni etiket eklendi (testi zorunlu tutuyor).
+
+**Kararlar:**
+- `superset` bloğu yalnız dosyadan (plandaki "tehlikeli ayar" yerine daha sıkısı): dashboard'ların nereye, kim adına gönderileceği tarayıcıdan değişmemeli.
+- Varsayılan Superset bağlantısı veritabanının adaşı; farklıysa `superset.connections` ya da `--connection`.
 
 ## 2026-12-19 — F1.7: yayın güvenliği (`feat/f1.7-publish-safety`)
 

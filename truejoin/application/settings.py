@@ -886,6 +886,42 @@ class McpConfig(BaseModel):
         return frozenset(self.tools)
 
 
+class SupersetConfig(BaseModel):
+    """The Apache Superset that dashboards are published to.
+
+    The account is one of Superset's own (it needs to import assets and to
+    read the connections); the database password stays in Superset, which
+    already has it. ``connections`` says which Superset connection reads a
+    database configured here, where the two are not named alike.
+    """
+
+    url: str = ""
+    username: str = ""
+    password: str = ""
+    provider: Literal["db", "ldap"] = "db"
+    verify_tls: bool = True
+    timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    connections: dict[str, str] = Field(default_factory=dict)
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.url)
+
+    def connection_for(self, database: str) -> str:
+        """The Superset connection that reads ``database``: its namesake unless said."""
+        return self.connections.get(database, database)
+
+    @model_validator(mode="after")
+    def _an_address_needs_an_account(self) -> "SupersetConfig":
+        if self.url and not self.url.startswith(("http://", "https://")):
+            raise ValueError("superset.url must start with http:// or https://")
+        if self.url and not (self.username and self.password):
+            raise ValueError(
+                "superset.url is set: superset.username and superset.password are needed"
+            )
+        return self
+
+
 class Settings(BaseModel):
     """Main configuration container."""
 
@@ -893,6 +929,7 @@ class Settings(BaseModel):
     settings: SettingsConfig = Field(default_factory=SettingsConfig)
     olap: OlapConfig = Field(default_factory=OlapConfig)
     mcp: McpConfig = Field(default_factory=McpConfig)
+    superset: SupersetConfig = Field(default_factory=SupersetConfig)
     #: The dotted paths the configuration file writes (``settings.pagination.
     #: max_limit``): the console shows them and may not change them.
     _file_paths: frozenset[str] = PrivateAttr(default_factory=frozenset)
@@ -1300,5 +1337,17 @@ def validate_production_config(
             "key. Remove it from auth.public_paths, or set "
             "auth.allow_public_openapi: true to accept this explicitly."
         )
+
+    if settings.superset.enabled:
+        if not settings.superset.url.startswith("https://"):
+            violations.append(
+                "superset.url is not https: the Superset password and every dashboard "
+                "definition would cross the network unencrypted."
+            )
+        if not settings.superset.verify_tls:
+            violations.append(
+                "superset.verify_tls is false: anyone on the way could answer as Superset "
+                "and be handed its password."
+            )
 
     return violations

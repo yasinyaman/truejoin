@@ -150,6 +150,8 @@ class Certification(_Strict):
     at: datetime
     definition: str
     questions_asked: int = Field(default=0, ge=0)
+    #: Checks that said stop and were accepted, by name, by whoever certified.
+    accepted: tuple[str, ...] = ()
 
 
 class Profile(_Strict):
@@ -243,6 +245,11 @@ class Profile(_Strict):
         return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     @property
+    def digest(self) -> str:
+        """Twelve characters of the definition, to show and to tell two apart."""
+        return self.definition.rsplit(":", 1)[-1][:12]
+
+    @property
     def status(self) -> Status:
         """``certified`` only while the certified definition is still this one."""
         certified = self.certification is not None and (
@@ -250,10 +257,16 @@ class Profile(_Strict):
         )
         return "certified" if certified else "draft"
 
-    def certify(self, *, by: str, at: datetime, questions_asked: int = 0) -> Profile:
+    def certify(
+        self, *, by: str, at: datetime, questions_asked: int = 0, accepted: tuple[str, ...] = ()
+    ) -> Profile:
         """This profile, certified by ``by`` as it reads now."""
         certification = Certification(
-            by=by, at=at, definition=self.definition, questions_asked=questions_asked
+            by=by,
+            at=at,
+            definition=self.definition,
+            questions_asked=questions_asked,
+            accepted=tuple(sorted(set(accepted))),
         )
         return self.model_copy(update={"certification": certification})
 

@@ -22,6 +22,7 @@ import yaml
 
 from truejoin import __version__
 from truejoin.adapters.inbound.cli import catalog as catalog_cli
+from truejoin.adapters.inbound.cli import dashboards as dashboards_cli
 from truejoin.adapters.inbound.cli import mcpgen as mcpgen_cli
 from truejoin.adapters.inbound.cli.users import users as users_cli
 from truejoin.adapters.inbound.http.app import (
@@ -216,6 +217,13 @@ catalog.context_settings = {
 }
 main.add_command(catalog, "catalog")
 main.add_command(users_cli, "users")
+
+for _command in (dashboards_cli.profile, dashboards_cli.dashboard):
+    _command.context_settings = {
+        **_command.context_settings,
+        "obj": {"container_factory": container_factory},
+    }
+    main.add_command(_command)
 
 
 # -- mcp (Stargate's converter) --------------------------------------------------------

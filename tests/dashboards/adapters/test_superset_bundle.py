@@ -160,7 +160,7 @@ def test_only_a_certified_profile_is_shown_as_certified() -> None:
     (dashboard,) = [c for n, c in certified.files.items() if n.startswith("dashboards/")]
     (dataset,) = [c for n, c in certified.files.items() if n.startswith("datasets/")]
     assert dashboard["certified_by"] == "Truejoin"
-    assert profile.definition[:12] in dashboard["certification_details"]
+    assert profile.digest in dashboard["certification_details"]
     assert dataset["extra"]["certification"]["certified_by"] == "Truejoin"
 
 
