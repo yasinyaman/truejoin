@@ -14,19 +14,43 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal, overload
+from urllib.parse import unquote, urlsplit
 
 import httpx
 
-from truejoin.adapters.outbound.superset.bundle import zipped
+from truejoin.adapters.outbound.superset.bundle import (
+    BACKENDS,
+    normal_chart,
+    normal_dashboard,
+    normal_dataset,
+    zipped,
+)
+from truejoin.domain.dashboards.seal import seal_of
 from truejoin.ports.dashboard_host import (
     DashboardHostError,
+    HostChart,
     HostDatabase,
+    HostState,
     Publication,
-    Published,
 )
 
 DEFAULT_TIMEOUT_SECONDS = 60.0
+
+
+class _NotFound(DashboardHostError):
+    """A 404: for some calls that is an answer, not a failure."""
+
+
+def _seal_in(extra: Any) -> dict[str, str] | None:
+    """The seal a publication left in a dataset's ``extra``, if it is still one."""
+    try:
+        seal = json.loads(extra or "{}")["truejoin"]["seal"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(seal, dict) or not all(isinstance(v, str) for v in seal.values()):
+        return None
+    return {str(key): value for key, value in seal.items()}
 
 
 class SupersetHost:
@@ -68,25 +92,113 @@ class SupersetHost:
             for d in body["result"]
         ]
 
-    async def publish(self, publication: Publication) -> Published:
+    def speaks(self, database: HostDatabase, dialect: str) -> bool:
+        return BACKENDS.get(dialect) == database.backend
+
+    async def account(self, database: HostDatabase) -> str:
+        body = await self._call("GET", f"/api/v1/database/{database.id}/connection")
+        result = body["result"]
+        name = (result.get("parameters") or {}).get("username")
+        if not name:
+            # The address comes with its password masked; only the name is taken.
+            name = urlsplit(result.get("sqlalchemy_uri") or "").username
+        return unquote(name) if name else ""
+
+    async def state(self, publication: Publication) -> HostState | None:
+        slug = publication.slug
+        found = await self._call("GET", f"/api/v1/dashboard/{slug}", missing_is_none=True)
+        if found is None:
+            return None
+        dashboard = found["result"]
+        if str(dashboard["uuid"]) != publication.dashboard_uuid:
+            raise DashboardHostError(f"'{slug}' in Superset is another dashboard than this one")
+
+        query = (
+            f"(filters:!((col:dashboards,opr:rel_m_m,value:{int(dashboard['id'])})),"
+            "columns:!(id,uuid,slice_name,params,viz_type,is_managed_externally),page_size:1000)"
+        )
+        rows = (await self._call("GET", "/api/v1/chart/", params={"q": query}))["result"]
+        objects: dict[str, Any] = {}
+        titles: dict[str, str] = {}
+        charts = []
+        for row in rows:
+            key = f"chart/{row['uuid']}"
+            params = json.loads(row.get("params") or "{}")
+            objects[key] = normal_chart(row["slice_name"], row["viz_type"], params)
+            titles[key] = row["slice_name"]
+            charts.append(
+                HostChart(
+                    int(row["id"]), str(row["uuid"]), row["slice_name"],
+                    bool(row.get("is_managed_externally")),
+                )
+            )  # fmt: skip
+
+        objects["dashboard"] = normal_dashboard(
+            dashboard["dashboard_title"],
+            json.loads(dashboard.get("position_json") or "{}"),
+            json.loads(dashboard.get("json_metadata") or "{}"),
+        )
+        titles["dashboard"] = dashboard["dashboard_title"]
+
+        listed = (await self._call("GET", f"/api/v1/dashboard/{slug}/datasets"))["result"]
+        ours = [d for d in listed if d.get("table_name") == publication.dataset_name]
+        sealed = None
+        dataset_id = database_id = 0
+        if ours:
+            dataset_id = int(ours[0]["id"])
+            dataset = (await self._call("GET", f"/api/v1/dataset/{dataset_id}"))["result"]
+            database_id = int(dataset["database"]["id"])
+            objects["dataset"] = normal_dataset(
+                dataset.get("sql") or "",
+                dataset.get("main_dttm_col"),
+                dataset.get("columns") or [],
+                dataset.get("metrics") or [],
+            )
+            titles["dataset"] = dataset["table_name"]
+            sealed = _seal_in(dataset.get("extra"))
+
+        return HostState(
+            dashboard_id=int(dashboard["id"]),
+            dataset_id=dataset_id,
+            database_id=database_id,
+            url=f"{self._base}/superset/dashboard/{slug}/",
+            charts=tuple(charts),
+            sealed=sealed,
+            held=seal_of(objects),
+            titles=titles,
+        )
+
+    async def publish(self, publication: Publication) -> HostState:
+        archive = zipped(publication, datetime.now(UTC))
         await self._call(
             "POST",
             "/api/v1/assets/import/",
-            files={
-                "bundle": ("bundle.zip", zipped(publication, datetime.now(UTC)), "application/zip")
-            },
+            files={"bundle": ("bundle.zip", archive, "application/zip")},
             data={"sparse": "true"},
         )
-        return await self._read_back(publication)
+        state = await self.state(publication)
+        if state is None:
+            raise DashboardHostError(
+                f"Superset said OK and holds no '{publication.slug}': nothing was written"
+            )
+        # Charts of an earlier publication stay attached until removed: only
+        # what was sent is compared.
+        missing = [k for k, v in publication.seal.items() if state.held.get(k) != v]
+        if missing:
+            raise DashboardHostError(
+                f"'{publication.slug}' in Superset is not what was sent: "
+                + ", ".join(sorted(missing))
+            )
+        return state
 
     async def figures(
-        self, published: Published, metrics: tuple[str, ...], columns: tuple[str, ...] = ()
+        self, state: HostState, metrics: tuple[str, ...], columns: tuple[str, ...] = ()
     ) -> list[dict[str, Any]]:
         body = await self._call(
             "POST",
             "/api/v1/chart/data",
             json={
-                "datasource": {"id": published.dataset_id, "type": "table"},
+                "datasource": {"id": state.dataset_id, "type": "table"},
                 "result_format": "json",
                 "result_type": "full",
                 "queries": [{"metrics": list(metrics), "columns": list(columns)}],
@@ -97,39 +209,17 @@ class SupersetHost:
             raise DashboardHostError(f"Superset could not run the query: {result['error']}")
         return list(result["data"])
 
-    # -- inside -----------------------------------------------------------
-
-    async def _read_back(self, publication: Publication) -> Published:
-        slug = publication.slug
-        dashboard = (await self._call("GET", f"/api/v1/dashboard/{slug}"))["result"]
-        if str(dashboard["uuid"]) != publication.dashboard_uuid:
-            raise DashboardHostError(f"'{slug}' in Superset is another dashboard than the one sent")
-        datasets = (await self._call("GET", f"/api/v1/dashboard/{slug}/datasets"))["result"]
-        ours = [d for d in datasets if d.get("table_name") == publication.dataset_name]
-        if len(ours) != 1:
-            raise DashboardHostError(f"'{slug}' does not read the dataset that was sent")
-        charts = (await self._call("GET", f"/api/v1/dashboard/{slug}/charts"))["result"]
-        uuids = set()
+    async def remove_charts(self, charts: tuple[HostChart, ...]) -> None:
         for chart in charts:
-            detail = await self._call("GET", f"/api/v1/chart/{chart['id']}")
-            uuids.add(str(detail["result"]["uuid"]))
-        sent = {
-            str(content["uuid"])
-            for name, content in publication.files.items()
-            if name.startswith("charts/")
-        }
-        if not sent <= uuids:
-            raise DashboardHostError(
-                f"'{slug}' holds {len(sent & uuids)} of the {len(sent)} charts that were sent"
-            )
-        return Published(
-            dashboard_id=int(dashboard["id"]),
-            dataset_id=int(ours[0]["id"]),
-            url=f"{self._base}/superset/dashboard/{slug}/",
-            chart_uuids=frozenset(uuids),
-            dataset_sql=ours[0].get("sql") or "",
-            database_id=int(ours[0]["database"]["id"]),
-        )
+            await self._call("DELETE", f"/api/v1/chart/{chart.id}", missing_is_none=True)
+
+    async def unpublish(self, state: HostState) -> None:
+        await self._call("DELETE", f"/api/v1/dashboard/{state.dashboard_id}", missing_is_none=True)
+        await self.remove_charts(tuple(c for c in state.charts if c.managed))
+        if state.dataset_id:
+            await self._call("DELETE", f"/api/v1/dataset/{state.dataset_id}", missing_is_none=True)
+
+    # -- inside -----------------------------------------------------------
 
     async def _sign_in(self) -> None:
         body = await self._send(
@@ -140,10 +230,25 @@ class SupersetHost:
         self._http.headers.update({"X-CSRFToken": token, "Referer": self._base})
         self._signed_in = True
 
-    async def _call(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
+    @overload
+    async def _call(
+        self, method: str, path: str, *, missing_is_none: Literal[True], **kwargs: Any
+    ) -> dict[str, Any] | None: ...
+
+    @overload
+    async def _call(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]: ...
+
+    async def _call(
+        self, method: str, path: str, *, missing_is_none: bool = False, **kwargs: Any
+    ) -> dict[str, Any] | None:
         if not self._signed_in:
             await self._sign_in()
-        return await self._send(method, path, **kwargs)
+        try:
+            return await self._send(method, path, **kwargs)
+        except _NotFound:
+            if missing_is_none:
+                return None
+            raise
 
     async def _send(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         # Nothing of the request is put in an error: it may hold the password.
@@ -167,6 +272,8 @@ class SupersetHost:
             ) from None
         if response.status_code >= 400 or not isinstance(body, dict):
             message = body.get("message") if isinstance(body, dict) else None
+            if response.status_code == 404:
+                raise _NotFound(f"Superset has no {path} (404)")
             raise DashboardHostError(
                 f"Superset refused {method} {path} ({response.status_code}): {message}"
             )

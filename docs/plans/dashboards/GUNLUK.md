@@ -15,6 +15,43 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.4-trap-fixtures` | F1.4a + DuckDB notu | Gönderildi, PR yok |
 | `feat/f1.5-checks` | F1.5a | Gönderildi, PR yok |
 | `feat/f1.6-superset-bundle` | F1.6 | Gönderildi, PR yok |
+| `feat/f1.7-publish-safety` | F1.7 | Gönderildi, PR yok |
+
+## 2026-12-19 — F1.7: yayın güvenliği (`feat/f1.7-publish-safety`)
+
+**Önce denendi: mühür nerede dursun? (gerçek Superset 6.1)**
+
+| Yer | Sonuç |
+|---|---|
+| Dashboard `json_metadata` içinde kendi anahtarımız | **Reddedildi** (400, `Unknown field`) |
+| Dashboard `external_url` | Yazılıyor ama API geri vermiyor; okunamıyor |
+| Dataset `extra` (serbest JSON) | **Yazılıyor, geri okunuyor** |
+| Truejoin tarafında saklamak | Denenmedi: durum tutmak gerekir, başka makineden yayında kaybolur |
+
+Seçilen: dataset `extra`. Truejoin durum tutmuyor; mühür nesneyle birlikte geziyor. Mühür silinirse "mühürsüz" sayılıp yazılmıyor (güvenli tarafta kalıyor).
+
+**İkinci soru: mühür yazmadan önce hesaplanabilir mi?** Superset geri verirken üç şeyi kendi değiştiriyor: grafik `params` içine `datasource` ekliyor, yerleşimde `chartId`'yi yeniden numaralıyor, filtrede `datasetUuid`'yi `datasetId` yapıyor. Bunlar özetin dışında bırakılınca gönderilen ile geri okunan aynı özeti veriyor; gerçek Superset'te iki kez yayınla doğrulandı. Böylece mühür paketin içinde gidiyor (tek yazma) ve "geri okunan = gönderilen" denetimi de aynı özetle yapılıyor.
+
+**Ölçümler (gerçek Superset 6.1 + PostgreSQL, entegrasyon testi)**
+
+| Adım | Sonuç |
+|---|---|
+| İlk yayın | 9 grafik; toplam = elle hesaplanan = kaynağın kendi toplamı |
+| Tekrar yayın | Sapma yok, aynı nesneler |
+| Superset'te bir grafiğin adını değiştir | Durdu: `chart 'By hand' was changed`; hiçbir şey yazılmadı |
+| `force` | Üstüne yazdı |
+| Profilden bir boyut çıkar | `Top Product` grafiği silindi, 8 kaldı |
+| Geri al | Dashboard, grafikler, dataset silindi |
+| Okuma yetkisi olmayan hesap | `permission denied`; hata GRANT cümlelerini taşıyor; Superset'te iz kalmadı |
+
+Birim testleri sahte bir Superset ile koşuyor (`tests/dashboards/fake_superset.py`); gerçeğinin gözlenen davranışlarını taklit ediyor (yeniden numaralama, eski grafiklerin bağlı kalması, CSRF'siz isteğe giriş sayfası). Grafik sorgularını test dünyasında gerçekten çalıştırıyor.
+
+**Kararlar (kanıtla):**
+- Taslak profil yayınlanmaz; `allow_draft` ile yayınlanırsa "onaylı" görünmez ve uyarı döner.
+- Yetki hatasında ilk yayın geri alınır; güncellemede dashboard yerinde kalır ve mesaj bunu söyler (eskisini silmek daha kötü).
+- Kaynak verilmezse karşılaştırma yapılmaz; rapor `compared = False` der.
+
+**Açık:** MySQL'de GRANT cümlesinde host kısmı `'%'` yazılıyor (bilinemiyor). SQL Server ve Oracle bağlantılarıyla yayın denenmedi.
 
 ## 2026-12-19 — F1.6: Superset paketi ve istemci (`feat/f1.6-superset-bundle`)
 

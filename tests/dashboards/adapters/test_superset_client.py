@@ -7,178 +7,130 @@ import json
 import httpx
 import pytest
 
-from tests.dashboards.adapters.test_superset_bundle import publication
+from tests.dashboards.fake_superset import HTML, FakeSuperset
+from tests.dashboards.support import DuckDbSpeaking, load_world
+from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
+from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
+from truejoin.adapters.outbound.superset.bundle import build_publication
 from truejoin.adapters.outbound.superset.client import SupersetHost
-from truejoin.ports.dashboard_host import DashboardHostError
+from truejoin.ports.dashboard_host import DashboardHostError, HostDatabase
 
 SECRET = "s3cret-of-superset"
-HTML = httpx.Response(
-    200, text="<!doctype html><title>Sign in</title>", headers={"content-type": "text/html"}
-)
 
 
-class Server:
-    """Answers as Superset 6.1 was seen to, and keeps what it was sent."""
-
-    def __init__(self) -> None:
-        self.sent = publication()
-        self.requests: list[httpx.Request] = []
-        self.answers: dict[tuple[str, str], httpx.Response] = {}
-        self.chart_uuids = [
-            c["uuid"] for n, c in self.sent.files.items() if n.startswith("charts/")
-        ]
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        key = (request.method, request.url.path)
-        if key in self.answers:
-            return self.answers[key]
-        path, slug = request.url.path, self.sent.slug
-        if path == "/api/v1/security/login":
-            return httpx.Response(200, json={"access_token": "tok"})
-        if path == "/api/v1/security/csrf_token/":
-            return httpx.Response(200, json={"result": "csrf"})
-        if path == "/api/v1/database/":
-            return httpx.Response(
-                200,
-                json={
-                    "result": [
-                        {"id": 8, "database_name": "odoo", "uuid": "u-8", "backend": "postgresql"}
-                    ]
-                },
-            )
-        if path == "/api/v1/assets/import/":
-            if request.headers.get("x-csrftoken") != "csrf" or "referer" not in request.headers:
-                return HTML
-            return httpx.Response(200, json={"message": "OK"})
-        if path == f"/api/v1/dashboard/{slug}":
-            return httpx.Response(
-                200, json={"result": {"id": 31, "uuid": self.sent.dashboard_uuid}}
-            )
-        if path == f"/api/v1/dashboard/{slug}/datasets":
-            return httpx.Response(
-                200,
-                json={
-                    "result": [
-                        {
-                            "id": 17,
-                            "table_name": self.sent.dataset_name,
-                            "sql": "SELECT 1",
-                            "database": {"id": 8},
-                        }
-                    ]
-                },
-            )
-        if path == f"/api/v1/dashboard/{slug}/charts":
-            return httpx.Response(
-                200, json={"result": [{"id": i} for i, _ in enumerate(self.chart_uuids)]}
-            )
-        if path.startswith("/api/v1/chart/") and request.method == "GET":
-            return httpx.Response(
-                200, json={"result": {"uuid": self.chart_uuids[int(path.rsplit("/", 1)[1])]}}
-            )
-        if path == "/api/v1/chart/data":
-            return httpx.Response(200, json={"result": [{"data": [{"total_1": 6000.0}]}]})
-        return httpx.Response(404, json={"message": "Not found"})
-
-    def host(self) -> SupersetHost:
-        return SupersetHost(
-            "http://superset.test/", "admin", SECRET, transport=httpx.MockTransport(self)
-        )
-
-    def paths(self) -> list[str]:
-        return [r.url.path for r in self.requests]
+def sent(**options):
+    profile = load_world("odoo").profile
+    return build_publication(
+        builtin_patterns()["transactions"], profile, SqlglotDatasetCompiler().compile(profile),
+        database_uuid="db-8", **options,
+    )  # fmt: skip
 
 
-async def test_publish_signs_in_sends_sparse_and_reads_back() -> None:
-    server = Server()
-    async with server.host() as host:
-        done = await host.publish(server.sent)
+@pytest.fixture
+def server() -> FakeSuperset:
+    return FakeSuperset(DuckDbSpeaking.holding(load_world("odoo")))
+
+
+async def test_publish_signs_in_sends_sparse_and_reads_back(server: FakeSuperset) -> None:
+    publication = sent()
+    async with server.host(SECRET) as host:
+        state = await host.publish(publication)
 
     assert server.paths()[:3] == [
-        "/api/v1/security/login",
-        "/api/v1/security/csrf_token/",
-        "/api/v1/assets/import/",
-    ]
-    sent = server.requests[2]
-    assert sent.headers["authorization"] == "Bearer tok"
-    assert sent.headers["x-csrftoken"] == "csrf"
-    assert sent.headers["referer"] == "http://superset.test"
-    body = sent.content
-    assert b'name="sparse"' in body and b"true" in body
-    assert b'name="passwords"' not in body and SECRET.encode() not in body
-    assert (done.dashboard_id, done.dataset_id, done.database_id) == (31, 17, 8)
-    assert done.url == f"http://superset.test/superset/dashboard/{server.sent.slug}/"
-    assert done.chart_uuids == frozenset(server.chart_uuids)
+        "/api/v1/security/login", "/api/v1/security/csrf_token/", "/api/v1/assets/import/",
+    ]  # fmt: skip
+    request = server.requests[2]
+    assert request.headers["x-csrftoken"] == "csrf"
+    assert request.headers["referer"] == "http://superset.test"
+    assert b'name="sparse"' in request.content
+    assert b'name="passwords"' not in request.content and SECRET.encode() not in request.content
+    assert state.url == f"http://superset.test/superset/dashboard/{publication.slug}/"
+    assert state.database_id == 8
+    assert {c.uuid for c in state.charts} == publication.chart_uuids
+    assert all(c.managed for c in state.charts)
 
 
-async def test_it_signs_in_once() -> None:
-    server = Server()
+async def test_what_comes_back_hashes_as_what_was_sent(server: FakeSuperset) -> None:
+    # Superset renumbers charts, adds to their params and rewrites filter targets:
+    # none of that may look like a change.
+    publication = sent()
+    async with server.host() as host:
+        state = await host.publish(publication)
+
+    assert state.held == publication.seal
+    assert state.sealed == publication.seal
+    assert len(publication.seal) == 11  # nine charts, the dataset, the dashboard
+
+
+async def test_nothing_under_the_address_is_none(server: FakeSuperset) -> None:
+    async with server.host() as host:
+        assert await host.state(sent()) is None
+
+
+async def test_it_signs_in_once_and_lists_connections(server: FakeSuperset) -> None:
     async with server.host() as host:
         databases = await host.databases()
         await host.databases()
+        assert host.speaks(databases[0], "postgres")
+        assert not host.speaks(databases[0], "mysql")
+        assert not host.speaks(databases[0], "klingon")
+        assert await host.account(databases[0]) == "bi_ro"
 
     assert server.paths().count("/api/v1/security/login") == 1
-    assert [(d.id, d.name, d.uuid, d.backend) for d in databases] == [
-        (8, "odoo", "u-8", "postgresql")
-    ]
+    assert databases[0] == HostDatabase(8, "main", "db-8", "postgresql")
 
 
-async def test_a_sign_in_page_with_status_200_is_not_an_answer() -> None:
-    server = Server()
+async def test_a_sign_in_page_with_status_200_is_not_an_answer(server: FakeSuperset) -> None:
     server.answers[("POST", "/api/v1/assets/import/")] = HTML
     async with server.host() as host:
         with pytest.raises(DashboardHostError, match="no JSON"):
-            await host.publish(server.sent)
-    assert f"/api/v1/dashboard/{server.sent.slug}" not in server.paths()
+            await host.publish(sent())
+    assert server.imports == 0
 
 
-async def test_an_ok_with_nothing_written_is_caught_by_reading_back() -> None:
-    server = Server()
-    server.answers[("GET", f"/api/v1/dashboard/{server.sent.slug}")] = httpx.Response(
-        404, json={"message": "Not found"}
-    )
+async def test_an_ok_with_nothing_written_is_caught(server: FakeSuperset) -> None:
+    server.answers[("POST", "/api/v1/assets/import/")] = httpx.Response(200, json={"message": "OK"})
     async with server.host() as host:
-        with pytest.raises(DashboardHostError, match="404"):
-            await host.publish(server.sent)
+        with pytest.raises(DashboardHostError, match="nothing was written"):
+            await host.publish(sent())
 
 
-async def test_another_dashboard_under_the_same_address_is_refused() -> None:
-    server = Server()
-    server.answers[("GET", f"/api/v1/dashboard/{server.sent.slug}")] = httpx.Response(
-        200, json={"result": {"id": 1, "uuid": "someone-elses"}}
-    )
+async def test_another_dashboard_under_the_same_address_is_refused(server: FakeSuperset) -> None:
+    publication = sent()
     async with server.host() as host:
+        await host.publish(publication)
+        (board,) = server.dashboards.values()
+        server.dashboards = {"someone-elses": {**board, "uuid": "someone-elses"}}
         with pytest.raises(DashboardHostError, match="another dashboard"):
-            await host.publish(server.sent)
+            await host.state(publication)
 
 
-async def test_missing_charts_are_counted() -> None:
-    server = Server()
-    server.answers[("GET", f"/api/v1/dashboard/{server.sent.slug}/charts")] = httpx.Response(
-        200, json={"result": [{"id": 0}, {"id": 1}]}
-    )
+async def test_something_else_than_was_sent_is_refused(server: FakeSuperset) -> None:
+    publication = sent()
     async with server.host() as host:
-        with pytest.raises(DashboardHostError, match="2 of the 9 charts"):
-            await host.publish(server.sent)
+        await host.publish(publication)
+        # The next import is swallowed, and a chart differs from what is sent.
+        server.answers[("POST", "/api/v1/assets/import/")] = httpx.Response(
+            200, json={"message": "OK"}
+        )
+        server.chart_titled("Revenue over time")["params"]["time_grain_sqla"] = "P1D"
+        with pytest.raises(DashboardHostError, match="not what was sent: chart/"):
+            await host.publish(publication)
 
 
-async def test_the_dataset_must_be_the_one_sent() -> None:
-    server = Server()
-    server.answers[("GET", f"/api/v1/dashboard/{server.sent.slug}/datasets")] = httpx.Response(
-        200, json={"result": [{"id": 1, "table_name": "other", "database": {"id": 8}}]}
-    )
+async def test_a_seal_that_is_gone_or_broken_reads_as_none(server: FakeSuperset) -> None:
+    publication = sent()
     async with server.host() as host:
-        with pytest.raises(DashboardHostError, match="dataset"):
-            await host.publish(server.sent)
+        await host.publish(publication)
+        (dataset,) = server.datasets.values()
+        for broken in ({}, {"truejoin": "x"}, {"truejoin": {"seal": {"dashboard": 5}}}, None):
+            dataset["extra"] = broken
+            assert (await host.state(publication)).sealed is None
 
 
-async def test_the_password_is_in_no_error() -> None:
-    server = Server()
-    server.answers[("POST", "/api/v1/security/login")] = httpx.Response(
-        401, json={"message": "Not authorized"}
-    )
-    async with server.host() as host:
+async def test_the_password_is_in_no_error(server: FakeSuperset) -> None:
+    server.answers[("POST", "/api/v1/security/login")] = httpx.Response(401, json={"message": "no"})
+    async with server.host(SECRET) as host:
         with pytest.raises(DashboardHostError) as refused:
             await host.databases()
     assert SECRET not in str(refused.value) and "401" in str(refused.value)
@@ -196,29 +148,54 @@ async def test_the_password_is_in_no_error() -> None:
     assert unreachable.value.__cause__ is None
 
 
-async def test_figures_asks_the_published_dataset() -> None:
-    server = Server()
+async def test_figures_are_the_published_datasets_own(server: FakeSuperset) -> None:
+    publication = sent()
     async with server.host() as host:
-        done = await host.publish(server.sent)
-        rows = await host.figures(done, ("total_1",), ("dimension_1",))
+        state = await host.publish(publication)
+        (totals,) = await host.figures(state, ("total_1", "rows"))
+        by = await host.figures(state, ("total_1",), ("dimension_1",))
 
     asked = json.loads(server.requests[-1].content)
-    assert asked["datasource"] == {"id": 17, "type": "table"}
+    assert asked["datasource"] == {"id": state.dataset_id, "type": "table"}
     assert asked["queries"] == [{"metrics": ["total_1"], "columns": ["dimension_1"]}]
-    assert rows == [{"total_1": 6000.0}]
+    assert totals == {"total_1": 6000.0, "rows": 6}
+    assert {r["dimension_1"]: r["total_1"] for r in by} == {"Mobilya": 5700.0, "Aksesuar": 300.0}
 
 
-async def test_a_query_superset_cannot_run_is_an_error() -> None:
-    server = Server()
+async def test_a_query_superset_cannot_run_is_an_error(server: FakeSuperset) -> None:
     async with server.host() as host:
-        done = await host.publish(server.sent)
-        server.answers[("POST", "/api/v1/chart/data")] = httpx.Response(
-            200, json={"result": [{"error": "permission denied for table sale_order", "data": []}]}
-        )
+        state = await host.publish(sent())
+        server.deny = "permission denied for table sale_order"
         with pytest.raises(DashboardHostError, match="permission denied"):
-            await host.figures(done, ("total_1",))
+            await host.figures(state, ("total_1",))
+        server.answers[("POST", "/api/v1/chart/data")] = httpx.Response(
+            200, json={"result": [{"error": "column does not exist", "data": []}]}
+        )
+        with pytest.raises(DashboardHostError, match="column does not exist"):
+            await host.figures(state, ("total_1",))
         server.answers[("POST", "/api/v1/chart/data")] = httpx.Response(
             200, text="{broken", headers={"content-type": "application/json"}
         )
         with pytest.raises(DashboardHostError, match="broken JSON"):
-            await host.figures(done, ("total_1",))
+            await host.figures(state, ("total_1",))
+
+
+async def test_unpublish_removes_what_publications_wrote_and_nothing_else(
+    server: FakeSuperset,
+) -> None:
+    publication = sent()
+    async with server.host() as host:
+        state = await host.publish(publication)
+        # A chart a person made, placed on this dashboard by hand.
+        server.charts["theirs"] = {
+            "id": 999, "slice_name": "Mine", "viz_type": "table", "params": {},
+            "dataset_uuid": publication.dataset_uuid,
+        }  # fmt: skip
+        next(iter(server.dashboards.values()))["charts"].add("theirs")
+        state = await host.state(publication)
+        await host.unpublish(state)
+        assert await host.state(publication) is None
+        await host.unpublish(state)  # a second time is not an error
+
+    assert list(server.charts) == ["theirs"]
+    assert not server.dashboards and not server.datasets

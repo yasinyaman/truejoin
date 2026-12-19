@@ -44,9 +44,21 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   database connection Superset already has, named by its uuid: no database
   address or password is sent or kept. The client reads the dashboard back
   and can run each chart's query, because Superset's "OK" has been seen to
-  mean nothing was written. Not yet reachable from a command; and what
-  Superset shows is read by Superset's own database account, so Truejoin's
-  row rules, masks and audit do not apply to it.
+  mean nothing was written.
+  Publishing **does not write over work done in Superset**. Each publication
+  leaves a seal (one hash per object) with its dataset; the next one hashes
+  what Superset holds the same way and stops, naming what was changed,
+  unless told to write over it or to publish a copy beside it. Before
+  anything is written the profile must be certified, pass its checks at the
+  source, and fit the connection; afterwards every chart's query is run and
+  the totals must be the source's own. A first publication that fails those
+  is taken back, and when Superset's database account may not read the
+  tables the error carries the `GRANT SELECT` statements it needs. Charts a
+  newer publication no longer has are removed; charts a person added never
+  are. A dashboard can be unpublished.
+  Not yet reachable from a command; and what Superset shows is read by
+  Superset's own database account, so Truejoin's row rules, masks and audit
+  do not apply to it.
 - **A database can say which of its tables are served.**
   `databases[].options.included_tables` takes names or shell patterns
   (`["sale_*", "res_partner"]`); with it, only those tables get REST routes,

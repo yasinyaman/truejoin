@@ -18,6 +18,7 @@ import yaml
 from truejoin.domain.dashboards.identity import Identity, output_column
 from truejoin.domain.dashboards.pattern import Chart, Pattern
 from truejoin.domain.dashboards.profile import Profile
+from truejoin.domain.dashboards.seal import seal_of
 from truejoin.ports.dashboard_host import ChartQuery, Publication
 from truejoin.ports.dataset_sql import CompiledDataset
 
@@ -88,6 +89,9 @@ def build_publication(
         "extra": {"certification": {"certified_by": "Truejoin", "details": stamp}}
         if certified
         else {},
+        "description": (
+            "Written by Truejoin. Changes made here are noticed, and not written over unless asked."
+        ),
         "columns": [
             {
                 "column_name": role,
@@ -160,6 +164,10 @@ def build_publication(
         "metadata": {"native_filter_configuration": filters, "cross_filters_enabled": True},
     }
 
+    seal = seal_of(normal_objects(files))
+    # The seal travels with the dataset: Superset keeps "extra" as it is given.
+    files[f"datasets/{identity.dataset_name}.yaml"]["extra"]["truejoin"] = {"seal": seal}
+
     return Publication(
         slug=identity.slug,
         title=dashboard_title,
@@ -169,8 +177,109 @@ def build_publication(
         files=files,
         queries=tuple(queries),
         metrics=drawn.metrics,
+        metric_sql={name: metric_sql(name) for name in drawn.metrics},
         dropped=dict(drawn.dropped),
+        seal=seal,
     )
+
+
+class SupersetWriter:
+    """Implements :class:`truejoin.ports.dashboard_host.PublicationWriter`."""
+
+    write = staticmethod(build_publication)
+
+
+# -- what of each object carries meaning ------------------------------------
+#
+# The same three functions reduce what is sent and what Superset gives back,
+# so the two can be compared. Left out is what Superset adds or renumbers on
+# its own: ids, the datasource a chart's params repeat, a filter's dataset id.
+
+_PARAMS_SUPERSET_ADDS = frozenset({"datasource", "annotation_layers", "slice_id", "dashboards"})
+_PLAIN_NODES = frozenset({"ROOT", "GRID", "HEADER", "ROW", "CHART"})
+
+
+def normal_chart(title: str, viz_type: str, params: dict[str, Any]) -> dict[str, Any]:
+    kept = {k: v for k, v in params.items() if k not in _PARAMS_SUPERSET_ADDS}
+    return {"title": title, "viz": viz_type, "params": kept}
+
+
+def normal_dataset(
+    sql: str,
+    main_dttm_col: str | None,
+    columns: list[dict[str, Any]],
+    metrics: list[dict[str, Any]],
+) -> dict[str, Any]:
+    return {
+        "sql": (sql or "").strip(),
+        "time": main_dttm_col,
+        "columns": sorted(
+            [c["column_name"], c.get("verbose_name") or "", bool(c.get("is_dttm"))] for c in columns
+        ),
+        "metrics": sorted(
+            [
+                m["metric_name"],
+                m["expression"],
+                m.get("verbose_name") or "",
+                m.get("d3format") or "",
+            ]
+            for m in metrics
+        ),
+    }
+
+
+def normal_dashboard(
+    title: str, position: dict[str, Any], metadata: dict[str, Any]
+) -> dict[str, Any]:
+    rows: list[Any] = []
+    for row_id in position.get("GRID_ID", {}).get("children", []):
+        row = position.get(row_id, {})
+        if row.get("type") != "ROW":
+            rows.append(str(row.get("type")))
+            continue
+        cells: list[Any] = []
+        for child_id in row.get("children", []):
+            child = position.get(child_id, {})
+            meta = child.get("meta", {})
+            if child.get("type") == "CHART":
+                cells.append([meta.get("uuid"), meta.get("width"), meta.get("height")])
+            else:
+                cells.append(str(child.get("type")))
+        rows.append(cells)
+    others = sorted(
+        str(node.get("type"))
+        for node in position.values()
+        if isinstance(node, dict) and node.get("type") not in _PLAIN_NODES
+    )
+    filters = [
+        [
+            f.get("id"),
+            f.get("name"),
+            f.get("filterType"),
+            [t.get("column", {}).get("name") for t in f.get("targets", [])],
+        ]
+        for f in metadata.get("native_filter_configuration", [])
+    ]
+    return {"title": title, "rows": rows, "others": others, "filters": filters}
+
+
+def normal_objects(files: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The objects of a bundle, keyed as they are in a seal."""
+    objects: dict[str, Any] = {}
+    for name, content in files.items():
+        if name.startswith("charts/"):
+            objects[f"chart/{content['uuid']}"] = normal_chart(
+                content["slice_name"], content["viz_type"], content["params"]
+            )
+        elif name.startswith("datasets/"):
+            objects["dataset"] = normal_dataset(
+                content["sql"], content["main_dttm_col"], content["columns"], content["metrics"]
+            )
+        elif name.startswith("dashboards/"):
+            objects["dashboard"] = normal_dashboard(
+                content["dashboard_title"], content["position"], content["metadata"]
+            )
+    return objects
 
 
 def zipped(publication: Publication, now: datetime) -> bytes:

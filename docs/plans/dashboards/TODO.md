@@ -125,7 +125,7 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 
 ### [ ] F1.5b Kalan kontroller (K)
 - `date_shift` (saat dilimi kayması): saat dilimi bilgisi profilde yok; profil alanı gerekiyor.
-- `published_matches`: Superset'e bağlı, F1.9 ile birlikte.
+- ~~`published_matches`~~: F1.7'de yayın akışının içinde yapıldı.
 - Onay akışına bağlama (stop → `certify` reddeder): F1.8 komutlarıyla.
 
 ### [x] F1.6 Superset paketi ve istemci (B) — bitti 2026-12-19
@@ -136,11 +136,14 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 - Başarı ölçütü sağlandı: nesneler geri okunuyor, her grafik sorgusu çalışıyor, Superset'in hesapladığı sayılar elle hesaplananla aynı (iki dünya, gerçek Superset 6.1).
 - **Yapılmadı:** komut yok (F1.8); sapma / artık temizliği / geri alma yok (F1.7); `view` modu yok (F5).
 
-### [ ] F1.7 Yayın güvenliği (B)
-- `application/dashboards/publishing.py`. Yazmadan önce tam denetim (yarım içe aktarma iz bırakıyor).
-- Sapma: son yayının geri okunan parmak izi saklanır; farklıysa dur, farkı göster. `--force` ezer, `--as-copy` yeni kimlik.
-- **Artık temizliği:** kalıptan çıkan grafikler silinir. `unpublish` komutu.
-- Gereken GRANT listesi üretilir (hangi tablolar, hangi kullanıcı).
+### [x] F1.7 Yayın güvenliği (B) — bitti 2026-12-19
+- `application/dashboards/publishing.py`: `Publisher.plan` (hiçbir şey yazmaz), `publish`, `unpublish`.
+- **Yazmadan önce:** profil onaylı mı (taslak ancak açıkça istenirse), kontroller kaynakta geçiyor mu, bağlantı var ve doğru türde mi, Superset'teki hali son yayınla aynı mı.
+- **Sapma:** her yayın nesne başına bir özet (mühür) bırakır; mühür Superset'te dataset'in `extra` alanında durur, Truejoin'de durum tutulmaz. Fark varsa durur ve neyin değiştiğini adıyla söyler. `force` ezer, `copy` yanına yenisini açar.
+- **Yazdıktan sonra:** her grafiğin sorgusu çalıştırılır; toplamlar kaynağın kendi toplamıyla karşılaştırılır (`published_matches`). İlk yayın bunlardan geçemezse geri alınır.
+- **Artık temizliği:** yeni yayında olmayan, daha önce Truejoin'in yazdığı grafikler silinir. İnsanın eklediği grafik silinmez.
+- **GRANT listesi:** `domain/dashboards/grants.py`; yetki hatasında hata mesajının içinde gelir.
+- Gerçek Superset 6.1'de uçtan uca sınandı (ilk yayın, tekrar, elle değişiklik, ezme, grafik düşmesi, geri alma, yetkisiz hesap).
 
 ### [ ] F1.8 Komutlar ve ayarlar (O)
 ```

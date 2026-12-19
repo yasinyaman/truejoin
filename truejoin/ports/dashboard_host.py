@@ -1,7 +1,7 @@
 """Port: the BI tool a dashboard is published to.
 
 What goes over this port is a publication worked out beforehand; the host
-stores it and is then asked what it stored and what its queries return,
+stores it and is then asked what it holds and what its queries return,
 because a host's "OK" has been seen to mean nothing was written.
 """
 
@@ -9,6 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+
+from truejoin.domain.dashboards.pattern import Pattern
+from truejoin.domain.dashboards.profile import Profile
+from truejoin.ports.dataset_sql import CompiledDataset
 
 
 class DashboardHostError(RuntimeError):
@@ -48,20 +52,62 @@ class Publication:
     files: dict[str, dict[str, Any]]
     queries: tuple[ChartQuery, ...]
     metrics: tuple[str, ...]
+    #: Each metric as SQL over the dataset's columns, to ask the source the same.
+    metric_sql: dict[str, str] = field(default_factory=dict)
     #: Charts the pattern has and this profile cannot draw, with the roles lacking.
     dropped: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    #: One hash per object written (see ``domain.dashboards.seal``).
+    seal: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def chart_uuids(self) -> frozenset[str]:
+        return frozenset(
+            str(content["uuid"])
+            for name, content in self.files.items()
+            if name.startswith("charts/")
+        )
 
 
 @dataclass(frozen=True, slots=True)
-class Published:
-    """What the host says it holds after a publication."""
+class HostChart:
+    id: int
+    uuid: str
+    title: str
+    #: Written by a publication (as against added on the host by a person).
+    managed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class HostState:
+    """What the host holds now under a publication's address."""
 
     dashboard_id: int
     dataset_id: int
-    url: str
-    chart_uuids: frozenset[str]
-    dataset_sql: str
     database_id: int
+    url: str
+    charts: tuple[HostChart, ...]
+    #: The seal the last publication left, if it is still there.
+    sealed: dict[str, str] | None
+    #: The same hashes, of what is held now.
+    held: dict[str, str]
+    #: What to call each object when saying it changed.
+    titles: dict[str, str]
+
+
+class PublicationWriter(Protocol):
+    def write(
+        self,
+        pattern: Pattern,
+        profile: Profile,
+        dataset: CompiledDataset,
+        *,
+        database_uuid: str,
+        lang: str = "en",
+        title: str | None = None,
+        variant: str = "",
+    ) -> Publication:
+        """Everything the host is to hold for ``profile`` drawn as ``pattern``."""
+        ...
 
 
 class DashboardHost(Protocol):
@@ -69,7 +115,23 @@ class DashboardHost(Protocol):
         """The connections the host has, to publish against one of them."""
         ...
 
-    async def publish(self, publication: Publication) -> Published:
+    def speaks(self, database: HostDatabase, dialect: str) -> bool:
+        """Whether ``database`` is of the kind a profile in ``dialect`` was written for."""
+        ...
+
+    async def account(self, database: HostDatabase) -> str:
+        """The database account the host reads ``database`` with."""
+        ...
+
+    async def state(self, publication: Publication) -> HostState | None:
+        """What the host holds under the publication's address; None when nothing.
+
+        Raises:
+            DashboardHostError: If the address is taken by another dashboard.
+        """
+        ...
+
+    async def publish(self, publication: Publication) -> HostState:
         """Store ``publication`` and read it back.
 
         Raises:
@@ -79,7 +141,15 @@ class DashboardHost(Protocol):
         ...
 
     async def figures(
-        self, published: Published, metrics: tuple[str, ...], columns: tuple[str, ...] = ()
+        self, state: HostState, metrics: tuple[str, ...], columns: tuple[str, ...] = ()
     ) -> list[dict[str, Any]]:
         """Run one query on the published dataset, as a chart would."""
+        ...
+
+    async def remove_charts(self, charts: tuple[HostChart, ...]) -> None:
+        """Delete charts a newer publication no longer has."""
+        ...
+
+    async def unpublish(self, state: HostState) -> None:
+        """Delete the dashboard, the charts publications wrote and the dataset."""
         ...
