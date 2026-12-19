@@ -15,6 +15,12 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   package: a table of events with a date, up to three measures and four
   dimensions. What a given set of bound roles can draw, and which charts drop
   out for want of which role, is `usable()`.
+  A **profile** says how one database's tables play those roles: the fact
+  table, the joins from it, the rows that count and the expression behind
+  each role, each with the evidence it rests on. Its certification is of its
+  definition (a digest of what it reads): change a condition or an expression
+  and it is a draft again; reword a title and it is not. Profiles are read
+  from and written to YAML a person can review.
 - **A database can say which of its tables are served.**
   `databases[].options.included_tables` takes names or shell patterns
   (`["sale_*", "res_partner"]`); with it, only those tables get REST routes,

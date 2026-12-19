@@ -91,10 +91,11 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 - Yüklenirken reddedilenler testli (20 durum): tanımsız rol/metrik, yanlış tür, döngülü oran, sığmayan satır, bilinmeyen biçim.
 - **Ertelendi:** Superset `native_filter_configuration` denemesi F1.6'ya taşındı (filtreler kalıpta yalnız rol listesi).
 
-### [ ] F1.2 Profil modeli (O)
-- `domain/dashboards/profile.py`, `evidence.py`. Biçim ANALIZ 5.3: her alan `source` ve `confidence` taşır.
-- Durum `draft | certified`; içerik değişince `draft`'a döner.
-- Saf fonksiyon: `usable(pattern, profile)` → kullanılabilir grafikler ve düşenler, nedenleriyle.
+### [x] F1.2 Profil modeli (O) — bitti 2026-12-19
+- `domain/dashboards/profile.py`, `adapters/outbound/dashboards/profile_files.py`.
+- Onay bir **tanımın** onayıdır: tablolar, join'ler, koşullar, ifadeler. Bunlar değişince profil kendiliğinden taslağa döner; başlık, gerekçe ve kanıt değişince dönmez.
+- Dosyaya yazılıp geri okununca aynı profil; elle düzenlenen onaylı dosya taslak olur.
+- **Sonraya kalan:** şema parmak izi F3.1'de (şema bilgisi gerektiriyor); ifadelerin SQL denetimi F1.3'te.
 
 ### [ ] F1.3 Dataset SQL üretici (B)
 - `ports/dataset_sql.py`, `adapters/outbound/sqlglot_dataset.py`: `select_sql(profile, dialect)`; isteğe bağlı `view_sql(...)`.

@@ -10,6 +10,20 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f0.4-reported-identifiers` | F0.4a + ADR 15 | Gönderildi, PR yok |
 | `feat/f1.0-adr-dashboards` | F1.0: ADR 16 | Gönderildi, PR yok |
 | `feat/f1.1-pattern-model` | F1.1 | Gönderildi, PR yok |
+| `feat/f1.2-profile-model` | F1.2 | Gönderildi, PR yok |
+
+## 2026-12-19 — F1.2: profil modeli (`feat/f1.2-profile-model`)
+
+**Tasarım kararı: onay neyin onayı?** Profilin iki yüzü var: *tanım* (dashboard'un okuduğu: tablolar, join'ler, koşullar, ifadeler) ve *anlatım* (başlık, gerekçe, kanıt). Onay tanımın özetine (sha256) bağlı. Durum saklanan bir alan değil, hesaplanıyor: özet tutuyorsa `certified`, tutmuyorsa `draft`. Böylece "onaylı dosyayı elle değiştirip onaylı bırakmak" mümkün değil.
+
+**Testle sabitlenen ayrıntılar:**
+- Koşulu, ifadeyi, join türünü, tabloyu, diyalekti değiştirmek ya da rol silmek → taslak.
+- Başlığı, gerekçeyi, kanıtı değiştirmek → onaylı kalır.
+- İfadede boşluk farkı değişiklik sayılmaz; ama tırnak içindeki boşluk sayılır (`'sale'` ≠ `'sale '`). İlk yazdığım hali tırnak içini de eşitliyordu; değeri değiştiren bir düzenlemeyi kaçırırdı.
+- Join yalnız kendinden önceki tabloya bağlanabilir; ileriye bağlanan reddedilir.
+- Kanıtı yazılmamış parça `unstated` görünür; "zayıf kanıt" ile "kanıt yok" ayrı.
+
+**Sınır:** model ifadeleri ayrıştırmıyor (domain katmanı sqlglot kullanamaz). `s.state = 'sale'; DROP …` gibi bir ifade burada geçer; onu F1.3'teki üretici reddedecek. F1.3 bitmeden profil hiçbir yerde çalıştırılmıyor.
 
 ## 2026-12-19 — F1.1: kalıp modeli (`feat/f1.1-pattern-model`)
 
