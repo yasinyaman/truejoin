@@ -1,0 +1,285 @@
+# TODO (v2): otomatik keşif → profil → Superset dashboard
+
+Claude Code için iş listesi. Gerekçe ve ölçümler `ANALIZ.md`'de; önce onu okuyun. `spike/` çalışan referanstır, üretim kodu değildir.
+
+**Hedef:** herhangi bir ilişkisel şema, en az elle müdahale. Odoo ve ERPNext hedef değil, sistem testi şemalarıdır.
+
+## Çalışma kuralları
+
+1. Depodaki `CLAUDE.md` geçerlidir ve buradakinden önce gelir.
+2. Her görev bir dal ve bir PR. Sıra: düşen testi yaz → doğru nedenle düştüğünü gör → düzelt → tüm kontroller.
+3. Kod, commit ve `docs/docs` İngilizce; kullanıcıya görünen metin İngilizce + Türkçe.
+4. **Ürüne özgü kelime yok.** Keşif kodunda `sale`, `order`, `tab`, `odoo` gibi bir sabit geçemez; bir test bunu denetler (F2.0). Ürün bilgisi yalnız `tests/` altında durur.
+5. Eşikler ölçümden önce yazılır ve commit'lenir. Test geçsin diye eşik veya kural gevşetilmez.
+6. Ayrılmış şemalara bakarak kural ayarlanmaz.
+7. Odoo/ERPNext kodu veya SQL'i kopyalanmaz.
+8. **🛑 DUR** olan yerde kod yazmadan kullanıcıya sorulur.
+
+Her görevin sonunda:
+
+```bash
+uv run --frozen pytest                                   # taban: 4.305 geçti, 11 atlandı
+uv run --frozen ruff check truejoin tests bench demo && uv run --frozen ruff format --check truejoin tests bench demo
+uv run --frozen mypy truejoin
+uv run --frozen pytest tests/fusion/architecture/test_dependency_rules.py -q
+uv run --frozen mkdocs build --strict                    # docs değiştiyse
+```
+
+Boyut: **K** yarım gün, **O** 1–2 gün, **B** 3–5 gün. Tahmindir.
+
+## Özet
+
+| Faz | Sonuç | Kaba süre | Sonunda karar |
+|---|---|---|---|
+| 0 | Truejoin gerçekçi şemaları doğru okur | ~1 hafta | – |
+| 1 | Elle yazılmış profilden dashboard (hat çalışıyor) | ~2,5 hafta | Sayılar hakemle tutuyor mu |
+| 2 | Otomatik keşif taslak profil üretir | ~3 hafta | Müdahale hedefi tutuyor mu |
+| 3 | Profil saklanır ve yeniden kullanılır | ~1,5 hafta | **İlk sürüm** |
+| 4 | SQL Server, Oracle, hacim | ~2 hafta | Ayrılmış şemalarda ölçüm |
+| 5 | Model yardımı, istekten dashboard, alan kalıpları | açık | – |
+
+Süreler tek kişi, tam zaman varsayımıyla tahmindir. Faz 1 bitmeden Faz 2'ye geçilmez: hat çalışmadan keşfin çıktısı sınanamaz.
+
+---
+
+## Faz 0: Genel hatalar
+
+Hepsi gerçekçi şemalarda bulundu; keşiften bağımsız değerli.
+
+### [x] F0.1 PostgreSQL anahtarlarını `pg_constraint` ile oku (O) — bitti 2026-12-19
+- **Dosya:** `truejoin/adapters/outbound/db/postgres.py` → `get_table_schema`
+- **Sorun:** SELECT yetkili kullanıcı PK/FK göremiyor; bileşik FK çapraz çarpım veriyor.
+- **Yap:** `pk_query` ve `fk_query` yerine `spike/pg_keys.sql`. Dönen kolon adları ve `fetch` sırası aynı kalsın.
+- **Test** (`tests/warp/integration/test_postgres_adapter.py`): yalnız `GRANT SELECT` verilmiş rol; iki kolonlu anahtar tam 2 satır; başka şemaya giden FK'nin davranışı sabitlensin.
+- **Sonuç:** düzeltmeden önce 2 test düştü, sonra geçti. Başka şemaya giden FK eskisi gibi **bildirilmiyor** (bilinçli: geçit tek şema okur). Docker'sız ortam için `WARP_POSTGRES_HOST` eklendi.
+
+### [ ] F0.2 `_` ile başlayan kolon (O)
+- **Önce ölç:** hata yalnız sunucu açılışında mı, komut satırında da mı? Sonucu `ANALIZ.md` B3'e yaz.
+- **Dosya:** `truejoin/application/gateway/schema_discovery.py` (`create_model`)
+- **Yap:** güvenli iç ad + gerçek adla `alias`; dışarıda her yerde gerçek ad. Tek tablonun modeli kurulamıyorsa sunucu düşmesin, tablo atlansın ve nedeni yazılsın.
+
+### [ ] F0.3 Tablo izin listesi (K)
+- `options.included_tables` (ad veya kalıp), önce izin sonra `excluded_tables`. Dosyalar: `application/settings.py`, `schema_discovery.py`, `domain/settings_catalog.py`, konsol çevirileri.
+
+### [ ] F0.4 Boşluklu ve özel karakterli tablo adları (B) — 🛑 DUR
+- Genel keşif taban tabloları okuyacağı için artık gerekli (ERPNext'te 614 tablo).
+- `sanitize_identifier` bilerek katı; gevşetmek güvenlik kararıdır. Önce kısa ADR taslağı: yalnız şema keşfinden gelen adlar, motora göre kaçışlı tırnaklama, kullanıcıdan gelen ad için kural değişmez.
+- Ara çözüm: keşif ve kontrol sorguları sqlglot üreteciyle tırnaklanır (F1.3), REST route'ları bu tabloları atlar.
+
+---
+
+## Faz 1: Hat — elle yazılmış profilden dashboard
+
+Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Faz 2'de keşfin karşılaştırılacağı beklenen cevaplar olur.
+
+### [ ] F1.0 ADR 0015 (K) — 🛑 DUR, onay ister
+- `docs/docs/adr/0015-discovery-profiles-superset.md`, `adr/README.md`, `mkdocs.yml`.
+- ANALIZ 5.4'teki K1–K8, kanıt merdiveni, "satır kuralları, maskeler ve denetim kaydı dashboard okumalarını kapsamaz" cümlesi.
+
+### [ ] F1.1 Kalıp modeli ve `islem` kalıbı (O)
+- `domain/packs/pattern.py`. Roller: `kimlik`, `tarih`, `olcu[1..n]`, `boyut[0..n]`, `durum`, `ust_kimlik` (başlık).
+- Dashboard: ölçü başına KPI (en çok 3), zaman trendi, ilk 2 boyuta göre kırılım, ilk 10 tablosu.
+- **Filtreler:** tarih aralığı ve boyut filtreleri kalıbın parçası (v1'de unutulmuştu). Superset `native_filter_configuration` biçimi **doğrulanmadı**; önce küçük deneme.
+- Yüklenirken reddet: tanımsız role bakan grafik, döngülü oran, 12 kolona sığmayan satır, bilinmeyen biçim sürümü.
+
+### [ ] F1.2 Profil modeli (O)
+- `domain/packs/profile.py`, `evidence.py`. Biçim ANALIZ 5.3: her alan `source` ve `confidence` taşır.
+- Durum `draft | certified`; içerik değişince `draft`'a döner.
+- Saf fonksiyon: `usable(pattern, profile)` → kullanılabilir grafikler ve düşenler, nedenleriyle.
+
+### [ ] F1.3 Dataset SQL üretici (B)
+- `ports/dataset_sql.py`, `adapters/outbound/sqlglot_dataset.py`: `select_sql(profile, dialect)`; isteğe bağlı `view_sql(...)`.
+- İfade denetimi: yalnız bildirilen alias'ların kolonları; `Query`, `AggFunc`, `Window`, tablo okuyan fonksiyon, çoklu ifade yasak. Örnek: `sqlglot_semantic._expression_sql`.
+- Join denetimi: hedef kolon tek başına anahtar olmalı; değilse reddet.
+- Her ad üreteçle tırnaklanır (boşluk, büyük harf, ayrılmış kelime).
+- **Test:** PostgreSQL, MySQL, T-SQL, Oracle için sabit beklenen SQL; saldırı girdileri (`;`, yorum, alt sorgu, dosya okuyan fonksiyon, bildirilmemiş tablo); `hypothesis`.
+
+### [ ] F1.4 Sistem testi şemaları (O)
+- `tests/packs/fixtures/{odoo,erpnext}/`: gereken tabloların **elle yazılmış** küçük kopyası, veri, beklenen profil, hakem sayılar.
+- Verideki tuzaklar (her biri bir yanlışı görünür kılar):
+
+| Tuzak | Yakaladığı hata |
+|---|---|
+| Taslak ve iptal kayıt | Eksik durum filtresi |
+| Yabancı para, kur ≠ 1 | Kur yönü (Odoo demo verisi bunu sınamıyor) |
+| Not/bölüm satırı | Satır filtresi |
+| İki etiketli kayıt | Çoğalan join |
+| Yalnız bir dilde adı olan ürün | Boş etiket |
+| Farklı para birimli iki şirket | Karışan toplam |
+| Gece yarısına yakın kayıt | Gün kayması |
+| 24 aya yayılmış tarih | Dönem karşılaştırması |
+
+- `docker/erp/`: gerçek Odoo 19 ve ERPNext 15 (`make erp-up`), CI dışı. Hakem: `sale.report`, Sales Analytics.
+
+### [ ] F1.5 Kontroller (O)
+- `application/packs/checker.py`, ANALIZ 5.6. Yalnız SELECT, süre sınırlı. Para karşılaştırması `Decimal`.
+- Her kontrol için onu bozan bir profil testi.
+
+### [ ] F1.6 Superset paketi ve istemci (B)
+- `domain/packs/identity.py`: uuid5. Veritabanı kimliği kalıptan **bağımsız**; kalıp sürümü kimliğe girmez.
+- `adapters/outbound/superset/bundle.py` (saf): **sanal dataset** varsayılan. Referans `spike/superset_bundle.py` (`DATASET_SQL_FILE` modu).
+- `client.py` (httpx): giriş → CSRF + `Referer` → içe aktar → geri oku. Durum koduna güvenme; JSON değilse hata.
+- **Var olan bağlantıyı kullan** (`--database <ad>`): önce küçük deneme, çünkü doğrulanmadı. Çalışmazsa şifre şifreli ayar deposunda tutulur.
+- Başarı ölçütü: nesneler geri okunur, her grafik sorgusu çalışır, KPI'lar Truejoin'in hesabıyla tutar.
+
+### [ ] F1.7 Yayın güvenliği (B)
+- `application/packs/publishing.py`. Yazmadan önce tam denetim (yarım içe aktarma iz bırakıyor).
+- Sapma: son yayının geri okunan parmak izi saklanır; farklıysa dur, farkı göster. `--force` ezer, `--as-copy` yeni kimlik.
+- **Artık temizliği:** kalıptan çıkan grafikler silinir. `unpublish` komutu.
+- Gereken GRANT listesi üretilir (hangi tablolar, hangi kullanıcı).
+
+### [ ] F1.8 Komutlar ve ayarlar (O)
+```
+truejoin profile check   -d <db> -f profil.yaml
+truejoin profile certify -d <db> -f profil.yaml
+truejoin dashboard publish   -d <db> [--dry-run] [--mode view]
+truejoin dashboard status    -d <db>
+truejoin dashboard unpublish -d <db>
+```
+- `superset: {url, username, password, verify_tls}`; şifre gizli, adres tehlikeli ayar; üretimde `http://` reddedilir.
+
+### [ ] F1.9 Gerçek Superset testi (O)
+- `docker/superset/`: 6.1.0, PostgreSQL meta veritabanı, `mysqlclient`.
+- Senaryolar: yayın → sayılar tutar; tekrar → kopya yok; elle değişiklik → durur; bozuk profil → hiçbir şey değişmez; grafik çıkar → artık kalmaz.
+- En dar Superset rolünü bul. Superset yalnız OIDC ile giriş yapıyorsa API girişinin yolu belgelensin.
+
+**🛑 Kontrol noktası 1.** İki sistem testi şemasında dashboard sayıları hakemle tutmalı. Kullanıcı ekranı görür.
+
+---
+
+## Faz 2: Otomatik keşif
+
+### [ ] F2.0 Ölçüm düzeni ve eşikler — **koddan önce** (O)
+- `bench/discovery/`: her şema için beklenen profil; çıktı ile karşılaştıran puanlayıcı; müdahale sayacı.
+- Test: keşif kodunda ürüne özgü kelime yok (yasak kelime listesi, `truejoin/application/packs` ve `domain/packs` taranır).
+- Ayrılmış şemalar ve beklenen cevapları **şimdi** commit'lenir (Faz 4'te kullanılacak).
+- **Eşikler (bugün yazıldı):**
+
+| Ölçü | Eşik |
+|---|---|
+| Beklenen işlem tablosu ilk 5 adayda | her şemada |
+| Join yolu doğru | ≥ %90 |
+| Rol doğru (tarih, ölçü, boyut) | ≥ %80 |
+| Yanlış ama "emin" sonuç | 0 |
+| Hakem sayısına ulaşmak için soru | ≤ 3 |
+| Sıfır soruyla yayın | **yasak** (onay kapısı) |
+
+### [ ] F2.1 Tablo profilleyici (O)
+- `ports/table_profiler.py`, `adapters/outbound/db/profiler.py`: satır tahmini, kolon başına kardinalite, boşluk oranı, en sık değerler (yalnız düşük kardinalitede), min/max tarih.
+- Büyük tabloda örnekleme; tablo başına süre ve satır sınırı. Kişisel veri etiketli kolondan değer alınmaz.
+
+### [ ] F2.2 İşlem tablosu adayları (O)
+- `application/packs/discovery.py`. Sinyaller: sayısal ölçü kolonları, iş tarihi, dışa işaret eden kolonlar, satır hacmi, başlık–satır ilişkisi. İlk deneme ANALIZ 2.3'te.
+- Çıktı sıralı aday listesi; ilk 8'den fazlası gösterilmez. Kullanıcı aday seçebilir (1 müdahale).
+
+### [ ] F2.3 İlişkiler: FK olmayan şema (B)
+- Bildirilmiş FK varsa onlar. Yoksa: ad + tür + **değer örtüşmesi** ile aday; Truejoin'in mevcut `verify_relationships` ve `value_overlap` kullanılır.
+- **Asıl sınav ERPNext** (0 FK). Ürünün sözlük tablosunu okumak yasak; yalnız genel sinyaller.
+- Başlık–satır kalıbı: çocukta ebeveyn kimliği + ayırt edici tür kolonu (`parent` + `parenttype` gibi) genel bir kalıp olarak tanınır, ada bağlı kalmadan.
+
+### [ ] F2.4 Roller (O)
+- Tarih: iş tarihi, denetim kolonları değil (boşluk oranı, dağılım, başlıkta olması).
+- Ölçü ve boyut ayrımı: tür + kardinalite. Etiket çözme: kimlik → görünen ad (JSON adlar dahil; dil seçimi ayardan).
+- Kişisel veri etiketli kolon boyut olamaz.
+
+### [ ] F2.5 Mutabakat (B) — en riskli parça
+- `application/packs/reconciliation.py`: satır toplamı ile başlık toplamını karşılaştır.
+- Kur: çarp / böl / hazır kolon adaylarını dene; tutanı seç ve kanıtı kaydet. Hiçbiri tutmuyorsa soru.
+- Filtre: hangi durum değerleri dışlanınca mutabakat bozulmuyor; bu yalnız **kanıttır**, karar değildir.
+- **Önce küçük deneme** (kurlu Odoo verisiyle); sonuç `ANALIZ.md`'ye. Fikir tutmuyorsa 🛑 DUR.
+
+### [ ] F2.6 View ve sorgu geçmişinden filtre (O)
+- Mevcut `catalog suggest` altyapısı (`history_mining.py`): view'lardaki ve geçmişteki `WHERE` koşulları filtre **önerisi** olur.
+- Odoo'da 6 view var, ERPNext'te 0: olmadığında sessizce atlanır.
+
+### [ ] F2.7 Sorular ve tek onay ekranı (O)
+```
+truejoin dashboard auto -d <db>
+```
+- Gösterir: seçilen tablo ve nedeni, join'ler, her filtre ve dışladığı pay, roller ve kaynakları, kontrol sonuçları, 3 örnek sayı.
+- Soru kuralı: yalnız kanıt merdiveninin çözemediği; her soru seçenekli ve etkisiyle ("`draft` dahil edilirse ciro +%21").
+- Soru sayısı profile yazılır (`questions_asked`).
+- `--yes` yalnız parmak izi tutan **onaylı** profil için çalışır.
+
+### [ ] F2.8 Kataloğa bağlama (O)
+- Onaylanan profilin ölçüleri kataloğa taslak ölçü olarak yazılır (`catalog_review.add_sql_attributes`, `certified=False`).
+- İfade dili farkı: profil kaynak dilinde, katalog DuckDB dilinde; çeviri sqlglot ile, çevrilemeyen atlanır ve söylenir.
+
+**🛑 Kontrol noktası 2.** F2.0 eşikleri iki görülmüş şemada raporlanır. Tutmuyorsa hangi basamağın yetmediği yazılır ve durulur.
+
+---
+
+## Faz 3: Profil deposu
+
+### [ ] F3.1 Parmak izi (O)
+- `domain/packs/fingerprint.py`: profilin dokunduğu tablo, kolon ve tür ailesinden. Veritabanı adı, şema adı ve satır girmez.
+- Eşleşme düzeyleri: tam; uyumlu (gereken her kolon aynı tür ailesiyle var); yok.
+
+### [ ] F3.2 Depo (O)
+- `ports/profile_store.py` + dosya deposu (`settings.packs.storage_path`). Atomik yazma; yol dışına çıkan ad reddedilir.
+- Her profil: içerik, parmak izi, kim onayladı, ne zaman, kaç soruyla.
+
+### [ ] F3.3 Yeniden kullanım (O)
+- Yeni veritabanında: depoda eşleşen profil ara → taslak uygula → kontroller → tek onay.
+- **Ölç:** aynı şemanın ikinci kurulumunda soru sayısı 0, onay 1.
+- Parmak izi tutup kontroller tutmuyorsa (özelleştirilmiş kurulum) profil reddedilir, keşif çalışır.
+
+### [ ] F3.4 Şema değişimi (O)
+- Kurulumda parmak izi her yayında yeniden hesaplanır; değiştiyse yayın durur, yalnız etkilenen roller için keşif yeniden çalışır.
+
+### [ ] F3.5 Dışa ve içe aktarma (K)
+```
+truejoin profile list | show | export | import
+```
+- İçe alınan her zaman taslaktır. Dışa aktarılanda sabit değer taşıyan filtreler listelenip onay istenir.
+
+### [ ] F3.6 Belgeler (O)
+- `docs/docs/dashboards.md`, README özeti, `compare.md`, `llms.txt`, CHANGELOG. "Apache Superset" tam adıyla, logosuz.
+
+**🛑 Kontrol noktası 3, ilk sürüm.** Temiz makinede belgelerdeki adımlarla: keşif → onay → dashboard; ikinci kurulumda sıfır soru.
+
+---
+
+## Faz 4: Genelleme kanıtı
+
+- [ ] F4.1 SQL Server örnek şeması: Truejoin ODBC yolu + Superset sürücüsü; keşif **hiç ayarlanmadan** çalıştırılır, sonuç raporlanır. (B)
+- [ ] F4.2 Oracle örnek şeması: aynı. Büyük harfli adlar. (B)
+- [ ] F4.3 Hacim: 1 ve 5 milyon satır üreteci; profilleme ve dashboard süreleri; hacim sinyalinin aday sıralamasına etkisi. (O)
+- [ ] F4.4 Sonuç yazısı: ayrılmış şemalarda eşikler tuttu mu, tutmadıysa neden. Rakamlar olduğu gibi yazılır. (K)
+
+**🛑 Kontrol noktası 4.** Ayrılmış şemalarda eşikler tutmuyorsa: kural mı eksik, yaklaşım mı yanlış? Kullanıcıyla karar.
+
+---
+
+## Faz 5: Sonrası (sırasız)
+
+- [ ] Model yardımı: yalnız `unsure` rollerde, adaydan numara seçer; kazanç ölçülür, yoksa kapalı kalır
+- [ ] Türkçe istekten dashboard: plan yalnız profil içi adlara işaret eder; 30 istekli ölçüm seti koddan önce
+- [ ] Alan kalıpları (`satis`, `alacak`): `islem` üzerine özelleşme
+- [ ] View modu ve Superset satır yetkisi (şirket kolonu)
+- [ ] Superset 7.x
+- [ ] Konsol ekranı: onay ekranının web hali; kılavuz ve Türkçesi aynı PR'da (🛑 tasarım onayı)
+- [ ] İlk gerçek kullanıcıyla deneme ve vazgeçme ölçütleri (🛑 kullanıcı)
+
+---
+
+## Açık sorular (varsayılanla ilerlenir)
+
+| Soru | Varsayılan | Kesinleşme |
+|---|---|---|
+| Varsayılan mod | Sanal dataset | F1.0 |
+| Soru bütçesi | Tablo başına 3 | F2.0 |
+| Aynı anda kaç işlem tablosu | 1 (kullanıcı seçer) | F2.2 |
+| Profil dışarıyla paylaşılacak mı | Dosya olarak evet; merkezi depo yok | F3.5 |
+| Komut adları | `dashboard`, `profile` | F1.8 |
+
+## Başlatma
+
+Dosyaları depoda `docs/plans/dashboards/` altına koyun (yayımlanan siteye girmez). Claude Code'a:
+
+```
+docs/plans/dashboards/ANALIZ.md ve TODO.md dosyalarını oku. CLAUDE.md kuralları önceliklidir.
+Yalnız F0.1'i yap: önce salt-okunur rolle düşen entegrasyon testini yaz ve düştüğünü göster,
+sonra docs/plans/dashboards/spike/pg_keys.sql ile düzelt. Tüm kontrolleri çalıştır, TODO'daki kutuyu işaretle,
+CHANGELOG'u güncelle ve dur. Push etme.
+```
