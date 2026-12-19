@@ -20,6 +20,36 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.9-superset-role` | F1.9 (Docker hariç) | Gönderildi, PR yok |
 | `feat/f2.0-discovery-bench` | F2.0 | Gönderildi, PR yok |
 | `feat/f2.1-table-profiler` | F2.1 + F2.2 | Gönderildi, PR yok |
+| `feat/f2.3-relations-roles` | F2.3 (kısmen) + F2.4 | Gönderildi, PR yok |
+
+## 2026-12-19 — F2.3 + F2.4: ilişkiler ve roller (`feat/f2.3-relations-roles`)
+
+Keşif artık uçtan uca bir **taslak profil** çıkarıyor ve puanlayıcıyla ölçülüyor (`bench/discovery/run.py`). Filtre ve para birimi henüz yok (F2.5, F2.6); taslak bunlar için "emin değilim" diyor.
+
+**Puanlar (bugünkü hal; eşikler değiştirilmedi)**
+
+| Şema | İşlem tablosu sırası | Join | Rol | Yanlış | İşaretlenmemiş yanlış | Soru |
+|---|---|---|---|---|---|---|
+| Odoo test dünyası | 1 | 5/5 | 5/6 | ölçü, satırlar | yok | 2 |
+| ERPNext test dünyası | 1 | 1/1 | 6/6 | satırlar | yok | 2 |
+| **Gerçek Odoo 19** | 2 | 3/5 | 3/6 | satırlar | yok | 2 |
+| **Gerçek ERPNext 15** | 3 | 1/1 | 2/6 | ölçü, satırlar | yok | 3 |
+
+Test dünyalarında eşikler tutuyor. **Gerçek kurulumlarda tutmuyor:** join %67 (eşik %90), rol %42 (eşik %80). "İşaretlenmemiş yanlış" her yerde sıfır.
+
+**Neyin tuttuğu:** satır kimliği, belge bağı, tarih (dört şemada da doğru), asıl tutar kolonu (mutabakatla, ada bakmadan bulundu: Odoo'da `price_subtotal` ↔ `amount_untaxed`).
+
+**Neyin tutmadığı ve nedeni (ölçüldü):**
+- *Ölçü, gerçek ERPNext:* doğru kolon ailesi bulundu ama belge para biriminde (`net_amount`); beklenen şirket para birimindeki (`base_net_amount`). Para birimi F2.5'in işi; "emin değilim" dendi.
+- *Miktar (ikinci ölçü), gerçek Odoo:* dört miktar kolonu var (sipariş edilen, teslim edilen, faturalanan, faturalanacak); biçim hangisi olduğunu söylemiyor.
+- *Boyutlar:* kaçırılan rollerin çoğu bunlar. Baktım, **beklenen boyutların bir kısmı demo veride hiçbir şeyi bölmüyor:** gerçek ERPNext'te ürün grubunun tek değeri var, bölge kolonu tümüyle boş; gerçek Odoo'da satış ekibi satış temsilcisiyle aynı bölmeyi veriyor (her ekipte tek kişi), o yüzden biri düşüyor. Keşif bunların yerine veride gerçekten bölen boyutları koydu (müşteri, depo, satış temsilcisi, mali pozisyon). Odoo'da kategori üç adım ötede olduğu için hiç aranmadı.
+- Yani boyut "yanlışları" hata değil seçim farkı: elle yazdığım profil şemaya bakılarak yazıldı, keşif veriye bakıyor. Ama eşik bugünkü haliyle bunu saymıyor ve **eşiği ben değiştirmiyorum**.
+
+**Yapılan ayarlar (hepsi görülmüş şemalarda, hiçbiri ürüne özgü değil):** ev işi FK'ları boyut sayılmaz; ad önce şemanın geleneğinden, sonra devretmeden, en son benzersiz metin kolonundan gelir; boyutlar veride nasıl böldüklerine göre sıralanır; aynı bölme tek boyuttur. Ayrılmış dünyalara bakılmadı (koruma testi geçiyor).
+
+**Kontrol noktası 2 için karar konusu:** boyutların nasıl ölçüleceği. Seçenekleri kanıtıyla ayrıca getireceğim; F2.5 ve F2.6 bitmeden rol oranı zaten son halini almıyor.
+
+**Geçici erişim:** ölçüm için açılan hesaplar yeniden kilitlendi.
 
 ## 2026-12-19 — F2.1 + F2.2: profilleyici ve işlem tablosu adayları (`feat/f2.1-table-profiler`)
 

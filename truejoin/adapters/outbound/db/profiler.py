@@ -9,8 +9,11 @@ from its first rows, which costs a bounded read however big the table is.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+from collections import Counter
 from collections.abc import Callable, Sequence
+from decimal import Decimal
 from typing import Any
 
 from truejoin.adapters.outbound.db.base import DatabaseAdapter
@@ -24,7 +27,7 @@ from truejoin.domain.dashboards.table_profile import (
 )
 from truejoin.domain.gateway.samples import is_pii_column
 from truejoin.ports.database import DatabaseGateway
-from truejoin.ports.table_profiler import TableProfileError
+from truejoin.ports.table_profiler import LinesAgainstDocuments, TableProfileError
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +35,8 @@ DEFAULT_MAX_ROWS = 100_000
 DEFAULT_TIMEOUT_SECONDS = 30.0
 #: Columns asked about in one statement: a table of 300 columns takes five.
 COLUMNS_PER_QUERY = 60
+#: Pairs of a line amount and a document total compared in one statement.
+PAIRS_PER_QUERY = 120
 
 _COUNTED = frozenset({"integer", "number", "date", "datetime", "text", "boolean"})
 _RANGED = frozenset({"integer", "number", "date", "datetime"})
@@ -176,6 +181,66 @@ class SqlTableProfiler:
             f"LEFT JOIN (SELECT {theirs} AS k FROM {self._named(other)}) p ON p.k = x.v"
         )
         return int(row.get("n") or 0), int(row.get("missing") or 0)
+
+    async def lines_add_up(
+        self,
+        lines: str,
+        link: str,
+        amounts: Sequence[str],
+        document: str,
+        key: str,
+        totals: Sequence[str],
+    ) -> LinesAgainstDocuments:
+        added = ", ".join(f"SUM({self._quote(a)}) AS a{i}" for i, a in enumerate(amounts))
+        per_document = (
+            f"SELECT {self._quote(link)} AS k, {added} FROM ({self._rows_of(lines)}) q "
+            f"GROUP BY {self._quote(link)}"
+        )
+        pairs = [(i, j) for i in range(len(amounts)) for j in range(len(totals))]
+        agreeing: dict[tuple[str, str], int] = {}
+        sums: dict[str, Decimal] = {}
+        documents = 0
+        for start in range(0, max(len(pairs), 1), PAIRS_PER_QUERY):
+            asked = ["COUNT(*) AS n"]
+            asked += [f"SUM(s.a{i}) AS t{i}" for i in range(len(amounts))] if start == 0 else []
+            for i, j in pairs[start : start + PAIRS_PER_QUERY]:
+                total = f"h.{self._quote(totals[j])}"
+                asked.append(
+                    f"SUM(CASE WHEN ABS(s.a{i} - {total}) <= 0.01 + 0.005 * ABS({total}) "
+                    f"THEN 1 ELSE 0 END) AS p{i}_{j}"
+                )
+            row = await self._one(
+                f"SELECT {', '.join(asked)} FROM ({per_document}) s "
+                f"JOIN {self._named(document)} h ON h.{self._quote(key)} = s.k"
+            )
+            documents = int(row.get("n") or 0)
+            if start == 0:
+                sums = {a: Decimal(str(row.get(f"t{i}") or 0)) for i, a in enumerate(amounts)}
+            for i, j in pairs[start : start + PAIRS_PER_QUERY]:
+                agreeing[(amounts[i], totals[j])] = int(row.get(f"p{i}_{j}") or 0)
+        return LinesAgainstDocuments(documents, agreeing, sums)
+
+    async def json_keys(self, table: str, column: str, limit: int = 50) -> tuple[str, ...]:
+        if is_pii_column(column, self._pii):
+            raise TableProfileError(f"'{column}' looks personal: its values are not read")
+        quoted = self._quote(column)
+        text = "CHAR" if self._dialect.name == "mysql" else "VARCHAR(4000)"
+        rows = await self._ask(
+            self._dialect.sample_select(
+                f"(SELECT CAST({quoted} AS {text}) AS v FROM {self._named(table)} "
+                f"WHERE {quoted} IS NOT NULL) q",
+                limit,
+            )
+        )
+        seen: Counter[str] = Counter()
+        for row in map(_lower_keys, rows):
+            try:
+                value = json.loads(row.get("v") or "null")
+            except ValueError:
+                continue
+            if isinstance(value, dict):
+                seen.update(str(key) for key in value)
+        return tuple(key for key, _ in seen.most_common())
 
     # -- inside -----------------------------------------------------------
 

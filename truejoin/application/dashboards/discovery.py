@@ -17,7 +17,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from truejoin.domain.dashboards.table_profile import ColumnProfile, TableProfile
 from truejoin.ports.table_profiler import TableProfileError, TableProfiler
@@ -75,6 +75,8 @@ class Survey:
     tables_with_rows: int
     housekeeping: tuple[str, ...]
     notes: tuple[str, ...]
+    #: Every table that was read, for the steps that follow.
+    profiles: Mapping[str, TableProfile] = field(default_factory=dict, repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -183,6 +185,7 @@ async def survey(profiler: TableProfiler, *, limit: int = DEFAULT_LIMIT) -> Surv
         tables_with_rows=len(profiles),
         housekeeping=tuple(sorted(housekeeping)),
         notes=tuple(notes),
+        profiles=profiles,
     )
 
 

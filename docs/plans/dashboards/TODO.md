@@ -205,15 +205,20 @@ truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
 - **Ölçüm (gerçek kurulumlar):** Odoo'da beklenen tablo 2. sırada, ERPNext'te 3. sırada (eşik: ilk 5). İki listede de 8 adayın hepsi gerçek işlem tablosu.
 - **Açık (F2.3'e):** FK bildirilmemiş ve anahtarı **sayı** olan şemada satır–belge bağı kurulmuyor (sayı her uzun tabloda "bulunur"); o durumda belgenin kendisi aday oluyor.
 
-### [ ] F2.3 İlişkiler: FK olmayan şema (B)
-- Bildirilmiş FK varsa onlar. Yoksa: ad + tür + **değer örtüşmesi** ile aday; Truejoin'in mevcut `verify_relationships` ve `value_overlap` kullanılır.
-- **Asıl sınav ERPNext** (0 FK). Ürünün sözlük tablosunu okumak yasak; yalnız genel sinyaller.
-- Başlık–satır kalıbı: çocukta ebeveyn kimliği + ayırt edici tür kolonu (`parent` + `parenttype` gibi) genel bir kalıp olarak tanınır, ada bağlı kalmadan.
+### [~] F2.3 İlişkiler (B) — bildirilmiş FK ve metin anahtar bitti 2026-12-19
+- Satır → belge: bildirilmiş FK ya da metin anahtarda değer kapsaması (F2.2'de).
+- Boyut join'leri: bildirilmiş FK üzerinden, en çok iki adım (ürün → kategori gibi).
+- **Devretme:** kendi adı olmayan ve bire bir başka tabloya işaret eden tablo (ürün çeşidi → ürün, kullanıcı → kişi) adını oradan alır.
+- [ ] **Açık:** FK'sız ve sayı anahtarlı şema (ayrılmış `logo` dünyası bu türden). Sayı her uzun tabloda "bulunur"; ek kanıt gerekiyor.
+- [ ] **Açık:** üç adımlı yol (satır → ürün çeşidi → ürün → kategori) aranmıyor.
 
-### [ ] F2.4 Roller (O)
-- Tarih: iş tarihi, denetim kolonları değil (boşluk oranı, dağılım, başlıkta olması).
-- Ölçü ve boyut ayrımı: tür + kardinalite. Etiket çözme: kimlik → görünen ad (JSON adlar dahil; dil seçimi ayardan).
-- Kişisel veri etiketli kolon boyut olamaz.
+### [x] F2.4 Roller (O) — bitti 2026-12-19 (`application/dashboards/drafting.py`)
+- **Satır kimliği:** birincil anahtar; birden çok kolonsa birleştirilir; yoksa taslak çıkarılmaz.
+- **Tarih:** belgenin ve satırın iş tarihleri. Geleceğe uzanan tarih plandır, olay değil; kalanlardan en erken biteni seçilir. Birden çok aday kaldıysa "emin değilim" denir ve diğerleri seçenek olarak verilir.
+- **Ölçü:** satır tutarları belge başına toplanıp belgenin toplamlarıyla karşılaştırılır (kaynakta tek sorgu). Tutan çift, hangi kolonun "asıl tutar" olduğunu ada bakmadan söyler; net + vergi = brüt ise net seçilir. Belgenin toplamı profile `header` olarak yazılır.
+- **Boyut:** işaret edilen şeyin adı (şemanın ad kolonu sıklıktan öğreniliyor; JSON adda dil seçimi) ya da satırdaki az değerli metin. Adaylar veride **nasıl böldüklerine** göre sıralanır: dengeli bölme × dolu satır payı × grubunu paylaşan satır payı. Aynı bölmeyi veren iki kolon (kod ve adı) tek boyuttur.
+- Kişisel görünen kolon boyut olmaz.
+- Taslak her zaman `rows` (hangi satırlar sayılır) ve `measure` (para birimi) için "emin değilim" der; bunlar F2.5 ve F2.6'nın işi.
 
 ### [ ] F2.5 Mutabakat (B) — en riskli parça
 - `application/dashboards/reconciliation.py`: satır toplamı ile başlık toplamını karşılaştır.

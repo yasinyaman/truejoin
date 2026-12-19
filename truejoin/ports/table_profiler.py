@@ -8,6 +8,9 @@ empty profile.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import dataclass
+from decimal import Decimal
 from typing import Protocol
 
 from truejoin.domain.dashboards.table_profile import TableProfile, ValueCount
@@ -56,3 +59,42 @@ class TableProfiler(Protocol):
                 collation, a refusal).
         """
         ...
+
+    async def lines_add_up(
+        self,
+        lines: str,
+        link: str,
+        amounts: Sequence[str],
+        document: str,
+        key: str,
+        totals: Sequence[str],
+    ) -> LinesAgainstDocuments:
+        """Add up each of ``amounts`` over the lines of every document and say,
+        for each pair with one of the document's ``totals``, on how many
+        documents the two agree (to rounding).
+
+        This is how a line amount is recognised as the one a document's total
+        is made of, without knowing either by name.
+
+        Raises:
+            TableProfileError: When the comparison cannot be made.
+        """
+        ...
+
+    async def json_keys(self, table: str, column: str, limit: int = 50) -> tuple[str, ...]:
+        """The keys of a column that holds JSON objects, most frequent first.
+
+        For a name kept once per language. Reads at most ``limit`` values of
+        the column; never of a personal one.
+        """
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class LinesAgainstDocuments:
+    #: Documents that have lines among the rows read.
+    documents: int
+    #: (line amount, document total) to the number of documents where they agree.
+    agreeing: dict[tuple[str, str], int]
+    #: Each line amount added up over all the lines read.
+    sums: dict[str, Decimal]

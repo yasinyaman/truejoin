@@ -198,3 +198,43 @@ def test_shares_of_an_unread_or_empty_column() -> None:
     assert empty.rows == 0
     with pytest.raises(KeyError):
         empty.column("x")
+
+
+async def test_lines_are_added_up_against_their_documents_in_one_statement() -> None:
+    made, gateway = profiler()
+    found = await made.lines_add_up(
+        "sale_order_line", "order_id", ["price_subtotal", "product_uom_qty"],
+        "sale_order", "id", ["amount_untaxed", "currency_rate"],
+    )  # fmt: skip
+
+    assert found.documents == 8
+    # Every order's lines come to its untaxed amount; nothing else agrees throughout.
+    assert found.agreeing[("price_subtotal", "amount_untaxed")] == 8
+    assert found.agreeing[("product_uom_qty", "amount_untaxed")] < 8
+    assert found.agreeing[("price_subtotal", "currency_rate")] == 0
+    assert found.sums == {
+        "price_subtotal": Decimal("20176.00"),
+        "product_uom_qty": Decimal("25.00"),
+    }
+    assert len(gateway.speaking.asked) == 1
+
+
+async def test_many_pairs_are_asked_in_parts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("truejoin.adapters.outbound.db.profiler.PAIRS_PER_QUERY", 1)
+    made, gateway = profiler()
+    found = await made.lines_add_up(
+        "sale_order_line", "order_id", ["price_subtotal", "product_uom_qty"],
+        "sale_order", "id", ["amount_untaxed"],
+    )  # fmt: skip
+    assert len(gateway.speaking.asked) == 2 and len(found.agreeing) == 2
+    assert found.sums["price_subtotal"] == Decimal("20176.00")
+
+
+async def test_the_languages_a_name_is_kept_in() -> None:
+    made, _ = profiler()
+    assert set(await made.json_keys("crm_team", "name")) == {"en_US", "tr_TR"}
+    # Every product has an English name; one has no Turkish one.
+    assert (await made.json_keys("product_template", "name"))[0] == "en_US"
+    assert await made.json_keys("sale_order", "name") == ()  # not JSON: no keys, no error
+    with pytest.raises(TableProfileError, match="looks personal"):
+        await made.json_keys("res_company", "email")
