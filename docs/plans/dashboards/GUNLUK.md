@@ -9,6 +9,21 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f0.3-included-tables` | F0.3 | Gönderildi, PR yok |
 | `feat/f0.4-reported-identifiers` | F0.4a + ADR 15 | Gönderildi, PR yok |
 | `feat/f1.0-adr-dashboards` | F1.0: ADR 16 | Gönderildi, PR yok |
+| `feat/f1.1-pattern-model` | F1.1 | Gönderildi, PR yok |
+
+## 2026-12-19 — F1.1: kalıp modeli (`feat/f1.1-pattern-model`)
+
+**Adlar değişti:** paket `dashboards` (planda `packs` idi); kodda roller İngilizce. Plan dosyalarındaki yollar güncellendi.
+
+**Tasarım kararı:** değişken sayılı rol (`olcu[1..n]`) yerine sabit yuvalar (`measure_1..3`, `dimension_1..4`). Gerekçe: "her ölçü için bir KPI" demek kalıp dosyasına bir şablon dili sokuyordu; sabit yuvalarda her grafik düz yazılıyor ve bağlanmayan rolün grafiği kendiliğinden düşüyor (`usable`). Bedeli: en çok 3 ölçü, 4 boyut.
+
+**Davranış (testli):**
+- En az bağlama (`row_id`, `date`, `measure_1`) yine dashboard çiziyor: 2 KPI + trend.
+- Bağlanmayan her rol için düşen grafik ve nedeni listeleniyor (onay ekranı bunu gösterecek).
+- Grafik başlıkları rol adını yer tutucu olarak alıyor (`{measure_1} by {dimension_1}`); profilin verdiği ad yazılıyor.
+- Kalıp dosyası wheel'e giriyor (wheel derlenip bakıldı).
+
+**Küçük ders:** YAML'da virgüllü metin tırnaksız yazılınca eşleme bozuluyor; hata mesajı dosyayı ve yeri söylediği için hemen bulundu.
 
 ## 2026-12-19 — F1.0: ADR 16 (`feat/f1.0-adr-dashboards`)
 

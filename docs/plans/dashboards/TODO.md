@@ -84,14 +84,15 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 - `docs/docs/adr/0016-discovered-profiles-and-dashboards.md`. (0015 numarasını F0.4a'nın ADR'si aldı.)
 - K1–K8, kanıt merdiveni, "satır kuralları, maskeler ve denetim kaydı dashboard okumalarını kapsamaz".
 
-### [ ] F1.1 Kalıp modeli ve `islem` kalıbı (O)
-- `domain/packs/pattern.py`. Roller: `kimlik`, `tarih`, `olcu[1..n]`, `boyut[0..n]`, `durum`, `ust_kimlik` (başlık).
-- Dashboard: ölçü başına KPI (en çok 3), zaman trendi, ilk 2 boyuta göre kırılım, ilk 10 tablosu.
-- **Filtreler:** tarih aralığı ve boyut filtreleri kalıbın parçası (v1'de unutulmuştu). Superset `native_filter_configuration` biçimi **doğrulanmadı**; önce küçük deneme.
-- Yüklenirken reddet: tanımsız role bakan grafik, döngülü oran, 12 kolona sığmayan satır, bilinmeyen biçim sürümü.
+### [x] F1.1 Kalıp modeli ve `transactions` kalıbı (O) — bitti 2026-12-19
+- `domain/dashboards/pattern.py`, `adapters/outbound/dashboards/pattern_files.py`, `…/patterns/transactions.yaml`.
+- Roller sabit yuvalar: `row_id`, `document_id`, `date`, `measure_1..3`, `dimension_1..4`. (Planda `olcu[1..n]` gibi değişken sayılı roller vardı; şablon dili gerektirdiği için bırakıldı.)
+- Dashboard: ölçü KPI'ları, belge sayısı, belge başına ortalama, zaman trendi, iki kırılım, iki "öne çıkan" tablosu; tarih ve boyut filtreleri.
+- Yüklenirken reddedilenler testli (20 durum): tanımsız rol/metrik, yanlış tür, döngülü oran, sığmayan satır, bilinmeyen biçim.
+- **Ertelendi:** Superset `native_filter_configuration` denemesi F1.6'ya taşındı (filtreler kalıpta yalnız rol listesi).
 
 ### [ ] F1.2 Profil modeli (O)
-- `domain/packs/profile.py`, `evidence.py`. Biçim ANALIZ 5.3: her alan `source` ve `confidence` taşır.
+- `domain/dashboards/profile.py`, `evidence.py`. Biçim ANALIZ 5.3: her alan `source` ve `confidence` taşır.
 - Durum `draft | certified`; içerik değişince `draft`'a döner.
 - Saf fonksiyon: `usable(pattern, profile)` → kullanılabilir grafikler ve düşenler, nedenleriyle.
 
@@ -103,7 +104,7 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 - **Test:** PostgreSQL, MySQL, T-SQL, Oracle için sabit beklenen SQL; saldırı girdileri (`;`, yorum, alt sorgu, dosya okuyan fonksiyon, bildirilmemiş tablo); `hypothesis`.
 
 ### [ ] F1.4 Sistem testi şemaları (O)
-- `tests/packs/fixtures/{odoo,erpnext}/`: gereken tabloların **elle yazılmış** küçük kopyası, veri, beklenen profil, hakem sayılar.
+- `tests/dashboards/fixtures/{odoo,erpnext}/`: gereken tabloların **elle yazılmış** küçük kopyası, veri, beklenen profil, hakem sayılar.
 - Verideki tuzaklar (her biri bir yanlışı görünür kılar):
 
 | Tuzak | Yakaladığı hata |
@@ -120,18 +121,18 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 - `docker/erp/`: gerçek Odoo 19 ve ERPNext 15 (`make erp-up`), CI dışı. Hakem: `sale.report`, Sales Analytics.
 
 ### [ ] F1.5 Kontroller (O)
-- `application/packs/checker.py`, ANALIZ 5.6. Yalnız SELECT, süre sınırlı. Para karşılaştırması `Decimal`.
+- `application/dashboards/checker.py`, ANALIZ 5.6. Yalnız SELECT, süre sınırlı. Para karşılaştırması `Decimal`.
 - Her kontrol için onu bozan bir profil testi.
 
 ### [ ] F1.6 Superset paketi ve istemci (B)
-- `domain/packs/identity.py`: uuid5. Veritabanı kimliği kalıptan **bağımsız**; kalıp sürümü kimliğe girmez.
+- `domain/dashboards/identity.py`: uuid5. Veritabanı kimliği kalıptan **bağımsız**; kalıp sürümü kimliğe girmez.
 - `adapters/outbound/superset/bundle.py` (saf): **sanal dataset** varsayılan. Referans `spike/superset_bundle.py` (`DATASET_SQL_FILE` modu).
 - `client.py` (httpx): giriş → CSRF + `Referer` → içe aktar → geri oku. Durum koduna güvenme; JSON değilse hata.
 - **Var olan bağlantıyı kullan** (`--database <ad>`): önce küçük deneme, çünkü doğrulanmadı. Çalışmazsa şifre şifreli ayar deposunda tutulur.
 - Başarı ölçütü: nesneler geri okunur, her grafik sorgusu çalışır, KPI'lar Truejoin'in hesabıyla tutar.
 
 ### [ ] F1.7 Yayın güvenliği (B)
-- `application/packs/publishing.py`. Yazmadan önce tam denetim (yarım içe aktarma iz bırakıyor).
+- `application/dashboards/publishing.py`. Yazmadan önce tam denetim (yarım içe aktarma iz bırakıyor).
 - Sapma: son yayının geri okunan parmak izi saklanır; farklıysa dur, farkı göster. `--force` ezer, `--as-copy` yeni kimlik.
 - **Artık temizliği:** kalıptan çıkan grafikler silinir. `unpublish` komutu.
 - Gereken GRANT listesi üretilir (hangi tablolar, hangi kullanıcı).
@@ -159,7 +160,7 @@ truejoin dashboard unpublish -d <db>
 
 ### [ ] F2.0 Ölçüm düzeni ve eşikler — **koddan önce** (O)
 - `bench/discovery/`: her şema için beklenen profil; çıktı ile karşılaştıran puanlayıcı; müdahale sayacı.
-- Test: keşif kodunda ürüne özgü kelime yok (yasak kelime listesi, `truejoin/application/packs` ve `domain/packs` taranır).
+- Test: keşif kodunda ürüne özgü kelime yok (yasak kelime listesi, `truejoin/application/packs` ve `domain/dashboards` taranır).
 - Ayrılmış şemalar ve beklenen cevapları **şimdi** commit'lenir (Faz 4'te kullanılacak).
 - **Eşikler (bugün yazıldı):**
 
@@ -177,7 +178,7 @@ truejoin dashboard unpublish -d <db>
 - Büyük tabloda örnekleme; tablo başına süre ve satır sınırı. Kişisel veri etiketli kolondan değer alınmaz.
 
 ### [ ] F2.2 İşlem tablosu adayları (O)
-- `application/packs/discovery.py`. Sinyaller: sayısal ölçü kolonları, iş tarihi, dışa işaret eden kolonlar, satır hacmi, başlık–satır ilişkisi. İlk deneme ANALIZ 2.3'te.
+- `application/dashboards/discovery.py`. Sinyaller: sayısal ölçü kolonları, iş tarihi, dışa işaret eden kolonlar, satır hacmi, başlık–satır ilişkisi. İlk deneme ANALIZ 2.3'te.
 - Çıktı sıralı aday listesi; ilk 8'den fazlası gösterilmez. Kullanıcı aday seçebilir (1 müdahale).
 
 ### [ ] F2.3 İlişkiler: FK olmayan şema (B)
@@ -191,7 +192,7 @@ truejoin dashboard unpublish -d <db>
 - Kişisel veri etiketli kolon boyut olamaz.
 
 ### [ ] F2.5 Mutabakat (B) — en riskli parça
-- `application/packs/reconciliation.py`: satır toplamı ile başlık toplamını karşılaştır.
+- `application/dashboards/reconciliation.py`: satır toplamı ile başlık toplamını karşılaştır.
 - Kur: çarp / böl / hazır kolon adaylarını dene; tutanı seç ve kanıtı kaydet. Hiçbiri tutmuyorsa soru.
 - Filtre: hangi durum değerleri dışlanınca mutabakat bozulmuyor; bu yalnız **kanıttır**, karar değildir.
 - **Önce küçük deneme** (kurlu Odoo verisiyle); sonuç `ANALIZ.md`'ye. Fikir tutmuyorsa 🛑 DUR.
@@ -220,7 +221,7 @@ truejoin dashboard auto -d <db>
 ## Faz 3: Profil deposu
 
 ### [ ] F3.1 Parmak izi (O)
-- `domain/packs/fingerprint.py`: profilin dokunduğu tablo, kolon ve tür ailesinden. Veritabanı adı, şema adı ve satır girmez.
+- `domain/dashboards/fingerprint.py`: profilin dokunduğu tablo, kolon ve tür ailesinden. Veritabanı adı, şema adı ve satır girmez.
 - Eşleşme düzeyleri: tam; uyumlu (gereken her kolon aynı tür ailesiyle var); yok.
 
 ### [ ] F3.2 Depo (O)

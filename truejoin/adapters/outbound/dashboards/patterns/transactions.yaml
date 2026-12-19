@@ -1,0 +1,80 @@
+# The pattern for a table of things that happened: order lines, invoices,
+# movements, calls. One row is one event; it has a date, up to three numbers
+# worth adding up and up to four things to break them down by. Many rows may
+# belong to one document (the lines of an order): document_id counts those.
+format: truejoin-pattern/0
+name: transactions
+version: 0.1.0
+title: {en: Transactions, tr: İşlemler}
+description:
+  en: Totals, their course over time and their breakdowns, for a table of events.
+  tr: Bir işlem tablosu için toplamlar, zaman içindeki seyri ve kırılımları.
+
+roles:
+  row_id: {kind: id, required: true, description: {en: What makes a row one row}}
+  document_id: {kind: id, description: {en: "The document a row belongs to, when rows are its lines"}}
+  date: {kind: date, required: true, description: {en: "When it happened, as the business counts it"}}
+  measure_1: {kind: measure, required: true, description: {en: The number that matters most}}
+  measure_2: {kind: measure}
+  measure_3: {kind: measure}
+  dimension_1: {kind: dimension}
+  dimension_2: {kind: dimension}
+  dimension_3: {kind: dimension}
+  dimension_4: {kind: dimension}
+
+metrics:
+  total_1: {agg: sum, of: measure_1}
+  total_2: {agg: sum, of: measure_2}
+  total_3: {agg: sum, of: measure_3}
+  rows: {agg: count, of: row_id, format: integer, title: {en: Rows, tr: Satır}}
+  documents: {agg: count_distinct, of: document_id, format: integer, title: {en: Documents, tr: Belge}}
+  per_document:
+    ratio: [total_1, documents]
+    title: {en: Average per document, tr: Belge başına ortalama}
+
+charts:
+  kpi_total_1: {type: big_number, metrics: [total_1], title: {en: "{measure_1}", tr: "{measure_1}"}}
+  kpi_total_2: {type: big_number, metrics: [total_2], title: {en: "{measure_2}", tr: "{measure_2}"}}
+  kpi_total_3: {type: big_number, metrics: [total_3], title: {en: "{measure_3}", tr: "{measure_3}"}}
+  kpi_documents: {type: big_number, metrics: [documents]}
+  kpi_per_document: {type: big_number, metrics: [per_document]}
+  kpi_rows: {type: big_number, metrics: [rows]}
+  trend:
+    type: line
+    metrics: [total_1]
+    x: date
+    grain: week
+    title: {en: "{measure_1} over time", tr: "Zaman içinde {measure_1}"}
+  by_dimension_1:
+    type: bar
+    metrics: [total_1]
+    by: dimension_1
+    limit: 15
+    title: {en: "{measure_1} by {dimension_1}", tr: "{dimension_1} kırılımında {measure_1}"}
+  by_dimension_2:
+    type: bar
+    metrics: [total_1]
+    by: dimension_2
+    limit: 15
+    title: {en: "{measure_1} by {dimension_2}", tr: "{dimension_2} kırılımında {measure_1}"}
+  top_dimension_3:
+    type: table
+    metrics: [total_1, rows]
+    by: dimension_3
+    limit: 10
+    title: {en: "Top {dimension_3}", tr: "Öne çıkan {dimension_3}"}
+  top_dimension_4:
+    type: table
+    metrics: [total_1, rows]
+    by: dimension_4
+    limit: 10
+    title: {en: "Top {dimension_4}", tr: "Öne çıkan {dimension_4}"}
+
+filters: [date, dimension_1, dimension_2, dimension_3, dimension_4]
+
+layout:
+  - [kpi_total_1, kpi_documents, kpi_per_document, kpi_rows]
+  - [kpi_total_2, kpi_total_3]
+  - [trend]
+  - [by_dimension_1, by_dimension_2]
+  - [top_dimension_3, top_dimension_4]

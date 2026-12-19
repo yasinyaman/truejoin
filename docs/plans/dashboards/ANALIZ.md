@@ -176,17 +176,17 @@ Açıkça yazılması gereken sınır: Superset veriyi doğrudan okur. Truejoin'
 
 ```
 truejoin/
-├── domain/packs/      pattern.py  profile.py  fingerprint.py  evidence.py
+├── domain/dashboards/      pattern.py  profile.py  fingerprint.py  evidence.py
 │                      checks.py  identity.py  plan.py
 ├── ports/             profile_store.py  dataset_sql.py  table_profiler.py
 │                      dashboard_publisher.py
-├── application/packs/ discovery.py  reconciliation.py  checker.py
+├── application/dashboards/ discovery.py  reconciliation.py  checker.py
 │                      profiles.py (eşleştir, uygula, geçersiz kıl)  publishing.py
 ├── adapters/outbound/ packs/ (YAML deposu, data/patterns/*.yaml)
 │                      sqlglot_dataset.py  db/profiler.py
 │                      superset/ bundle.py (saf)  client.py (httpx)
 └── adapters/inbound/cli/packs.py
-tests/packs/ … fixtures/{odoo,erpnext}/ (şema + veri + beklenen profil + hakem sayılar)
+tests/dashboards/ … fixtures/{odoo,erpnext}/ (şema + veri + beklenen profil + hakem sayılar)
 ```
 
 ### 5.6 Kontroller
