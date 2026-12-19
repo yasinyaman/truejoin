@@ -78,7 +78,10 @@ are copied), then:
 2. drafts a profile: how the lines reach their document, which column tells
    rows apart, the date, the amount (the line column the document's own total
    is made of), a quantity, and up to four breakdowns chosen by how they split
-   the rows.
+   the rows that count. A breakdown may be up to three tables away (a line's
+   product, its model, the model's category). Two that put the same rows
+   together (a code and its name) are one: the first is chosen and the other
+   is listed beside it.
 3. asks what the data cannot say, with what each choice comes to:
 
     ```text

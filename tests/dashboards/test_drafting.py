@@ -195,7 +195,8 @@ async def test_both_worlds_scored_end_to_end() -> None:
         scores.append(one)
 
     odoo, erpnext = scores
-    assert (odoo.fact_rank, odoo.joins_found, odoo.joins_expected) == (1, 5, 5)
+    assert (odoo.fact_rank, odoo.joins_found, odoo.joins_expected) == (1, 1, 1)
+    assert odoo.breakdowns_chosen == odoo.breakdowns_expected == 3
     # Two questions each, answered by someone who knows: nothing is left wrong.
     for one in scores:
         assert one.wrong == frozenset() and one.roles_missed == () and one.questions == 2
@@ -349,3 +350,51 @@ async def test_a_quantity_the_document_totals_is_still_the_quantity() -> None:
     made, _ = await drafted("odoo", gateway=gateway)
     assert made.profile.roles["measure_1"].expr == "f.price_subtotal"
     assert made.profile.roles["measure_2"].expr == "f.product_uom_qty"
+
+
+async def test_a_code_and_its_name_are_one_breakdown_and_a_coincidence_is_not() -> None:
+    gateway = WorldGateway(load_world("odoo"))
+    for statement in (
+        "ALTER TABLE sale_order ADD COLUMN region VARCHAR(16)",
+        "ALTER TABLE sale_order ADD COLUMN region_code VARCHAR(4)",
+        "ALTER TABLE sale_order ADD COLUMN channel VARCHAR(8)",
+        # Two regions, and a code for each: the same orders together.
+        "UPDATE sale_order SET region = CASE WHEN id <= 4 THEN 'Marmara' ELSE 'Ege' END, "
+        "region_code = CASE WHEN id <= 4 THEN 'MR' ELSE 'EG' END, "
+        # Two channels with as many orders each, but other orders.
+        "channel = CASE WHEN id % 2 = 0 THEN 'web' ELSE 'shop' END",
+    ):
+        await gateway.execute_query(statement)
+
+    made, _ = await drafted("odoo", gateway=gateway)
+    by_expr = {b.expr: b for b in made.breakdowns}
+    region, code = by_expr["d.region"], by_expr["d.region_code"]
+    assert {region.same_as, code.same_as} == {None, "d.region" if code.same_as else "d.region_code"}
+    assert by_expr["d.channel"].same_as is None
+    chosen = {role.expr for name, role in made.profile.roles.items() if name.startswith("dim")}
+    assert len(chosen & {"d.region", "d.region_code"}) <= 1  # never both
+    twin = code if code.same_as else region
+    assert twin.expr not in chosen and twin.expr in made.alternatives["dimensions"]
+
+
+async def test_a_breakdown_three_tables_away_is_found() -> None:
+    # A variant that names itself is not looked through to its model: the model's
+    # category is then three steps from the line.
+    gateway = WorldGateway(load_world("odoo"))
+    await gateway.execute_query("ALTER TABLE product_product ADD COLUMN name VARCHAR(32)")
+    await gateway.execute_query("UPDATE product_product SET name = 'V-' || CAST(id AS VARCHAR)")
+
+    made, _ = await drafted("odoo", gateway=gateway)
+    far = [
+        b
+        for b in made.breakdowns
+        if [j["table"] for j in b.joins]
+        == ["product_product", "product_template", "product_category"]
+    ]
+    assert [b.expr.split(".", 1)[1] for b in far] == ["complete_name"]
+
+
+async def test_a_column_a_condition_fixes_is_not_a_breakdown() -> None:
+    made, _ = await drafted("erpnext")
+    assert [f.expr for f in made.profile.filters] == ["f.parenttype = 'Sales Order'"]
+    assert "f.parenttype" not in {b.expr for b in made.breakdowns}

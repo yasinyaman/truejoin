@@ -86,7 +86,10 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   not a link), and breakdowns are reached through columns named after
   another table's key whose every value is a key there; those joins are
   marked as supposed and the draft says so. The quantity is no longer
-  mistaken when the document keeps a total of it. The Superset account needs nine permissions and access to the
+  mistaken when the document keeps a total of it. Breakdowns are looked for
+  up to three tables away and weighed on the rows that count; two are taken
+  for one only when they put the same rows together, and the second is then
+  listed beside the first instead of being dropped. The Superset account needs nine permissions and access to the
   connections it publishes through, not an admin role; they are listed in
   *Dashboards in Superset* in the docs.
 - **A database can say which of its tables are served.**

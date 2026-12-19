@@ -10,6 +10,13 @@ folder is the yardstick, and it was written **before** any discovery code:
   they read**, not by their text, and applies the thresholds.
 - `thresholds.yaml`: what discovery is held to. Written on 2026-12-19; not
   tuned afterwards. `tests/dashboards/test_discovery_bench.py` pins the values.
+  Amended once, on 2026-12-20, before the held-out worlds were run and with
+  the owner's approval: **breakdowns are measured by themselves**. Which four
+  breakdowns a dashboard shows is a choice the data does not settle, so an
+  expected breakdown counts when it is among the first twelve offered (the
+  profile's own first; one listed under another as putting the same rows
+  together shares its place). The date and the measures are still held to
+  being right, and the joins they need to being found.
 - `heldout/`: three worlds discovery is not developed against.
 
 ## Seen and held out

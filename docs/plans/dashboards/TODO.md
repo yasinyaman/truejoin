@@ -214,7 +214,7 @@ truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
   - **Kırılımlar:** toplamla kanıtlanamaz. Kolon, hedef tablonun anahtarının adıyla bitiyorsa ve kalan kelimeleri tablonun adındaysa (kısaltma dahil), ve tüm değerleri orada anahtarsa bağ **varsayılır**. Ölçüm (gerçek Odoo, 510 bildirilmiş bağ gizli): 229 doğru, 8 yanlış → isabet %96,6, bulma %45. Varsayım olarak işaretlenir, taslak notu düşer, sırada 0,8 ile çarpılır.
   - Sonuç: anahtarlar gizliyken Odoo dünyası 5/5 join, 6/6 rol; gerçek Odoo anahtarlıyla aynı (3/5, 4/6, yanlış yok).
   - [ ] Toplam tutmayan belgenin satırları bulunmaz (`--table` ile verilir). Kural yalnız Odoo üzerinde ayarlandı ve ölçüldü; rakam iyimserdir.
-- [ ] **Açık:** üç adımlı yol (satır → ürün çeşidi → ürün → kategori) aranmıyor.
+- [x] Üç adımlı yol (satır → ürün çeşidi → ürün → kategori) — 2026-12-20. Gerçek Odoo'da kategori artık bulunuyor ve sunuluyor.
 
 ### [x] F2.4 Roller (O) — bitti 2026-12-19 (`application/dashboards/drafting.py`)
 - **Satır kimliği:** birincil anahtar; birden çok kolonsa birleştirilir; yoksa taslak çıkarılmaz.
@@ -303,6 +303,13 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 ---
 
 ## Faz 4: Genelleme kanıtı
+
+### [x] F4.0 Kırılım ölçüsü (kullanıcı onayı 2026-12-20, ayrılmış şemalar çalıştırılmadan önce)
+- Kırılımlar ayrı ölçülür: beklenen kırılım, sunulan ilk 12 arasındaysa sayılır (profildekiler başta; aynı satırları bir araya getiren "eş" kırılım eşinin yerini paylaşır). Eşik: %80.
+- Rol eşiği (%80) artık tarih ve ölçüler için; join eşiği (%90) bunların ve satırların gerektirdiği join'ler için. Başka değer değişmedi.
+- Ölçü bütün şemalara aynı uygulanır (yalnız ayrılmışlara değil): tek cetvel.
+- Bu sırada keşifte düzelenler: eş kırılım artık atılmıyor, eşinin yanında sunuluyor; "eş" artık aynı boyda gruplar değil, **aynı satırları bir araya getiren** demek (az veride tesadüfi eşleşme gerçek kırılımları siliyordu); kırılımlar sayılan satırlar üzerinde tartılıyor (koşulun sabitlediği kolon kırılım olmuyor); 24 yerine 40 aday tartılıyor.
+- Yeni ölçüyle geliştirme şemaları: iki dünya 3/3 ve 3/3; gerçek Odoo 2/3 (kategori bulunuyor ama etiket olarak kısa adı seçiliyor, beklenen tam ad); gerçek ERPNext 1/3 (ürün grubu tek değerli, bölge hiç dolu değil: veriden bulunamaz).
 
 - [ ] F4.1 SQL Server örnek şeması: Truejoin ODBC yolu + Superset sürücüsü; keşif **hiç ayarlanmadan** çalıştırılır, sonuç raporlanır. (B)
 - [ ] F4.2 Oracle örnek şeması: aynı. Büyük harfli adlar. (B)

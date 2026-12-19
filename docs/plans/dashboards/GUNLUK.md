@@ -25,6 +25,27 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f2.7-auto` | F2.7 | Gönderildi, PR yok |
 | `feat/f3-profile-store` | F3.1–F3.5 + deneme yayını | Gönderildi, PR yok |
 | `feat/f2.3b-number-keys` | FK'sız sayı anahtarları, miktar seçimi | Gönderildi, PR yok |
+| `feat/f4.0-breakdown-scoring` | Kırılım ölçüsü, üç adım, eş kırılımlar | Gönderildi, PR yok |
+
+## 2026-12-20 — Kırılım ölçüsü ve üç adım (`feat/f4.0-breakdown-scoring`)
+
+**Karar (kullanıcı, 2026-12-20):** kırılımlar ayrı ölçülsün. Eşik dosyası ayrılmış şemalar çalıştırılmadan önce bir kez değiştirildi; gerekçesi dosyanın başında. N = 12 ve %80 ölçümden önce yazıldı.
+
+**Yeni ölçüyle geliştirme şemaları:**
+
+| Şema | Join | Rol | Kırılım (seçilen) | Yanlış |
+|---|---|---|---|---|
+| Odoo dünyası | 1/1 | 3/3 | 3/3 (3) | yok |
+| ERPNext dünyası | 1/1 | 3/3 | 3/3 (3) | yok |
+| Gerçek Odoo | 1/1 | 3/3 | 2/3 (1) | yok |
+| Gerçek ERPNext | 1/1 | 3/3 | 1/3 (0) | yok |
+
+Gerçek ikisi birlikte %50: eşiğin altında, ve nedenleri veride. ERPNext'te ürün grubu tek değerli, bölge hiç dolu değil; hiçbir kural bunları "kırılım" diye sunamaz. Odoo'da kategori artık bulunuyor ama etiketi kısa ad (`name`), beklenen tam ad (`complete_name`); puanlayıcı değerleri harfiyen karşılaştırıyor, gevşetmedim.
+
+**Ölçü değişince ortaya çıkan üç kusur (düzeltildi):**
+- Aynı boyda gruplar veren iki kırılımdan ikincisi "aynısı" diye atılıyordu. 8–50 satırlık veride bu tesadüftü ve gerçek kırılımları siliyordu. Artık yalnız aynı satırları bir araya getirenler eş sayılıyor (çift başına bir sorgu, en çok 40) ve eş atılmıyor, eşinin yanında sunuluyor.
+- Kırılımlar koşul uygulanmadan tartılıyordu; koşulun tek değere sabitlediği kolon (satır türü) kırılım olarak seçilebiliyordu.
+- Üç adımlı yol yoktu; 24 aday tartılıyordu, üçüncü adımla aday sayısı 68'e çıktığı için 40 yapıldı. Gerçek Odoo'da uçtan uca süre 2 sn → 4 sn.
 
 ## 2026-12-20 — FK'sız sayı anahtarları ve miktar (`feat/f2.3b-number-keys`)
 

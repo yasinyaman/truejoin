@@ -44,14 +44,16 @@ RAW_TEXT = 0.7
 #: What a breakdown through a link the database does not declare is worth beside
 #: one it does, how far such links are followed, and for how many tables.
 SUPPOSED = 0.8
-SUPPOSED_STEPS = 3
+SUPPOSED_STEPS = 4
 SUPPOSED_TABLES = 40
 DIMENSIONS = 4
 #: Breakdowns weighed against the data: the best this many by what the catalog says.
-WEIGHED = 24
+WEIGHED = 40
 #: Above this many rows the fact table is not grouped two dozen times to rank breakdowns.
 WEIGH_MAX_ROWS = 2_000_000
 WEIGH_TIMEOUT_SECONDS = 30.0
+#: How many pairs of breakdowns with groups of the same sizes are compared.
+TWINS_COMPARED = 40
 
 _PLAIN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _LONG_TEXT = frozenset({"text", "tinytext", "mediumtext", "longtext", "ntext", "clob", "nclob"})
@@ -79,6 +81,10 @@ class Breakdown:
     evidence: str
     #: The share of rows with a value, as the catalog figures say (part of ``score``).
     filled: float = 1.0
+    #: Another breakdown that splits the rows exactly as this one does (a code
+    #: and its name; two things that go together in this data). It is offered,
+    #: and not chosen beside its twin.
+    same_as: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -289,8 +295,9 @@ async def draft(
     found_dimensions = await _dimensions(profiler, build, fact, document, candidate, languages)
     if compiler is not None and source is not None:
         found_dimensions, weighed = await _weigh(
-            compiler, source, dialect, fact, joins, roles["row_id"]["expr"], found_dimensions
-        )
+            compiler, source, dialect, fact, joins, roles["row_id"]["expr"], found_dimensions,
+            settled.filters,
+        )  # fmt: skip
         if not weighed:
             notes.append("breakdowns were ranked without looking at how they split the rows")
     chosen = _choose(found_dimensions)
@@ -483,6 +490,51 @@ async def _dimensions(
                             column.filled_share(rows) or 0,
                         )  # fmt: skip
                     )
+                # And once more: a line's product, its model, the model's category.
+                for third in further.references:
+                    beyond = build.profile_of(third.table)
+                    third_column = further.column(third.column)
+                    if (
+                        beyond is None
+                        or third.table in skip_tables
+                        or third.table in (reference.table, holder.table, onward.table)
+                        or third.column in build.housekeeping
+                        or (third_column.filled_share(further.rows_read) or 0) < 0.5
+                        or (third_column.distinct or 0) < 2
+                    ):
+                        continue
+                    last = build.alias()
+                    third_join = {
+                        "alias": last,
+                        "table": third.table,
+                        "match": {third.to_column: build.column(second, third.column)},
+                        "evidence": _how(third),
+                    }
+                    label = await _label(profiler, build, last, beyond, languages)
+                    if label is not None:
+                        expr, more = label
+                        declared = reference.declared and onward.declared and third.declared
+                        found.append(
+                            Breakdown(
+                                expr,
+                                _title(third.table),
+                                min(
+                                    third_column.distinct or 0,
+                                    onward_column.distinct or 0,
+                                    column.distinct or 0,
+                                ),
+                                near
+                                * HOP
+                                * HOP
+                                * _trust(reference)
+                                * _trust(onward)
+                                * _trust(third)
+                                * (column.filled_share(rows) or 0),
+                                (join, *holder_joins, onward_join, third_join, *more),
+                                "schema" if declared else "data",
+                                column.filled_share(rows) or 0,
+                            )  # fmt: skip
+                        )
     found.sort(key=lambda d: (-d.score, d.expr))
     return found
 
@@ -616,6 +668,7 @@ async def _weigh(
     base_joins: list[dict[str, Any]],
     row_id: str,
     found: list[Breakdown],
+    filters: Sequence[dict[str, Any]] = (),
 ) -> tuple[list[Breakdown], bool]:
     """Re-rank breakdowns by how they split the rows: one aggregate each, no value read.
 
@@ -623,15 +676,17 @@ async def _weigh(
     rows lack says little; and one with a group for nearly every row is the
     rows over again. The measure is the evenness of the split (entropy over
     its maximum), times the share of rows that have a value, times the share
-    of rows that share their group with another. Two columns that split the
-    rows identically (a code and its name) are one breakdown: the first stays.
+    of rows that share their group with another. Two columns that put the
+    same rows together (a code and its name) are one breakdown: the first is
+    chosen and the other is offered beside it.
     """
     if fact.rows > WEIGH_MAX_ROWS:
         return found, False
     log = "LOG" if dialect == "tsql" else "LN"
     column = output_column(dialect, "x")
     weighed: list[Breakdown] = []
-    splits: set[tuple[int, float, float]] = set()
+    splits: dict[tuple[int, float, float], list[Breakdown]] = {}
+    compared = 0
     asked = False
     for dimension in found[:WEIGHED]:
         joins = [*base_joins, *(j for j in dimension.joins if j not in base_joins)]
@@ -643,6 +698,8 @@ async def _weigh(
                     "dialect": dialect,
                     "fact": {"alias": "f", "table": fact.table},
                     "joins": joins,
+                    # On the rows that count: a column a condition fixes splits nothing.
+                    "filters": list(filters),
                     "roles": {"row_id": {"expr": row_id}},
                 }
             )
@@ -670,9 +727,21 @@ async def _weigh(
         if groups < 2 or not filled or not everything:
             continue
         split = (groups, filled, round(float(row["nlogn"] or 0), 6))
-        if split in splits:
-            continue
-        splits.add(split)
+        # Groups of the same sizes may be the same groups (a code and its name) or
+        # a coincidence of little data: only the same groups make a twin.
+        twin: str | None = None
+        for earlier in splits.setdefault(split, []):
+            if compared >= TWINS_COMPARED:
+                break
+            compared += 1
+            if await _same_groups(
+                compiler, source, dialect, fact, base_joins, row_id, earlier, dimension, groups,
+                filters,
+            ):  # fmt: skip
+                twin = earlier.expr
+                break
+        if twin is None:
+            splits[split].append(dimension)
         entropy = math.log(filled) - float(row["nlogn"] or 0) / filled
         evenness = max(0.0, min(1.0, entropy / math.log(groups))) * (1 - groups / filled)
         near = dimension.score / max(_fill_of(dimension), 1e-9)
@@ -685,12 +754,57 @@ async def _weigh(
                 dimension.joins,
                 dimension.evidence,
                 dimension.filled,
+                twin,
             )  # fmt: skip
         )
     if not asked:
         return found, False
     weighed.sort(key=lambda d: (-d.score, d.expr))
     return weighed, True
+
+
+async def _same_groups(
+    compiler: DatasetSqlCompiler,
+    source: SqlReader,
+    dialect: str,
+    fact: TableProfile,
+    base_joins: list[dict[str, Any]],
+    row_id: str,
+    one: Breakdown,
+    other: Breakdown,
+    groups: int,
+    filters: Sequence[dict[str, Any]] = (),
+) -> bool:
+    """Whether two breakdowns with ``groups`` groups each put the same rows together."""
+    joins = list(base_joins)
+    for join in (*one.joins, *other.joins):
+        if join not in joins:
+            joins.append(join)
+    x, y = output_column(dialect, "x"), output_column(dialect, "y")
+    try:
+        probe = Profile.model_validate(
+            {
+                "format": PROFILE_FORMAT,
+                "pattern": "probe@0",
+                "dialect": dialect,
+                "fact": {"alias": "f", "table": fact.table},
+                "joins": joins,
+                "filters": list(filters),
+                "roles": {"row_id": {"expr": row_id}},
+            }
+        )
+        dataset = compiler.compile(probe, extra={"x": one.expr, "y": other.expr})
+        rows = await asyncio.wait_for(
+            source.execute_query(
+                f"SELECT COUNT(*) AS pairs FROM (SELECT {x}, {y} FROM ({dataset.sql}) q "
+                f"WHERE {x} IS NOT NULL OR {y} IS NOT NULL GROUP BY {x}, {y}) g"
+            ),
+            WEIGH_TIMEOUT_SECONDS,
+        )
+    except Exception:  # cannot be compared: not known to be the same
+        return False
+    row = {str(key).lower(): value for key, value in rows[0].items()}
+    return int(row["pairs"] or 0) == groups
 
 
 def _fill_of(dimension: Breakdown) -> float:
@@ -703,6 +817,6 @@ def _choose(found: list[Breakdown]) -> list[Breakdown]:
     for dimension in found:  # best first
         if len(chosen) == DIMENSIONS:
             break
-        if dimension.expr not in [c.expr for c in chosen]:
+        if dimension.same_as is None and dimension.expr not in [c.expr for c in chosen]:
             chosen.append(dimension)
     return sorted(chosen, key=lambda d: d.values > FEW_VALUES)

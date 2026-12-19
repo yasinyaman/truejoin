@@ -30,11 +30,15 @@ async def scored(world_name: str = "odoo", **proposal):
 # -- the thresholds are the ones written down -----------------------------------------
 
 
-def test_the_thresholds_are_as_written_on_2026_12_19() -> None:
+def test_the_thresholds_are_as_written_on_2026_12_19_and_amended_once() -> None:
+    # 2026-12-20, before the held-out worlds were run: breakdowns are measured by
+    # themselves (the two breakdown_* values). Nothing else was changed.
     assert Thresholds.written() == Thresholds(
         fact_in_top=5,
         join_recall_min=0.90,
         role_accuracy_min=0.80,
+        breakdown_offered_within=12,
+        breakdown_offered_min=0.80,
         wrong_but_sure_max=0,
         questions_max=3,
         approvals_min=1,
@@ -50,7 +54,8 @@ async def test_the_hand_written_profile_scores_full_marks_against_itself(world: 
 
     assert one.fact_rank == 1 and one.wrong == frozenset()
     assert one.joins_found == one.joins_expected
-    assert one.roles_right == one.roles_expected == 6 and one.roles_missed == ()
+    assert one.roles_right == one.roles_expected == 3 and one.roles_missed == ()
+    assert one.breakdowns_chosen == one.breakdowns_offered == one.breakdowns_expected == 3
     assert verdict([one]) == []
 
 
@@ -66,7 +71,7 @@ async def test_roles_are_compared_by_value_not_by_text() -> None:
     same = type(world.profile).model_validate(data)
 
     one = await scored(profile=same)
-    assert one.roles_right == 6 and one.wrong == frozenset()
+    assert one.roles_right == 3 and one.breakdowns_chosen == 3 and one.wrong == frozenset()
 
 
 async def test_a_rate_the_wrong_way_round_is_a_wrong_measure() -> None:
@@ -76,11 +81,16 @@ async def test_a_rate_the_wrong_way_round_is_a_wrong_measure() -> None:
     unflagged = await scored(profile=wrong)
     assert unflagged.wrong == frozenset({"measure"}) == unflagged.wrong_but_sure
     assert unflagged.roles_missed == ("measure_1",)
-    assert verdict([unflagged]) == ["odoo: wrong and not flagged: measure"]
+    assert verdict([unflagged]) == [
+        "odoo: wrong and not flagged: measure",
+        "roles: 67% right (at least 80%)",
+    ]
 
     flagged = await scored(profile=wrong, unsure=frozenset({"measure"}), questions=1)
     assert flagged.wrong == frozenset({"measure"}) and flagged.wrong_but_sure == frozenset()
-    assert verdict([flagged]) == []  # 5 of 6 roles is above the bar, and it said it was unsure
+    # It said it was unsure; the measure is still one of this schema's three roles.
+    assert verdict([flagged]) == ["roles: 67% right (at least 80%)"]
+    assert verdict([flagged, await scored(), await scored("erpnext")]) == []  # 8 of 9
 
 
 async def test_a_missing_condition_is_wrong_rows() -> None:
@@ -91,7 +101,8 @@ async def test_a_missing_condition_is_wrong_rows() -> None:
     assert "rows" in one.wrong
     # Lines 7, 8 and 9: a draft's, a cancelled order's and a sent quotation's.
     assert one.notes == ("rows: 3 too many, 0 missing",)
-    assert one.roles_right == 6  # on the rows both read, every role agrees
+    # On the rows both read, every role agrees.
+    assert one.roles_right == 3 and one.breakdowns_chosen == 3
 
 
 async def test_another_date_column_is_a_wrong_date() -> None:
@@ -133,8 +144,41 @@ async def test_joins_are_compared_by_the_columns_they_equate() -> None:
         roles__dimension_2=None,
     )
     one = await scored(profile=fewer)
-    assert (one.joins_found, one.joins_expected) == (4, 5)
-    assert one.roles_missed == ("dimension_2",)
+    # The join a breakdown needs is counted with the breakdown, not with the joins.
+    assert (one.joins_found, one.joins_expected) == (1, 1)
+    assert one.breakdowns_missed == ("dimension_2",)
+    assert (one.breakdowns_chosen, one.breakdowns_expected) == (2, 3)
+
+
+async def test_a_breakdown_counts_when_it_is_among_those_offered() -> None:
+    world = load_world("odoo")
+    data = world.profile.model_dump(mode="json", exclude_none=True)
+    team = data["roles"].pop("dimension_2")["expr"]
+    joins = tuple(j for j in data["joins"] if j["alias"] == "tm")
+    data["joins"] = [j for j in data["joins"] if j["alias"] != "tm"]
+    without = type(world.profile).model_validate(data)
+
+    left_out = await scored(profile=without)
+    assert (left_out.breakdowns_chosen, left_out.breakdowns_offered) == (2, 2)
+
+    beside = (("l.display_type", (), None), (team, joins, None))
+    offered = await scored(profile=without, offered=beside)
+    assert (offered.breakdowns_chosen, offered.breakdowns_offered) == (2, 3)
+    assert offered.breakdowns_missed == () and verdict([offered]) == []
+
+    # Only the first twelve count, the profile's own among them.
+    fillers = tuple((f"CAST({n} AS VARCHAR)", (), None) for n in range(10))
+    too_far = await scored(profile=without, offered=(*fillers, (team, joins, None)))
+    assert too_far.breakdowns_offered == 2
+    assert verdict([too_far]) == ["breakdowns: 67% among the first 12 offered (at least 80%)"]
+
+    # One listed under another shares its place: a code and its name are one entry.
+    under = tuple((f"CAST({n} AS VARCHAR)", (), "CAST(0 AS VARCHAR)") for n in range(1, 10))
+    folded = await scored(profile=without, offered=(fillers[0], *under, (team, joins, None)))
+    assert folded.breakdowns_offered == 3
+    # And one listed under a breakdown that is within the first twelve counts with it.
+    twin = await scored(profile=without, offered=(fillers[0], (team, joins, "CAST(0 AS VARCHAR)")))
+    assert twin.breakdowns_offered == 3
 
 
 # -- the verdict -----------------------------------------------------------------------
@@ -163,16 +207,16 @@ async def test_every_threshold_can_fail_and_says_so() -> None:
         roles__dimension_3=None,
     )
     thin = await scored(profile=bare)
-    assert verdict([thin]) == [
-        "joins: 20% found (at least 90%)",
-        "roles: 50% right (at least 80%)",
-    ]
+    assert verdict([thin]) == ["breakdowns: 0% among the first 12 offered (at least 80%)"]
     # Shares are over every schema together: a full one beside it is not enough.
-    assert verdict([thin, good]) == [
-        "joins: 60% found (at least 90%)",
-        "roles: 75% right (at least 80%)",
-    ]
-    assert "odoo" in report([thin, good]) and "1/5" in report([thin])
+    assert verdict([thin, good]) == ["breakdowns: 50% among the first 12 offered (at least 80%)"]
+    assert "odoo" in report([thin, good]) and "0/3 (0)" in report([thin])
+
+    dateless = await scored(
+        profile=changed(world.profile, roles__date__expr="CAST('2025-01-01' AS DATE)"),
+        unsure=frozenset({"date"}),
+    )
+    assert verdict([dateless]) == ["roles: 67% right (at least 80%)"]
 
 
 # -- discovery may not know a product by name --------------------------------------------

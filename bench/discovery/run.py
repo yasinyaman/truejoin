@@ -60,6 +60,7 @@ async def discover_and_score(
         profile=profile,
         unsure=frozenset(open_aspects),  # type: ignore[arg-type]
         questions=asked if answer else 0,
+        offered=tuple((b.expr, b.joins, b.same_as) for b in made.breakdowns),
     )
     return await score(schema, pattern, expected, proposal, database), made
 
@@ -96,7 +97,11 @@ async def _knowing_answer(
     for index in range(len(question.choices)):
         tried = answered(profile, question, [index])
         one = await score("", pattern, expected, Proposal(names, tried), database)
-        wrong = (question.about in one.wrong, len(one.wrong), len(one.roles_missed))
+        wrong = (
+            question.about in one.wrong,
+            len(one.wrong),
+            len(one.roles_missed) + len(one.breakdowns_missed),
+        )
         if fewest is None or wrong < fewest:
             best, fewest = index, wrong
     return [best]
