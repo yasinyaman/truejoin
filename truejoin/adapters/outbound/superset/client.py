@@ -97,7 +97,12 @@ class SupersetHost:
         return BACKENDS.get(dialect) == database.backend
 
     async def account(self, database: HostDatabase) -> str:
-        body = await self._call("GET", f"/api/v1/database/{database.id}/connection")
+        # Superset shows a connection's address only to who may edit connections,
+        # which a publishing account need not be: then the name is not known.
+        try:
+            body = await self._call("GET", f"/api/v1/database/{database.id}/connection")
+        except DashboardHostError:
+            return ""
         result = body["result"]
         name = (result.get("parameters") or {}).get("username")
         if not name:
@@ -261,6 +266,14 @@ class SupersetHost:
             ) from None
         kind = response.headers.get("content-type", "")
         if "json" not in kind:
+            if response.status_code >= 500:
+                # Superset's import answers 500 with a page for reasons it only logs.
+                raise DashboardHostError(
+                    f"Superset failed on {method} {path} ({response.status_code}) and its log "
+                    "has the reason. Seen when the account is asked to write over a dataset, "
+                    "chart or dashboard it does not own: publish with the account that "
+                    "published it first, or make that account an owner."
+                )
             raise DashboardHostError(
                 f"Superset answered {method} {path} with {response.status_code} and no JSON "
                 "(a sign-in page, usually: the account or its CSRF token was not accepted)"

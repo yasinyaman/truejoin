@@ -199,3 +199,24 @@ async def test_unpublish_removes_what_publications_wrote_and_nothing_else(
 
     assert list(server.charts) == ["theirs"]
     assert not server.dashboards and not server.datasets
+
+
+async def test_an_account_that_may_not_see_the_connection_gets_no_name(
+    server: FakeSuperset,
+) -> None:
+    # Superset shows a connection's address only to who may edit connections.
+    server.answers[("GET", "/api/v1/database/8/connection")] = httpx.Response(
+        403, json={"message": "Forbidden"}
+    )
+    async with server.host() as host:
+        (database, _) = await host.databases()
+        assert await host.account(database) == ""
+
+
+async def test_a_500_with_a_page_points_at_ownership(server: FakeSuperset) -> None:
+    server.answers[("POST", "/api/v1/assets/import/")] = httpx.Response(
+        500, text="<html>Internal error</html>", headers={"content-type": "text/html"}
+    )
+    async with server.host() as host:
+        with pytest.raises(DashboardHostError, match=r"\(500\).*does not own"):
+            await host.publish(sent())

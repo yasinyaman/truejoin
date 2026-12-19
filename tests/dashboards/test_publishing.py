@@ -340,3 +340,15 @@ def test_seal_and_drift() -> None:
     assert drift(seal, {**seal, "chart/1": "x"}, {"chart/1": "Rows"}) == (
         "chart 'Rows' was changed",
     )
+
+
+async def test_grants_name_a_placeholder_when_the_account_is_not_known(setup: Setup) -> None:
+    import httpx
+
+    setup.server.answers[("GET", "/api/v1/database/8/connection")] = httpx.Response(
+        403, json={"message": "Forbidden"}
+    )
+    report = await setup.publish()
+    assert report.grants[0] == (
+        'GRANT SELECT ON "sale_order_line" TO "<the BI tool\'s database account>";'
+    )

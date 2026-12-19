@@ -160,10 +160,12 @@ truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
 - Kullanıcı belgesi: `docs/docs/dashboards.md`.
 - **Yapılmadı:** `--mode view` (F5). Profil henüz dosyadan geliyor; profil deposu Faz 3.
 
-### [ ] F1.9 Gerçek Superset testi (O)
-- `docker/superset/`: 6.1.0, PostgreSQL meta veritabanı, `mysqlclient`.
-- Senaryolar: yayın → sayılar tutar; tekrar → kopya yok; elle değişiklik → durur; bozuk profil → hiçbir şey değişmez; grafik çıkar → artık kalmaz.
-- En dar Superset rolünü bul. Superset yalnız OIDC ile giriş yapıyorsa API girişinin yolu belgelensin.
+### [~] F1.9 Gerçek Superset testi (O) — Docker dışındaki kısmı bitti 2026-12-19
+- [x] Senaryolar gerçek Superset 6.1'de (`tests/dashboards/integration/test_superset_real.py`): yayın → sayılar tutar; tekrar → kopya yok; elle değişiklik → durur; grafik çıkar → artık kalmaz; yetkisiz hesap → iz kalmaz. Bozuk profil → hiçbir şey yazılmaz (birim testi).
+- [x] **En dar Superset rolü ölçüldü:** 9 yetki + yayın yapılan bağlantılara erişim. Her biri tek tek çıkarılıp denendi; hepsi gerekli. Admin gerekmiyor. Belgede (`docs/docs/dashboards.md`).
+- [x] Bulgu: Superset bir nesnenin üstüne yalnız sahibi (ya da admin) yazabiliyor → tek hesapla yayın. Hata mesajı bunu söylüyor.
+- [ ] `docker/superset/` (6.1.0, PostgreSQL meta veritabanı, `mysqlclient`): bu ortamda Docker Hub kapalı; denenmemiş compose dosyası koymadım.
+- [ ] Yalnız OIDC ile giriş yapan Superset'te API girişi: denenmedi; belgede "denenmedi" diye yazılı.
 
 **🛑 Kontrol noktası 1.** İki sistem testi şemasında dashboard sayıları hakemle tutmalı. Kullanıcı ekranı görür.
 

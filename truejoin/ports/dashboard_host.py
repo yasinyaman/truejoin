@@ -120,7 +120,7 @@ class DashboardHost(Protocol):
         ...
 
     async def account(self, database: HostDatabase) -> str:
-        """The database account the host reads ``database`` with."""
+        """The database account the host reads ``database`` with; "" when it will not say."""
         ...
 
     async def state(self, publication: Publication) -> HostState | None:

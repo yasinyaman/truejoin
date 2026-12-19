@@ -17,6 +17,24 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.6-superset-bundle` | F1.6 | Gönderildi, PR yok |
 | `feat/f1.7-publish-safety` | F1.7 | Gönderildi, PR yok |
 | `feat/f1.8-commands` | F1.8 | Gönderildi, PR yok |
+| `feat/f1.9-superset-role` | F1.9 (Docker hariç) | Gönderildi, PR yok |
+
+## 2026-12-19 — F1.9: en dar Superset rolü (`feat/f1.9-superset-role`)
+
+**Yöntem:** `tj_publisher` adlı rol ve kullanıcı açıldı; tahmini en dar yetki kümesiyle gerçek Superset testleri (7 test) o hesapla koşuldu, eksik çıkan eklendi, sonra her yetki tek tek çıkarılıp yeniden koşuldu.
+
+| Çıkarılan yetki | Sonuç |
+|---|---|
+| `can read` SecurityRestApi | 3 test düştü (CSRF alınamıyor) |
+| `can import` ImportExportRestApi | 3 düştü |
+| `can read` Database / Dataset / Chart / Dashboard (her biri) | 3 düştü |
+| `can write` Dataset / Chart / Dashboard (her biri) | 1 düştü (grafik silme, geri alma) |
+| Bağlantıya `database access` | 2 düştü (grafik sorguları) |
+| Hepsi yerinde (9 yetki + bağlantı erişimi) | **7 geçti** |
+
+**İki bulgu, ikisi de koda yansıdı:**
+1. Bağlantının hesabını okumak (`/database/{id}/connection`) `can write Database` istiyor: bağlantı ekleyip değiştirme yetkisi. Dar rol için fazla. Hesap adı okunamazsa GRANT cümleleri yer tutucuyla yazılıyor; yayın engellenmiyor.
+2. Admin'in yayınladığı dashboard'u dar hesap güncelleyemedi: Superset "dataset var ve üstüne yazma yetkin yok" diyor ama dışarıya 500 + HTML sayfa veriyor. İstemci bunu "giriş sayfası" sanıyordu; artık 500'ü ayırıp sahiplik olasılığını söylüyor.
 
 ## 2026-12-19 — F1.8: komutlar ve ayarlar (`feat/f1.8-commands`)
 

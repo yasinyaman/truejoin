@@ -63,7 +63,9 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   when certifying, and the acceptance is kept in the profile. Certifying and
   publishing are audited. What Superset shows is read by Superset's own
   database account, so Truejoin's row rules, masks and audit do not apply
-  to it. See *Dashboards in Superset* in the docs.
+  to it. The Superset account needs nine permissions and access to the
+  connections it publishes through, not an admin role; they are listed in
+  *Dashboards in Superset* in the docs.
 - **A database can say which of its tables are served.**
   `databases[].options.included_tables` takes names or shell patterns
   (`["sale_*", "res_partner"]`); with it, only those tables get REST routes,

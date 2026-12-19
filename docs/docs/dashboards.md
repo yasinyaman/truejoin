@@ -36,6 +36,32 @@ connection when it publishes; it does not send, and does not keep, the
 database's address or password. In production the address must be `https`
 and `verify_tls` must stay on.
 
+### The Superset account
+
+The account needs these permissions and no more (found by removing each in
+turn against Superset 6.1; every one of them turned out to be needed):
+
+| Permission | On | For |
+|---|---|---|
+| `can read` | `SecurityRestApi` | the CSRF token |
+| `can import` | `ImportExportRestApi` | sending the dashboard |
+| `can read` | `Database` | finding the connection by name |
+| `can read`, `can write` | `Dataset`, `Chart`, `Dashboard` | reading back; removing charts and unpublishing |
+| `database access` | each connection it publishes through | running the charts' queries |
+
+It does not need to be an admin, and it does not need `can write` on
+`Database`. Without that, Superset will not tell it which database account a
+connection uses, so the `GRANT` statements Truejoin prints name the account as
+a placeholder.
+
+Publish with **one account**. Superset lets an account write over a dataset,
+chart or dashboard only if it owns it (or is an admin): a dashboard published
+by one account cannot be updated by another until that one is made an owner.
+
+The account signs in to Superset's API with a name and a password (`provider:
+db` or `ldap`). A Superset that signs people in through OIDC only still needs
+such an account for this; that set-up has not been tried here.
+
 ## A profile
 
 ```yaml
