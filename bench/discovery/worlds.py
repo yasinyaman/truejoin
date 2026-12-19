@@ -105,6 +105,61 @@ class DuckDbSpeaking:
         return next(iter(rows[0].values()))
 
 
+#: A world's dialect, as the database adapters name the engine.
+ENGINE_OF = {"postgres": "postgresql", "mysql": "mysql", "tsql": "mssql", "oracle": "oracle"}
+
+
+class WorldGateway:
+    """A world on DuckDB with the catalog questions a real gateway answers."""
+
+    def __init__(self, world: World, speaking: DuckDbSpeaking | None = None) -> None:
+        self.world = world
+        self.speaking = speaking or DuckDbSpeaking.holding(world)
+        #: Whether the planner "knows" row counts; a database never analysed does not.
+        self.analysed = True
+
+    async def execute_query(
+        self, query: str, params: dict[str, Any] | None = None
+    ) -> list[dict[str, Any]]:
+        return await self.speaking.execute_query(query, params)
+
+    async def get_tables(self) -> list[str]:
+        return list(self.world.tables)
+
+    async def get_table_schema(self, table: str) -> dict[str, Any]:
+        if table not in self.world.tables:
+            return {"columns": [], "primary_key": None, "foreign_keys": []}
+        rows = self.speaking._connection.execute(f'DESCRIBE "{table}"').fetchall()
+        keys = [row[0] for row in rows if row[3] == "PRI"]
+        declared = self.speaking._connection.execute(
+            "SELECT constraint_column_names, referenced_table, referenced_column_names "
+            "FROM duckdb_constraints() WHERE constraint_type = 'FOREIGN KEY' AND table_name = ?",
+            [table],
+        ).fetchall()
+        return {
+            "columns": [{"name": row[0], "type": row[1]} for row in rows],
+            "primary_key": keys[0] if len(keys) == 1 else (keys or None),
+            "foreign_keys": [
+                {"column": columns[0], "references_table": other, "references_column": to[0]}
+                for columns, other, to in declared
+                if len(columns) == 1
+            ],
+        }
+
+    async def row_estimates(self, tables: list[str]) -> dict[str, int | None]:
+        if not self.analysed:
+            return dict.fromkeys(tables)
+        return {
+            table: self.speaking._connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[
+                0
+            ]
+            for table in tables
+        }
+
+    def quote(self, name: str) -> str:
+        return ident(self.world.dialect, name)
+
+
 class Speaking:
     """A real database behind a gateway, with the same two calls as ``DuckDbSpeaking``."""
 

@@ -189,13 +189,21 @@ truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
 | Hakem sayısına ulaşmak için soru | ≤ 3 |
 | Onaysız yayın | **yasak** |
 
-### [ ] F2.1 Tablo profilleyici (O)
-- `ports/table_profiler.py`, `adapters/outbound/db/profiler.py`: satır tahmini, kolon başına kardinalite, boşluk oranı, en sık değerler (yalnız düşük kardinalitede), min/max tarih.
-- Büyük tabloda örnekleme; tablo başına süre ve satır sınırı. Kişisel veri etiketli kolondan değer alınmaz.
+### [x] F2.1 Tablo profilleyici (O) — bitti 2026-12-19
+- `ports/table_profiler.py`, `adapters/outbound/db/profiler.py`, `domain/dashboards/table_profile.py`.
+- Tablo başına **tek toplam sorgusu** (çok geniş tabloda 60 kolonda bir bölünür): her kolon için boş sayısı, farklı değer sayısı, sayı ve tarihte en küçük/en büyük. Satır taşınmaz.
+- Büyük tabloda ilk 100.000 satır (`sampled` bunu söyler); sorgu başına 30 sn.
+- Kişisel görünen kolon sayılır ama değeri okunmaz (`values` reddeder, min/max istenmez).
+- `values(tablo, kolon)`: az değerli kolonun (durum, tür) değer dağılımı; `missing_from`: bir kolonun değerleri başka tablonun anahtarında var mı (FK'sız şemalar için).
+- **Yapılmadı:** rastgele örnekleme (ilk N satır alınıyor; eski kayıtlara yanlı olabilir).
 
-### [ ] F2.2 İşlem tablosu adayları (O)
-- `application/dashboards/discovery.py`. Sinyaller: sayısal ölçü kolonları, iş tarihi, dışa işaret eden kolonlar, satır hacmi, başlık–satır ilişkisi. İlk deneme ANALIZ 2.3'te.
-- Çıktı sıralı aday listesi; ilk 8'den fazlası gösterilmez. Kullanıcı aday seçebilir (1 müdahale).
+### [x] F2.2 İşlem tablosu adayları (O) — bitti 2026-12-19
+- `application/dashboards/discovery.py`: `survey()`. Birim **belge ve satırları**: belge = tutarı ve iş tarihi olan tablo; satır = tutarı olan ve her satırı bir belgeye işaret eden tablo. Satırı olan belge, satırları üzerinden sunulur.
+- "Ev işi kolonları": tabloların yarısından fazlasında geçen kolon adları (kim, ne zaman yazdı) ölçü ve iş tarihi sayılmaz. Ada değil sıklığa bakıyor.
+- Satır → belge: bildirilmiş FK varsa o; yoksa **metin anahtarlarda** değer kapsaması (kaynakta sorulur). Birden çok belgeye işaret eden satır, kapsadığı belgeye aittir.
+- Puan: `log2(1 + satır) × min(tutar kolonu sayısı, 6)`. İlk 8 gösterilir.
+- **Ölçüm (gerçek kurulumlar):** Odoo'da beklenen tablo 2. sırada, ERPNext'te 3. sırada (eşik: ilk 5). İki listede de 8 adayın hepsi gerçek işlem tablosu.
+- **Açık (F2.3'e):** FK bildirilmemiş ve anahtarı **sayı** olan şemada satır–belge bağı kurulmuyor (sayı her uzun tabloda "bulunur"); o durumda belgenin kendisi aday oluyor.
 
 ### [ ] F2.3 İlişkiler: FK olmayan şema (B)
 - Bildirilmiş FK varsa onlar. Yoksa: ad + tür + **değer örtüşmesi** ile aday; Truejoin'in mevcut `verify_relationships` ve `value_overlap` kullanılır.

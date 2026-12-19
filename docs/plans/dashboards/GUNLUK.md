@@ -19,6 +19,40 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.8-commands` | F1.8 | Gönderildi, PR yok |
 | `feat/f1.9-superset-role` | F1.9 (Docker hariç) | Gönderildi, PR yok |
 | `feat/f2.0-discovery-bench` | F2.0 | Gönderildi, PR yok |
+| `feat/f2.1-table-profiler` | F2.1 + F2.2 | Gönderildi, PR yok |
+
+## 2026-12-19 — F2.1 + F2.2: profilleyici ve işlem tablosu adayları (`feat/f2.1-table-profiler`)
+
+**Profilleyici, gerçek kurulumlarda (her şey kaynakta, tablo başına bir toplam sorgusu):**
+
+| | Tablo | Satırı olan | Kolon | Süre |
+|---|---|---|---|---|
+| Odoo 19 (PostgreSQL) | 534 | 230 | 5.274 | 5,3 sn (hepsi; istatistikler hiç toplanmadığı için 463 tablonun tahmini yoktu) |
+| ERPNext 15 (MariaDB) | 702 | 136 | 3.706 | 1,5 sn |
+
+Demo verisi küçük; büyük tabloda tavan 100.000 satır ve 30 sn. Bu ölçek için iki aşamalı kısa liste gerekmedi.
+
+**Aday sıralaması (gerçek kurulumlar, ilk çalıştırma, ayar yapılmadan):**
+
+| Sıra | Odoo | ERPNext |
+|---|---|---|
+| 1 | yevmiye satırı (fatura satırları) | büyük defter kaydı |
+| 2 | **sipariş satırı** → sipariş (bildirilmiş FK) | stok defteri |
+| 3 | satın alma satırı | **sipariş satırı** → sipariş (`parent` değerlerinin hepsi orada) |
+| 4 | fırsat | satış faturası satırı |
+| 5 | stok hareketi | satın alma satırı |
+
+Eşik "beklenen tablo ilk 5'te": ikisinde de sağlandı (2. ve 3.). Tek düzeltme sıra için değil doğruluk içindi: ERPNext'te fatura satırı hem faturasına hem geldiği siparişe işaret ediyor ve ikisinin de değerleri tam kapsanıyor; ilk hali "en çok satırı olan belge"yi seçip siparişe bağladı. Kural "kapsadığı belge" oldu (faturaların hepsinin satırı var, siparişlerin bir kısmı faturalanmış).
+
+**Gözlemler:**
+- Odoo'da sipariş satırının kendi tarihi yok; tarih başlıkta. Belge–satır birimi bu yüzden zorunlu: yalnız "tutarı ve tarihi olan tablo" arandığında sipariş satırı hiç aday olmuyor.
+- "Ev işi kolonları" ada bakmadan çıktı: Odoo'da `create_date, create_uid, write_date, write_uid, id, name`; ERPNext'te `creation, modified, owner, docstatus, idx, ...`. `docstatus`'un burada çıkması doğru (her tabloda var) ama o aynı zamanda sayılacak kayıt filtresi; filtre adımında ayrıca ele alınacak.
+- İki şemada da tutarı **ve** iş tarihi olan yalnız 13 tablo var; aday uzayı sanıldığından küçük.
+- Hangisinin "asıl" olduğunu biçim söylemiyor (yevmiye mi, sipariş mi): kullanıcı adaylardan seçer (1 müdahale). Bu beklenen sonuç.
+
+**Odoo test dünyasına FK eklendi** (Odoo gerçekte FK bildiriyor; dünya bunu taşımıyordu). Gerçek PostgreSQL'de yeniden doğrulandı.
+
+**Geçici erişim:** ölçüm için `tj_all` hesapları iki veritabanında geçici şifreyle açıldı, iş bitince yeniden kilitlendi.
 
 ## 2026-12-19 — F2.0: keşif için ölçüm düzeni (`feat/f2.0-discovery-bench`)
 

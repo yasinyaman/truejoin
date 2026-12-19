@@ -1,0 +1,226 @@
+"""Profiles tables with aggregate queries the source database answers.
+
+One query per table (a few for a very wide one) asks, for every column at
+once, how many rows are empty, how many different values there are and the
+range of numbers and dates. For a table over the row limit the figures come
+from its first rows, which costs a bounded read however big the table is.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Callable, Sequence
+from typing import Any
+
+from truejoin.adapters.outbound.db.base import DatabaseAdapter
+from truejoin.adapters.outbound.db.dialect import Dialect, dialect_or_generic
+from truejoin.domain.dashboards.table_profile import (
+    ColumnProfile,
+    Reference,
+    TableProfile,
+    ValueCount,
+    kind_of,
+)
+from truejoin.domain.gateway.samples import is_pii_column
+from truejoin.ports.database import DatabaseGateway
+from truejoin.ports.table_profiler import TableProfileError
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_MAX_ROWS = 100_000
+DEFAULT_TIMEOUT_SECONDS = 30.0
+#: Columns asked about in one statement: a table of 300 columns takes five.
+COLUMNS_PER_QUERY = 60
+
+_COUNTED = frozenset({"integer", "number", "date", "datetime", "text", "boolean"})
+_RANGED = frozenset({"integer", "number", "date", "datetime"})
+
+
+class SqlTableProfiler:
+    """Implements :class:`truejoin.ports.table_profiler.TableProfiler`."""
+
+    def __init__(
+        self,
+        gateway: DatabaseGateway,
+        db_type: str | Dialect,
+        schema: str = "",
+        *,
+        max_rows: int = DEFAULT_MAX_ROWS,
+        timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        pii_patterns: Sequence[str] | None = None,
+        quote: Callable[[str], str] | None = None,
+    ) -> None:
+        self._gateway = gateway
+        self._dialect = dialect_or_generic(db_type)
+        self._schema = schema
+        self._max_rows = max_rows
+        self._timeout = timeout_seconds
+        self._pii = pii_patterns
+        self._quote_with = quote
+
+    # -- the port ---------------------------------------------------------
+
+    async def tables(self) -> dict[str, int | None]:
+        names = await self._gateway.get_tables()
+        estimates = await self._gateway.row_estimates(list(names))
+        return {name: estimates.get(name) for name in names}
+
+    async def outline(self, table: str) -> TableProfile:
+        schema = await self._gateway.get_table_schema(table)
+        if not schema.get("columns"):
+            raise TableProfileError(f"no table '{table}' to profile")
+        estimate = (await self._gateway.row_estimates([table])).get(table)
+        key = schema.get("primary_key")
+        return TableProfile(
+            table=table,
+            rows_estimate=estimate,
+            rows_read=0,
+            sampled=False,
+            columns=tuple(
+                ColumnProfile(
+                    name=column["name"],
+                    kind=kind_of(str(column.get("type") or ""), column.get("scale")),
+                    db_type=str(column.get("type") or ""),
+                    personal=is_pii_column(column["name"], self._pii),
+                )
+                for column in schema["columns"]
+            ),
+            primary_key=(key,) if isinstance(key, str) else tuple(key or ()),
+            references=tuple(
+                Reference(fk["column"], fk["references_table"], fk["references_column"])
+                for fk in schema.get("foreign_keys") or ()
+                if fk.get("column") and fk.get("references_table")
+            ),
+        )
+
+    async def profile(self, table: str) -> TableProfile:
+        outline = await self.outline(table)
+        source = self._rows_of(table)
+        notes: list[str] = []
+        figures: dict[str, dict[str, Any]] = {}
+        rows_read: int | None = None
+
+        columns = list(outline.columns)
+        for start in range(0, len(columns), COLUMNS_PER_QUERY):
+            chunk = columns[start : start + COLUMNS_PER_QUERY]
+            asked = ["COUNT(*) AS n"]
+            for index, column in enumerate(chunk):
+                quoted = self._quote(column.name)
+                if column.kind not in _COUNTED:
+                    asked.append(f"COUNT({quoted}) AS f{index}")
+                    continue
+                asked.append(f"COUNT({quoted}) AS f{index}")
+                asked.append(f"COUNT(DISTINCT {quoted}) AS d{index}")
+                if column.kind in _RANGED and not column.personal:
+                    asked.append(f"MIN({quoted}) AS lo{index}")
+                    asked.append(f"MAX({quoted}) AS hi{index}")
+            try:
+                row = await self._one(f"SELECT {', '.join(asked)} FROM ({source}) q")
+            except TableProfileError as error:
+                if start == 0:
+                    raise
+                notes.append(f"columns {start + 1} to {start + len(chunk)}: {error}")
+                continue
+            rows_read = int(row["n"] or 0)
+            for index, column in enumerate(chunk):
+                figures[column.name] = {
+                    "nulls": rows_read - int(row.get(f"f{index}") or 0),
+                    "distinct": _int(row.get(f"d{index}")),
+                    "minimum": row.get(f"lo{index}"),
+                    "maximum": row.get(f"hi{index}"),
+                }
+
+        assert rows_read is not None  # the first chunk either answered or raised
+        sampled = rows_read >= self._max_rows
+        if sampled:
+            notes.append(f"figures are from the first {rows_read} rows")
+        return TableProfile(
+            table=table,
+            rows_estimate=outline.rows_estimate,
+            rows_read=rows_read,
+            sampled=sampled,
+            columns=tuple(
+                ColumnProfile(
+                    name=column.name,
+                    kind=column.kind,
+                    db_type=column.db_type,
+                    personal=column.personal,
+                    **figures.get(column.name, {}),
+                )
+                for column in outline.columns
+            ),
+            primary_key=outline.primary_key,
+            references=outline.references,
+            notes=tuple(notes),
+        )
+
+    async def values(self, table: str, column: str, limit: int = 12) -> tuple[ValueCount, ...]:
+        if is_pii_column(column, self._pii):
+            raise TableProfileError(f"'{column}' looks personal: its values are not read")
+        quoted = self._quote(column)
+        counted = (
+            f"SELECT {quoted} AS v, COUNT(*) AS n FROM ({self._rows_of(table)}) q GROUP BY {quoted}"
+        )
+        rows = await self._ask(self._dialect.order_and_limit(f"{counted} ORDER BY n DESC", limit))
+        return tuple(
+            ValueCount(row.get("v"), int(row.get("n") or 0)) for row in map(_lower_keys, rows)
+        )
+
+    async def missing_from(self, table: str, column: str, other: str, key: str) -> tuple[int, int]:
+        mine, theirs = self._quote(column), self._quote(key)
+        row = await self._one(
+            f"SELECT COUNT(*) AS n, SUM(CASE WHEN p.k IS NULL THEN 1 ELSE 0 END) AS missing "
+            f"FROM (SELECT DISTINCT {mine} AS v FROM ({self._rows_of(table)}) q "
+            f"WHERE {mine} IS NOT NULL) x "
+            f"LEFT JOIN (SELECT {theirs} AS k FROM {self._named(other)}) p ON p.k = x.v"
+        )
+        return int(row.get("n") or 0), int(row.get("missing") or 0)
+
+    # -- inside -----------------------------------------------------------
+
+    def _quote(self, name: str) -> str:
+        if self._quote_with is not None:
+            return self._quote_with(name)
+        # Through the adapter when there is a real one: it knows the names its
+        # database reported (a table with a space in its name).
+        if isinstance(self._gateway, DatabaseAdapter):
+            return self._gateway.quote_identifier(name)
+        return self._dialect.quote(name)
+
+    def _named(self, table: str) -> str:
+        try:
+            qualified = self._quote(table)
+            if self._dialect.schema_qualified and self._schema:
+                qualified = f"{self._quote(self._schema)}.{qualified}"
+        except ValueError as error:
+            raise TableProfileError(f"'{table}' cannot be named safely: {error}") from None
+        return qualified
+
+    def _rows_of(self, table: str) -> str:
+        """A SELECT of at most ``max_rows`` rows of ``table``."""
+        return self._dialect.sample_select(self._named(table), self._max_rows)
+
+    async def _ask(self, sql: str) -> list[dict[str, Any]]:
+        try:
+            return list(await asyncio.wait_for(self._gateway.execute_query(sql), self._timeout))
+        except TimeoutError:
+            raise TableProfileError(f"no answer within {self._timeout:g} s") from None
+        except ValueError as error:
+            raise TableProfileError(str(error)) from None
+        except Exception as error:  # a driver's own error: its text may quote the statement
+            logger.debug("profiling query failed: %s", error)
+            raise TableProfileError(f"the database refused ({type(error).__name__})") from None
+
+    async def _one(self, sql: str) -> dict[str, Any]:
+        rows = await self._ask(sql)
+        return _lower_keys(rows[0]) if rows else {"n": 0}
+
+
+def _lower_keys(row: dict[str, Any]) -> dict[str, Any]:
+    # Oracle hands column names back in upper case.
+    return {str(key).lower(): value for key, value in row.items()}
+
+
+def _int(value: Any) -> int | None:
+    return None if value is None else int(value)

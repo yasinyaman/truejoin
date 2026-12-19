@@ -11,9 +11,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from bench.discovery.worlds import (
+    ENGINE_OF,
     DuckDbSpeaking,
     Speaking,
     World,
+    WorldGateway,
     check_world,
     ident,
     load_world_from,
@@ -27,8 +29,10 @@ __all__ = [
     "FIXTURES",
     "WORLDS",
     "DuckDbSpeaking",
+    "ENGINE_OF",
     "Speaking",
     "World",
+    "WorldGateway",
     "check_world",
     "ident",
     "load_world",
