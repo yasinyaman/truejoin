@@ -147,6 +147,8 @@ class RouterFactory:
         self.audit = self.governance.audit
         self.auth_manager = auth_manager
         self.readonly_columns = readonly_columns or []
+        #: Tables left out by ``create_routers_for_all_tables``, each with why.
+        self.skipped: dict[str, str] = {}
         self._crud_instances: dict[str, CRUDOperations] = {}
 
     def create_router(  # noqa: C901, PLR0915
@@ -395,7 +397,7 @@ Retrieve a paginated list of {table_name} records.
         async def create_record(request: Request, data: CreateModel) -> dict[str, Any]:
             crud = base_crud.with_policy(policy_of(request))
             try:
-                record = await crud.create(data.model_dump(exclude_unset=True))
+                record = await crud.create(data.model_dump(exclude_unset=True, by_alias=True))
             except ValidationError as e:
                 # Safe, intentional message (e.g. read-only column rejected).
                 self._record(request, "create", table_name, status=400)
@@ -429,7 +431,7 @@ Retrieve a paginated list of {table_name} records.
                 )
 
             try:
-                record = await crud.update(key, data.model_dump(exclude_unset=True))
+                record = await crud.update(key, data.model_dump(exclude_unset=True, by_alias=True))
             except ValidationError as e:
                 # Safe, intentional message (e.g. read-only column rejected).
                 self._record(request, "update", table_name, status=400)
@@ -463,7 +465,7 @@ Retrieve a paginated list of {table_name} records.
                 )
 
             try:
-                record = await crud.update(key, data.model_dump(exclude_unset=True))
+                record = await crud.update(key, data.model_dump(exclude_unset=True, by_alias=True))
             except ValidationError as e:
                 # Safe, intentional message (e.g. read-only column rejected).
                 self._record(request, "update", table_name, status=400)
@@ -511,8 +513,15 @@ Retrieve a paginated list of {table_name} records.
         """
         routers = []
 
-        for _table_name, schema in table_schemas.items():
-            router = self.create_router(schema)
+        for table_name, schema in table_schemas.items():
+            # One table no model can be built for must not take the rest of the
+            # database, and with it the server, down: it is left out and named.
+            try:
+                router = self.create_router(schema)
+            except Exception as e:  # noqa: BLE001 - whatever stops one table stops only it
+                self.skipped[table_name] = str(e)
+                logger.warning(f"Table {table_name} is not served: {e}")
+                continue
             routers.append(router)
 
         return routers

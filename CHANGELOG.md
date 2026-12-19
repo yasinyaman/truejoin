@@ -1175,6 +1175,17 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **A column whose name starts with an underscore stopped the server.**
+  pydantic takes no field of such a name, so the table's request and response
+  models could not be built, and one such table failed the whole database at
+  start (`Fields must not use names with leading underscores`). Frappe and
+  ERPNext put `_user_tags`, `_assign`, `_comments` and `_liked_by` on every
+  document table: 381 tables of a stock ERPNext 15. The model now gives such a
+  column a field name of its own and reads, writes and documents it by its
+  alias, so requests, answers, filters, sorting and `/openapi.json` all name
+  the column as the database does. And a table no model can be built for is
+  left out and named in the log (`Table … is not served`) instead of taking
+  the other tables down with it.
 - **A PostgreSQL account that may only read saw no keys.** The adapter read
   primary and foreign keys from `information_schema`, whose constraint views
   show a row only to the table's owner or to a role holding a privilege beyond

@@ -82,6 +82,29 @@ TYPE_EXAMPLES = {
 # Mapping from database types to Python types for Pydantic model generation
 
 
+def _field_names(columns: list[str]) -> dict[str, str]:
+    """The model field each column gets: its own name, unless pydantic refuses it.
+
+    pydantic takes no field that starts with an underscore, and applications do
+    name columns so (Frappe's ``_user_tags``, ``_assign``, ``_comments``). Such
+    a column gets a stand-in no other column of the table has; the model reads
+    and writes it by alias, so the stand-in never leaves this module.
+    """
+    taken = set(columns)
+    names: dict[str, str] = {}
+    for column in columns:
+        name = column
+        if column.startswith("_"):
+            name = column.lstrip("_")
+            if not name.isidentifier():
+                name = f"f{name}"
+            while name in taken:
+                name += "_"
+            taken.add(name)
+        names[column] = name
+    return names
+
+
 class SchemaAnalyzer:
     """Analyzes database schema and generates Pydantic models.
 
@@ -180,6 +203,7 @@ class SchemaAnalyzer:
             return self._pydantic_models[cache_key]
 
         fields: dict[str, Any] = {}
+        field_names = _field_names([col.name for col in table_schema.columns])
 
         for col in table_schema.columns:
             # Skip auto-generated columns (serial/identity/computed) for create models
@@ -195,21 +219,28 @@ class SchemaAnalyzer:
             # Build field description
             description = self._build_field_description(col)
 
+            # A field that had to take another name is still the column to
+            # everything outside: read, written and documented by its alias.
+            field_name = field_names[col.name]
+            alias = col.name if field_name != col.name else None
+
             if is_optional:
                 python_type = python_type | None
                 field_info = Field(
                     default=None,
+                    alias=alias,
                     description=description,
                     json_schema_extra={"example": example_value} if example_value else None,
                 )
             else:
                 field_info = Field(
                     ...,
+                    alias=alias,
                     description=description,
                     json_schema_extra={"example": example_value} if example_value else None,
                 )
 
-            fields[col.name] = (python_type, field_info)
+            fields[field_name] = (python_type, field_info)
 
         # Request models reject unknown fields (an auto-generated primary key
         # sent by a client is an error, not something to drop silently);

@@ -53,10 +53,11 @@ Hepsi gerçekçi şemalarda bulundu; keşiften bağımsız değerli.
 - **Test** (`tests/warp/integration/test_postgres_adapter.py`): yalnız `GRANT SELECT` verilmiş rol; iki kolonlu anahtar tam 2 satır; başka şemaya giden FK'nin davranışı sabitlensin.
 - **Sonuç:** düzeltmeden önce 2 test düştü, sonra geçti. Başka şemaya giden FK eskisi gibi **bildirilmiyor** (bilinçli: geçit tek şema okur). Docker'sız ortam için `WARP_POSTGRES_HOST` eklendi.
 
-### [ ] F0.2 `_` ile başlayan kolon (O)
+### [x] F0.2 `_` ile başlayan kolon (O) — bitti 2026-12-19
 - **Önce ölç:** hata yalnız sunucu açılışında mı, komut satırında da mı? Sonucu `ANALIZ.md` B3'e yaz.
 - **Dosya:** `truejoin/application/gateway/schema_discovery.py` (`create_model`)
 - **Yap:** güvenli iç ad + gerçek adla `alias`; dışarıda her yerde gerçek ad. Tek tablonun modeli kurulamıyorsa sunucu düşmesin, tablo atlansın ve nedeni yazılsın.
+- **Sonuç:** hata yalnız sunucu açılışındaydı (model yalnız REST route'ları için kuruluyor; komut satırı etkilenmiyordu). Düzeltmeden sonra gerçek ERPNext'te sunucu açıldı (702 tablo, 54 sn) ve `_user_tags` okundu. Ayrıntı: `GUNLUK.md`.
 
 ### [ ] F0.3 Tablo izin listesi (K)
 - `options.included_tables` (ad veya kalıp), önce izin sonra `excluded_tables`. Dosyalar: `application/settings.py`, `schema_discovery.py`, `domain/settings_catalog.py`, konsol çevirileri.
