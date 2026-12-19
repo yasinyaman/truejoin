@@ -118,17 +118,39 @@ the draft as a starting point and check its conditions and its joins.
 
 **A database that declares no foreign keys.** With text keys, a column whose
 every value is a key of another table points at it. With number keys that
-proves nothing (a small number is a key of every long table), so:
+shows nothing (a small number is a key of every long table), so what the
+data cannot show is asked before the profile is drafted
+([ADR 17](adr/0017-asked-not-guessed.md)):
 
-- lines are tied to a document only when they add up to the document's own
-  total, on nearly every document whose total is not zero. Lines of a document
-  that keeps no total are not found: name the table with `--table`;
-- a breakdown from another table is reached only through a column named after
-  that table's key (`team_id` for the `id` of a table of teams, `CustomerID`
-  for `Customers.ID`) whose every value is a key there. This is a supposition:
-  against a schema whose declared keys were hidden it was right 97 times in
-  100 and found fewer than half of them. The draft says which breakdowns came
-  this way, and the profile marks those joins `not declared`. Look at them.
+```text
+Are the rows of sale_order_line lines of a document?
+  1. of sale_order, through order_id  (8 rows)
+  2. no: each row stands by itself
+Answer [1]: 1
+
+sale_order declares no foreign key. Every value of these columns is a key of
+the table beside it, which may be chance. Which are right?
+ *1. company_id is a res_company  (reaches 100% of its rows, and is named after its key)
+  2. company_id is a crm_team  (reaches 100% of its rows)
+  3. company_id is a product_category  (reaches 100% of its rows)
+ *4. team_id is a crm_team  (reaches 100% of its rows, and is named after its key)
+  5. team_id is a product_category  (reaches 100% of its rows)
+  6. team_id is a res_company  (reaches 100% of its rows)
+Answer (numbers, comma-separated; 0 for none) [1,4]:
+```
+
+- Lines that add up to their document's own total are not asked about: that
+  shows whose they are.
+- A starred line is what the column's name says. It is a suggestion: on one
+  schema it was right 97 times in 100, on three others it found nothing.
+- What you confirm is written into the profile as said by a person. Beyond
+  the fact table and its document, links are still supposed by name, and the
+  draft says which breakdowns came that way.
+- Which column says whether a row counts is asked too, before which of its
+  values do.
+
+With `--no-input` the starred lines and the first document are taken, and
+the draft is to be read with that in mind.
 
 `--table` names the fact table; `--no-input` asks nothing and writes a draft
 with the questions left open.

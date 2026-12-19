@@ -89,7 +89,13 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   mistaken when the document keeps a total of it. Breakdowns are looked for
   up to three tables away and weighed on the rows that count; two are taken
   for one only when they put the same rows together, and the second is then
-  listed beside the first instead of being dropped. A breakdown is titled
+  listed beside the first instead of being dropped. **Where no foreign key is declared, what
+  hangs on what is asked before drafting, not guessed** (ADR 17): whose lines
+  a table's rows are, what the number columns of the fact table and its
+  document point at (one list a table, what the names say ticked), and which
+  column is the state. Confirmed links are written as said by a person. A
+  column of a key of several may point somewhere, and a 0 in a key column is
+  read as "none". A breakdown is titled
   after the column that leads to it ("Partner", "Category", "Salesman"), not
   after the table's name. The Superset account needs nine permissions and access to the
   connections it publishes through, not an admin role; they are listed in

@@ -30,13 +30,19 @@ from truejoin.application.container import Container
 from truejoin.application.dashboards.asking import with_effects
 from truejoin.application.dashboards.discovery import survey
 from truejoin.application.dashboards.drafting import DraftError, draft
+from truejoin.application.dashboards.linking import (
+    open_columns,
+    open_links,
+    with_document,
+    with_links,
+)
 from truejoin.application.dashboards.publishing import DriftError, PublishError, PublishPlan
 from truejoin.application.dashboards.reuse import Reusable, fingerprint_here, reusable_here
 from truejoin.application.dashboards.service import Dashboards, DashboardsNotConfiguredError
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import Pattern, PatternError
 from truejoin.domain.dashboards.profile import Profile, ProfileError
-from truejoin.domain.dashboards.questions import Question, answered
+from truejoin.domain.dashboards.questions import Question, answered, follows
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.audit import AuditAction, AuditEvent
 from truejoin.ports.dashboard_host import DashboardHostError
@@ -493,24 +499,54 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
             chosen = found.candidates[number - 1]
             interventions += 1
 
+        left_open: list[str] = []
+
+        def put(question: Question) -> list[int] | None:
+            """Show a question; the answer, or None where nothing is asked."""
+            click.echo(f"\n{question.ask}")
+            for number, choice in enumerate(question.choices, start=1):
+                effect = f"  ({choice.effect})" if choice.effect else ""
+                ticked = "*" if question.several and number - 1 in question.assumed else " "
+                click.echo(f" {ticked}{number}. {choice.label}{effect}")
+            if no_input:
+                left_open.append(question.about)
+                return None
+            return _ask(question)
+
+        # Where the database does not say what hangs on what, that is asked first:
+        # the draft is made from the answers, not from a guess.
+        for question in await open_links(profiler, found, chosen):
+            picked = put(question)
+            if picked is None:
+                picked = list(question.assumed)
+            else:
+                interventions += 1
+            chosen = with_document(found, chosen, question, picked)
+        for question in await open_columns(profiler, found, chosen):
+            picked = put(question)
+            if picked is None:
+                picked = list(question.assumed)
+            else:
+                interventions += 1
+            found = with_links(found, question, picked)
+
         made = await draft(
             profiler, found, chosen, pattern=pattern, dialect=dialect, languages=languages,
             compiler=dashboards.compiler, source=gateway,
         )  # fmt: skip
         profile = made.profile
-        left_open: list[str] = []
-        for question in made.questions:
-            question = await with_effects(dashboards.compiler, gateway, profile, question)
-            click.echo(f"\n{question.ask}")
-            for number, choice in enumerate(question.choices, start=1):
-                effect = f"  ({choice.effect})" if choice.effect else ""
-                click.echo(f"  {number}. {choice.label}{effect}")
-            if no_input:
-                left_open.append(question.about)
+        waiting = list(made.questions)
+        while waiting:
+            question = await with_effects(dashboards.compiler, gateway, profile, waiting.pop(0))
+            picked = put(question)
+            if picked is None:
                 continue
-            picked = _ask(question)
-            profile = answered(profile, question, picked)
             interventions += 1
+            further = follows(question, picked)
+            if further is not None:
+                waiting.insert(0, further)
+            else:
+                profile = answered(profile, question, picked)
 
         _show_profile(
             profile,
@@ -658,6 +694,21 @@ def _file_name(table: str) -> str:
 def _ask(question: Question) -> list[int]:
     """One answer, or for a question about values several: "1,3"."""
     count = len(question.choices)
+    if question.several:
+        ticked = ",".join(str(index + 1) for index in question.assumed) or "0"
+        while True:
+            said = click.prompt("Answer (numbers, comma-separated; 0 for none)", default=ticked)
+            try:
+                picked = sorted(
+                    {int(part) - 1 for part in said.replace(" ", "").split(",") if part}
+                )
+            except ValueError:
+                picked = [count]
+            if picked == [-1]:
+                return []
+            if all(0 <= index < count for index in picked):
+                return picked
+            click.echo(f"  Give numbers between 1 and {count}, or 0.")
     if question.values_of is None:
         number = click.prompt(
             "Answer", type=click.IntRange(1, count), default=question.assumed[0] + 1

@@ -444,7 +444,8 @@ def test_auto_does_not_certify_what_fails_a_check_or_what_is_declined(tmp_path: 
 
 def test_auto_on_the_other_world_and_with_a_table_named(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path, "erpnext")
-    result = stage.auto("--table", "tabSales Order Item", input="1\n1\nn\n")
+    # No key is declared there: which column is the state is asked before its values.
+    result = stage.auto("--table", "tabSales Order Item", input="1\n1\n1\nn\n")
 
     assert result.exit_code == 0, result.output
     assert "rows    f.parenttype = 'Sales Order'  [reconciliation]" in result.output
@@ -459,3 +460,37 @@ def test_auto_answers_are_asked_again_when_they_make_no_sense(tmp_path: Path) ->
     result = stage.auto(input="9\nx\n1,2\n2\nn\n")
     assert result.output.count("Give numbers between 1 and 4.") == 2
     assert "rows    d.state IN (" in result.output
+
+
+def test_auto_asks_what_hangs_on_what_where_no_key_is_declared(tmp_path: Path) -> None:
+    from tests.dashboards.support import ENGINE_OF, KeysHidden
+    from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
+
+    stage = AutoStage(tmp_path)
+    # No key declared, and order totals that prove nothing about the lines.
+    stage.gateway.speaking._run("UPDATE sale_order SET amount_untaxed = amount_untaxed + 7")
+    stage.container.dashboards = Dashboards(
+        **{
+            **stage.container.dashboards.__dict__,
+            "profiler_for": lambda gateway, config: KeysHidden(
+                SqlTableProfiler(gateway, ENGINE_OF[stage.world.dialect], quote=gateway.quote)
+            ),
+        }
+    )
+    # The lines (2nd candidate); of sale_order; the ticked link of the lines; none of
+    # the order's; the state column; "sale" of its values; the first date; no certifying.
+    result = stage.auto(input="2\n1\n\n0\n1\n1\n1\nn\n")
+
+    assert result.exit_code == 0, result.output
+    out = result.output
+    assert "may be lines of sale_order: nothing shows it, you will be asked" in out
+    assert "Are the rows of sale_order_line lines of a document?" in out
+    assert "sale_order_line declares no foreign key." in out
+    assert " *1. product_id is a product_product" in out  # ticked: named after its key
+    assert "Answer (numbers, comma-separated; 0 for none) [1]" in out
+    assert "Which column of sale_order says whether a row counts?" in out
+    assert "Which values of state count?" in out
+    written = stage.out.read_text(encoding="utf-8")
+    assert "not declared: said when asked" in written  # the order
+    assert "not declared: confirmed when asked" in written  # the product
+    assert "crm_team" not in written  # 0: none of the order's columns

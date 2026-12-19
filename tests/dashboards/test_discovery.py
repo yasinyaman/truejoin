@@ -200,8 +200,18 @@ async def test_a_number_merely_found_among_the_keys_is_not_a_link() -> None:
     await gateway.execute_query("UPDATE sale_order SET amount_untaxed = amount_untaxed + 7")
     found = await survey(profiler)
 
-    # The order is offered by itself; lines tied to nothing are not offered.
-    assert {c.table: c.document for c in found.candidates} == {"sale_order": None}
+    # No link is taken: the order is offered by itself, and the lines with the
+    # documents they may belong to, for a person to say.
+    assert {c.table: c.document for c in found.candidates} == {
+        "sale_order": None,
+        "sale_order_line": None,
+    }
+    lines = next(c for c in found.candidates if c.table == "sale_order_line")
+    assert [(link.column, link.to_table, link.evidence) for link in lines.possible] == [
+        ("order_id", "sale_order", "data"),
+    ]
+    assert lines.reasons[-1] == "may be lines of sale_order: nothing shows it, you will be asked"
+    assert found.candidates[0].table == "sale_order"  # what is shown comes first
 
 
 async def test_totals_of_zero_prove_nothing() -> None:

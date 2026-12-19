@@ -139,7 +139,7 @@ class _Builder:
                 if profile is None or name in looked or len(looked) >= SUPPOSED_TABLES:
                     continue
                 looked.add(name)
-                if not profile.references:
+                if not profile.references and name not in self.found.asked:
                     supposed = await supposed_references(
                         profiler, self.profiles, self.housekeeping, name
                     )
@@ -184,6 +184,8 @@ def _in_order(short: str, long: str) -> bool:
 def _how(reference: Reference) -> dict[str, str]:
     if reference.declared:
         return {"source": "schema", "note": "declared foreign key"}
+    if reference.confirmed:
+        return {"source": "human", "note": "not declared: confirmed when asked"}
     return {"source": "data", "note": "not declared: named after that key, every value found"}
 
 
@@ -243,9 +245,10 @@ async def draft(
                 "type": "inner",
                 "evidence": {
                     "source": link.evidence,
-                    "note": "declared foreign key"
-                    if link.evidence == "schema"
-                    else "every value of the column is a key of the table",
+                    "note": {
+                        "schema": "declared foreign key",
+                        "human": "not declared: said when asked",
+                    }.get(link.evidence, "every value of the column is a key of the table"),
                 },
             }
         )
@@ -479,7 +482,7 @@ async def _dimensions(
                         column.distinct or 0,
                         near * _trust(reference) * (column.filled_share(rows) or 0),
                         (join, *more),
-                        "schema" if reference.declared else "data",
+                        _source(reference),
                         column.filled_share(rows) or 0,
                     )  # fmt: skip
                 )
@@ -518,7 +521,7 @@ async def _dimensions(
                             * _trust(onward)
                             * (column.filled_share(rows) or 0),
                             (join, *holder_joins, onward_join, *more),
-                            "schema" if reference.declared and onward.declared else "data",
+                            _source(reference, onward),
                             column.filled_share(rows) or 0,
                         )  # fmt: skip
                     )
@@ -545,7 +548,6 @@ async def _dimensions(
                     label = await _label(profiler, build, last, beyond, languages)
                     if label is not None:
                         expr, more = label
-                        declared = reference.declared and onward.declared and third.declared
                         found.append(
                             Breakdown(
                                 expr,
@@ -563,7 +565,7 @@ async def _dimensions(
                                 * _trust(third)
                                 * (column.filled_share(rows) or 0),
                                 (join, *holder_joins, onward_join, third_join, *more),
-                                "schema" if declared else "data",
+                                _source(reference, onward, third),
                                 column.filled_share(rows) or 0,
                             )  # fmt: skip
                         )
@@ -571,8 +573,17 @@ async def _dimensions(
     return found
 
 
+def _source(*references: Reference) -> str:
+    """What a breakdown reached through ``references`` rests on."""
+    if all(reference.declared for reference in references):
+        return "schema"
+    if all(reference.declared or reference.confirmed for reference in references):
+        return "human"
+    return "data"
+
+
 def _trust(reference: Reference) -> float:
-    return 1.0 if reference.declared else SUPPOSED
+    return 1.0 if reference.declared or reference.confirmed else SUPPOSED
 
 
 def _delegate(

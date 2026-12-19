@@ -17,7 +17,7 @@ from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.application.dashboards.discovery import survey
 from truejoin.application.dashboards.drafting import Draft, DraftError, _titled, draft
 from truejoin.application.dashboards.reconciliation import headline_of as _headline
-from truejoin.domain.dashboards.questions import answered, sql_literal
+from truejoin.domain.dashboards.questions import answered, follows, sql_literal
 from truejoin.domain.dashboards.table_profile import Reference
 
 PATTERN = builtin_patterns()["transactions"]
@@ -170,7 +170,16 @@ async def test_the_erpnext_world_draft_has_no_join_but_the_order() -> None:
     assert [f.expr for f in profile.filters] == ["f.parenttype = 'Sales Order'"]
     assert profile.filters[0].evidence.source == "reconciliation"
     assert profile.header is not None and profile.roles["measure_1"].unit == "d.currency"
-    states, currency = made.questions
+    which, currency = made.questions
+    # Nothing is declared here, so which column says whether a row counts is asked,
+    # the one documents share first, and then which of its values.
+    assert which.ask == "Which column of tabSales Order says whether a row counts?"
+    assert [c.label for c in which.choices] == [
+        "docstatus", "status", "none of these: every row counts",
+    ]  # fmt: skip
+    assert answered(made.profile, which, [0]) == made.profile  # the next question changes it
+    states = follows(which, [0])
+    assert states is not None and follows(which, [2]) is None
     assert states.values_of == "d.docstatus" and [c.value for c in states.choices][0] == 1
     # The same amount is kept in the order's currency and in the company's, and the
     # rate between them was found; which of the two is the company's is asked.
@@ -200,7 +209,9 @@ async def test_both_worlds_scored_end_to_end() -> None:
     assert odoo.breakdowns_chosen == odoo.breakdowns_expected == 3
     # Two questions each, answered by someone who knows: nothing is left wrong.
     for one in scores:
-        assert one.wrong == frozenset() and one.roles_missed == () and one.questions == 2
+        assert one.wrong == frozenset() and one.roles_missed == ()
+    # One question more where no key is declared: which column is the state.
+    assert (odoo.questions, erpnext.questions) == (2, 3)
     assert verdict(scores) == []
 
 
@@ -318,7 +329,11 @@ async def test_without_declared_keys_the_breakdowns_are_still_found_and_said_to_
     (note,) = [n for n in made.notes if "does not declare" in n]
     assert note.startswith("Team, Product, Category, Company: ")
     # The same questions: a column that points somewhere is not offered as a state.
-    assert [q.ask for q in made.questions] == [q.ask for q in seen.questions]
+    assert [q.ask for q in seen.questions][0] == "Which values of state count?"
+    which = made.questions[0]
+    assert which.ask == "Which column of sale_order says whether a row counts?"
+    assert which.choices[0].label == "state" and which.choices[0].then is not None
+    assert which.choices[0].then.ask == "Which values of state count?"
 
 
 async def test_keys_hidden_the_odoo_world_scores_as_with_them() -> None:

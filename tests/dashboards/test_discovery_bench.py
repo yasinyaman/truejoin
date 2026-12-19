@@ -41,6 +41,7 @@ def test_the_thresholds_are_as_written_on_2026_12_19_and_amended_once() -> None:
         breakdown_offered_min=0.80,
         wrong_but_sure_max=0,
         questions_max=3,
+        questions_max_undeclared=6,
         approvals_min=1,
     )
 

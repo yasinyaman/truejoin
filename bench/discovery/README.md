@@ -83,3 +83,14 @@ tables long. The data can shortlist; it cannot pick.
 
 **These three worlds are spent.** Anything changed after this run has seen
 them. A new claim about schemas discovery has not seen needs new ones.
+
+## After the run: asked, not guessed (ADR 17)
+
+The owner's decision on the result. On the three spent worlds, as a
+development measurement with someone who knows the right profile answering,
+the asking flow finds the fact table first and its document in all three
+within six questions (`questions_max_undeclared`, written before they were
+counted). The date and the measures are right in five of nine, the expected
+breakdowns among those offered in three of nine, and two worlds still have
+something wrong that is not flagged. `docs/plans/dashboards/GUNLUK.md` says
+which and why.

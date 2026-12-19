@@ -45,6 +45,11 @@ PROVEN_DOCUMENTS = 3
 PROVEN_SHARE = 0.9
 #: How many such links are put to that test for one table, best covered first.
 LINKS_TRIED = 3
+#: What a table that may be some document's lines, with nothing to show it, is
+#: worth beside one whose document is known.
+UNSHOWN = 0.6
+#: How many tables are offered for one column when a person is asked.
+SHORTLIST = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +79,10 @@ class FactCandidate:
     document_dates: tuple[str, ...]
     score: float
     reasons: tuple[str, ...]
+    #: Where no document could be shown to be this table's: the documents whose
+    #: key holds every value of one of its columns, best covered first. A
+    #: person picks, or says none.
+    possible: tuple[Link, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +96,8 @@ class Survey:
     notes: tuple[str, ...]
     #: Every table that was read, for the steps that follow.
     profiles: Mapping[str, TableProfile] = field(default_factory=dict, repr=False, compare=False)
+    #: Tables whose links a person was asked about: nothing more is supposed of them.
+    asked: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -183,6 +194,17 @@ async def survey(profiler: TableProfiler, *, limit: int = DEFAULT_LIMIT) -> Surv
         if link is not None:
             with_lines.add(link.to_table)
             candidates.append(_candidate(shape, link, documents[link.to_table]))
+        elif not shape.profile.references:
+            possible = await _possible_documents(profiler, shape, documents, housekeeping)
+            if possible:
+                candidates.append(
+                    _candidate(
+                        shape,
+                        None,
+                        None if shape.dates else documents[possible[0].to_table],
+                        possible,
+                    )
+                )
     for name, shape in documents.items():
         # A document with lines is offered through them, unless it is itself a line.
         if name not in with_lines and not any(c.table == name for c in candidates):
@@ -206,7 +228,12 @@ _SAID_BY = {
 }
 
 
-def _candidate(shape: _Shape, link: Link | None, document: _Shape | None) -> FactCandidate:
+def _candidate(
+    shape: _Shape,
+    link: Link | None,
+    document: _Shape | None,
+    possible: Sequence[Link] = (),
+) -> FactCandidate:
     profile = shape.profile
     counted = min(len(shape.measures), MEASURES_COUNTED)
     score = math.log2(1 + profile.rows) * counted
@@ -220,6 +247,11 @@ def _candidate(shape: _Shape, link: Link | None, document: _Shape | None) -> Fac
         reasons.append(f"dated by {', '.join(shape.dates[:3])}")
     elif document is not None:
         reasons.append(f"dated by its document: {', '.join(document.dates[:3])}")
+    if possible:
+        tables = ", ".join(dict.fromkeys(link.to_table for link in possible))
+        reasons.append(f"may be lines of {tables}: nothing shows it, you will be asked")
+        if not shape.dates:
+            score *= UNSHOWN
     return FactCandidate(
         table=profile.table,
         rows=profile.rows,
@@ -229,6 +261,7 @@ def _candidate(shape: _Shape, link: Link | None, document: _Shape | None) -> Fac
         document_dates=document.dates if document is not None else (),
         score=round(score, 2),
         reasons=tuple(reasons),
+        possible=tuple(possible),
     )
 
 
@@ -307,6 +340,96 @@ async def _document_of(
         )
     )
     return found[0]
+
+
+async def offers(
+    profiler: TableProfiler,
+    profiles: Mapping[str, TableProfile],
+    housekeeping: frozenset[str],
+    table: str,
+    only: Mapping[str, object] | None = None,
+) -> dict[str, list[tuple[Reference, float, bool]]]:
+    """For each whole-number column of ``table`` that could point somewhere: the
+    tables whose key holds every one of its values, with the share of that
+    table's rows it reaches and whether it is named after that key. Those
+    named after the key come first, then the best covered.
+
+    Being on this list shows nothing: a small number is a key of every long
+    table. It is what a person, or a model, is given to pick from.
+    """
+    profile = profiles[table]
+    found: dict[str, list[tuple[Reference, float, bool]]] = {}
+    for column in profile.columns:
+        if (
+            column.kind != "integer"
+            # A key of one column points nowhere; one column of a key of several
+            # (an order's number on its lines) does.
+            or (column.name,) == tuple(profile.primary_key)
+            or column.name in housekeeping
+            or not column.distinct
+            or column.minimum is None
+        ):
+            continue
+        fitting: list[tuple[Reference, float, bool]] = []
+        # Zero is nobody's key: where a column's least value is 0, that is "none".
+        none = 1 if column.minimum == 0 else 0
+        for name, other in profiles.items():
+            if (only is not None and name not in only) or len(other.primary_key) != 1:
+                continue
+            key = other.column(other.primary_key[0])
+            if (
+                name == table
+                or key.kind != "integer"
+                or key.minimum is None
+                or (none and key.minimum <= 0)
+                or (column.minimum < key.minimum and not none)
+                or column.maximum > key.maximum
+                or column.distinct - none > other.rows
+            ):
+                continue
+            try:
+                values, missing = await profiler.missing_from(table, column.name, name, key.name)
+            except TableProfileError:
+                continue
+            if values > none and missing == none:
+                fitting.append(
+                    (
+                        Reference(column.name, name, key.name, declared=False),
+                        min(1.0, column.distinct / max(other.rows, 1)),
+                        _named_after(column.name, key.name, name),
+                    )
+                )
+        if fitting:
+            fitting.sort(key=lambda f: (not f[2], -round(f[1], 2), f[0].table))
+            found[column.name] = fitting
+    return found
+
+
+async def _possible_documents(
+    profiler: TableProfiler,
+    shape: _Shape,
+    documents: Mapping[str, _Shape],
+    housekeeping: frozenset[str],
+) -> list[Link]:
+    """Documents ``shape``'s rows may be lines of, where nothing shows which."""
+    longer = {name: d for name, d in documents.items() if _more_lines(shape.profile, d)}
+    profiles = {shape.profile.table: shape.profile, **{n: d.profile for n, d in longer.items()}}
+    found = await offers(profiler, profiles, housekeeping, shape.profile.table)
+    best = [
+        (
+            covered,
+            Link(
+                shape.profile.table, reference.column, reference.table, reference.to_column, "data"
+            ),
+        )
+        for fitting in found.values()
+        for reference, covered, _ in fitting
+        # Lines fill their document's key: every row has one.
+        if (shape.profile.column(reference.column).filled_share(shape.profile.rows_read) or 0)
+        > DATE_FILLED
+    ]
+    best.sort(key=lambda b: (-round(b[0], 2), b[1].to_table, b[1].column))
+    return [link for _, link in best[:SHORTLIST]]
 
 
 async def _proven_by_sums(

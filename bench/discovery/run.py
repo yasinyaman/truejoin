@@ -15,9 +15,15 @@ from bench.discovery.score import Proposal, Score, score
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.application.dashboards.discovery import survey
 from truejoin.application.dashboards.drafting import Draft, draft
+from truejoin.application.dashboards.linking import (
+    open_columns,
+    open_links,
+    with_document,
+    with_links,
+)
 from truejoin.domain.dashboards.pattern import Pattern
 from truejoin.domain.dashboards.profile import Profile
-from truejoin.domain.dashboards.questions import Question, answered
+from truejoin.domain.dashboards.questions import Question, answered, follows
 from truejoin.ports.table_profiler import TableProfiler
 
 
@@ -41,19 +47,49 @@ async def discover_and_score(
     picked = next((c for c in found.candidates if c.table == expected.fact.table), None)
     if picked is None:
         picked = found.candidates[0]
+    declares = any(r.declared for p in found.profiles.values() for r in p.references)
+    asked = 0
+
+    # What hangs on what, where the database does not say: asked before drafting.
+    right = _links_of(expected)
+    for question in await open_links(profiler, found, picked):
+        answers = [
+            index
+            for index, choice in enumerate(question.choices)
+            if choice.link is not None and (picked.table, *choice.link) in right
+        ][:1] or [len(question.choices) - 1]
+        picked = with_document(
+            found, picked, question, answers if answer else list(question.assumed)
+        )
+        asked += answer
+    for question in await open_columns(profiler, found, picked):
+        answers = [
+            index
+            for index, choice in enumerate(question.choices)
+            if choice.link is not None and (question.table, *choice.link) in right
+        ]
+        found = with_links(found, question, answers if answer else list(question.assumed))
+        asked += answer
+
     compiler = SqlglotDatasetCompiler()
     made = await draft(
         profiler, found, picked, pattern=pattern, dialect=expected.dialect,
         languages=languages, today=today, compiler=compiler, source=database,
     )  # fmt: skip
-    profile, asked, open_aspects = made.profile, 0, set(made.unsure)
+    profile, open_aspects = made.profile, set(made.unsure)
     if answer and profile.fact.table == expected.fact.table:
-        for question in made.questions:
+        waiting = list(made.questions)
+        while waiting:
+            question = waiting.pop(0)
             picked_choices = await _knowing_answer(
                 pattern, expected, profile, question, database, names
             )
-            profile = answered(profile, question, picked_choices)
             asked += 1
+            further = follows(question, picked_choices)
+            if further is not None:
+                waiting.insert(0, further)
+                continue
+            profile = answered(profile, question, picked_choices)
             open_aspects.discard(question.about)
     proposal = Proposal(
         candidates=names,
@@ -61,8 +97,21 @@ async def discover_and_score(
         unsure=frozenset(open_aspects),  # type: ignore[arg-type]
         questions=asked if answer else 0,
         offered=tuple((b.expr, b.joins, b.same_as) for b in made.breakdowns),
+        declares_keys=declares,
     )
     return await score(schema, pattern, expected, proposal, database), made
+
+
+def _links_of(profile: Profile) -> set[tuple[str, str, str, str]]:
+    """Every join of ``profile`` as (table, its column, the table joined, that table's key)."""
+    tables = {profile.fact.alias: profile.fact.table}
+    tables.update({join.alias: join.table for join in profile.joins})
+    found = set()
+    for join in profile.joins:
+        for key, other in join.match.items():
+            alias, _, column = other.partition(".")
+            found.add((tables.get(alias, alias), column, join.table, key))
+    return found
 
 
 async def _knowing_answer(
@@ -94,8 +143,16 @@ async def _knowing_answer(
                 keep.append(index)
         return keep or list(question.assumed)
     best, fewest = 0, None
-    for index in range(len(question.choices)):
-        tried = answered(profile, question, [index])
+    for index, choice in enumerate(question.choices):
+        if choice.then is not None:
+            # Which column, then which of its values: judged by where both lead.
+            tried = answered(
+                profile,
+                choice.then,
+                await _knowing_answer(pattern, expected, profile, choice.then, database, names),
+            )
+        else:
+            tried = answered(profile, question, [index])
         one = await score("", pattern, expected, Proposal(names, tried), database)
         wrong = (
             question.about in one.wrong,

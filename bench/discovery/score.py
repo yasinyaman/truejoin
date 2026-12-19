@@ -45,6 +45,7 @@ class Thresholds:
     breakdown_offered_min: float
     wrong_but_sure_max: int
     questions_max: int
+    questions_max_undeclared: int
     approvals_min: int
 
     @classmethod
@@ -70,6 +71,8 @@ class Proposal:
     #: together as (a code beside its name), which it is listed under and
     #: shares a place with. None for one listed by itself.
     offered: tuple[tuple[str, tuple[dict[str, Any], ...], str | None], ...] = ()
+    #: Whether the database declares any foreign key at all.
+    declares_keys: bool = True
 
 
 @dataclass(frozen=True)
@@ -94,6 +97,7 @@ class Score:
     breakdowns_offered: int = 0
     breakdowns_expected: int = 0
     breakdowns_missed: tuple[str, ...] = field(default_factory=tuple)
+    declares_keys: bool = True
 
 
 async def score(
@@ -212,6 +216,7 @@ async def score(
         breakdowns_offered=len(among),
         breakdowns_expected=len(breakdowns),
         breakdowns_missed=tuple(name for name in breakdowns if name not in among),
+        declares_keys=proposal.declares_keys,
     )
 
 
@@ -228,10 +233,9 @@ def verdict(scores: Iterable[Score], thresholds: Thresholds | None = None) -> li
             failed.append(
                 f"{one.schema}: wrong and not flagged: {', '.join(sorted(one.wrong_but_sure))}"
             )
-        if one.questions > limits.questions_max:
-            failed.append(
-                f"{one.schema}: {one.questions} questions (at most {limits.questions_max})"
-            )
+        most = limits.questions_max if one.declares_keys else limits.questions_max_undeclared
+        if one.questions > most:
+            failed.append(f"{one.schema}: {one.questions} questions (at most {most})")
         if one.approvals < limits.approvals_min:
             failed.append(f"{one.schema}: published with no approval")
     joins = _share(sum(s.joins_found for s in scores), sum(s.joins_expected for s in scores))

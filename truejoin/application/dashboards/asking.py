@@ -37,6 +37,8 @@ async def with_effects(
     compiler: DatasetSqlCompiler, source: SqlReader, profile: Profile, question: Question
 ) -> Question:
     """``question`` with what each choice comes to; unchanged where that cannot be worked out."""
+    if any(choice.then is not None for choice in question.choices):
+        return question  # which column: its choices say their values, the next question the figures
     try:
         if question.values_of is not None:
             effects = await _per_value(compiler, source, profile, question)

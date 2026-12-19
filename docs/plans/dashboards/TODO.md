@@ -322,6 +322,22 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
   - Üç şema artık harcandı; yeni bir "görülmemiş şema" iddiası yeni şema ister.
 
 **🛑 Kontrol noktası 4.** Ayrılmış şemalarda eşikler tutmuyorsa: kural mı eksik, yaklaşım mı yanlış? Kullanıcıyla karar.
+**Karar (kullanıcı, 2026-12-20): seçenek 1 — kanıtlanamayan sorulur, tahmin edilmez.** ADR 17.
+
+### [~] F5.0 Kısa listeden sordurma (`feat/f5.0-shortlists`)
+- [x] `application/dashboards/linking.py`: taslaktan önce sorulan iki soru. (1) Satırlar hangi belgenin? (kanıt yoksa; adaylar anahtarı tüm değerleri tutan belgeler). (2) Olgu ve belge tablosunun sayı kolonları neye işaret ediyor? (tablo başına tek soru, çoklu seçim; adın söylediği önceden işaretli).
+- [x] Durum kolonu: anahtar bildirilmeyen yerde önce "hangi kolon", sonra "hangi değerleri" (`Choice.then`).
+- [x] Onaylanan bağ profilde `evidence: human`; sorulan tablo hakkında başka varsayım yapılmaz.
+- [x] Birleşik anahtarın bir kolonu bağ olabilir; anahtar kolonunda 0 "yok" sayılır.
+- [x] Eşik: anahtar bildirmeyen şemada en çok 6 soru (`questions_max_undeclared`), yeni sorular sayılmadan önce yazıldı.
+- **Geliştirme ölçümü (harcanmış üç dünya, bilen biri cevaplıyor):** olgu 3/3 ilk sırada, belge bağı 3/3, soru 6/6/6. Tarih+ölçü 5/9, kırılım 3/9; dolibarr'da satırlar, logo'da ölçü ve satırlar hâlâ yanlış ve işaretsiz.
+- [ ] Sütun olmayan ölçü (fiyat × adet × indirim): northwind.
+- [ ] İkinci satır koşulu (satır türü, iptal bayrağı + belge türü): dolibarr, logo.
+- [ ] Belge türüne göre işaret: logo.
+- [ ] Bağlanan tablonun etiketi dışındaki az değerli kolonları da kırılım olarak sunmak (şehir, grup kodu, ürün adı).
+- [ ] Olgu ve belgenin ötesindeki tablolar için de sormak (müşteri → ülke).
+- [ ] Listeden seçimi yerel modele yaptırmak ve kazancı ölçmek.
+- [ ] Yeni, görülmemiş şemalar: bu ölçümlerin hiçbiri "görülmemiş şema" iddiası değildir.
 
 ---
 

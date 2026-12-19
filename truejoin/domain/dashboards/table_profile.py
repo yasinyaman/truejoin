@@ -78,6 +78,8 @@ class Reference:
     table: str
     to_column: str
     declared: bool = True
+    #: Not declared, and a person said it is right when asked.
+    confirmed: bool = False
 
 
 @dataclass(frozen=True, slots=True)

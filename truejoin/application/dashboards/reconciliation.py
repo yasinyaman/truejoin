@@ -36,6 +36,8 @@ RECONCILED_SHARE = 0.95
 FEW_KINDS = 8
 #: A state column has at most this many different values per row that has one.
 STATE_REPEATS = 0.75
+#: How many columns are offered when which of them is the state has to be asked.
+STATE_COLUMNS = 5
 #: Columns tried at each step, so a wide table costs a bounded number of questions to the source.
 COLUMNS_TRIED = 8
 #: A currency is written as three capital letters the world over.
@@ -534,32 +536,72 @@ async def _states(
         if c.kind in ("text", "integer") and 2 <= (c.distinct or 0) <= FEW_KINDS
     )
     pointing = {reference.column for reference in holder.references}
+    declared = any(reference.declared for reference in holder.references)
     # A state repeats: a column different on most rows is a number of the document.
+    # Where the column is asked for, not taken, one that does not repeat in the
+    # rows read is still listed, after those that do.
     kinds = [
         c
         for c in _kinds(holder, pointing)
         if (unit is None or column(alias, c.name) != unit)
-        and (c.distinct_share(holder.rows_read) or 1) <= STATE_REPEATS
+        and ((c.distinct_share(holder.rows_read) or 1) <= STATE_REPEATS or not declared)
     ]
     if not kinds:
         return None
     order = {c.name: i for i, c in enumerate(holder.columns)}
-    best = min(kinds, key=lambda c: (-shared[c.name], order[c.name]))
-    try:
-        values = await profiler.values(holder.table, best.name, FEW_KINDS)
-    except TableProfileError:
+    kinds.sort(
+        key=lambda c: (
+            (c.distinct_share(holder.rows_read) or 1) > STATE_REPEATS,
+            -shared[c.name],
+            order[c.name],
+        )
+    )
+    about: list[tuple[str, Question]] = []
+    for kind in kinds[:STATE_COLUMNS]:
+        try:
+            values = await profiler.values(holder.table, kind.name, FEW_KINDS)
+        except TableProfileError:
+            continue
+        values = tuple(v for v in values if v.value is not None)
+        if len(values) < 2:
+            continue
+        total = sum(v.rows for v in values)
+        about.append(
+            (
+                kind.name,
+                Question(
+                    about="rows",
+                    ask=f"Which values of {kind.name} count?",
+                    choices=tuple(
+                        Choice(
+                            label=str(v.value), effect=f"{v.rows} of {total} rows", value=v.value
+                        )
+                        for v in values
+                    ),
+                    values_of=column(alias, kind.name),
+                    assumed=tuple(range(len(values))),
+                ),
+            )
+        )
+    if not about:
         return None
-    values = tuple(v for v in values if v.value is not None)
-    if len(values) < 2:
-        return None
-    total = sum(v.rows for v in values)
+    if len(about) == 1 or declared:
+        # Where the database says what points where, what is left is the state.
+        return about[0][1]
+    # Where it does not, a column with a few values may as well be a customer's
+    # number as a state: which one it is is asked, not taken from its place.
     return Question(
         about="rows",
-        ask=f"Which values of {best.name} count?",
-        choices=tuple(
-            Choice(label=str(v.value), effect=f"{v.rows} of {total} rows", value=v.value)
-            for v in values
+        ask=f"Which column of {holder.table} says whether a row counts?",
+        choices=(
+            *(
+                Choice(
+                    label=name,
+                    effect="values: " + ", ".join(c.label for c in question.choices[:6]),
+                    then=question,
+                )
+                for name, question in about
+            ),
+            Choice(label="none of these: every row counts"),
         ),
-        values_of=column(alias, best.name),
-        assumed=tuple(range(len(values))),
     )

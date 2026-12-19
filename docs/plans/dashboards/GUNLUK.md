@@ -28,6 +28,29 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f4.0-breakdown-scoring` | Kırılım ölçüsü, üç adım, eş kırılımlar | Gönderildi, PR yok |
 | `feat/f4.1-heldout-run` | Ayrılmış şemaların tek çalıştırması ve sonucu | Gönderildi, PR yok |
 | `feat/f3.6-docs-titles` | README, llms.txt, kırılım başlıkları | Gönderildi, PR yok |
+| `feat/f5.0-shortlists` | Kanıtlanamayan sorulur (ADR 17) | Gönderildi, PR yok |
+
+## 2026-12-20 — Kanıtlanamayan sorulur (`feat/f5.0-shortlists`, ADR 17)
+
+**Karar (kullanıcı):** seçenek 1. Soru eşiği, anahtar bildirmeyen şema için 6 olarak yeni sorular sayılmadan önce yazıldı.
+
+**Harcanmış üç dünyada geliştirme ölçümü** (görülmüş şemalar; cevapları doğru profili bilen biri veriyor):
+
+| Dünya | Olgu | Belge bağı | Tarih+ölçü | Kırılım | Yanlış ve işaretsiz | Soru |
+|---|---|---|---|---|---|---|
+| northwind | aday değil → 1. | 0/1 → 1/1 | 0/3 → 1/3 | 0/3 → 2/3 | olgu → yok | 0 → 6 |
+| dolibarr | 1. | 1/1 | 3/3 | 0/3 → 1/3 | satır → satır | 3 → 6 |
+| logo | 1. | 0/1 → 1/1 | 1/3 | 0/3 | satır → ölçü, satır | 1 → 6 |
+
+Tutan: olgu tablosu ve belgesi üçünde de bulunuyor, 6 soru içinde. Tutmayan, ve nedeni:
+- northwind ölçüsü kolon değil (fiyat × adet × (1 − indirim)); keşif yalnız kolon öneriyor. İşaretli ("emin değilim").
+- dolibarr'da durum sorusu artık doğru kolonda (`fk_statut`), ama ikinci koşul (satır türü ≠ 9) bulunmuyor: 1 satır fazla.
+- logo'da ölçü belge türüne göre işaret değiştiriyor; üç koşuldan (iptal, belge türü, satır türü) yalnız biri soruluyor.
+- Kırılımlar: bağ artık kuruluyor ama beklenen kolon, keşfin o tabloyu etiketlediği kolon değil (`label` yerine `ref`, `CITY` yerine `CODE`); müşteri → ülke bağı sorulmuyor (yalnız olgu ve belge soruluyor).
+
+**Geliştirme şemalarında gerileme yok:** Odoo dünyası 2 soru, ERPNext dünyası 3 soru (durum kolonu sorusu eklendi), hepsi doğru; gerçek Odoo 1 soru, gerçek ERPNext 4 soru, yanlış yok.
+
+**Bu turda görülen iki ayrıntı:** birleşik anahtarın kolonu (sipariş satırındaki sipariş no) bağ adayı sayılmıyordu; anahtar kolonunda 0 "yok" anlamında kullanılınca "tüm değerler orada" koşulu tutmuyordu.
 
 ## 2026-12-20 — Ayrılmış şemalar: tek çalıştırma (`feat/f4.1-heldout-run`) 🛑 Kontrol noktası 4
 

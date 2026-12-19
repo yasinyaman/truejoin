@@ -48,6 +48,10 @@ class Choice:
     roles: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     header: Mapping[str, str] | None = None
     joins: tuple[Mapping[str, Any], ...] = ()
+    #: Asked next when this choice is picked: which column, then which of its values.
+    then: Question | None = None
+    #: For a question about how tables hang together: (column, table, its key).
+    link: tuple[str, str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +65,17 @@ class Question:
     values_of: str | None = None
     #: The choice (or choices) the draft was built with, should nobody answer.
     assumed: tuple[int, ...] = (0,)
+    #: Several choices may be picked, or none, without their being values.
+    several: bool = False
+    #: For a question about how tables hang together: the table whose columns it is about.
+    table: str | None = None
+
+
+def follows(question: Question, picked: Sequence[int]) -> Question | None:
+    """The question that picking ``picked`` leads to, if there is one."""
+    if question.values_of is None and not question.several and len(picked) == 1:
+        return question.choices[picked[0]].then
+    return None
 
 
 def answered(profile: Profile, question: Question, picked: Sequence[int]) -> Profile:
@@ -90,6 +105,8 @@ def answered(profile: Profile, question: Question, picked: Sequence[int]) -> Pro
     if len(picked) != 1:
         raise ValueError("this question takes one answer")
     choice = question.choices[picked[0]]
+    if choice.then is not None:
+        return profile  # the question that follows does the changing
     for name, role in choice.roles.items():
         kept = data["roles"].get(name, {})
         data["roles"][name] = {**kept, **role, "evidence": how}
