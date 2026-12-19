@@ -106,40 +106,50 @@ class PostgreSQLAdapter(DatabaseAdapter):
                     }
                 )
 
-            # Get primary key
+            # Keys are read from pg_constraint, not information_schema: its
+            # constraint views show a row only to the table's owner or to a role
+            # with a privilege beyond SELECT, so a read-only account saw no key.
             pk_query = """
-                SELECT kcu.column_name
-                FROM information_schema.table_constraints tc
-                JOIN information_schema.key_column_usage kcu
-                    ON tc.constraint_name = kcu.constraint_name
-                    AND tc.table_schema = kcu.table_schema
-                WHERE tc.constraint_type = 'PRIMARY KEY'
-                  AND tc.table_schema = $1
-                  AND tc.table_name = $2
-                ORDER BY kcu.ordinal_position
+                SELECT a.attname AS column_name
+                FROM pg_constraint con
+                JOIN pg_class t ON t.oid = con.conrelid
+                JOIN pg_namespace n ON n.oid = t.relnamespace
+                CROSS JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS k(attnum, ord)
+                JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum
+                WHERE con.contype = 'p'
+                  AND n.nspname = $1
+                  AND t.relname = $2
+                ORDER BY k.ord
             """
             pk_cols = await conn.fetch(pk_query, self._schema, table)
             if pk_cols:
                 pk_columns = [row["column_name"] for row in pk_cols]
                 schema["primary_key"] = pk_columns[0] if len(pk_columns) == 1 else pk_columns
 
-            # Get foreign keys
+            # Foreign keys: one row per pair of columns. conkey and confkey are
+            # unnested together, so a composite key pairs its columns in order
+            # (joining on the constraint's name alone gave every combination).
+            # A key into another schema is left out: this gateway serves one
+            # schema, and the bare name could be taken for a table inside it.
             fk_query = """
                 SELECT
-                    kcu.column_name,
-                    ccu.table_name AS foreign_table,
-                    ccu.column_name AS foreign_column,
-                    tc.constraint_name
-                FROM information_schema.table_constraints tc
-                JOIN information_schema.key_column_usage kcu
-                    ON tc.constraint_name = kcu.constraint_name
-                    AND tc.table_schema = kcu.table_schema
-                JOIN information_schema.constraint_column_usage ccu
-                    ON ccu.constraint_name = tc.constraint_name
-                    AND ccu.table_schema = tc.table_schema
-                WHERE tc.constraint_type = 'FOREIGN KEY'
-                  AND tc.table_schema = $1
-                  AND tc.table_name = $2
+                    a.attname AS column_name,
+                    f.relname AS foreign_table,
+                    fa.attname AS foreign_column,
+                    con.conname AS constraint_name
+                FROM pg_constraint con
+                JOIN pg_class t ON t.oid = con.conrelid
+                JOIN pg_namespace n ON n.oid = t.relnamespace
+                JOIN pg_class f ON f.oid = con.confrelid
+                CROSS JOIN LATERAL unnest(con.conkey, con.confkey)
+                    WITH ORDINALITY AS k(attnum, fattnum, ord)
+                JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum
+                JOIN pg_attribute fa ON fa.attrelid = con.confrelid AND fa.attnum = k.fattnum
+                WHERE con.contype = 'f'
+                  AND n.nspname = $1
+                  AND t.relname = $2
+                  AND f.relnamespace = t.relnamespace
+                ORDER BY con.conname, k.ord
             """
             fks = await conn.fetch(fk_query, self._schema, table)
             for fk in fks:

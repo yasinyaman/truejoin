@@ -9,6 +9,8 @@ a reason when one is missing; CI sets WARP_REQUIRE_MSSQL=1 / WARP_REQUIRE_ORACLE
 to turn those skips into failures. To run them against a server you already
 have, set WARP_MSSQL_HOST / WARP_ORACLE_HOST (and optionally the matching
 _PORT / _USER / _PASSWORD / _DATABASE / _SERVICE); no container is started then.
+WARP_POSTGRES_HOST does the same for PostgreSQL, where Docker cannot be had: the
+user must be allowed to create tables, schemas and roles in that database.
 
 SQL Server's image is x86-64 only, so it is skipped on Apple Silicon unless
 required. Oracle Free publishes arm64 builds, so it runs natively there.
@@ -83,8 +85,28 @@ def _oracle_unavailable(reason: str) -> None:
     pytest.skip(f"Oracle: {reason}")
 
 
+def _external_postgres_config() -> DatabaseConfig | None:
+    """A PostgreSQL the caller already runs (WARP_POSTGRES_HOST), or None."""
+    host = os.environ.get("WARP_POSTGRES_HOST")
+    if not host:
+        return None
+    return DatabaseConfig(
+        name="pg",
+        type="postgresql",
+        host=host,
+        port=int(os.environ.get("WARP_POSTGRES_PORT", "5432")),
+        database=os.environ.get("WARP_POSTGRES_DATABASE", "test"),
+        username=os.environ.get("WARP_POSTGRES_USER", "test"),
+        password=os.environ.get("WARP_POSTGRES_PASSWORD", "test"),
+    )
+
+
 @pytest.fixture(scope="session")
 def postgres_config() -> Iterator[DatabaseConfig]:
+    external = _external_postgres_config()
+    if external is not None:
+        yield external
+        return
     if not _docker_available():
         pytest.skip("Docker is not available")
     from testcontainers.postgres import PostgresContainer

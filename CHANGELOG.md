@@ -1175,6 +1175,18 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **A PostgreSQL account that may only read saw no keys.** The adapter read
+  primary and foreign keys from `information_schema`, whose constraint views
+  show a row only to the table's owner or to a role holding a privilege beyond
+  `SELECT`. With the read-only account a deployment should use, every table
+  came back with no primary key and no foreign key, so the join graph, the
+  grounder and `query_metrics` had no declared key to go by, and nothing said
+  so. Keys are now read from `pg_constraint`, which any role may read. The
+  same query paired the columns of a composite foreign key every way round
+  (a two-column key was reported as four); they are now paired in order. A
+  key into another schema is left out, as before. Found by pointing the
+  gateway at an Odoo database through a `SELECT`-only role: 12 foreign keys
+  as the owner, none as the reader.
 - **Anthropic text generation failed on a reply that opened with reasoning,
   and on JSON in a fence.** `generate()` read the first block of a reply for
   its text, and a thinking block has none; and the Messages API has no JSON

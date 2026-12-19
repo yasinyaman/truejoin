@@ -1,7 +1,12 @@
 """PostgreSQL adapter against a real server."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 import pytest
 
+from truejoin.adapters.outbound.db.factory import DatabaseFactory
+from truejoin.application.settings import DatabaseConfig
 from truejoin.ports.database import DatabaseGateway
 
 pytestmark = pytest.mark.integration
@@ -88,3 +93,105 @@ async def test_stream_select_batches_and_limit(pg_gateway: DatabaseGateway) -> N
     assert [r["username"] for b in limited for r in b] == ["carol"]
     # The pooled connection is back in a clean state (transaction closed).
     assert (await pg_gateway.execute_query("SELECT COUNT(*) AS n FROM users"))[0]["n"] == 3
+
+
+# Throwaway credentials of a role that may only read, made and dropped by the tests below.
+READER = "warp_reader"
+READER_PASSWORD = "Warp_Integr4tion!"
+
+_KEYED_TABLES = (
+    "CREATE TABLE orders (id SERIAL PRIMARY KEY, "
+    "user_id INTEGER NOT NULL REFERENCES users (id), total NUMERIC(10, 2))",
+    "CREATE TABLE price_list (region VARCHAR(8), sku VARCHAR(8), PRIMARY KEY (region, sku))",
+    "CREATE TABLE order_lines (id SERIAL PRIMARY KEY, order_id INTEGER REFERENCES orders (id), "
+    "region VARCHAR(8), sku VARCHAR(8), "
+    "CONSTRAINT order_lines_price FOREIGN KEY (region, sku) REFERENCES price_list (region, sku))",
+    "CREATE SCHEMA warp_other",
+    "CREATE TABLE warp_other.warehouses (id SERIAL PRIMARY KEY)",
+    "CREATE TABLE shipments (id SERIAL PRIMARY KEY, "
+    "warehouse_id INTEGER REFERENCES warp_other.warehouses (id))",
+)
+_DROP_KEYED_TABLES = (
+    "DROP TABLE IF EXISTS shipments, order_lines, price_list, orders",
+    "DROP SCHEMA IF EXISTS warp_other CASCADE",
+)
+
+
+@asynccontextmanager
+async def _keyed_tables(owner: DatabaseGateway) -> AsyncIterator[None]:
+    """Tables with keys of every shape beside ``users``, gone again afterwards.
+
+    Dropped before as well as after: ``users`` is dropped by the next test's
+    fixture, which a child table left behind would refuse.
+    """
+    for statement in (*_DROP_KEYED_TABLES, *_KEYED_TABLES):
+        await owner.execute_query(statement)
+    try:
+        yield
+    finally:
+        for statement in _DROP_KEYED_TABLES:
+            await owner.execute_query(statement)
+
+
+@asynccontextmanager
+async def _reader(owner: DatabaseGateway, config: DatabaseConfig) -> AsyncIterator[DatabaseGateway]:
+    """A gateway signed in as a role that holds SELECT on the tables and nothing else."""
+    exists = await owner.execute_query(f"SELECT 1 FROM pg_roles WHERE rolname = '{READER}'")
+    if not exists:
+        await owner.execute_query(f"CREATE ROLE {READER} LOGIN PASSWORD '{READER_PASSWORD}'")
+    await owner.execute_query(f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {READER}")
+    gateway = DatabaseFactory.create(
+        config.model_copy(update={"username": READER, "password": READER_PASSWORD})
+    )
+    await gateway.connect()
+    try:
+        yield gateway
+    finally:
+        await gateway.disconnect()
+        await owner.execute_query(f"DROP OWNED BY {READER}")
+        await owner.execute_query(f"DROP ROLE {READER}")
+
+
+def _keys(schema: dict) -> list[tuple[str, str, str]]:
+    return sorted(
+        (fk["column"], fk["references_table"], fk["references_column"])
+        for fk in schema["foreign_keys"]
+    )
+
+
+async def test_a_role_that_may_only_read_sees_the_keys(
+    pg_gateway: DatabaseGateway, postgres_config: DatabaseConfig
+) -> None:
+    """information_schema shows a constraint to the table's owner and to roles with a
+    privilege beyond SELECT, so the read-only account a deployment should use saw no
+    primary key and no foreign key at all."""
+    async with _keyed_tables(pg_gateway), _reader(pg_gateway, postgres_config) as reader:
+        for table in ("orders", "order_lines", "price_list"):
+            as_owner = await pg_gateway.get_table_schema(table)
+            as_reader = await reader.get_table_schema(table)
+            assert as_reader["primary_key"] == as_owner["primary_key"]
+            assert _keys(as_reader) == _keys(as_owner)
+        orders = await reader.get_table_schema("orders")
+        assert orders["primary_key"] == "id"
+        assert _keys(orders) == [("user_id", "users", "id")]
+
+
+async def test_a_composite_key_pairs_its_columns_in_order(pg_gateway: DatabaseGateway) -> None:
+    """Two columns referencing two columns are two pairs, not the four of a cross join."""
+    async with _keyed_tables(pg_gateway):
+        lines = await pg_gateway.get_table_schema("order_lines")
+        assert _keys(lines) == [
+            ("order_id", "orders", "id"),
+            ("region", "price_list", "region"),
+            ("sku", "price_list", "sku"),
+        ]
+        names = {fk["column"]: fk["constraint_name"] for fk in lines["foreign_keys"]}
+        assert names["region"] == names["sku"] == "order_lines_price"
+        assert (await pg_gateway.get_table_schema("price_list"))["primary_key"] == ["region", "sku"]
+
+
+async def test_a_key_into_another_schema_is_not_reported(pg_gateway: DatabaseGateway) -> None:
+    """The gateway serves one schema: a key to a table outside it names nothing it can
+    join to, and a bare name could be taken for a table of the same name inside it."""
+    async with _keyed_tables(pg_gateway):
+        assert (await pg_gateway.get_table_schema("shipments"))["foreign_keys"] == []

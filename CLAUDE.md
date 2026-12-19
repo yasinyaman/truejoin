@@ -48,6 +48,11 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
   makes its ODBC route fail when the driver is missing). Without `WARP_REQUIRE_MSSQL=1` a missing
   ODBC driver skips every SQL Server test and the run still passes; `-k mssql` alone misses
   `TestSqlServer` in `test_query_history.py`.
+- PostgreSQL where Docker cannot be had: `WARP_POSTGRES_HOST=... WARP_POSTGRES_USER=...
+  WARP_POSTGRES_PASSWORD=... WARP_POSTGRES_DATABASE=... uv run --frozen pytest
+  tests/warp/integration/test_postgres_adapter.py -m integration` runs the adapter's tests against a
+  server of your own (the user must be able to create tables, schemas and roles there). The
+  query-history tests still start their own container.
 - Serve: `uv run truejoin serve -c config/database.yaml` — one process, one port (8000): the REST
   gateway under `settings.api_prefix`, OLAP at `/olap`, MCP (streamable HTTP) at `mcp.http_path`.
   `truejoin serve --transport stdio` runs the MCP tools alone. The ASGI target is `truejoin.main:app`.
