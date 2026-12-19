@@ -55,6 +55,9 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
   query-history tests still start their own container.
   `WARP_MYSQL_HOST` (with `_PORT` / `_USER` / `_PASSWORD` / `_DATABASE`) does the same for the
   MySQL fixtures; `tests/dashboards/integration` uses both.
+  `TRUEJOIN_SUPERSET_URL` / `_USER` / `_PASSWORD` with `TRUEJOIN_SUPERSET_PG` and
+  `TRUEJOIN_SUPERSET_MYSQL` (names of Superset connections to those same databases) turn on
+  the tests that publish to a real Superset.
 - Serve: `uv run truejoin serve -c config/database.yaml` — one process, one port (8000): the REST
   gateway under `settings.api_prefix`, OLAP at `/olap`, MCP (streamable HTTP) at `mcp.http_path`.
   `truejoin serve --transport stdio` runs the MCP tools alone. The ASGI target is `truejoin.main:app`.

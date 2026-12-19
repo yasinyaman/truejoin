@@ -128,12 +128,13 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 - `published_matches`: Superset'e bağlı, F1.9 ile birlikte.
 - Onay akışına bağlama (stop → `certify` reddeder): F1.8 komutlarıyla.
 
-### [ ] F1.6 Superset paketi ve istemci (B)
-- `domain/dashboards/identity.py`: uuid5. Veritabanı kimliği kalıptan **bağımsız**; kalıp sürümü kimliğe girmez.
-- `adapters/outbound/superset/bundle.py` (saf): **sanal dataset** varsayılan. Referans `spike/superset_bundle.py` (`DATASET_SQL_FILE` modu).
-- `client.py` (httpx): giriş → CSRF + `Referer` → içe aktar → geri oku. Durum koduna güvenme; JSON değilse hata.
-- **Var olan bağlantıyı kullan** (`--database <ad>`): önce küçük deneme, çünkü doğrulanmadı. Çalışmazsa şifre şifreli ayar deposunda tutulur.
-- Başarı ölçütü: nesneler geri okunur, her grafik sorgusu çalışır, KPI'lar Truejoin'in hesabıyla tutar.
+### [x] F1.6 Superset paketi ve istemci (B) — bitti 2026-12-19
+- `domain/dashboards/identity.py`: uuid5; kimlik = Superset bağlantısının uuid'si + kalıp adı + olgu tablosu (+ isteğe bağlı varyant). Kalıp sürümü kimlikte yok.
+- `adapters/outbound/superset/bundle.py` (saf): sanal dataset, metrikler, grafikler, yerleşim, **yerel filtreler**.
+- `adapters/outbound/superset/client.py` (httpx) + `ports/dashboard_host.py`: giriş → CSRF + `Referer` → içe aktar → geri oku → sorgu çalıştır.
+- **Var olan bağlantı kullanılıyor (kanıtlandı):** `sparse=true` ile içe aktarmada veritabanı dosyası gerekmiyor. Pakette adres ve şifre yok; Truejoin veritabanı şifresi saklamıyor.
+- Başarı ölçütü sağlandı: nesneler geri okunuyor, her grafik sorgusu çalışıyor, Superset'in hesapladığı sayılar elle hesaplananla aynı (iki dünya, gerçek Superset 6.1).
+- **Yapılmadı:** komut yok (F1.8); sapma / artık temizliği / geri alma yok (F1.7); `view` modu yok (F5).
 
 ### [ ] F1.7 Yayın güvenliği (B)
 - `application/dashboards/publishing.py`. Yazmadan önce tam denetim (yarım içe aktarma iz bırakıyor).

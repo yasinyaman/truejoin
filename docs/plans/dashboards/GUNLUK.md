@@ -14,6 +14,40 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.3-dataset-sql` | F1.3 | Gönderildi, PR yok |
 | `feat/f1.4-trap-fixtures` | F1.4a + DuckDB notu | Gönderildi, PR yok |
 | `feat/f1.5-checks` | F1.5a | Gönderildi, PR yok |
+| `feat/f1.6-superset-bundle` | F1.6 | Gönderildi, PR yok |
+
+## 2026-12-19 — F1.6: Superset paketi ve istemci (`feat/f1.6-superset-bundle`)
+
+**Önce iki açık soru denendi (gerçek Superset 6.1):**
+
+| Soru | Denenen | Sonuç |
+|---|---|---|
+| Var olan bağlantı kullanılabilir mi? | Veritabanı dosyası olmadan içe aktarma | 500 |
+| | Maskeli adresle, şifresiz veritabanı dosyası | 500 |
+| | Veritabanı dosyası yok + `sparse=true` | **200; sorgu var olan bağlantıdan çalıştı** |
+| Yerel filtre biçimi | `targets: [{column, datasetUuid}]`, tarih için `filter_time` | Sayfada 4 filtre, seçenekleriyle geldi (ekran görüntüsü) |
+
+Seçilen: `sparse=true`. Sonuç: pakette veritabanı adresi ve şifresi yok; plandaki "şifreyi şifreli depoda tut" yedeğine gerek kalmadı.
+
+Yan bulgu: aynı dataset uuid'si başka bağlantıya taşınınca içe aktarma 500 veriyor. Kimliğe bağlantının uuid'si girdiği için ürün kodunda bu durum oluşmuyor.
+
+**Ölçümler**
+
+| Nerede | Sonuç |
+|---|---|
+| Gerçek Odoo 19 → Superset (`odoo19sanal_tj` bağlantısı) | 9 grafik, 4 filtre. Ciro 27.660,50, 19 sipariş, 39 satır (= `sale.report`). İki kez yayın: aynı nesneler |
+| Gerçek ERPNext 15 → Superset (MariaDB) | 9 grafik. 373.000 / 6 sipariş / 11 satır (= Sales Analytics) |
+| İki test dünyası → Superset (entegrasyon testi) | Toplamlar ve üç kırılım elle hesaplananla aynı; boş etiketli satır dahil |
+| Birim testleri | Paket 14, istemci 10 (sahte sunucuyla) |
+
+**Görülenler (düzeltilmedi, not):**
+- Superset'in kullandığı veritabanı hesabının profildeki tablolarda `SELECT` yetkisi olmalı. Yoksa grafik `permission denied` veriyor; içe aktarma yine "OK" diyor. Yayından sonra sorgu çalıştırma bu yüzden şart (F1.7'de yayın akışına bağlanacak, GRANT listesi üretilecek).
+- Ciro kartı "27.7k" gösteriyor: kalıpta `total_1` biçimi `number`. Para biçimi profilden gelmeli (birim bilgisiyle birlikte).
+- Tek kartlı satır artık sayfayı kaplamıyor (kart genişliği en çok 3).
+- `is_managed_externally` yazılıyor ama Superset API'den düzenlemeye izin veriyor (önceden ölçülmüştü); sapma denetimi F1.7.
+- Denemeler için yerel Odoo'da `bi_ro` rolüne 6 tabloda `SELECT` verdim, MariaDB'de `tj_pub` adlı salt okunur hesap açtım (yalnız bu deneme ortamı).
+
+**Ortam:** Superset: `SUPERSET_CONFIG_PATH=/home/claude/ssrun/superset_config.py /home/claude/venv-ss/bin/gunicorn -w 2 -b 127.0.0.1:8088 "superset.app:create_app()"`. Bağlantılar: `warp_it_pg`, `warp_it_my`, `erpnext15_real`.
 
 ## 2026-12-19 — F1.5a: kontroller (`feat/f1.5-checks`)
 

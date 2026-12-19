@@ -11,6 +11,7 @@ import asyncio
 import datetime as dt
 from collections.abc import Mapping
 from decimal import Decimal
+from functools import partial
 from typing import Any
 
 from truejoin.domain.dashboards.checks import (
@@ -21,6 +22,7 @@ from truejoin.domain.dashboards.checks import (
     share,
     within_tolerance,
 )
+from truejoin.domain.dashboards.identity import output_column
 from truejoin.domain.dashboards.profile import Profile
 from truejoin.ports.database import SqlReader
 from truejoin.ports.dataset_sql import DatasetSqlCompiler, TableFacts
@@ -67,7 +69,7 @@ class ProfileChecker:
     ) -> list[CheckResult]:
         units = {f"tj_unit_{n}": r.unit for n, r in profile.roles.items() if r.unit}
         dataset = self._compiler.compile(profile, schema, extra=units)
-        q = _Quote(profile.dialect)
+        q = partial(output_column, profile.dialect)
         dimensions = [n for n in profile.roles if n.startswith("dimension_")]
 
         asked = ["COUNT(*) AS n"]
@@ -137,7 +139,7 @@ class ProfileChecker:
         if profile.header is None or not needed <= set(profile.roles):
             return []
         dataset = self._compiler.compile(profile, schema, extra={_HEADER: profile.header.total})
-        q = _Quote(profile.dialect)
+        q = partial(output_column, profile.dialect)
         # A document's total is the same on each of its lines: take it once.
         row = await self._one(
             source,
@@ -176,7 +178,7 @@ class ProfileChecker:
             for i, f in enumerate(profile.filters)
         }
         dataset = self._compiler.compile(profile, schema, extra=keeps, filtered=False)
-        q = _Quote(profile.dialect)
+        q = partial(output_column, profile.dialect)
         measured = "measure_1" in profile.roles
         asked = ["COUNT(*) AS n"]
         if measured:
@@ -221,16 +223,6 @@ class ProfileChecker:
         rows = await asyncio.wait_for(source.execute_query(sql), self._timeout)
         # Oracle and others hand column names back in their own case.
         return {str(key).lower(): value for key, value in rows[0].items()}
-
-
-class _Quote:
-    """An output column of the dataset, quoted the way the compiler wrote it."""
-
-    def __init__(self, dialect: str) -> None:
-        self._mark = "`" if dialect == "mysql" else '"'
-
-    def __call__(self, name: str) -> str:
-        return f"{self._mark}{name}{self._mark}"
 
 
 def _decimal(value: Any) -> Decimal:

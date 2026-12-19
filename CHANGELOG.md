@@ -36,6 +36,17 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   SELECT answered by the source database in one row; no row is fetched and
   nothing is loaded into the analytics store. A `stop` keeps a profile a
   draft until it is fixed or accepted by name.
+  A profile drawn as its pattern can be **published to Apache Superset**
+  (6.1): one virtual dataset running the profile's SELECT, the pattern's
+  metrics, charts, filters and layout. Every object's uuid is worked out
+  from the connection and the table, so publishing again replaces the
+  dashboard rather than adding a second. The dashboard reads through a
+  database connection Superset already has, named by its uuid: no database
+  address or password is sent or kept. The client reads the dashboard back
+  and can run each chart's query, because Superset's "OK" has been seen to
+  mean nothing was written. Not yet reachable from a command; and what
+  Superset shows is read by Superset's own database account, so Truejoin's
+  row rules, masks and audit do not apply to it.
 - **A database can say which of its tables are served.**
   `databases[].options.included_tables` takes names or shell patterns
   (`["sale_*", "res_partner"]`); with it, only those tables get REST routes,
