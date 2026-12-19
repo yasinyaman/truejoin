@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
+from typing import Any
 
 from truejoin.application.dashboards.checker import ProfileChecker
 from truejoin.application.dashboards.publishing import Publisher
@@ -18,6 +19,7 @@ from truejoin.domain.dashboards.profile import Profile, ProfileError
 from truejoin.ports.dashboard_host import DashboardHost, PublicationWriter
 from truejoin.ports.database import DatabaseGateway
 from truejoin.ports.dataset_sql import DatasetSqlCompiler, TableFacts
+from truejoin.ports.table_profiler import TableProfiler
 
 #: A configured database's ``type``, as the dialect a profile is written in.
 DIALECT_OF = {
@@ -46,6 +48,20 @@ class Dashboards:
     host_factory: Callable[[], AbstractAsyncContextManager[DashboardHost]] | None = None
     #: The connection in the BI tool that reads a database configured here.
     connection_for: Callable[[str], str] = lambda name: name
+    #: Profiles the tables of a connected database (its type, its name and its
+    #: options say how). None = this build cannot discover.
+    profiler_for: Callable[[DatabaseGateway, Any], TableProfiler] | None = None
+
+    def dialect_of(self, database_type: str) -> str:
+        """The dialect a profile for a database of this type is written in.
+
+        Raises:
+            ProfileError: For a type no profile can be written for.
+        """
+        dialect = DIALECT_OF.get(database_type.lower())
+        if dialect is None:
+            raise ProfileError(f"no profile can be written for a '{database_type}' database yet")
+        return dialect
 
     def pattern_of(self, profile: Profile) -> Pattern:
         """The pattern ``profile`` was made for.

@@ -15,10 +15,11 @@ design and its reasons are in [ADR 16](adr/0016-discovered-profiles-and-dashboar
     `GRANT` statements.
 
 !!! note "What is not there yet"
-    Profiles are written by hand for now; discovering them from the database
-    is the next step. One pattern ships (`transactions`). Tested against
-    Superset 6.1 with PostgreSQL and MySQL/MariaDB sources; SQL Server and
-    Oracle profiles compile but have not been published in a test.
+    One pattern ships (`transactions`). Tested against Superset 6.1 with
+    PostgreSQL and MySQL/MariaDB sources; SQL Server and Oracle profiles
+    compile but have not been published in a test. A profile found
+    automatically is kept as a file: there is no store that recognises a
+    database it has seen before yet.
 
 ## Configure
 
@@ -61,6 +62,51 @@ by one account cannot be updated by another until that one is made an owner.
 The account signs in to Superset's API with a name and a password (`provider:
 db` or `ldap`). A Superset that signs people in through OIDC only still needs
 such an account for this; that set-up has not been tried here.
+
+## Find a profile
+
+```bash
+truejoin dashboard auto -d erp
+```
+
+This reads the database's catalog and asks it for counts and sums (no rows
+are copied), then:
+
+1. lists the tables a dashboard could be made from, with why: a table with
+   amounts and a date, or the lines of one (`order lines, lines of orders
+   through order_id`). You pick one.
+2. drafts a profile: how the lines reach their document, which column tells
+   rows apart, the date, the amount (the line column the document's own total
+   is made of), a quantity, and up to four breakdowns chosen by how they split
+   the rows.
+3. asks what the data cannot say, with what each choice comes to:
+
+    ```text
+    Which values of state count?
+      1. sale  (39 rows, comes to 27,660.50)
+      2. draft  (8 rows, comes to 5,470)
+      3. sent  (3 rows, comes to 1,740)
+    ```
+
+    Besides which states count: which of two currencies is the company's, or
+    which way a rate goes, when amounts are in several; which date, when
+    there are several.
+4. shows the profile on one screen, each part with what it rests on
+   (`[schema]`, `[data]`, `[reconciliation]`, `[human]`), and runs the checks.
+5. writes the profile to a file, certified if you say so and no check says
+   stop.
+
+Nothing is published by this command. It knows no product by name: it works
+from the shape of the tables and from the figures.
+
+What it does not get right by itself, and what to do: the breakdowns are the
+ones that split the data best, which may not be the ones you want (the others
+it found are listed; edit the file). A database that declares no foreign keys
+and uses numbers as keys gives it little to tie lines to documents with. And
+it cannot tell which way a currency rate goes: it asks.
+
+`--table` names the fact table; `--no-input` asks nothing and writes a draft
+with the questions left open.
 
 ## A profile
 

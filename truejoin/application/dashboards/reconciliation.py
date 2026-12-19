@@ -418,7 +418,8 @@ async def _two_currencies(
                         Choice(
                             label=name,
                             effect=f"comes to {compared.sums[name].normalize():f}",
-                            roles={"measure_1": {"expr": column("f", name)}},
+                            # The company's own currency is one currency: no unit to mix.
+                            roles={"measure_1": {"expr": column("f", name), "unit": None}},
                             header={"alias": "d", "total": column("d", made_of[name])},
                         )
                         for name in (settled.headline, other)
@@ -459,10 +460,12 @@ async def _a_rate(
         )
         total = settled.total
 
-        def choice(label: str, expr: str, said: str | None) -> Choice:
+        def choice(label: str, expr: str, said: str | None, converted: bool = True) -> Choice:
+            # Brought to the company's currency, an amount is in one currency.
+            role = {"expr": expr, "unit": None} if converted else {"expr": expr}
             return Choice(
                 label=label,
-                roles={"measure_1": {"expr": expr}},
+                roles={"measure_1": role},
                 header={"alias": "d", "total": said} if said else None,
             )
 
@@ -473,7 +476,7 @@ async def _a_rate(
                 "How is an amount brought to the company's currency?"
             ),
             choices=(
-                choice("leave it as it is", amount, total),
+                choice("leave it as it is", amount, total, converted=False),
                 choice(
                     f"divide by {rate}",
                     f"{amount} / {safe}",

@@ -63,7 +63,14 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   when certifying, and the acceptance is kept in the profile. Certifying and
   publishing are audited. What Superset shows is read by Superset's own
   database account, so Truejoin's row rules, masks and audit do not apply
-  to it. The Superset account needs nine permissions and access to the
+  to it. `truejoin dashboard auto` **finds a profile**: it ranks the tables
+  a dashboard could be made from by their shape (a document with an amount
+  and a date, and its lines), drafts the joins, the date, the amount and the
+  breakdowns, settles the amount and the rows by making the lines add up to
+  their documents, and asks what the data cannot say (which states count,
+  which currency is the company's) with what each choice comes to. Every
+  figure is an aggregate the source database works out; it knows no product
+  by name. The Superset account needs nine permissions and access to the
   connections it publishes through, not an admin role; they are listed in
   *Dashboards in Superset* in the docs.
 - **A database can say which of its tables are served.**

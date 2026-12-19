@@ -241,14 +241,17 @@ Satırların belgeye toplanması tek bir olgu; kaynakta birkaç toplam sorgusuyl
 - Mevcut `catalog suggest` altyapısı (`history_mining.py`): view'lardaki ve geçmişteki `WHERE` koşulları filtre **önerisi** olur.
 - Odoo'da 6 view var, ERPNext'te 0: olmadığında sessizce atlanır.
 
-### [ ] F2.7 Sorular ve tek onay ekranı (O)
+### [x] F2.7 Sorular ve tek onay ekranı (O) — bitti 2026-12-19
 ```
-truejoin dashboard auto -d <db>
+truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-input]
 ```
-- Gösterir: seçilen tablo ve nedeni, join'ler, her filtre ve dışladığı pay, roller ve kaynakları, kontrol sonuçları, 3 örnek sayı.
-- Soru kuralı: yalnız kanıt merdiveninin çözemediği; her soru seçenekli ve etkisiyle ("`draft` dahil edilirse ciro +%21").
-- Soru sayısı profile yazılır (`questions_asked`).
-- `--yes` yalnız parmak izi tutan **onaylı** profil için çalışır.
+- Adaylar nedenleriyle listelenir; kullanıcı seçer (1 müdahale).
+- Sorular seçenekli ve **etkisiyle** gelir ("sale: 39 satır, 27.660,50"); etki kaynakta hesaplanır (`application/dashboards/asking.py`).
+- Tek ekran: join'ler, filtreler, roller; her birinin dayandığı kanıt (`schema` / `data` / `reconciliation` / `human`); notlar; bulunan diğer boyutlar; kontrol sonuçları.
+- Durduran kontrol ya da açık soru varsa onaylanmaz, taslak yazılır. Onaylanırsa cevap sayısı profile yazılır (`questions_asked`).
+- Hiçbir şey yayınlanmaz; çıktı bir profil dosyasıdır. Denetim kaydına yazılır.
+- [ ] `--yes` (parmak izi tutan onaylı profil için): profil deposu gerektirir, Faz 3.
+- [ ] Boyutları ekrandan değiştirme yok; dosya düzenlenir.
 
 ### [ ] F2.8 Kataloğa bağlama (O)
 - Onaylanan profilin ölçüleri kataloğa taslak ölçü olarak yazılır (`catalog_review.add_sql_attributes`, `certified=False`).

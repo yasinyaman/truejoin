@@ -22,6 +22,26 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f2.1-table-profiler` | F2.1 + F2.2 | Gönderildi, PR yok |
 | `feat/f2.3-relations-roles` | F2.3 (kısmen) + F2.4 | Gönderildi, PR yok |
 | `feat/f2.5-reconciliation` | F2.5 | Gönderildi, PR yok |
+| `feat/f2.7-auto` | F2.7 | Gönderildi, PR yok |
+
+## 2026-12-19 — F2.7: `truejoin dashboard auto` (`feat/f2.7-auto`)
+
+**Gerçek çalıştırma (Truejoin'in kendi yapılandırma dosyasıyla, cevaplar elle):**
+
+| | Gerçek Odoo 19 | Gerçek ERPNext 15 |
+|---|---|---|
+| Süre | 2,9 sn (534 tablo) | benzer |
+| Seçilen aday | 2. sıradaki (sipariş satırı) | 3. sıradaki (sipariş satırı) |
+| Sorular | durum | durum, şirket para birimi, tarih |
+| Sonuç | **27.660,50 / 39 satır** (hakem sayısı) | **373.000 / 11 satır** (hakem sayısı) |
+| Kontroller | hepsi geçti, onaylandı | (aşağıdaki hata yüzünden) durdu |
+| Kullanıcıdan cevap | 3 (aday, durum, onay) | 4 |
+
+**Gerçek çalıştırmanın bulduğu hata (düzeltildi):** ERPNext'te şirket para birimindeki tutar seçildikten sonra ölçü hâlâ belgenin para birimi kolonunu "birim" olarak taşıyordu; birim kontrolü haksız yere durdurdu. Artık şirket para birimine getirilen tutar birim taşımıyor.
+
+**Bunun bedeli (bilerek, testte yazılı):** çevrilmiş tutarın birimi bilinmiyor; Odoo test dünyasındaki son tuzak (defterini dolarla tutan ikinci şirket) keşifle yakalanmıyor. Keşif siparişin para birimini biliyor, her şirketin hangi para birimine çevirdiğini bilmiyor.
+
+**Test:** keşif → sorular → onay → yayın zinciri test dünyasında uçtan uca: yayınlanan sayılar elle hesaplananlar (6.000 / 6 satır).
 
 ## 2026-12-19 — F2.5: mutabakat ve sorular (`feat/f2.5-reconciliation`)
 

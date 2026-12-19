@@ -33,6 +33,7 @@ from truejoin.adapters.outbound.db.comment_reader import CommentReader
 from truejoin.adapters.outbound.db.dialect import dialect_or_generic
 from truejoin.adapters.outbound.db.factory import DatabaseFactory
 from truejoin.adapters.outbound.db.history import QueryHistoryReader
+from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.adapters.outbound.db.sample_reader import SampleReader
 from truejoin.adapters.outbound.export.registry import default_exporters
 from truejoin.adapters.outbound.key_store.json_file import JsonFileKeyStore
@@ -917,6 +918,14 @@ def _dashboards(settings: AppSettings) -> Dashboards:
             verify_tls=superset.verify_tls,
         )
 
+    def profiler_for(gateway: DatabaseGateway, config: Any) -> SqlTableProfiler:
+        return SqlTableProfiler(
+            gateway,
+            config.type,
+            reader_schema(gateway, config),
+            pii_patterns=settings.settings.analysis.pii_column_patterns,
+        )
+
     return Dashboards(
         compiler=SqlglotDatasetCompiler(),
         writer=SupersetWriter(),
@@ -925,4 +934,5 @@ def _dashboards(settings: AppSettings) -> Dashboards:
         write_profile=write_profile,
         host_factory=open_superset if superset.enabled else None,
         connection_for=superset.connection_for,
+        profiler_for=profiler_for,
     )

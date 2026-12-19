@@ -2,6 +2,7 @@
 
     truejoin profile check     -d <database> -f profile.yaml
     truejoin profile certify   -d <database> -f profile.yaml
+    truejoin dashboard auto      -d <database>            (find the tables and draft a profile)
     truejoin dashboard status    -d <database> -f profile.yaml
     truejoin dashboard publish   -d <database> -f profile.yaml [--dry-run]
     truejoin dashboard unpublish -d <database> -f profile.yaml
@@ -26,16 +27,21 @@ from typing import Any
 import click
 
 from truejoin.application.container import Container
+from truejoin.application.dashboards.asking import with_effects
+from truejoin.application.dashboards.discovery import survey
+from truejoin.application.dashboards.drafting import DraftError, draft
 from truejoin.application.dashboards.publishing import DriftError, PublishError, PublishPlan
 from truejoin.application.dashboards.service import Dashboards, DashboardsNotConfiguredError
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import Pattern, PatternError
 from truejoin.domain.dashboards.profile import Profile, ProfileError
+from truejoin.domain.dashboards.questions import Question, answered
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.audit import AuditAction, AuditEvent
 from truejoin.ports.dashboard_host import DashboardHostError
 from truejoin.ports.database import DatabaseGateway
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
+from truejoin.ports.table_profiler import TableProfileError
 
 _MARKS = {"pass": "ok  ", "info": "info", "warn": "WARN", "stop": "STOP"}
 
@@ -139,8 +145,10 @@ def _run(work: Coroutine[Any, Any, None]) -> None:
         DashboardHostError,
         DashboardsNotConfiguredError,
         DatasetSqlError,
+        DraftError,
         PatternError,
         ProfileError,
+        TableProfileError,
         ValueError,
     ) as error:
         click.echo(f"Error: {error}", err=True)
@@ -292,6 +300,196 @@ def _options(work: _Work, connection: str | None) -> dict[str, Any]:
         "connection": connection or work.dashboards.connection_for(work.database),
         "schema": work.facts,
     }
+
+
+@dashboard.command()
+@_database
+@click.option("--table", default=None, help="The fact table (default: asked, from the candidates)")
+@click.option(
+    "-o",
+    "--output",
+    default=None,
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="Where to write the profile (default: <database>-<table>.yaml)",
+)
+@click.option("--lang", default=None, help="Language for names kept per language")
+@click.option("--by", default=None, help="Who certifies (default: the login name)")
+@click.option(
+    "--no-input",
+    is_flag=True,
+    help="Ask nothing: take the first candidate, leave every question open, write a draft",
+)
+@click.pass_context
+def auto(
+    ctx: click.Context,
+    database: str,
+    table: str | None,
+    output: Path | None,
+    lang: str | None,
+    by: str | None,
+    no_input: bool,
+) -> None:
+    """Find what a dashboard could be made from, and draft its profile.
+
+    Reads the database's catalog and asks it for counts and sums; no rows
+    are copied. What it cannot tell from the data it asks, with the choices
+    and what each comes to. Nothing is published: the result is a profile
+    file, certified only if you say so here.
+    """
+    _run(_auto(ctx, database, table, output, lang, by, no_input))
+
+
+async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
+    ctx: click.Context,
+    database: str,
+    table: str | None,
+    output: Path | None,
+    lang: str | None,
+    by: str | None,
+    no_input: bool,
+) -> None:
+    factory = ctx.obj.get("container_factory")
+    if factory is None:
+        raise click.UsageError("No container factory configured; run through `truejoin`.")
+    container: Container = factory(ctx.obj["config_path"])
+    dashboards = container.dashboards
+    if dashboards is None or dashboards.profiler_for is None:
+        raise click.ClickException("This build cannot discover profiles.")
+    try:
+        config = container.database(database)
+    except DatabaseNotConfiguredError:
+        raise click.ClickException(f"Database config '{database}' not found") from None
+    dialect = dashboards.dialect_of(config.type)
+    pattern = dashboards.patterns["transactions"]
+    language = lang or container.settings.settings.i18n.default_language
+    languages = tuple(dict.fromkeys((language, "en")))
+
+    async with container.open_gateway(config) as gateway:
+        profiler = dashboards.profiler_for(gateway, config)
+        found = await survey(profiler)
+        click.echo(
+            f"{database}: {found.tables_seen} tables, {found.tables_with_rows} with rows. "
+            f"What a dashboard could be made from:"
+        )
+        for note in found.notes:
+            click.echo(f"  note: {note}")
+        if not found.candidates:
+            raise click.ClickException(
+                "No table with an amount and a date was found: nothing to draft from."
+            )
+        for number, candidate in enumerate(found.candidates, start=1):
+            click.echo(f"  {number}. {candidate.table}: {'; '.join(candidate.reasons)}")
+
+        interventions = 0
+        if table is not None:
+            chosen = next((c for c in found.candidates if c.table == table), None)
+            if chosen is None:
+                raise click.ClickException(f"'{table}' is not among the candidates above")
+        elif no_input or len(found.candidates) == 1:
+            chosen = found.candidates[0]
+        else:
+            number = click.prompt(
+                "Which one", type=click.IntRange(1, len(found.candidates)), default=1
+            )
+            chosen = found.candidates[number - 1]
+            interventions += 1
+
+        made = await draft(
+            profiler, found, chosen, pattern=pattern, dialect=dialect, languages=languages,
+            compiler=dashboards.compiler, source=gateway,
+        )  # fmt: skip
+        profile = made.profile
+        left_open: list[str] = []
+        for question in made.questions:
+            question = await with_effects(dashboards.compiler, gateway, profile, question)
+            click.echo(f"\n{question.ask}")
+            for number, choice in enumerate(question.choices, start=1):
+                effect = f"  ({choice.effect})" if choice.effect else ""
+                click.echo(f"  {number}. {choice.label}{effect}")
+            if no_input:
+                left_open.append(question.about)
+                continue
+            picked = _ask(question)
+            profile = answered(profile, question, picked)
+            interventions += 1
+
+        click.echo(f"\nProfile for {chosen.table} ({profile.pattern}):")
+        for join in profile.joins:
+            click.echo(
+                f"  join    {join.table} as {join.alias} on {join.match}  [{join.evidence.source}]"
+            )
+        for row_filter in profile.filters:
+            click.echo(f"  rows    {row_filter.expr}  [{row_filter.evidence.source}]")
+        for name, role in profile.roles.items():
+            unit = f" in {role.unit}" if role.unit else ""
+            click.echo(f"  {name:<12}{role.expr}{unit}  [{role.evidence.source}]")
+        for note in made.notes:
+            click.echo(f"  note: {note}")
+        others = [
+            b.expr
+            for b in made.breakdowns
+            if b.expr not in [r.expr for r in profile.roles.values()]
+        ]
+        if others:
+            click.echo(f"  other breakdowns found: {', '.join(others[:8])}")
+
+        facts = await dashboards.facts(gateway, profile)
+        report = await dashboards.checker().check(profile, gateway, facts)
+        click.echo("\nChecks:")
+        _show_checks(report)
+
+        target = output or Path(f"{database}-{_file_name(chosen.table)}.yaml")
+        certified = False
+        if left_open:
+            click.echo(f"\nLeft open: {', '.join(left_open)}. Written as a draft.")
+        elif report.stops:
+            click.echo(f"\n{len(report.stops)} check(s) say stop. Written as a draft.")
+        elif not no_input and click.confirm("\nCertify this profile as it reads?", default=False):
+            who = by or getpass.getuser()
+            profile = profile.certify(by=who, at=datetime.now(UTC), questions_asked=interventions)
+            certified = True
+            interventions += 1
+        target.write_text(dashboards.write_profile(profile), encoding="utf-8")
+        container.audit.record(
+            AuditEvent(
+                action="create",
+                database=database,
+                table=chosen.table,
+                actor=f"cli:{by or getpass.getuser()}",
+                change=f"profile {'certified' if certified else 'drafted'} {profile.digest}",
+            )
+        )
+        click.echo(
+            f"{'Certified' if certified else 'Draft'}: {target} ({profile.digest}), "
+            f"after {interventions} answer(s) from you."
+        )
+        click.echo(
+            f"Next: truejoin dashboard publish -d {database} -f {target}"
+            + ("" if certified else " --draft")
+        )
+
+
+def _file_name(table: str) -> str:
+    return "".join(c if c.isalnum() else "-" for c in table.lower()).strip("-") or "table"
+
+
+def _ask(question: Question) -> list[int]:
+    """One answer, or for a question about values several: "1,3"."""
+    count = len(question.choices)
+    if question.values_of is None:
+        number = click.prompt(
+            "Answer", type=click.IntRange(1, count), default=question.assumed[0] + 1
+        )
+        return [number - 1]
+    while True:
+        said = click.prompt("Answer (one or more, comma-separated)", default="1")
+        try:
+            picked = sorted({int(part) - 1 for part in said.replace(" ", "").split(",") if part})
+        except ValueError:
+            picked = []
+        if picked and all(0 <= index < count for index in picked):
+            return picked
+        click.echo(f"  Give numbers between 1 and {count}.")
 
 
 @dashboard.command()

@@ -339,3 +339,122 @@ def test_the_composition_root_wires_superset_only_when_configured() -> None:
     ).dashboards
     assert wired.host_factory is not None and wired.connection_for("erp") == "erp"
     assert "transactions" in wired.patterns
+
+
+# -- dashboard auto ------------------------------------------------------------------
+
+
+class AutoStage(Stage):
+    """The stage with a gateway that answers the catalog questions discovery asks."""
+
+    def __init__(self, tmp_path: Path, world: str = "odoo") -> None:
+        super().__init__(tmp_path)
+        from tests.dashboards.support import ENGINE_OF, WorldGateway
+        from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
+
+        self.world = load_world(world)
+        self.gateway = WorldGateway(self.world)
+        self.server.database = self.gateway.speaking
+        self.out = tmp_path / "found.yaml"
+        stage = self
+
+        @asynccontextmanager
+        async def open_gateway(config: Any):
+            yield stage.gateway
+
+        kind = "postgresql" if world == "odoo" else "mysql"
+        self.container.open_gateway = open_gateway
+        self.container.database = lambda name: SimpleNamespace(name=name, type=kind)
+        self.container.dashboards = Dashboards(
+            **{
+                **self.container.dashboards.__dict__,
+                "profiler_for": lambda gateway, config: SqlTableProfiler(
+                    gateway, ENGINE_OF[stage.world.dialect], quote=gateway.quote
+                ),
+            }
+        )
+
+    def auto(self, *args: str, input: str | None = None):
+        return CliRunner().invoke(
+            cli.dashboard,
+            ["auto", "-d", "erp", "-o", str(self.out), *args],
+            obj={"container_factory": lambda path: self.container},
+            input=input,
+        )
+
+
+def test_auto_finds_asks_shows_and_certifies(tmp_path: Path) -> None:
+    stage = AutoStage(tmp_path)
+    result = stage.auto("--by", "ayse", input="1\n2\ny\n")  # sale; divide by the rate; certify
+
+    assert result.exit_code == 0, result.output
+    said = result.output
+    assert "erp: 8 tables, 8 with rows." in said
+    assert "1. sale_order_line: 11 rows; 2 amounts; lines of sale_order (8 rows)" in said
+    # Each choice comes with what it does.
+    assert "Which values of state count?" in said
+    # Six lines of confirmed orders, the two headings already left out: 2,100 before conversion.
+    assert "1. sale  (6 rows, comes to 2,100)" in said
+    assert "2. divide by currency_rate  (comes to 6,000)" in said
+    assert "3. multiply by currency_rate  (comes to 2,002.50)" in said
+    # One screen: joins, conditions and roles, each with what it rests on.
+    assert "join    sale_order as d on {'id': 'f.order_id'}  [schema]" in said
+    assert "rows    f.display_type IS NULL  [data]" in said
+    assert "rows    d.state = 'sale'  [human]" in said
+    assert "measure_1   f.price_subtotal / COALESCE(NULLIF(d.currency_rate, 0), 1)  [human]" in said
+    assert "ok    header_matches_lines" in said
+    assert "Certified: " in said and "after 3 answer(s) from you." in said
+
+    profile = read_profile(stage.out.read_text())
+    assert profile.status == "certified"
+    assert (profile.certification.by, profile.certification.questions_asked) == ("ayse", 2)
+    assert stage.events[-1].change == f"profile certified {profile.digest}"
+
+    # And what it certified publishes the figures worked out by hand.
+    published = stage.run(cli.dashboard, "publish", file=stage.out)
+    assert published.exit_code == 0, published.output
+    assert "total_1=6,000" in published.output and "rows=6" in published.output
+
+
+def test_auto_without_input_leaves_the_questions_open_and_writes_a_draft(tmp_path: Path) -> None:
+    stage = AutoStage(tmp_path)
+    result = stage.auto("--no-input")
+
+    assert result.exit_code == 0, result.output
+    assert "Left open: rows, measure. Written as a draft." in result.output
+    assert "after 0 answer(s) from you." in result.output
+    assert result.output.rstrip().endswith(f"-f {stage.out} --draft")
+    assert read_profile(stage.out.read_text()).status == "draft"
+    assert stage.events[-1].change.startswith("profile drafted ")
+
+
+def test_auto_does_not_certify_what_fails_a_check_or_what_is_declined(tmp_path: Path) -> None:
+    stage = AutoStage(tmp_path)
+    declined = stage.auto(input="1\n2\nn\n")
+    assert declined.exit_code == 0 and "Draft: " in declined.output
+    assert read_profile(stage.out.read_text()).status == "draft"
+
+    # Left as it is, an amount in several currencies is stopped by the unit check.
+    stopped = stage.auto(input="1\n1\n")
+    assert "STOP  unit_mixed [measure_1]: measure_1 adds up 3 different units" in stopped.output
+    assert "1 check(s) say stop. Written as a draft." in stopped.output
+    assert "Certify" not in stopped.output
+
+
+def test_auto_on_the_other_world_and_with_a_table_named(tmp_path: Path) -> None:
+    stage = AutoStage(tmp_path, "erpnext")
+    result = stage.auto("--table", "tabSales Order Item", input="1\n1\nn\n")
+
+    assert result.exit_code == 0, result.output
+    assert "rows    f.parenttype = 'Sales Order'  [reconciliation]" in result.output
+    assert "Which values of docstatus count?" in result.output
+    assert "are the same amount in two currencies" in result.output
+    wrong = stage.auto("--table", "nope")
+    assert wrong.exit_code == 1 and "'nope' is not among the candidates above" in wrong.output
+
+
+def test_auto_answers_are_asked_again_when_they_make_no_sense(tmp_path: Path) -> None:
+    stage = AutoStage(tmp_path)
+    result = stage.auto(input="9\nx\n1,2\n2\nn\n")
+    assert result.output.count("Give numbers between 1 and 4.") == 2
+    assert "rows    d.state IN (" in result.output

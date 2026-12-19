@@ -115,8 +115,13 @@ async def test_the_answered_draft_passes_its_own_checks() -> None:
     profile = answered(answered(made.profile, states, sale), currency, [1])
     report = await ProfileChecker(SqlglotDatasetCompiler()).check(profile, gateway)
 
-    # The one thing left is the trap the world was built with: two company currencies.
-    assert [r.name for r in report.stops] == ["unit_mixed"]
+    assert report.stops == ()
+    # A limit, on purpose in view: once converted, the amount carries no unit, so the
+    # world's last trap (a second company that keeps its books in dollars) is not seen.
+    # Discovery knows the order's currency, not which currency each company converts to.
+    assert profile.roles["measure_1"].unit is None
+    with pytest.raises(KeyError):
+        report.of("unit_mixed")
     assert report.of("header_matches_lines").outcome == "pass"
     assert report.of("grain_unique").outcome == "pass"
     # Which way the rate goes cannot be read off the documents: multiplied instead,

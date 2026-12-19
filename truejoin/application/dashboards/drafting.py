@@ -144,7 +144,10 @@ async def draft(
     if not fact.primary_key:
         raise DraftError(f"'{fact.table}' has no primary key: its rows cannot be told apart")
     if len(fact.primary_key) == 1:
-        roles["row_id"] = {"expr": build.column("f", fact.primary_key[0])}
+        roles["row_id"] = {
+            "expr": build.column("f", fact.primary_key[0]),
+            "evidence": {"source": "schema", "note": "primary key"},
+        }
     else:
         cast = _TEXT_CAST[dialect]
         parts = [f"CAST({build.column('f', key)} AS {cast})" for key in fact.primary_key]
@@ -171,6 +174,7 @@ async def draft(
         roles["document_id"] = {
             "expr": build.column("d", link.to_column),
             "title": {"en": link.to_table},
+            "evidence": {"source": link.evidence},
         }
 
     # -- when it happened ------------------------------------------------------
@@ -185,7 +189,11 @@ async def draft(
         past or dated, key=lambda pair: (_day(pair[1].maximum) or today, pair[0] != "d")
     )
     exprs = [_date_expr(build.column(alias, column.name), column) for alias, column in ranked]
-    roles["date"] = {"expr": exprs[0], "title": {"en": _title(ranked[0][1].name)}}
+    roles["date"] = {
+        "expr": exprs[0],
+        "title": {"en": _title(ranked[0][1].name)},
+        "evidence": {"source": "data", "note": "a date nearly every row has, not in the future"},
+    }
     if len(exprs) > 1:
         unsure.add("date")
         alternatives["date"] = tuple(exprs[1:])
