@@ -53,6 +53,7 @@ nav:
       - 13. The certified gate: adr/0013-certified-gate.md
       - 14. The built-in assistant: adr/0014-built-in-assistant.md
       - 15. Names the database reported: adr/0015-reported-identifiers.md
+      - 16. Discovered profiles and dashboards: adr/0016-discovered-profiles-and-dashboards.md
   - API Reference: reference.md
 
 markdown_extensions:

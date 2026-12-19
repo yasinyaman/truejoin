@@ -20,3 +20,4 @@ the lightweight format popularized by Michael Nygard.
 | [0013](0013-certified-gate.md) | Nothing a model wrote is read until a reviewer certifies it | Accepted |
 | [0014](0014-built-in-assistant.md) | The built-in assistant is one more caller, not a wider one | Accepted |
 | [0015](0015-reported-identifiers.md) | A name outside the strict alphabet is taken only from the database's own catalog | Accepted |
+| [0016](0016-discovered-profiles-and-dashboards.md) | Dashboards come from a profile that discovery proposes and a person certifies | Accepted |

@@ -8,6 +8,11 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f0.2-underscore-columns` | F0.2 | Gönderildi, PR yok |
 | `feat/f0.3-included-tables` | F0.3 | Gönderildi, PR yok |
 | `feat/f0.4-reported-identifiers` | F0.4a + ADR 15 | Gönderildi, PR yok |
+| `feat/f1.0-adr-dashboards` | F1.0: ADR 16 | Gönderildi, PR yok |
+
+## 2026-12-19 — F1.0: ADR 16 (`feat/f1.0-adr-dashboards`)
+
+Sekiz tasarım kararı kabul edildi ve ADR olarak yazıldı. Yalnız belge; kod değişmedi. Numara 0016 oldu, çünkü 0015'i F0.4a'nın güvenlik kararı aldı. Sıradaki: F1.1 (kalıp modeli ve `islem` kalıbı).
 
 ## 2026-12-19 — F0.4a: veritabanının bildirdiği adlar (`feat/f0.4-reported-identifiers`)
 

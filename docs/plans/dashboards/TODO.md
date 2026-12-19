@@ -80,9 +80,9 @@ Hepsi gerçekçi şemalarda bulundu; keşiften bağımsız değerli.
 
 Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Faz 2'de keşfin karşılaştırılacağı beklenen cevaplar olur.
 
-### [ ] F1.0 ADR 0015 (K) — 🛑 DUR, onay ister
-- `docs/docs/adr/0015-discovery-profiles-superset.md`, `adr/README.md`, `mkdocs.yml`.
-- ANALIZ 5.4'teki K1–K8, kanıt merdiveni, "satır kuralları, maskeler ve denetim kaydı dashboard okumalarını kapsamaz" cümlesi.
+### [x] F1.0 ADR 0016 (K) — kabul edildi ve yazıldı 2026-12-19
+- `docs/docs/adr/0016-discovered-profiles-and-dashboards.md`. (0015 numarasını F0.4a'nın ADR'si aldı.)
+- K1–K8, kanıt merdiveni, "satır kuralları, maskeler ve denetim kaydı dashboard okumalarını kapsamaz".
 
 ### [ ] F1.1 Kalıp modeli ve `islem` kalıbı (O)
 - `domain/packs/pattern.py`. Roller: `kimlik`, `tarih`, `olcu[1..n]`, `boyut[0..n]`, `durum`, `ust_kimlik` (başlık).
