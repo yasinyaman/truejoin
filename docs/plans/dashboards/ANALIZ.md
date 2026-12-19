@@ -259,7 +259,7 @@ Testlerdeki `DuckDbSpeaking` bununla karıştırılmamalı: o yalnız bir test �
 
 - Veri küçük (24 ve 8 sipariş); hacme dayalı sıralama ve performans ölçülmedi.
 - İşlem tablosu bulma tek denemedir ve yalnız iki görülmüş şemada yapıldı.
-- Kur yönünü mutabakatla bulma fikri denenmedi.
+- ~~Kur yönünü mutabakatla bulma fikri denenmedi.~~ Denendi (F2.5): bulunamıyor; bkz. 5.7b.
 - Superset'e yönetici hesabıyla yazıldı; yalnız 6.1.0 denendi.
 - SQL Server ve Oracle'da hiçbir şey denenmedi.
 - Gerçek bir kullanıcıyla hiçbir şey denenmedi.
