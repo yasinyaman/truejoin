@@ -11,6 +11,40 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f1.0-adr-dashboards` | F1.0: ADR 16 | Gönderildi, PR yok |
 | `feat/f1.1-pattern-model` | F1.1 | Gönderildi, PR yok |
 | `feat/f1.2-profile-model` | F1.2 | Gönderildi, PR yok |
+| `feat/f1.3-dataset-sql` | F1.3 | Gönderildi, PR yok |
+
+## 2026-12-19 — F1.3: dataset SQL üretici (`feat/f1.3-dataset-sql`)
+
+**Karar, kanıtıyla: yasak listesi değil izinli liste.** Projedeki ölçü ifadesi denetimi (`sqlglot_semantic._expression_sql`) alt sorgu, tablo, toplam ve pencereyi yasaklıyor. Aynı kuralı 33 saldırı girdisinde denedim: **23'ü geçti.** Geçenlerden bazıları:
+
+| Girdi | Ne yapar |
+|---|---|
+| `query_to_xml('select * from res_users', …)` | Herhangi bir tabloyu okur |
+| `pg_read_file('/etc/passwd')`, `LOAD_FILE(…)` | Sunucudan dosya okur |
+| `dblink(…)`, `UTL_HTTP.REQUEST(…)`, `OPENROWSET(…)` | Dışarıya bağlanır |
+| `pg_sleep(10)`, `BENCHMARK(…)` | Sunucuyu meşgul eder |
+| `set_config('role', …)`, `@@version`, `SUSER_NAME()` | Oturumu değiştirir ya da bilgi sızdırır |
+
+Hepsi sqlglot'ta sıradan bir fonksiyon çağrısı; alt sorgu ya da tablo düğümü yok. Bu yüzden bir düğüm türü ancak listede olduğu için kabul ediliyor (aritmetik, karşılaştırma, `CASE`, `COALESCE`, `CAST`, metin ve tarih fonksiyonları, JSON'dan değer alma). Listede olmayan her şey adıyla reddediliyor.
+
+**Mevcut kod açık mı?** Baktım: değil. Ölçü ifadeleri DuckDB'de çalışıyor ve depo `enable_external_access = FALSE` ile kilitli; `read_text('/etc/hostname')` kilit açıkken okuyor, kilitliyken "Permission Error" veriyor (denendi). Profil ifadeleri ise **kaynak veritabanında** çalışacak, orada böyle bir kilit yok; izinli liste bu yüzden gerekli.
+
+**Gerçek veritabanlarında üretilen SQL:**
+
+| | Ciro | Belge | Satır | Tekil satır | Hakem |
+|---|---|---|---|---|---|
+| Odoo 19 (PostgreSQL) | 27.660,50 | 19 | 39 | 39 | 27.660,50 / 19 |
+| ERPNext 15 (MariaDB) | 373.000,00 | 6 | 11 | 11 | 373.000 / 6 |
+
+Satır = tekil satır: join'ler satır çoğaltmıyor.
+
+**Yolda bulunanlar:**
+- **YAML tuzağı:** tırnaksız `on:` anahtarı YAML'da `true` olarak okunuyor; elle yazılan profilde join kayboluyordu. Alanın adı `match` oldu.
+- **Oracle katlama:** takma adlar tırnaksız yazılıyor. Tırnaklı `"l"` ile ifadedeki tırnaksız `l.id` Oracle'da farklı adlar olurdu. Tablo adları ve çıktı kolonları tırnaklı, ifadenin içindeki adlar yazarın bıraktığı gibi.
+- İfadedeki yorumlar SQL'e geçmiyor.
+- `TRUNC`: PostgreSQL'de sqlglot'un türü var (izinli), Oracle'da yok (ada göre, yalnız Oracle için izinli).
+
+**Sınır:** SQL Server ve Oracle için yalnız üretilen metin test edildi; gerçek sunucuda çalıştırılmadı (Faz 4). İzinli liste dar tutuldu; gerçek şemalarda meşru bir fonksiyon reddedilirse listeye testle eklenecek.
 
 ## 2026-12-19 — F1.2: profil modeli (`feat/f1.2-profile-model`)
 

@@ -20,11 +20,11 @@ RAW = {
         {
             "alias": "s",
             "table": "sale_order",
-            "on": {"id": "l.order_id"},
+            "match": {"id": "l.order_id"},
             "type": "inner",
             "evidence": {"source": "schema"},
         },
-        {"alias": "p", "table": "product_product", "on": {"id": "l.product_id"}},
+        {"alias": "p", "table": "product_product", "match": {"id": "l.product_id"}},
     ],
     "filters": [
         {
@@ -96,10 +96,13 @@ class TestAProfileThatDoesNotHoldTogether:
             ({"dialect": "sqlite"}, "dialect"),
             ({"fact__alias": "L 1"}, "alias"),
             ({"joins__0__alias": "l"}, "alias 'l' is used twice"),
-            ({"joins__0__on": {"id": "order_id"}}, "joins.s.on: 'order_id' must be alias.column"),
-            ({"joins__0__on": {"id": "p.id"}}, "joins.s.on: 'p' is not a table before it"),
-            ({"joins__0__on": {"id": "x.id"}}, "joins.s.on: 'x' is not a table before it"),
-            ({"joins__0__on": {}}, "at least"),
+            (
+                {"joins__0__match": {"id": "order_id"}},
+                "joins.s.match: 'order_id' must be alias.column",
+            ),
+            ({"joins__0__match": {"id": "p.id"}}, "joins.s.match: 'p' is not a table before it"),
+            ({"joins__0__match": {"id": "x.id"}}, "joins.s.match: 'x' is not a table before it"),
+            ({"joins__0__match": {}}, "at least"),
             ({"roles__measure_1__expr": "  "}, "roles.measure_1: an empty expression"),
             ({"filters__0__expr": ""}, "filters: an empty expression"),
             ({"filters__0__excluded_share": 1.5}, "excluded_share"),
@@ -170,3 +173,12 @@ class TestCertifying:
         raw = certified.model_dump(mode="json")
         raw["filters"][0]["expr"] = "s.state = 'sale '"
         assert Profile.model_validate(raw).status == "draft"
+
+
+def test_a_join_does_not_call_its_columns_on():
+    # YAML reads a bare `on:` as the boolean true, so a file written by hand
+    # would lose the key. The field is `match`, which YAML leaves alone.
+    import yaml
+
+    assert yaml.safe_load("on: 1") == {True: 1}
+    assert "on" not in Profile.model_fields["joins"].annotation.__args__[0].model_fields

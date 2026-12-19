@@ -21,6 +21,12 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   definition (a digest of what it reads): change a condition or an expression
   and it is a draft again; reword a title and it is not. Profiles are read
   from and written to YAML a person can review.
+  A profile compiles to one SELECT of its source database's dialect
+  (PostgreSQL, MySQL, T-SQL, Oracle). Its expressions will run on the source
+  database, so each is held to an allow list of what a scalar over the
+  profile's own tables is made of; a deny list of subqueries and aggregates
+  let `query_to_xml('select …')`, `pg_read_file(…)`, `LOAD_FILE(…)` and
+  `UTL_HTTP.REQUEST(…)` through, each an ordinary function call to a parser.
 - **A database can say which of its tables are served.**
   `databases[].options.included_tables` takes names or shell patterns
   (`["sale_*", "res_partner"]`); with it, only those tables get REST routes,

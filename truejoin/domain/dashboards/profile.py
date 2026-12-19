@@ -89,11 +89,11 @@ class Source(_Strict):
 
 
 class Join(_Strict):
-    """A table reached from one before it: ``on`` maps its column to ``alias.column``."""
+    """A table reached from one before it: ``match`` maps its column to ``alias.column``."""
 
     alias: str
     table: str = Field(min_length=1)
-    on: dict[str, str] = Field(min_length=1)
+    match: dict[str, str] = Field(min_length=1)
     type: JoinType = "left"
     evidence: Evidence = Field(default_factory=Evidence)
 
@@ -162,12 +162,14 @@ class Profile(_Strict):
             seen.append(alias)
         before = [self.fact.alias]
         for join in self.joins:
-            for target in join.on.values():
+            for target in join.match.values():
                 alias, dot, column = target.partition(".")
                 if not dot or not column:
-                    raise ProfileError(f"joins.{join.alias}.on: '{target}' must be alias.column")
+                    raise ProfileError(f"joins.{join.alias}.match: '{target}' must be alias.column")
                 if alias not in before:
-                    raise ProfileError(f"joins.{join.alias}.on: '{alias}' is not a table before it")
+                    raise ProfileError(
+                        f"joins.{join.alias}.match: '{alias}' is not a table before it"
+                    )
             before.append(join.alias)
         if not self.roles:
             raise ProfileError("a profile with no roles reads nothing")
@@ -199,7 +201,8 @@ class Profile(_Strict):
             "dialect": self.dialect,
             "fact": [self.fact.alias, self.fact.table],
             "joins": [
-                [join.alias, join.table, join.type, sorted(join.on.items())] for join in self.joins
+                [join.alias, join.table, join.type, sorted(join.match.items())]
+                for join in self.joins
             ],
             "filters": sorted(_normal(row_filter.expr) for row_filter in self.filters),
             "roles": sorted((name, _normal(role.expr)) for name, role in self.roles.items()),

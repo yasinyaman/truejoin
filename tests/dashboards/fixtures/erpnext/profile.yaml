@@ -1,0 +1,24 @@
+# Sales order items of an ERPNext 15, written by hand: the answer discovery
+# will be measured against. Checked against ERPNext's Sales Analytics report.
+format: truejoin-profile/0
+pattern: transactions@0.1.0
+dialect: mysql
+fact: {alias: i, table: tabSales Order Item}
+joins:
+  - {alias: s, table: tabSales Order, match: {name: i.parent}, type: inner, evidence: {source: data}}
+filters:
+  - expr: s.docstatus = 1
+    reason: {en: "0 is a draft and 2 is cancelled", tr: "0 taslak, 2 iptal"}
+    evidence: {source: human}
+  - expr: i.parenttype = 'Sales Order'
+    reason: {en: "The parent column is shared by every kind of document"}
+    evidence: {source: data}
+roles:
+  row_id: {expr: i.name}
+  document_id: {expr: s.name, title: {en: Orders, tr: Sipariş}}
+  date: {expr: s.transaction_date, title: {en: Order date, tr: Sipariş tarihi}}
+  measure_1: {expr: i.base_net_amount, title: {en: Revenue, tr: Ciro}}
+  measure_2: {expr: i.stock_qty, title: {en: Quantity, tr: Miktar}}
+  dimension_1: {expr: i.item_group, title: {en: Item group, tr: Ürün grubu}}
+  dimension_2: {expr: s.territory, title: {en: Territory, tr: Bölge}}
+  dimension_3: {expr: i.item_name, title: {en: Item, tr: Ürün}}

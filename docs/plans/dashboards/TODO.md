@@ -97,12 +97,12 @@ Amaç keşif değil, **hattın doğruluğu**. Profilleri biz yazarız; bunlar Fa
 - Dosyaya yazılıp geri okununca aynı profil; elle düzenlenen onaylı dosya taslak olur.
 - **Sonraya kalan:** şema parmak izi F3.1'de (şema bilgisi gerektiriyor); ifadelerin SQL denetimi F1.3'te.
 
-### [ ] F1.3 Dataset SQL üretici (B)
-- `ports/dataset_sql.py`, `adapters/outbound/sqlglot_dataset.py`: `select_sql(profile, dialect)`; isteğe bağlı `view_sql(...)`.
-- İfade denetimi: yalnız bildirilen alias'ların kolonları; `Query`, `AggFunc`, `Window`, tablo okuyan fonksiyon, çoklu ifade yasak. Örnek: `sqlglot_semantic._expression_sql`.
-- Join denetimi: hedef kolon tek başına anahtar olmalı; değilse reddet.
-- Her ad üreteçle tırnaklanır (boşluk, büyük harf, ayrılmış kelime).
-- **Test:** PostgreSQL, MySQL, T-SQL, Oracle için sabit beklenen SQL; saldırı girdileri (`;`, yorum, alt sorgu, dosya okuyan fonksiyon, bildirilmemiş tablo); `hypothesis`.
+### [x] F1.3 Dataset SQL üretici (B) — bitti 2026-12-19
+- `ports/dataset_sql.py`, `adapters/outbound/sqlglot_dataset.py`, `tests/dashboards/fixtures/{odoo,erpnext}/profile.yaml`.
+- İfadeler **izinli listeyle** denetleniyor (yasak listesi denendi, yetmedi; kanıt `GUNLUK.md`). 34 saldırı girdisi ve rastgele metin testi.
+- Üretilen SQL gerçek Odoo ve ERPNext'te hakem sayıları veriyor (27.660,50 / 19 ve 373.000 / 6).
+- Şema verilirse bilinmeyen tablo/kolon reddediliyor; anahtara bağlanmayan join `unproven_joins` olarak dönüyor (satır çoğalması kontrolü F1.5'te).
+- **Yapılmadı:** `view_sql` (view modu ikincil; F5). Odoo profilinde birim çevrimi ve saat dilimi yok (F1.4 tuzak verisiyle birlikte).
 
 ### [ ] F1.4 Sistem testi şemaları (O)
 - `tests/dashboards/fixtures/{odoo,erpnext}/`: gereken tabloların **elle yazılmış** küçük kopyası, veri, beklenen profil, hakem sayılar.

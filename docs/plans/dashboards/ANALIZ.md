@@ -135,7 +135,7 @@ fingerprint: sha256:…            # dokunduğu tablo+kolon+tür ailesi listesin
 status: certified                 # draft | certified
 fact: {alias: l, table: sale_order_line}
 joins:
-  - {alias: s, table: sale_order, on: {id: l.order_id}, type: inner, source: fk}
+  - {alias: s, table: sale_order, match: {id: l.order_id}, type: inner, source: fk}
 filters:
   - {expr: "s.state = 'sale'", source: human, excluded_share: 0.21}
 roles:
