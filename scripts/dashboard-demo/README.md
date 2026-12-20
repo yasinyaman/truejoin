@@ -12,6 +12,7 @@ the data is made up.
 | `config.yaml` | The commands' side: the database, the Superset, Turkish titles |
 | `console.yaml` | The console's side: no database (it is added from the console), the same Superset, the sample key |
 | `check.py` | The console's routes end to end against the running setup (`make dashboard-demo-check`) |
+| `film/` | The film of all this, in seven parts (below) |
 | `Dockerfile.superset`, `superset_config.py` | Superset with the PostgreSQL driver, keeping its own data in the same PostgreSQL |
 
 ## Run it
@@ -65,6 +66,27 @@ console lists the grants Superset's account needs on the tables.
 the console's routes, does the rest over them too (find, certify, publish, publish again, unpublish), checks
 Superset's totals against the database asked directly and the dashboard
 through Superset's own API, removes the database, and takes it all down again.
+
+## The film
+
+`film/make.sh` films the whole road in seven parts, in English, against this
+setup as it answers: the setup taken down and started (a real terminal session,
+`terminal.py`), the database added in the console, Superset's settings and its
+own connection, discovery and certification, publishing, the dashboard in
+Superset with a filter applied, then a chart changed in Superset by hand, found
+and written over, the audit trail, removal. Nothing is drawn or edited; the
+captions are `film/captions.js`, with their Turkish beside them.
+
+```bash
+make dashboard-demo-up              # once: builds the images
+bash scripts/dashboard-demo/film/make.sh
+```
+
+It needs Node with Playwright and Chromium, `ffmpeg`, and npm's registry once (xterm.js,
+installed into `demo-out/`). It writes `demo-out/dashboard-film.mp4`, one
+`dashboard-film-0N-<part>.mp4` per part, and `demo-out/dashboard-film.tr.md`:
+each caption in Turkish with its time. The setup is left running, with the
+database added and nothing published.
 
 ## Before showing it
 

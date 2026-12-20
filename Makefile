@@ -134,7 +134,7 @@ demo-check:
 
 dashboard-demo-up:
 	$(DASHBOARD_COMPOSE) up --build -d --wait
-	@echo "Superset is at http://localhost:8088 (admin / admin); the console at http://localhost:8000/ui#admin/dashboards (key in scripts/dashboard-demo/config.yaml). Or: make dashboard-demo"
+	@echo "Superset is at http://localhost:8088 (admin / admin); the console at http://localhost:8000/ui#admin/dashboards (key in scripts/dashboard-demo/console.yaml). Or: make dashboard-demo"
 
 dashboard-demo:
 	$(DASHBOARD_COMPOSE) run --rm truejoin dashboard auto -d satis -o /app/data/satis.yaml
