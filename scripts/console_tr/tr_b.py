@@ -308,7 +308,6 @@ B = {
     'Send the key in the {0} header. The machine-readable spec is /openapi.json. "Try it" sends a real request with the key above.': 'Anahtarı {0} başlığında gönderin. Makinenin okuyabildiği tanım /openapi.json adresinde. "Dene" yukarıdaki anahtarla gerçek bir istek gönderir.',
     "Pick a section.": "Bir bölüm seçin.",
     "{0}\n… (cut at 20,000 characters)": "{0}\n… (20.000 karakterde kesildi)",
-    "by {0}": "{0} bazında",
     "Remove {0}": "{0} öğesini kaldır",
     "{0} · Truejoin console": "{0} · Truejoin konsolu",
     # -- a question that was not read ------------------------------------------

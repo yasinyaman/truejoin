@@ -161,13 +161,13 @@ docs:
 	uv run --frozen mkdocs build --strict
 
 lint:
-	uv run --frozen ruff check truejoin tests bench demo
-	uv run --frozen ruff format --check truejoin tests bench demo
+	uv run --frozen ruff check truejoin tests bench demo scripts
+	uv run --frozen ruff format --check truejoin tests bench demo scripts
 	uv run --frozen mypy truejoin
 
 format:
-	uv run --frozen ruff check --fix truejoin tests bench demo
-	uv run --frozen ruff format truejoin tests bench demo
+	uv run --frozen ruff check --fix truejoin tests bench demo scripts
+	uv run --frozen ruff format truejoin tests bench demo scripts
 
 # ===========================================
 # Docker Development
