@@ -30,6 +30,25 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f3.6-docs-titles` | README, llms.txt, kırılım başlıkları | Gönderildi, PR yok |
 | `feat/f5.0-shortlists` | Kanıtlanamayan sorulur (ADR 17) | Gönderildi, PR yok |
 | `feat/f5.1-conditions-attributes` | Birden çok satır koşulu, bağlanan tablonun diğer kolonları | Gönderildi, PR yok |
+| `feat/f5.2-computed-measure` | Kolon olmayan ölçü | Gönderildi, PR yok |
+
+## 2026-12-20 — Kolon olmayan ölçü (`feat/f5.2-computed-measure`)
+
+Harcanmış üç dünya, bilen biri cevaplıyor (geliştirme ölçümü):
+
+| Dünya | Tarih+ölçü | Kırılım | Yanlış | Yanlış ve işaretsiz | Soru |
+|---|---|---|---|---|---|
+| northwind | 1/3 → 3/3 | 2/3 | ölçü → yok | yok | 5 → 6 |
+| dolibarr | 3/3 | 2/3 | yok | yok | 7 |
+| logo | 1/3 | 3/3 | ölçü | ölçü | 8 |
+
+Toplam: rol %56 → %78 (eşik %80), kırılım %78 (eşik %80), soru sınırı iki dünyada aşılıyor, logo'da ölçü işaretsiz yanlış. Eşikler tutmuyor.
+
+Logo'da kalan: tutar belge türüne göre işaret değiştiriyor (iade eksi). Veri bunu göstermiyor; sormak bir soru daha demek ve logo zaten 8 soruda. Açık bırakıldı.
+
+Testte elle sayılan toplam: 30 + 8,10 + 20 + 14,50 + 50 = 122,60; derlenen sorgu aynı sonucu veriyor.
+
+Gerileme yok: Odoo dünyası 2 soru (anahtarlar gizli 5), gerçek Odoo 1, gerçek ERPNext 4; yanlış yok.
 
 ## 2026-12-20 — Satır koşulları ve kırılım kolonları (`feat/f5.1-conditions-attributes`)
 

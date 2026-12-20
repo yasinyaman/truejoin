@@ -184,6 +184,7 @@ async def survey(profiler: TableProfiler, *, limit: int = DEFAULT_LIMIT) -> Surv
         for name, profile in profiles.items()
     }
     documents = {name: shape for name, shape in shapes.items() if shape.is_document}
+    dated = {name: shape for name, shape in shapes.items() if shape.dates}
 
     candidates: list[FactCandidate] = []
     with_lines: set[str] = set()
@@ -195,13 +196,15 @@ async def survey(profiler: TableProfiler, *, limit: int = DEFAULT_LIMIT) -> Surv
             with_lines.add(link.to_table)
             candidates.append(_candidate(shape, link, documents[link.to_table]))
         elif not shape.profile.references:
-            possible = await _possible_documents(profiler, shape, documents, housekeeping)
+            # Where nothing shows whose lines these are, a table with a date and no
+            # amount of its own may be their document too (an order that keeps no total).
+            possible = await _possible_documents(profiler, shape, dated, housekeeping)
             if possible:
                 candidates.append(
                     _candidate(
                         shape,
                         None,
-                        None if shape.dates else documents[possible[0].to_table],
+                        None if shape.dates else dated[possible[0].to_table],
                         possible,
                     )
                 )

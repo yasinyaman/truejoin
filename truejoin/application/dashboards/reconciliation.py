@@ -66,6 +66,90 @@ class Settled:
     notes: list[str] = field(default_factory=list)
 
 
+#: How many columns are tried as the factors of an amount that is not kept.
+FACTORS_TRIED = 4
+
+
+def _made_from(
+    column: Column,
+    fact: TableProfile,
+    housekeeping: frozenset[str],
+    amounts: Sequence[str],
+    link_column: str | None,
+) -> list[Choice]:
+    """Products a row's amount may be: a decimal column times another number,
+    and that less a rate (a column that stays between 0 and 1)."""
+
+    def number(value: object) -> Decimal:
+        try:
+            return Decimal(str(value))
+        except (ArithmeticError, ValueError):
+            return Decimal(0)
+
+    pointing = {reference.column for reference in fact.references} | {link_column}
+    rates = [
+        name
+        for name in amounts
+        if number(fact.column(name).minimum) >= 0 and number(fact.column(name).maximum) <= 1
+    ]
+    decimals = [name for name in amounts if name not in rates][:FACTORS_TRIED]
+    # A quantity is often kept as a whole number: one that varies, is no key and
+    # points nowhere that is known.
+    whole = [
+        c.name
+        for c in fact.columns
+        if c.kind == "integer"
+        and c.name not in fact.primary_key
+        and c.name not in pointing
+        and c.name not in housekeeping
+        and (c.distinct or 0) > 1
+        and (c.filled_share(fact.rows_read) or 0) > 0.9
+    ][:FACTORS_TRIED]
+    found: list[Choice] = []
+    seen: set[frozenset[str]] = set()
+    # Two decimal columns are as likely two amounts (net and gross) as a price
+    # and a quantity: they are offered as a product only beside a rate.
+    for one in decimals:
+        for other in (*whole, *(decimals if rates else ())):
+            pair = frozenset((one, other))
+            if other == one or pair in seen:
+                continue
+            seen.add(pair)
+            # Of a quantity and a price, the quantity is the smaller number more often than not.
+            price, quantity = sorted(
+                (one, other), key=lambda name: -abs(number(fact.column(name).maximum))
+            )
+            product = f"{column('f', price)} * {column('f', quantity)}"
+            second = {"expr": column("f", quantity), "title": {"en": _titled(quantity)}}
+            found.append(
+                Choice(
+                    label=f"{price} × {quantity}",
+                    roles={
+                        "measure_1": {"expr": product, "title": {"en": "Amount"}},
+                        "measure_2": second,
+                    },
+                )
+            )
+            for rate in rates[:1]:
+                found.append(
+                    Choice(
+                        label=f"{price} × {quantity}, less {rate}",
+                        roles={
+                            "measure_1": {
+                                "expr": f"{product} * (1 - COALESCE({column('f', rate)}, 0))",
+                                "title": {"en": "Amount"},
+                            },
+                            "measure_2": second,
+                        },
+                    )
+                )
+    return found[:6]
+
+
+def _titled(name: str) -> str:
+    return name.replace("_", " ").strip().capitalize()
+
+
 def _close(a: Decimal, b: Decimal) -> bool:
     return abs(a - b) <= max(Decimal("0.01"), abs(b) * Decimal("0.005"))
 
@@ -213,6 +297,29 @@ async def settle(
             settled.quantity = min(
                 (name for agreeing, name in pairs if agreeing == most),
                 key=lambda name: (name not in settled.others, order[name]),
+            )
+
+    # -- an amount that is not kept ---------------------------------------------
+    # No column adds up to a document's total and none is the product of two
+    # others: the amount of a row may not be stored at all (a price, a quantity
+    # and a discount are). What it is made of is asked, with what each comes to.
+    if not made_of and settled.quantity is None:
+        made = _made_from(column, fact, housekeeping, amounts, link.column if link else None)
+        if made:
+            settled.questions.append(
+                Question(
+                    about="measure",
+                    ask=(
+                        f"No column of {fact.table} is shown to be the amount of a row. What is it?"
+                    ),
+                    choices=(
+                        Choice(
+                            label=settled.headline,
+                            roles={"measure_1": {"expr": column("f", settled.headline)}},
+                        ),
+                        *made,
+                    ),
+                )
             )
 
     # -- rows that carry no amount ------------------------------------------------

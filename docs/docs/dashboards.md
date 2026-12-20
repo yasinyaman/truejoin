@@ -150,6 +150,10 @@ Answer (numbers, comma-separated; 0 for none) [1,4]:
   from the document's columns and the lines' own (a state, a cancelled flag,
   a kind of line); each one ticked is followed by which of its values count.
   Tick none and every row counts.
+- Where no column is shown to be the amount of a row (none adds up to a
+  document's total, none is the product of two others), the amount may not
+  be kept at all. You are asked what it is made of: a price times a number of
+  pieces, and that less a discount, each with what it comes to.
 
 With `--no-input` the starred lines and the first document are taken, and
 the draft is to be read with that in mind.

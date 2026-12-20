@@ -331,7 +331,7 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 - [x] Birleşik anahtarın bir kolonu bağ olabilir; anahtar kolonunda 0 "yok" sayılır.
 - [x] Eşik: anahtar bildirmeyen şemada en çok 6 soru (`questions_max_undeclared`), yeni sorular sayılmadan önce yazıldı.
 - **Geliştirme ölçümü (harcanmış üç dünya, bilen biri cevaplıyor):** olgu 3/3 ilk sırada, belge bağı 3/3, soru 6/6/6. Tarih+ölçü 5/9, kırılım 3/9; dolibarr'da satırlar, logo'da ölçü ve satırlar hâlâ yanlış ve işaretsiz.
-- [ ] Sütun olmayan ölçü (fiyat × adet × indirim): northwind.
+- [x] Sütun olmayan ölçü (fiyat × adet × (1 − indirim)) — 2026-12-20 (`feat/f5.2-computed-measure`). Hiçbir kolon belge toplamına gelmiyor ve hiçbiri iki kolonun çarpımı değilse "satırın tutarı nedir" sorulur; seçenekler veriden: ondalık kolon × tam sayı kolon, ve 0–1 arasında kalan bir kolon varsa onun indirimi. İki ondalık kolonun çarpımı yalnız oran kolonu varsa sunulur (net ile brüt de iki ondalık kolondur). Tutarı olmayan tarihli tablo da belge adayı olabilir. northwind: tarih+ölçü 1/3 → 3/3, yanlış yok.
 - [x] Birden çok satır koşulu — 2026-12-20 (`feat/f5.1-conditions-attributes`): "hangi kolonlar satırın sayılıp sayılmadığını söylüyor" tek liste (belgenin ve satırın kolonları, çoklu seçim, hiçbiri de olur), işaretlenen her kolon için değer sorusu. Harcanmış üç dünyada satırlar artık doğru. Bedeli soru sayısı: 5 / 7 / 8 (sınır 6; ikisinde aşılıyor, sınırı değiştirmedim).
 - [ ] Belge türüne göre işaret: logo.
 - [x] Bağlanan tablonun etiketi dışındaki metin kolonları da kırılım olarak sunuluyor (şehir, grup kodu, ürün adı), tablo başına en çok 4, etiketten sonra — 2026-12-20. Harcanmış üç dünyada kırılım 3/9 → 7/9 (%78; eşik %80).

@@ -18,6 +18,7 @@ from truejoin.application.dashboards.linking import (
     with_document,
     with_links,
 )
+from truejoin.domain.dashboards.questions import answered
 
 PATTERN = builtin_patterns()["transactions"]
 TODAY = dt.date(2026, 12, 20)
@@ -122,3 +123,51 @@ async def test_zero_is_nobodys_key_and_part_of_a_key_of_several_may_point_somewh
     )
     assert "sale_order" in [reference.table for reference, _, _ in offered["order_id"]]
     assert "product_product" in [reference.table for reference, _, _ in offered["product_id"]]
+
+
+async def test_an_amount_that_is_not_kept_is_asked_for_as_what_it_is_made_of() -> None:
+    world = load_world("odoo")
+    gateway = WorldGateway(world)
+    for statement in (
+        "CREATE TABLE basket (id INTEGER PRIMARY KEY, placed DATE, town VARCHAR(16))",
+        "INSERT INTO basket VALUES (1, DATE '2025-03-01', 'Izmir'), (2, DATE '2025-03-02', 'Bursa'), "
+        "(3, DATE '2025-03-05', 'Izmir')",
+        # A price, a number of pieces and a discount: no amount, and the basket keeps no total.
+        "CREATE TABLE basket_item (basket_id INTEGER, item_no INTEGER, unit_price NUMERIC(12, 2), "
+        "pieces INTEGER, discount NUMERIC(4, 2), PRIMARY KEY (basket_id, item_no))",
+        "INSERT INTO basket_item VALUES (1, 1, 10.00, 3, 0), (1, 2, 4.50, 2, 0.10), "
+        "(2, 1, 20.00, 1, 0), (3, 1, 7.25, 4, 0.50), (3, 2, 10.00, 5, 0)",
+    ):
+        await gateway.execute_query(statement)
+    gateway.world = dataclasses.replace(world, tables=(*world.tables, "basket", "basket_item"))
+    profiler = KeysHidden(SqlTableProfiler(gateway, ENGINE_OF[world.dialect], quote=gateway.quote))
+    found = await survey(profiler, limit=20)
+    items = next(c for c in found.candidates if c.table == "basket_item")
+    (whose,) = await open_links(profiler, found, items)
+    of_basket = next(i for i, c in enumerate(whose.choices) if c.label.startswith("of basket,"))
+    items = with_document(found, items, whose, [of_basket])
+    for question in await open_columns(profiler, found, items):
+        found = with_links(found, question, [])
+
+    compiler = SqlglotDatasetCompiler()
+    made = await draft(
+        profiler, found, items, pattern=PATTERN, dialect="postgres", today=TODAY,
+        compiler=compiler, source=gateway,
+    )  # fmt: skip
+    assert "measure" in made.unsure
+    what = next(q for q in made.questions if q.about == "measure")
+    assert what.ask == "No column of basket_item is shown to be the amount of a row. What is it?"
+    assert [c.label for c in what.choices] == [
+        "unit_price",
+        "unit_price × pieces",
+        "unit_price × pieces, less discount",
+    ]
+
+    said = answered(made.profile, what, [2])
+    assert said.roles["measure_1"].expr == "f.unit_price * f.pieces * (1 - COALESCE(f.discount, 0))"
+    assert said.roles["measure_2"].expr == "f.pieces"
+    rows = await gateway.execute_query(
+        f"SELECT SUM(measure_1) AS total FROM ({compiler.compile(said).sql}) q"
+    )
+    # 30 + 8.10 + 20 + 14.50 + 50, by hand.
+    assert float(rows[0]["total"]) == 122.60

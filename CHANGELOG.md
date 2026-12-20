@@ -96,7 +96,10 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   columns say whether a row counts (the document's and the lines' own,
   several if need be). Confirmed links are written as said by a person. What
   else a joined table says in words (a customer's city, a product's group)
-  is offered as a breakdown after the table's label. A
+  is offered as a breakdown after the table's label. An amount that is not
+  kept as a column (a price, a quantity and a discount are) is asked for as
+  what it is made of, and a dated table with no amount of its own may be the
+  document of such lines. A
   column of a key of several may point somewhere, and a 0 in a key column is
   read as "none". A breakdown is titled
   after the column that leads to it ("Partner", "Category", "Salesman"), not
