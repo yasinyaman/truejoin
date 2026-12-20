@@ -35,6 +35,21 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi |
 | `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | Gönderildi, PR açıldı |
 
+## 2026-12-20 — İlk model ölçümü: Claude Sonnet
+
+Kullanıcı: "Claude Sonnet ile test edemez miyiz". Bu ortamda API anahtarı yok (api.anthropic.com 401). Yol: `--replay`. İstemler dosyaya yazıldı, bu konuşmayı ve cevap kâğıtlarını görmeyen yeni bir Sonnet ajanına yalnız o dosya verildi, cevaplar geri oynatıldı. Bir turda bitti (6 istem).
+
+| Cevaplayıcı | Seçtiğinin doğrusu | Bulduğu doğru bağ | Kişiye kalan soru (odoo/northwind/dolibarr/logo) |
+|---|---|---|---|
+| Ad kuralı | 7/7 (%100) | 7/14 (%50) | 3 / 3 / 6 / 6 |
+| Sonnet | 14/19 (%74) | 14/14 (%100) | 3 / 3 / 6 / 6 |
+
+Taslak sonuçları (diğer soruları bilen kişi cevaplıyor): Sonnet'le kırılım 12/12, ad kuralıyla 7/12; tarih+ölçü ikisinde aynı (11/12).
+
+**Önceden yazılan ölçüte göre geçmedi:** isabet %74 (≥ %90 gerekiyordu). Yanlış sayılan 5 seçimin hepsi anahtar bildirmeyen üç dünyada ve hiçbiri cevap kâğıdının kullandığı bir bağ değil: `orders.employee_id → employees`, `llx_commande.fk_user_author → llx_user`, logo'da üç tane. Okuyunca doğru görünüyorlar; ama doğruyu cevap kâğıdı söylüyor ve ölçütü sonuçtan sonra değiştirmedim.
+
+Sınırlar: Sonnet bulutta (ürünün hedefi yerinde çalışan model); Northwind ve Dolibarr herkese açık şemalar, büyük model eğitimde görmüş olabilir; dünyaların hepsi geliştirme sırasında görülmüştü.
+
 ## 2026-12-20 — Model ölçüm kodu ve PR (`feat/f5.5-model-chooser`)
 
 Kullanıcı: "PR aç, model için yapılacak model test kodunu yaz".

@@ -203,3 +203,18 @@ async def test_the_measurement_runs_end_to_end_with_a_model_that_picks_what_is_n
     for value in ("S001", "S005", "draft", "cancel", "Satış", "Website"):
         assert value not in prompts
     assert written["model"] is None and written["criteria"] == model_run.CRITERIA
+
+
+async def test_answers_written_down_beforehand_are_replayed_and_the_rest_left_pending(
+    tmp_path: Path,
+) -> None:
+    answers = tmp_path / "answers.json"
+    key = model_run.Replayed.key("system", "known")
+    answers.write_text(json.dumps({key: '{"picked": [1]}'}), encoding="utf-8")
+    model = model_run.Replayed(answers)
+
+    assert await model.generate("known", system_prompt="system") == '{"picked": [1]}'
+    assert await model.generate("new", system_prompt="system") == ""  # unreadable: not a result
+    await model.close()
+    pending = json.loads(model.pending_path.read_text(encoding="utf-8"))
+    assert list(pending.values()) == [{"system": "system", "prompt": "new"}]

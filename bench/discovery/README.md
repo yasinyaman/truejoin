@@ -130,3 +130,25 @@ adds folders laid out like `heldout/*`, and `--only` runs those alone: only
 worlds discovery was not developed against say anything about schemas it
 has not seen. Every prompt and every answer is written to the result file
 (`model_result.json`), to be read.
+
+### First run: Claude Sonnet, 2026-12-20
+
+Sonnet answered the prompts by `--replay` (`results/sonnet-2026-12-20*.json`):
+a fresh agent was given the prompt file and nothing else.
+
+| Answerer | Right of those picked | Right links found | Questions to a person |
+|---|---|---|---|
+| ticks (name rule) | 7/7 (100%) | 7/14 (50%) | 3 / 3 / 6 / 6 |
+| model | 14/19 (74%) | 14/14 (100%) | 3 / 3 / 6 / 6 |
+
+By the criteria written before it ran, the model **did not pass**: 74% of its
+picks right, against 90%. All five picks counted wrong are in the three
+worlds that declare no keys, where only the answer sheet says what is right,
+and none of them is a link the sheet uses: `employee_id` of `orders` is an
+`employees`, `fk_user_author` of `llx_commande` is an `llx_user`, and three
+in `logo`. Read by a person they look right, but the sheet does not say so
+and the criterion was not changed after the run.
+
+What this does not say: Sonnet runs in the cloud, not on premises; Northwind
+and Dolibarr are public schemas a large model may have seen; and every world
+here had been looked at while discovery was developed.

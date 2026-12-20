@@ -32,6 +32,7 @@ import argparse
 import asyncio
 import dataclasses
 import datetime as dt
+import hashlib
 import json
 import os
 import subprocess
@@ -270,6 +271,51 @@ def _commit() -> str:
         return ""
 
 
+class Replayed:
+    """A model whose answers were written down beforehand, prompt by prompt.
+
+    For a model this machine cannot reach: run once, hand the prompts it could
+    not answer (``FILE.pending.json``) to the model by other means, put its
+    answers in ``FILE`` and run again, until nothing is pending. A prompt with
+    no answer is answered with nothing, which the measurement counts as
+    unreadable, so a run with prompts pending is not a result.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.pending_path = path.with_suffix(".pending.json")
+        self.answers: dict[str, str] = (
+            json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        )
+        self.pending: dict[str, dict[str, str]] = {}
+
+    @staticmethod
+    def key(system_prompt: str | None, prompt: str) -> str:
+        return hashlib.sha256(f"{system_prompt}\n\n{prompt}".encode()).hexdigest()[:16]
+
+    async def generate(
+        self,
+        prompt: str,
+        system_prompt: str | None = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        response_format: str | None = None,
+    ) -> str:
+        key = self.key(system_prompt, prompt)
+        if key in self.answers:
+            return self.answers[key]
+        self.pending[key] = {"system": system_prompt or "", "prompt": prompt}
+        return ""
+
+    async def generate_json(self, prompt: str, system_prompt: str | None = None) -> str:
+        return await self.generate(prompt, system_prompt, response_format="json")
+
+    async def close(self) -> None:
+        self.pending_path.write_text(
+            json.dumps(self.pending, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+
+
 def model_from(args: argparse.Namespace) -> TextGenerator:
     """The model to ask, built as Truejoin builds its own."""
     from truejoin.adapters.outbound.llm.providers import LLMClient, create_llm_provider
@@ -286,7 +332,10 @@ def model_from(args: argparse.Namespace) -> TextGenerator:
 
 async def main(argv: Sequence[str] | None = None, model: TextGenerator | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--model", required=model is None, help="the model's name on the server")
+    parser.add_argument("--model", default=None, help="the model's name on the server")
+    parser.add_argument(
+        "--replay", type=Path, help="answers written down beforehand (see Replayed)"
+    )
     parser.add_argument("--base-url", default="", help="e.g. http://HOST:8000/v1 (vLLM, LM Studio)")
     parser.add_argument(
         "--provider", default="openai", help="openai (any compatible server), ollama"
@@ -307,6 +356,10 @@ async def main(argv: Sequence[str] | None = None, model: TextGenerator | None = 
     if not folders:
         parser.error("no worlds: give --worlds, or leave out --only")
     worlds = [load_world_from(folder) for folder in folders]
+    if model is None and args.replay is not None:
+        model = Replayed(args.replay)
+    if model is None and not args.model:
+        parser.error("give --model (and --base-url), or --replay")
     chooser = ShortlistChooser(model or model_from(args), temperature=args.temperature)
 
     runs: list[dict[str, Any]] = []
@@ -355,6 +408,14 @@ async def main(argv: Sequence[str] | None = None, model: TextGenerator | None = 
         + "\n",
         encoding="utf-8",
     )
+    if isinstance(model, Replayed):
+        await model.close()
+        if model.pending:
+            print(
+                f"{len(model.pending)} prompts have no answer yet: {model.pending_path}. "
+                "Not a result until none is pending."
+            )
+            return 2
     print(f"written to {args.out}")
     return 0 if all(not run["not_met"] for run in runs) else 1
 
