@@ -35,6 +35,7 @@ from truejoin.adapters.inbound.http.routes.catalog import (
     create_catalog_router,
 )
 from truejoin.adapters.inbound.http.routes.crud import RouterFactory
+from truejoin.adapters.inbound.http.routes.dashboards import create_dashboards_router
 from truejoin.adapters.inbound.http.routes.databases import create_databases_router
 from truejoin.adapters.inbound.http.routes.export import create_export_router
 from truejoin.adapters.inbound.http.routes.keys import Previewer, PreviewRequest, create_keys_router
@@ -917,6 +918,10 @@ async def _build(  # noqa: C901, PLR0912, PLR0915
         create_settings_router(LiveSettings(app), auth_manager, container.audit, env.app_env),
         prefix=prefix,
     )
+    if container.dashboards is not None:
+        shadow.include_router(
+            create_dashboards_router(container, auth_manager, env.app_env), prefix=prefix
+        )
     runtime.admin_routes = shadow.router.routes[before_admin:]
     _admin_routes_first(shadow, before_admin, runtime.schemas)
 

@@ -31,6 +31,7 @@ FILES = [
     "keys.js",
     "users.js",
     "databases.js",
+    "dashboards.js",
     "settings.js",
     "carbon.js",
 ]

@@ -27,34 +27,16 @@ from typing import Any
 import click
 
 from truejoin.application.container import Container
-from truejoin.application.dashboards.asking import with_effects
-from truejoin.application.dashboards.discovery import survey
-from truejoin.application.dashboards.drafting import (
-    DIMENSIONS,
-    DraftError,
-    draft,
-    offered_breakdowns,
-    with_breakdowns,
-)
-from truejoin.application.dashboards.linking import (
-    open_columns,
-    open_links,
-    with_document,
-    with_links,
-)
+from truejoin.application.dashboards.auto import DiscoveryError, discover
+from truejoin.application.dashboards.discovery import Survey
+from truejoin.application.dashboards.drafting import DraftError
 from truejoin.application.dashboards.publishing import DriftError, PublishError, PublishPlan
-from truejoin.application.dashboards.reuse import Reusable, fingerprint_here, reusable_here
+from truejoin.application.dashboards.reuse import Reusable, reusable_here
 from truejoin.application.dashboards.service import Dashboards, DashboardsNotConfiguredError
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import Pattern, PatternError
 from truejoin.domain.dashboards.profile import Profile, ProfileError
-from truejoin.domain.dashboards.questions import (
-    Choice,
-    Question,
-    afterwards,
-    answered,
-    follows,
-)
+from truejoin.domain.dashboards.questions import Question
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.audit import AuditAction, AuditEvent
 from truejoin.ports.dashboard_host import DashboardHostError
@@ -483,37 +465,26 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
                     return
         if yes:
             click.echo("--yes applies to a kept profile whose tables are the same here; none is.")
-        found = await survey(profiler)
-        click.echo(
-            f"{database}: {found.tables_seen} tables, {found.tables_with_rows} with rows. "
-            f"What a dashboard could be made from:"
-        )
-        for note in found.notes:
-            click.echo(f"  note: {note}")
-        if not found.candidates:
-            raise click.ClickException(
-                "No table with an amount and a date was found: nothing to draft from."
-            )
-        for number, candidate in enumerate(found.candidates, start=1):
-            click.echo(f"  {number}. {candidate.table}: {'; '.join(candidate.reasons)}")
 
-        interventions = 0
-        if table is not None:
-            chosen = next((c for c in found.candidates if c.table == table), None)
-            if chosen is None:
-                raise click.ClickException(f"'{table}' is not among the candidates above")
-        elif no_input or len(found.candidates) == 1:
-            chosen = found.candidates[0]
-        else:
+        def surveyed(found: Survey) -> None:
+            click.echo(
+                f"{database}: {found.tables_seen} tables, {found.tables_with_rows} with rows. "
+                f"What a dashboard could be made from:"
+            )
+            for note in found.notes:
+                click.echo(f"  note: {note}")
+            for number, candidate in enumerate(found.candidates, start=1):
+                click.echo(f"  {number}. {candidate.table}: {'; '.join(candidate.reasons)}")
+
+        async def pick_table(question: Question) -> list[int] | None:
+            if no_input:
+                return None
             number = click.prompt(
-                "Which one", type=click.IntRange(1, len(found.candidates)), default=1
+                "Which one", type=click.IntRange(1, len(question.choices)), default=1
             )
-            chosen = found.candidates[number - 1]
-            interventions += 1
+            return [number - 1]
 
-        left_open: list[str] = []
-
-        def put(question: Question) -> list[int] | None:
+        async def put(question: Question) -> list[int] | None:
             """Show a question; the answer, or None where nothing is asked."""
             click.echo(f"\n{question.ask}")
             for number, choice in enumerate(question.choices, start=1):
@@ -521,81 +492,24 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
                 ticked = "*" if question.several and number - 1 in question.assumed else " "
                 click.echo(f" {ticked}{number}. {choice.label}{effect}")
             if no_input:
-                left_open.append(question.about)
                 return None
             return _ask(question)
 
-        # Where the database does not say what hangs on what, that is asked first:
-        # the draft is made from the answers, not from a guess.
-        for question in await open_links(profiler, found, chosen):
-            picked = put(question)
-            if picked is None:
-                picked = list(question.assumed)
-            else:
-                interventions += 1
-            chosen = with_document(found, chosen, question, picked)
-        for question in await open_columns(profiler, found, chosen):
-            picked = put(question)
-            if picked is None:
-                picked = list(question.assumed)
-            else:
-                interventions += 1
-            found = with_links(found, question, picked)
+        async def ask_again(question: Question, why: str) -> list[int]:
+            click.echo(f"  {why}")
+            return _ask(question)
 
-        made = await draft(
-            profiler, found, chosen, pattern=pattern, dialect=dialect, languages=languages,
-            compiler=dashboards.compiler, source=gateway,
-        )  # fmt: skip
-        profile = made.profile
-        waiting = list(made.questions)
-        last: Question | None = None
-        while waiting:
-            question = await with_effects(dashboards.compiler, gateway, profile, waiting.pop(0))
-            picked = put(question)
-            if picked is None:
-                continue
-            interventions += 1
-            profile = answered(profile, question, picked)
-            waiting[:0] = follows(question, picked)
-            last = afterwards(question, picked, last)
-            if not waiting and last is not None:
-                waiting, last = [last], None
-
-        # Which breakdowns the dashboard shows is a choice the data does not settle:
-        # the four the draft ranked first are ticked, the person may swap any.
-        offered = offered_breakdowns(made.breakdowns)
-        if offered and not no_input:
-            current = [r.expr for n, r in profile.roles.items() if n.startswith("dimension_")]
-            breakdowns = Question(
-                about="breakdowns",
-                ask=f"What should the amounts be broken down by (at most {DIMENSIONS})?",
-                choices=tuple(
-                    Choice(label=f"{b.title}: {b.expr}", effect=f"{b.values} values")
-                    for b in offered
-                ),
-                assumed=tuple(i for i, b in enumerate(offered) if b.expr in current),
-                several=True,
-            )
-            picked = put(breakdowns) or []
-            while len(picked) > DIMENSIONS:
-                click.echo(f"  At most {DIMENSIONS}.")
-                picked = _ask(breakdowns)
-            if sorted(offered[i].expr for i in picked) != sorted(current):
-                profile = with_breakdowns(profile, [offered[i] for i in picked])
-                interventions += 1
-
-        _show_profile(
-            profile,
-            made.notes,
-            [
-                b.expr
-                for b in made.breakdowns
-                if b.expr not in [r.expr for r in profile.roles.values()]
-            ],
-        )
-
-        facts = await dashboards.facts(gateway, profile)
-        report = await dashboards.checker().check(profile, gateway, facts)
+        try:
+            found = await discover(
+                dashboards, profiler, gateway, pattern=pattern, dialect=dialect,
+                languages=languages, ask=put, pick_table=pick_table, ask_again=ask_again,
+                table=table, breakdowns=not no_input, surveyed=surveyed,
+            )  # fmt: skip
+        except DiscoveryError as error:
+            raise click.ClickException(str(error)) from None
+        chosen, profile, report = found.chosen, found.profile, found.report
+        interventions, left_open = found.interventions, found.left_open
+        _show_profile(profile, found.notes, found.others)
         click.echo("\nChecks:")
         _show_checks(report)
 
@@ -882,26 +796,8 @@ async def _publish(  # noqa: PLR0913
 
 
 async def _unchanged_since_certified(work: _Work) -> None:
-    """Stop when a column the profile reads is not what it was when the profile was certified.
-
-    A column that changed its kind (a date that became text) can still run and
-    mean something else. The fingerprint kept with the certification says what
-    the tables were; what they are is read from the catalog now.
-    """
-    dashboards = work.dashboards
-    if dashboards.store is None or dashboards.profiler_for is None:
-        return
-    if work.profile.status != "certified":
-        return
-    kept = next(
-        (k for k in dashboards.store.all() if k.profile.definition == work.profile.definition), None
-    )
-    if kept is None:
-        return
-    here = await fingerprint_here(
-        dashboards.compiler, dashboards.profiler_for(work.gateway, work.config), work.profile
-    )
-    if kept.fingerprint.against(here) == "none":
+    """Stop when a column the profile reads is not what it was when it was certified."""
+    if await work.dashboards.changed_since_certified(work.profile, work.gateway, work.config):
         raise PublishError(
             "A table this profile reads has changed since it was certified (a column it "
             "reads is gone or is of another kind). Look at the database again "

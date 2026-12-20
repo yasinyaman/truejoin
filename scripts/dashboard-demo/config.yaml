@@ -13,6 +13,14 @@ databases:
 settings:
   i18n:
     default_language: tr
+  # The console (service console): one sample key that may do everything.
+  auth:
+    enabled: true
+    public_paths: ["/health"]
+    api_keys:
+      - key: demo-dashboards-admin-7d2c5e91
+        name: admin
+        permissions: [all]
   dashboards:
     storage_path: /app/data/profiles
 

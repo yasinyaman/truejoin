@@ -535,6 +535,18 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Dashboards from the console.** Administration has a sixth page,
+  **Dashboards**: find a dashboard in a database one question at a time,
+  certify what it reads, publish it to Superset, see what Superset holds,
+  remove it, forget a profile. It is `dashboard auto` and `publish` over
+  `{api_prefix}/dashboards` (admin only; `dashboards` is now a reserved
+  database name): the walk is one function both use
+  (`application/dashboards/auto.py`), and the server keeps no conversation:
+  each step sends every answer, each naming its question, and one that no
+  longer fits is refused with 409. `scripts/dashboard-demo` now serves the
+  console beside Superset, and `make dashboard-demo-check` runs the console's
+  routes end to end against it, comparing Superset's totals with the
+  database's. The guide has the page in both languages.
 - `truejoin dashboard auto` asks what to break the amounts down by: every
   breakdown found, the four it ranked first ticked; a join only a dropped one
   needed goes with it. Where a table has both a code and a name that tell its

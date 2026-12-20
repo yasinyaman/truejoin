@@ -220,6 +220,33 @@ that was certified somewhere else is a draft here: `dashboard publish` refuses
 it until `profile certify` is run here, which runs the checks on this
 database.
 
+## From the console
+
+The same walk is on the console's **Administration** screen, under
+**Dashboards** (`/ui#admin/dashboards`), for a key or user with the `admin`
+permission:
+
+1. **Find a dashboard**, pick the database, **Start**. The same questions are
+   asked, one at a time, each choice with what it comes to; **Change** goes
+   back to an answer.
+2. The profile is shown with what each part rests on, and its checks.
+   **Certify and keep** certifies it in the signed-in name and keeps it in
+   `settings.dashboards.storage_path`, where `dashboard auto` finds it too.
+3. Under **Certified profiles**, **Publish** says what Superset holds now,
+   publishes with the same trial and comparison as the command, and shows the
+   totals at the source and a link to the dashboard. A dashboard changed in
+   Superset is listed and written over only with **Write over it**.
+
+The server keeps no conversation: each step sends every answer so far, and
+each answer names its question and how many choices it had, so an answer is
+never applied to another question when the data changed between two steps
+(the step answers 409 and the walk starts again). Every step reads the
+database again, as `dashboard auto` does once. The routes are under
+`{api_prefix}/dashboards` (`dashboards` is a reserved database name), all
+need `admin`, and outside development they refuse to write while
+authentication is off. Which Superset, and as whom, stays in the
+configuration file.
+
 ## A profile
 
 ```yaml
