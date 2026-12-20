@@ -9,8 +9,8 @@
 #   docker compose -f scripts/dashboard-demo/docker-compose.yml run --rm truejoin \
 #     dashboard publish -d satis -f /app/data/satis.yaml --title "Satış (demo)"
 #
-# Or the same from the console: http://localhost:8000/ui#admin/dashboards, with
-# the sample key in config.yaml. Then http://localhost:8088 (admin / admin).
+# Or the same from the console: http://localhost:8000/ui, with the sample key
+# in console.yaml: add the database on Databases, then Dashboards. Then http://localhost:8088 (admin / admin).
 # `... down -v` forgets it all.
 # Sample accounts written in a public repository: the ports are bound to this
 # machine alone.
@@ -95,9 +95,9 @@ services:
       - ./config.yaml:/app/config/dashboard-demo.yaml:ro
       - work:/app/data
 
-  # The console, serving the same configuration, beside Superset: what `dashboard
-  # auto` and `publish` do, from http://localhost:8000/ui#admin/dashboards. The
-  # profiles it certifies are kept in the same volume the commands keep them in.
+  # The console beside Superset (console.yaml): the database is added from its
+  # Databases page, then Dashboards does what `dashboard auto` and `publish` do.
+  # The profiles it certifies are kept in the same volume the commands keep them in.
   console:
     build:
       context: ../..
@@ -108,14 +108,22 @@ services:
     depends_on:
       superset:
         condition: service_healthy
-    entrypoint: ["truejoin"]
-    command: ["serve"]
     environment:
       APP_ENV: demo
-      CONFIG_PATH: /app/config/dashboard-demo.yaml
+      CONFIG_PATH: /app/config/console.yaml
     volumes:
-      - ./config.yaml:/app/config/dashboard-demo.yaml:ro
+      - ./console.yaml:/app/config/console.yaml:ro
       - work:/app/data
+    # The key that encrypts what the console keeps (the database's password) is
+    # made on the first start and kept in the volume, so none is in this repository.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        umask 077
+        [ -s /app/data/secret.key ] || python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > /app/data/secret.key
+        TRUEJOIN_SECRET_KEY="$$(cat /app/data/secret.key)" exec truejoin serve
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
       interval: 2s

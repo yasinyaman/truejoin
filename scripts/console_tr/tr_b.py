@@ -576,6 +576,7 @@ B = {
     "Updated.": "Güncellendi.",
     "What it says": "Ne diyor",
     "Write over it": "Üzerine yaz",
+    "Superset's account ({0}) needs": "Superset'in hesabının ({0}) ihtiyacı olan yetkiler",
     "as the pattern names it": "kalıbın verdiği ad",
     "Join": "Birleştirme",
     "{0} charts. The totals as at the source; the dashboard's must match them:": "{0} grafik. Kaynakta hesaplanan toplamlar; dashboard'dakiler bunlarla aynı olmalı:",

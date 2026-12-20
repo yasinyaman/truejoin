@@ -9,7 +9,8 @@ the data is made up.
 | `docker-compose.yml` | The PostgreSQL, Superset 6.1, and Truejoin built from this checkout: the commands, and the console beside Superset |
 | `satis.sql` | A made-up wholesaler's sales: 8 tables, about 4,700 orders and 14,000 lines over two years. The same rows on every load |
 | `roles.sql` | Two accounts that may only read the sales: one for Truejoin, one for Superset |
-| `config.yaml` | Truejoin's side: the database, the Superset, Turkish titles, the console's sample key |
+| `config.yaml` | The commands' side: the database, the Superset, Turkish titles |
+| `console.yaml` | The console's side: no database (it is added from the console), the same Superset, the sample key |
 | `check.py` | The console's routes end to end against the running setup (`make dashboard-demo-check`) |
 | `Dockerfile.superset`, `superset_config.py` | Superset with the PostgreSQL driver, keeping its own data in the same PostgreSQL |
 
@@ -47,16 +48,23 @@ with it.
 ## From the console
 
 `make dashboard-demo-up` also serves the console, at
-http://localhost:8000/ui#admin/dashboards. Paste the key from `config.yaml`
-(`demo-dashboards-admin-7d2c5e91`) and press **Find a dashboard**: the same
+http://localhost:8000/ui. Paste the key from `console.yaml`
+(`demo-dashboards-admin-7d2c5e91`). The console starts with no database: add it
+under **Administration › Databases › Add a database** (name `satis`, PostgreSQL,
+host `db`, port `5432`, database `satis`, user and password `satis_tj`), then
+open **Dashboards** and press **Find a dashboard**: the same
 questions, one at a time, with the same answers as above, then **Certify and
 keep**, then **Publish** in the list. The console and the commands keep
 profiles in the same place, so one certified in either is found by both.
 
-`make dashboard-demo-check` starts everything afresh, does that over the
-console's routes (find, certify, publish, publish again, unpublish), checks
+Superset's own settings (`superset:` in `console.yaml`) stay in the file; the
+console's **Settings** page shows them read-only. Before publishing, the
+console lists the grants Superset's account needs on the tables.
+
+`make dashboard-demo-check` starts everything afresh, adds the database over
+the console's routes, does the rest over them too (find, certify, publish, publish again, unpublish), checks
 Superset's totals against the database asked directly and the dashboard
-through Superset's own API, and takes it all down again.
+through Superset's own API, removes the database, and takes it all down again.
 
 ## Before showing it
 

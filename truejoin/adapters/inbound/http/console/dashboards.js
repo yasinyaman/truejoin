@@ -218,14 +218,26 @@ function safeUrl(url) {
   return /^https?:\/\//i.test(url || "") ? url : null;
 }
 
+// What Superset's own account must be granted to read what the dashboard reads.
+function dashGrants(s) {
+  if (!s.grants?.length) return null;
+  return el(
+    "details",
+    { class: "try grants" },
+    el("summary", {}, tr`Superset's account (${s.account || "?"}) needs`),
+    el("pre", {}, s.grants.join("\n")),
+  );
+}
+
 function dashStatusView(s) {
-  if (!s.published) return el("p", {}, tr("In Superset: not published yet."));
+  if (!s.published) return el("div", {}, el("p", {}, tr("In Superset: not published yet.")), dashGrants(s));
   const url = safeUrl(s.url);
   return el(
     "div",
     {},
     el("p", {}, s.differences.length ? tr("In Superset: published, and changed there since:") : tr("In Superset: published, as it was left."), " ", url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, tr("Open in Superset")) : null),
     s.differences.length ? el("ul", {}, ...s.differences.map((x) => el("li", {}, x))) : null,
+    dashGrants(s),
   );
 }
 

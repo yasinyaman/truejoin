@@ -1,7 +1,8 @@
 """From a database to a Superset dashboard through the console's routes: `make dashboard-demo-check`.
 
 Run against a started `scripts/dashboard-demo/docker-compose.yml`. It does what
-a person does on the console's Dashboards page, over the same routes: answers
+a person does on the console, over the same routes: defines the database on
+its Databases page, then on its Dashboards page answers
 each question as it comes, certifies, publishes, and then checks what it did
 from outside, against the sales database itself (through psql in its
 container) and Superset's own API. Then it takes the dashboard away again.
@@ -26,9 +27,20 @@ from pathlib import Path
 HERE = Path(__file__).parent
 BASE = os.environ.get("DEMO_URL", "http://127.0.0.1:8000")
 SUPERSET = os.environ.get("DEMO_SUPERSET_URL", "http://127.0.0.1:8088")
-KEY = re.search(r"- key: (\S+)", (HERE / "config.yaml").read_text(encoding="utf-8"))[1]  # type: ignore[index]
+KEY = re.search(r"- key: (\S+)", (HERE / "console.yaml").read_text(encoding="utf-8"))[1]  # type: ignore[index]
 PREFIX = "/api/v1"
 TITLE = "Satış (check)"
+#: The sales database as it is typed on the console's Databases page: Truejoin's own
+#: account, which reads the catalog and asks for counts and sums.
+SATIS = {
+    "name": "satis",
+    "type": "postgresql",
+    "host": "db",
+    "port": 5432,
+    "database": "satis",
+    "username": "satis_tj",
+    "password": "satis_tj",
+}
 #: The breakdowns the README suggests: product group, customer segment, city, sales rep.
 BREAKDOWNS = ("t2.ad", "t3.segment", "t4.ad", "t6.ad_soyad")
 
@@ -55,7 +67,7 @@ def call(
 
 def ok(path: str, body: dict | None = None) -> dict:
     status, data = call(PREFIX + path, body)
-    assert status == 200, f"{path} answered {status}: {data}"
+    assert status in (200, 201), f"{path} answered {status}: {data}"
     return data
 
 
@@ -63,8 +75,20 @@ def source(sql: str) -> str:
     """One value, asked of the sales database itself, not through Truejoin."""
     out = subprocess.run(
         [
-            "docker", "compose", "-f", str(HERE / "docker-compose.yml"), "exec", "-T", "db",
-            "psql", "-U", "demo", "-d", "satis", "-tAc", sql,
+            "docker",
+            "compose",
+            "-f",
+            str(HERE / "docker-compose.yml"),
+            "exec",
+            "-T",
+            "db",
+            "psql",
+            "-U",
+            "demo",
+            "-d",
+            "satis",
+            "-tAc",
+            sql,
         ],  # fmt: skip
         check=True,
         capture_output=True,
@@ -115,6 +139,18 @@ def superset_session() -> dict:
 
 def main() -> None:
     checks: list[str] = []
+
+    # The database is defined in the console, as a person does on its Databases page.
+    if any(d["name"] == "satis" for d in ok("/databases")["databases"]):
+        ok("/databases/satis", {"_delete": True})  # a run before this one: start clean
+    status, refused = call(f"{PREFIX}/databases/test", {**SATIS, "password": "wrong"})
+    assert status != 200, (status, refused)
+    ok("/databases/test", SATIS)
+    ok("/databases", SATIS)
+    listed = ok("/databases")["databases"]
+    assert [(d["name"], d["state"]) for d in listed] == [("satis", "connected")], listed
+    assert not {"password", "readonly_password"} & set(listed[0]), listed  # never sent back
+    checks.append("satis defined from the console: a wrong password refused, then connected")
 
     overview = ok("/dashboards")
     assert overview["superset"] is True and overview["may_change"] is True, overview
@@ -192,6 +228,10 @@ def main() -> None:
     ok(f"/dashboards/profiles/{kept['name']}", {"_delete": True})
     assert ok("/dashboards")["profiles"] == []
     checks.append("unpublished (gone from Superset) and the profile forgotten")
+
+    ok("/databases/satis", {"_delete": True})
+    assert ok("/dashboards")["databases"] == []
+    checks.append("satis removed from the console, and gone from Dashboards")
 
     for line in checks:
         print(f"ok  {line}")

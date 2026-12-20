@@ -270,6 +270,7 @@ const GUIDE = [
           },
           tr("A dashboard changed in Superset since it was published is not written over: the changes are listed, and **Write over it** publishes all the same."),
           tr("**Remove from Superset** takes the dashboard, its charts and its dataset away and keeps the profile. **Forget** stops keeping the profile and leaves a published dashboard as it is."),
+          tr("Before publishing, the panel says what Superset holds now and the `GRANT` statements its own database account needs to read what the dashboard reads."),
           tr("Which Superset, and as whom, is set in the configuration file (`superset.url`), never here."),
           { note: tr("Superset reads the dashboard's data with its own database account: the row rules, masks and audit of this server do not apply to what it shows.") },
         ],
