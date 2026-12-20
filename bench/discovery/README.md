@@ -152,3 +152,34 @@ and the criterion was not changed after the run.
 What this does not say: Sonnet runs in the cloud, not on premises; Northwind
 and Dolibarr are public schemas a large model may have seen; and every world
 here had been looked at while discovery was developed.
+
+### Second run: Qwen3.8-27B, on premises, 2026-12-20
+
+Run by the owner on his own server (temperature 0, three runs). In all six
+questions it picked exactly the lines Sonnet picked, and all three runs were
+the same; its stated reasons are worded differently, so its answers were not
+replayed. Precision 14/19 (74%), recall 14/14 (100%), nothing unreadable: it
+does not pass either. A reasoning model needs room: at 400 answer tokens it
+spent them all thinking and answered nothing (the run used 16,000).
+
+### The five picks counted wrong, checked against sources the models did not write
+
+A secondary figure beside the result, which stays as it is:
+
+| Pick | Source | |
+|---|---|---|
+| northwind: `orders.employee_id` is an `employees` | Northwind's published schema | right |
+| dolibarr: `llx_commande.fk_user_author` is an `llx_user` | Dolibarr's own table documentation | right |
+| logo: `ORFLINE.STOCKREF` is an `ITEMS` | this world's schema note, written before any model ran | right |
+| logo: `STLINE.CLIENTREF` is a `CLCARD` | the answer sheet ties the same column name (on the invoice) to `CLCARD` | right, by the world's own naming |
+| logo: `ORFLINE.ORDFICHEREF` is an `ORFICHE` | only the name, the same evidence the models used | not confirmed, not counted |
+
+| Against | Precision |
+|---|---|
+| the answer sheet as written (the result) | 14/19 (74%) |
+| what independent sources confirm | 17/19 (89%) |
+| that and the world's own naming | 18/19 (95%) |
+
+Right at the threshold. Two models agreeing and finding every right link says
+picking links is a task a model does well; whether it holds on schemas no one
+has looked at is what the next run on unseen worlds is for.
