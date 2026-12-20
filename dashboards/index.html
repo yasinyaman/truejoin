@@ -1,0 +1,1667 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Governed access to corporate databases for AI agents and LLMs, an MCP server, REST API and DuckDB OLAP with row-level security, column masking and an audit trail on every query">
+      
+      
+        <meta name="author" content="Yasin Yaman">
+      
+      
+        <link rel="canonical" href="https://yaman.dev/truejoin/dashboards/">
+      
+      
+        <link rel="prev" href="../pilot/">
+      
+      
+        <link rel="next" href="../compare/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+    
+    
+      
+        <title>Dashboards in Superset - Truejoin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dashboards-in-superset" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Truejoin" class="md-header__button md-logo" aria-label="Truejoin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Truejoin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Dashboards in Superset
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/yasinyaman/truejoin" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    yasinyaman/truejoin
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Truejoin" class="md-nav__button md-logo" aria-label="Truejoin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Truejoin
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/yasinyaman/truejoin" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    yasinyaman/truejoin
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../query-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures from the query history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../assistant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The built-in assistant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pilot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a pilot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards in Superset
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards in Superset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configure">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-superset-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Superset account
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#find-a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find a profile
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Find a profile">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-second-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The second time
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-certify-publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check, certify, publish
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../compare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beside the alternatives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture Decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0001-layered-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Layered architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0002-fail-safe-production-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Fail-safe production config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0003-dependency-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Dependency management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0004-llm-sample-data-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. LLM sample-data privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0005-ci-quality-gates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. CI quality gates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0006-distribution-name/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Distribution name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0007-hexagonal-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Hexagonal architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0008-dialect-abstraction-and-odbc-adapter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. Dialect abstraction & ODBC adapter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0009-governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0010-one-package-one-process/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. One package, one process
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0011-sync-async-bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. The sync/async bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0012-access-rewrite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Access by rewriting the query
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0013-certified-gate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. The certified gate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0014-built-in-assistant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. The built-in assistant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0015-reported-identifiers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Names the database reported
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0016-discovered-profiles-and-dashboards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. Discovered profiles and dashboards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0017-asked-not-guessed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. Asked, not guessed
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configure">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-superset-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Superset account
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#find-a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find a profile
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Find a profile">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-second-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The second time
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-certify-publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check, certify, publish
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="dashboards-in-superset">Dashboards in Superset<a class="headerlink" href="#dashboards-in-superset" title="Permanent link">&para;</a></h1>
+<p>Truejoin can publish a dashboard to Apache Superset from a <strong>profile</strong>: a short
+file that says how the tables of one database make up the thing to report on
+(which table holds the rows, what it joins to, which rows count, what the
+amount, the date and the breakdowns are). The dashboard's shape comes from a
+<strong>pattern</strong> that ships with Truejoin; the profile supplies the tables. The
+design and its reasons are in <a href="../adr/0016-discovered-profiles-and-dashboards/">ADR 16</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Who reads the data</p>
+<p>A published dashboard is read by <strong>Superset's own database account</strong>, not
+by Truejoin. Truejoin's row rules, masks and audit do not apply to what
+Superset shows. Give that account read access to the tables a profile
+names and nothing else; <code>truejoin dashboard publish --dry-run</code> lists the
+<code>GRANT</code> statements.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">What is not there yet</p>
+<p>One pattern ships (<code>transactions</code>). Tested against Superset 6.1 with
+PostgreSQL and MySQL/MariaDB sources; SQL Server and Oracle profiles
+compile but have not been published in a test. Recognising a database
+seen before was measured on copies of one schema, not yet on two real
+installations of one product.</p>
+</div>
+<h2 id="configure">Configure<a class="headerlink" href="#configure" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nt">superset</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://superset.example.com</span>
+<span class="w">  </span><span class="nt">username</span><span class="p">:</span><span class="w"> </span><span class="s">"${SUPERSET_USER}"</span><span class="w">       </span><span class="c1"># a Superset account that may import assets</span>
+<span class="w">  </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="s">"${SUPERSET_PASSWORD}"</span>
+<span class="w">  </span><span class="nt">connections</span><span class="p">:</span><span class="w">                       </span><span class="c1"># only where the names differ</span>
+<span class="w">    </span><span class="nt">erp</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ERP (read only)</span><span class="w">             </span><span class="c1"># database here -&gt; connection in Superset</span>
+</code></pre></div>
+<p>Superset must already have a connection to the database. Truejoin names that
+connection when it publishes; it does not send, and does not keep, the
+database's address or password. In production the address must be <code>https</code>
+and <code>verify_tls</code> must stay on.</p>
+<h3 id="the-superset-account">The Superset account<a class="headerlink" href="#the-superset-account" title="Permanent link">&para;</a></h3>
+<p>The account needs these permissions and no more (found by removing each in
+turn against Superset 6.1; every one of them turned out to be needed):</p>
+<table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>On</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>can read</code></td>
+<td><code>SecurityRestApi</code></td>
+<td>the CSRF token</td>
+</tr>
+<tr>
+<td><code>can import</code></td>
+<td><code>ImportExportRestApi</code></td>
+<td>sending the dashboard</td>
+</tr>
+<tr>
+<td><code>can read</code></td>
+<td><code>Database</code></td>
+<td>finding the connection by name</td>
+</tr>
+<tr>
+<td><code>can read</code>, <code>can write</code></td>
+<td><code>Dataset</code>, <code>Chart</code>, <code>Dashboard</code></td>
+<td>reading back; removing charts and unpublishing</td>
+</tr>
+<tr>
+<td><code>database access</code></td>
+<td>each connection it publishes through</td>
+<td>running the charts' queries</td>
+</tr>
+</tbody>
+</table>
+<p>It does not need to be an admin, and it does not need <code>can write</code> on
+<code>Database</code>. Without that, Superset will not tell it which database account a
+connection uses, so the <code>GRANT</code> statements Truejoin prints name the account as
+a placeholder.</p>
+<p>Publish with <strong>one account</strong>. Superset lets an account write over a dataset,
+chart or dashboard only if it owns it (or is an admin): a dashboard published
+by one account cannot be updated by another until that one is made an owner.</p>
+<p>The account signs in to Superset's API with a name and a password (<code>provider:
+db</code> or <code>ldap</code>). A Superset that signs people in through OIDC only still needs
+such an account for this; that set-up has not been tried here.</p>
+<h2 id="find-a-profile">Find a profile<a class="headerlink" href="#find-a-profile" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>truejoin<span class="w"> </span>dashboard<span class="w"> </span>auto<span class="w"> </span>-d<span class="w"> </span>erp
+</code></pre></div>
+<p>This reads the database's catalog and asks it for counts and sums (no rows
+are copied), then:</p>
+<ol>
+<li>lists the tables a dashboard could be made from, with why: a table with
+   amounts and a date, or the lines of one (<code>order lines, lines of orders
+   through order_id</code>). You pick one.</li>
+<li>drafts a profile: how the lines reach their document, which column tells
+   rows apart, the date, the amount (the line column the document's own total
+   is made of), a quantity, and up to four breakdowns chosen by how they split
+   the rows that count. A breakdown may be up to three tables away (a line's
+   product, its model, the model's category). Two that put the same rows
+   together (a code and its name) are one: the first is chosen and the other
+   is listed beside it.</li>
+<li>
+<p>asks what the data cannot say, with what each choice comes to:</p>
+<div class="highlight"><pre><span></span><code>Which values of state count?
+  1. sale  (39 rows, comes to 27,660.50)
+  2. draft  (8 rows, comes to 5,470)
+  3. sent  (3 rows, comes to 1,740)
+</code></pre></div>
+<p>Besides which states count: which of two currencies is the company's, or
+which way a rate goes, when amounts are in several; which date, when
+there are several.
+4. shows the profile on one screen, each part with what it rests on
+   (<code>[schema]</code>, <code>[data]</code>, <code>[reconciliation]</code>, <code>[human]</code>), and runs the checks.
+5. writes the profile to a file, certified if you say so and no check says
+   stop.</p>
+</li>
+</ol>
+<p>Nothing is published by this command. It knows no product by name: it works
+from the shape of the tables and from the figures.</p>
+<p>What it does not get right by itself, and what to do: the breakdowns are the
+ones that split the data best, which may not be the ones you want (the others
+it found are listed; edit the file). And it cannot tell which way a currency
+rate goes: it asks.</p>
+<p><strong>How far to trust it.</strong> On the two products it was developed against it
+finds the table, the date, the amounts and the rows that count with one to
+three questions. On three schemas it had never been run on (run once, on
+2026-12-20; none of them declares a foreign key and all key their tables by
+number) it did not meet its own thresholds: it found the fact table in two
+of three, the date and the amounts in one, the rows that count in none, and
+no breakdown from another table. Where foreign keys are not declared, read
+the draft as a starting point and check its conditions and its joins.</p>
+<p><strong>A database that declares no foreign keys.</strong> With text keys, a column whose
+every value is a key of another table points at it. With number keys that
+shows nothing (a small number is a key of every long table), so what the
+data cannot show is asked before the profile is drafted
+(<a href="../adr/0017-asked-not-guessed/">ADR 17</a>):</p>
+<div class="highlight"><pre><span></span><code>Are the rows of sale_order_line lines of a document?
+  1. of sale_order, through order_id  (8 rows)
+  2. no: each row stands by itself
+Answer [1]: 1
+
+sale_order_line and sale_order declare no foreign key. Every value of these
+columns is a key of the table beside it, which may be chance. Which are right?
+ *1. product_id of sale_order_line is a product_product  (reaches 100% of its rows, and is named after its key)
+  2. product_id of sale_order_line is a product_template  (reaches 100% of its rows, and is named after its key)
+  3. product_id of sale_order_line is a sale_order  (reaches 50% of its rows)
+ *4. company_id of sale_order is a res_company  (reaches 100% of its rows, and is named after its key)
+  5. company_id of sale_order is a crm_team  (reaches 100% of its rows)
+  6. company_id of sale_order is a product_category  (reaches 100% of its rows)
+ *7. team_id of sale_order is a crm_team  (reaches 100% of its rows, and is named after its key)
+  8. team_id of sale_order is a product_category  (reaches 100% of its rows)
+  9. team_id of sale_order is a res_company  (reaches 100% of its rows)
+Answer (numbers, comma-separated; 0 for none) [1,4,7]:
+</code></pre></div>
+<ul>
+<li>Lines that add up to their document's own total are not asked about: that
+  shows whose they are.</li>
+<li>A starred line is what the column's name says. It is a suggestion: on one
+  schema it was right 97 times in 100, on three others it found nothing.</li>
+<li>The same list goes one step on: for the tables those columns most likely
+  point at, what their own columns point at (a customer's country), the
+  likeliest table for each. Confirming one of these does nothing unless the
+  link that leads there is confirmed too.</li>
+<li>What you confirm is written into the profile as said by a person. Further
+  on than that, links are still supposed by name, and the draft says which
+  breakdowns came that way.</li>
+<li>Which columns say whether a row counts is asked too, as one list to tick
+  from the document's columns and the lines' own (a state, a cancelled flag,
+  a kind of line); each one ticked is followed by which of its values count.
+  Tick none and every row counts.</li>
+<li>Where no column is shown to be the amount of a row (none adds up to a
+  document's total, none is the product of two others), the amount may not
+  be kept at all. You are asked what it is made of: a price times a number of
+  pieces, and that less a discount, each with what it comes to.</li>
+<li>Where several values of a column count, you are asked last, once, whether
+  rows with any of them take away from the total (returns, credit notes).
+  The data does not say; the amount of those rows is then shown negative.</li>
+</ul>
+<p>With <code>--no-input</code> the starred lines and the first document are taken, and
+the draft is to be read with that in mind.</p>
+<p><code>--table</code> names the fact table; <code>--no-input</code> asks nothing and writes a draft
+with the questions left open.</p>
+<h3 id="the-second-time">The second time<a class="headerlink" href="#the-second-time" title="Permanent link">&para;</a></h3>
+<p>A certified profile is kept (<code>settings.dashboards.storage_path</code>, <code>./profiles</code>
+by default) with a fingerprint of the tables it reads: their names, their
+columns and each column's kind. No database name and no row is in it.</p>
+<p>When <code>dashboard auto</code> meets a database whose tables give the same
+fingerprint, it does not ask the questions again:</p>
+<div class="highlight"><pre><span></span><code>A profile for order_line is on file (postgres-order-line-2727e595cbe2), certified
+by ayse on 2026-12-19 after 2 question(s): the tables it reads are the same here.
+</code></pre></div>
+<p>The profile is a draft again on the new database: its checks run on that
+database's own data, and only then are you asked, once, whether to certify
+it. If a check says stop (an installation that was changed, or data that does
+not behave the same), the kept profile is set aside and the database is
+looked at afresh.</p>
+<p><code>--yes</code> certifies without asking, and only when the tables the profile reads
+are the same in every column. Where they merely have every column the profile
+needs (an installation with columns of its own), you are asked. <code>--fresh</code>
+ignores what is kept.</p>
+<div class="highlight"><pre><span></span><code>truejoin<span class="w"> </span>profile<span class="w"> </span>list<span class="w">            </span><span class="c1"># what is kept</span>
+truejoin<span class="w"> </span>profile<span class="w"> </span>show<span class="w"> </span>&lt;name&gt;<span class="w">     </span><span class="c1"># as a file</span>
+truejoin<span class="w"> </span>profile<span class="w"> </span>forget<span class="w"> </span>&lt;name&gt;
+</code></pre></div>
+<p><strong>A certification belongs to the installation that made it.</strong> A profile file
+that was certified somewhere else is a draft here: <code>dashboard publish</code> refuses
+it until <code>profile certify</code> is run here, which runs the checks on this
+database.</p>
+<h2 id="a-profile">A profile<a class="headerlink" href="#a-profile" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">truejoin-profile/0</span>
+<span class="nt">pattern</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transactions@0.1.0</span>
+<span class="nt">dialect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres</span><span class="w">                      </span><span class="c1"># postgres | mysql | tsql | oracle</span>
+<span class="nt">fact</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="nv">l</span><span class="p p-Indicator">,</span><span class="nt"> table</span><span class="p">:</span><span class="w"> </span><span class="nv">order_line</span><span class="p p-Indicator">}</span>
+<span class="nt">joins</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="nv">o</span><span class="p p-Indicator">,</span><span class="nt"> table</span><span class="p">:</span><span class="w"> </span><span class="nv">orders</span><span class="p p-Indicator">,</span><span class="nt"> match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="nv">l.order_id</span><span class="p p-Indicator">},</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">inner</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="nv">p</span><span class="p p-Indicator">,</span><span class="nt"> table</span><span class="p">:</span><span class="w"> </span><span class="nv">product</span><span class="p p-Indicator">,</span><span class="nt"> match</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="nv">l.product_id</span><span class="p p-Indicator">}}</span>
+<span class="nt">filters</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">o.state = 'confirmed'</span>
+<span class="w">    </span><span class="nt">reason</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">Drafts and cancelled orders are not revenue</span><span class="p p-Indicator">}</span>
+<span class="nt">header</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="nv">o</span><span class="p p-Indicator">,</span><span class="nt"> total</span><span class="p">:</span><span class="w"> </span><span class="nv">o.amount_untaxed</span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># optional: what each document says it adds up to</span>
+<span class="nt">roles</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">row_id</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="nv">l.id</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">document_id</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="nv">o.id</span><span class="p p-Indicator">,</span><span class="nt"> title</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">Orders</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">date</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="nv">CAST(o.ordered_at AS DATE)</span><span class="p p-Indicator">,</span><span class="nt"> title</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">Order date</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">measure_1</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="nv">l.amount</span><span class="p p-Indicator">,</span><span class="nt"> title</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">Revenue</span><span class="p p-Indicator">},</span><span class="nt"> unit</span><span class="p">:</span><span class="w"> </span><span class="nv">o.currency</span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># unit is optional</span>
+<span class="w">  </span><span class="nt">dimension_1</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="nv">p.category</span><span class="p p-Indicator">,</span><span class="nt"> title</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">Category</span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<p>Expressions are scalar SQL over the profile's own tables, in the database's
+dialect. Anything else (a subquery, a function outside a short list, a second
+statement) is refused: the SELECT a profile stands for runs on your database.</p>
+<h2 id="check-certify-publish">Check, certify, publish<a class="headerlink" href="#check-certify-publish" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>truejoin<span class="w"> </span>profile<span class="w"> </span>check<span class="w">     </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>sales.yaml<span class="w">   </span><span class="c1"># asks the database; changes nothing</span>
+truejoin<span class="w"> </span>profile<span class="w"> </span>certify<span class="w">   </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>sales.yaml<span class="w">   </span><span class="c1"># writes the certification into the file</span>
+truejoin<span class="w"> </span>dashboard<span class="w"> </span>publish<span class="w"> </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>sales.yaml<span class="w"> </span>--dry-run
+truejoin<span class="w"> </span>dashboard<span class="w"> </span>publish<span class="w"> </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>sales.yaml
+truejoin<span class="w"> </span>dashboard<span class="w"> </span>status<span class="w">  </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>sales.yaml
+truejoin<span class="w"> </span>dashboard<span class="w"> </span>unpublish<span class="w"> </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>sales.yaml
+</code></pre></div>
+<p><strong>Check</strong> asks the database a few aggregate questions (three queries, one row
+each; no rows are fetched): does a join repeat rows, do the lines add up to
+their documents, how much does each condition leave out, is one measure in
+more than one unit, how many rows have no label, what dates are covered. A
+<code>STOP</code> keeps the profile a draft.</p>
+<p><strong>Certify</strong> records who approved the profile as it reads now. Change a table,
+a join, a condition or an expression afterwards and it is a draft again;
+reword a title and it is not. A <code>STOP</code> can be accepted by name
+(<code>--accept header_matches_lines</code>); the acceptance is kept in the file.</p>
+<p><strong>Publish</strong> refuses a draft (unless <code>--draft</code>) and runs the checks again. It
+then publishes a <strong>trial</strong> dashboard under an address of its own, runs every
+chart's query through Superset, compares Superset's totals with the
+database's own, and removes the trial. Only when all of that held is the real
+dashboard written. A publication that fails leaves the dashboard people use
+exactly as it was.</p>
+<p>It also stops when a column the profile reads has changed its kind since the
+profile was certified (a date that became text): the queries might still run
+and mean something else.</p>
+<p>Publishing twice updates the same dashboard. If someone <strong>changed the
+dashboard in Superset</strong> since, publishing stops and says what changed:</p>
+<div class="highlight"><pre><span></span><code>Not published: the dashboard was changed in Superset.
+  - chart 'Revenue over time' was changed
+Use --force to write over it, or --copy NAME to publish beside it.
+</code></pre></div>
+<p>Charts a newer profile no longer draws are removed. Charts a person added in
+Superset are never removed.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.c21346df.min.js"></script>
+      
+    
+  </body>
+</html>
