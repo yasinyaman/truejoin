@@ -53,6 +53,8 @@ SUPPOSED = 0.8
 SUPPOSED_STEPS = 4
 SUPPOSED_TABLES = 40
 DIMENSIONS = 4
+#: How many columns that could name a row are read to find the one people read.
+READABLE_TRIED = 4
 #: Breakdowns weighed against the data: the best this many by what the catalog says.
 WEIGHED = 40
 #: Above this many rows the fact table is not grouped two dozen times to rank breakdowns.
@@ -745,6 +747,8 @@ async def _label(
     column = _named_column(build, holder)
     if column is None:
         return None
+    if column.kind == "text" and _conventional(build, holder) is None:
+        column = await _readable(profiler, holder, column)
     named = build.column(holder_alias, column.name)
     if column.kind == "text":
         return named, joins
@@ -762,6 +766,33 @@ async def _label(
     if not parts:
         return None
     return (parts[0] if len(parts) == 1 else f"COALESCE({', '.join(parts)})"), joins
+
+
+async def _readable(
+    profiler: TableProfiler, table: TableProfile, first: ColumnProfile
+) -> ColumnProfile:
+    """Of the text columns that differ on nearly every row (a code and a name),
+    the one people read: most of its values have a space in them. A code
+    (C00012, SP-000431) seldom does, a name (Maden suyu 1 l) mostly does."""
+    rows = table.rows_read
+    unique = [
+        c
+        for c in _usable(table)
+        if c.kind == "text" and (c.distinct_share(rows) or 0) > DATE_FILLED
+    ]
+    if len(unique) < 2:
+        return first
+    best, most = first, -1.0
+    for column in unique[:READABLE_TRIED]:
+        try:
+            values = await profiler.values(table.table, column.name, limit=12)
+        except TableProfileError:
+            continue
+        said = [str(v.value) for v in values if v.value is not None]
+        share = sum(" " in value.strip() for value in said) / len(said) if said else 0.0
+        if share > most:
+            best, most = column, share
+    return best
 
 
 async def _weigh(
@@ -924,3 +955,59 @@ def _choose(found: list[Breakdown]) -> list[Breakdown]:
         if dimension.same_as is None and dimension.expr not in [c.expr for c in chosen]:
             chosen.append(dimension)
     return sorted(chosen, key=lambda d: d.values > FEW_VALUES)
+
+
+def offered_breakdowns(found: Sequence[Breakdown], limit: int = 12) -> list[Breakdown]:
+    """What a person picks the breakdowns from: the best first, one of each pair
+    that splits the rows the same way, at most ``limit``."""
+    offered: list[Breakdown] = []
+    for dimension in found:
+        if dimension.same_as is None and dimension.expr not in [o.expr for o in offered]:
+            offered.append(dimension)
+        if len(offered) == limit:
+            break
+    return offered
+
+
+def with_breakdowns(profile: Profile, picked: Sequence[Breakdown]) -> Profile:
+    """``profile`` broken down by ``picked`` (at most four; those with few values
+    first, as the pattern draws the first two as bars), keeping only the joins
+    that something still reads: a join nothing reads could still drop rows."""
+    if len(picked) > DIMENSIONS:
+        raise ValueError(f"at most {DIMENSIONS} breakdowns")
+    data = profile.model_dump(mode="json", exclude_none=True, exclude={"certification"})
+    roles = {k: v for k, v in data["roles"].items() if not k.startswith("dimension_")}
+    joins = list(data["joins"])
+    ordered = sorted(picked, key=lambda d: d.values > FEW_VALUES)
+    for number, dimension in enumerate(ordered, start=1):
+        roles[f"dimension_{number}"] = {
+            "expr": dimension.expr,
+            "title": {"en": dimension.title},
+            "evidence": {"source": "human", "note": "picked from the breakdowns found"},
+        }
+        for join in dimension.joins:
+            # One draft gives one alias one table: a join kept under its alias is this one.
+            held = next((j for j in joins if j["alias"] == join["alias"]), None)
+            if held is None:
+                joins.append(dict(join))
+            elif held["table"] != join["table"]:
+                raise ValueError(f"alias '{join['alias']}' names two tables")
+    data["roles"] = roles
+
+    def reads(alias: str, texts: Sequence[str]) -> bool:
+        pattern = re.compile(rf"(?<![\w.]){re.escape(alias)}\.")
+        return any(pattern.search(text) for text in texts)
+
+    # Drop joins nothing reads, until none is left to drop (one may read another).
+    while True:
+        texts = [str(role.get("expr", "")) for role in roles.values()]
+        texts += [str(f.get("expr", "")) for f in data.get("filters", [])]
+        header = data.get("header") or {}
+        texts += [str(v) for v in header.values()]
+        texts += [str(v) for join in joins for v in join["match"].values()]
+        idle = [join for join in joins if not reads(join["alias"], texts)]
+        if not idle:
+            break
+        joins = [join for join in joins if join not in idle]
+    data["joins"] = joins
+    return Profile.model_validate(data)

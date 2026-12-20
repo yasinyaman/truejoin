@@ -94,18 +94,31 @@ are copied), then:
     Besides which states count: which of two currencies is the company's, or
     which way a rate goes, when amounts are in several; which date, when
     there are several.
-4. shows the profile on one screen, each part with what it rests on
+4. asks what to break the amounts down by: every breakdown it found, with
+   how many values each has, the four it ranked first ticked. Those with few
+   values become the bar charts; the others the "top" tables. Enter keeps the
+   ticked ones; a join only a dropped breakdown needed is dropped with it.
+5. shows the profile on one screen, each part with what it rests on
    (`[schema]`, `[data]`, `[reconciliation]`, `[human]`), and runs the checks.
-5. writes the profile to a file, certified if you say so and no check says
+6. writes the profile to a file, certified if you say so and no check says
    stop.
 
 Nothing is published by this command. It knows no product by name: it works
 from the shape of the tables and from the figures.
 
 What it does not get right by itself, and what to do: the breakdowns are the
-ones that split the data best, which may not be the ones you want (the others
-it found are listed; edit the file). And it cannot tell which way a currency
-rate goes: it asks.
+ones that split the data best, which may not be the ones you want: pick others
+when it asks (with `--no-input` the ticked ones stay; edit the file). And it
+cannot tell which way a currency rate goes: it asks.
+
+Where no column keeps a line's amount, it offers what the amount may be made
+of: a price times a quantity, less a discount. Other shapes (a percentage off,
+a price per 100 units, a weight less tare) are tried against the documents'
+totals and offered, first, only when the totals bear one out.
+
+**To see it on made-up data**, `scripts/dashboard-demo/` in the repository
+starts a PostgreSQL with a wholesaler's sales and a Superset beside it (`make
+dashboard-demo-up`), then runs these two commands (`make dashboard-demo`).
 
 **How far to trust it.** On the two products it was developed against it
 finds the table, the date, the amounts and the rows that count with one to

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Protocol
 
+from truejoin.domain.dashboards.formulas import Formula
 from truejoin.domain.dashboards.table_profile import TableProfile, ValueCount
 
 
@@ -77,6 +78,44 @@ class TableProfiler(Protocol):
 
         This is how a line amount is recognised as the one a document's total
         is made of, without knowing either by name.
+
+        Raises:
+            TableProfileError: When the comparison cannot be made.
+        """
+        ...
+
+    async def formulas_add_up(
+        self,
+        lines: str,
+        link: str,
+        formulas: Sequence[Formula],
+        document: str,
+        key: str,
+        totals: Sequence[str],
+    ) -> LinesAgainstDocuments:
+        """``lines_add_up`` for amounts that are worked out, not kept: each
+        formula, under its label, added up over the lines of every document and
+        compared with each of the document's ``totals``.
+
+        Raises:
+            TableProfileError: When the comparison cannot be made.
+        """
+        ...
+
+    async def formulas_add_up_by(
+        self,
+        lines: str,
+        link: str,
+        formulas: Sequence[Formula],
+        document: str,
+        key: str,
+        totals: Sequence[str],
+        by: str,
+    ) -> dict[Any, LinesAgainstDocuments]:
+        """``formulas_add_up`` over the lines that have each value of ``by``
+        apart: the lines of an invoice that are goods, without its deposit lines,
+        may add up to its total when all its lines do not. Never by a personal
+        column.
 
         Raises:
             TableProfileError: When the comparison cannot be made.

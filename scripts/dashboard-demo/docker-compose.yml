@@ -1,0 +1,95 @@
+# From a database to a dashboard in Superset, on your own machine: a
+# PostgreSQL with a made-up wholesaler's sales (satis.sql), Superset 6.1 with
+# a connection to it, and Truejoin built from this checkout to find the
+# dashboard and publish it. scripts/dashboard-demo/README.md has the steps:
+#
+#   docker compose -f scripts/dashboard-demo/docker-compose.yml up --build -d --wait
+#   docker compose -f scripts/dashboard-demo/docker-compose.yml run --rm truejoin \
+#     dashboard auto -d satis -o /app/data/satis.yaml
+#   docker compose -f scripts/dashboard-demo/docker-compose.yml run --rm truejoin \
+#     dashboard publish -d satis -f /app/data/satis.yaml --title "Satış (demo)"
+#
+# Then http://localhost:8088 (admin / admin). `... down -v` forgets it all.
+# Sample accounts written in a public repository: the ports are bound to this
+# machine alone.
+name: truejoin-dashboard-demo
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: satis
+    volumes:
+      - ./satis.sql:/docker-entrypoint-initdb.d/01-satis.sql:ro
+      - ./roles.sql:/docker-entrypoint-initdb.d/02-roles.sql:ro
+    ports:
+      - "127.0.0.1:${DEMO_DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d satis"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+
+  superset:
+    build:
+      context: .
+      dockerfile: Dockerfile.superset
+    image: truejoin-demo-superset:6.1.0
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DEMO_SUPERSET_PORT:-8088}:8088"
+    environment:
+      SUPERSET_CONFIG_PATH: /app/demo/superset_config.py
+      SUPERSET_SECRET_KEY: truejoin-dashboard-demo-not-a-secret
+      SUPERSET_META_URI: postgresql+psycopg2://superset:superset@db:5432/superset
+    volumes:
+      - ./superset_config.py:/app/demo/superset_config.py:ro
+    # The first start makes Superset's tables, its admin and the connection to
+    # the sales database; a later start finds them there. Written here rather
+    # than in a script file, which a Windows checkout would break.
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        superset db upgrade
+        superset fab create-admin --username admin --firstname Demo --lastname Admin \
+          --email admin@example.com --password admin || true
+        superset init
+        superset set-database-uri -d "Satış (demo)" \
+          -u postgresql+psycopg2://satis_ss:satis_ss@db:5432/satis
+        exec gunicorn -w 2 -b 0.0.0.0:8088 --timeout 120 "superset.app:create_app()"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health', timeout=5)"]
+      interval: 5s
+      timeout: 6s
+      retries: 60
+      start_period: 30s
+
+  # Run, not started: `docker compose run --rm truejoin dashboard ...`. It shares
+  # Superset's network, so the link it prints opens in your browser as it is.
+  truejoin:
+    build:
+      context: ../..
+      args:
+        WITH_MSSQL_ODBC: "0"
+    image: truejoin:demo
+    profiles: [cli]
+    network_mode: "service:superset"
+    depends_on:
+      superset:
+        condition: service_healthy
+    entrypoint: ["truejoin"]
+    environment:
+      APP_ENV: demo
+      CONFIG_PATH: /app/config/dashboard-demo.yaml
+    volumes:
+      - ./config.yaml:/app/config/dashboard-demo.yaml:ro
+      - work:/app/data
+
+volumes:
+  work:

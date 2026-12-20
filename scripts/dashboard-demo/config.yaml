@@ -1,0 +1,24 @@
+# Truejoin for the dashboard demo: the sample sales database and the Superset
+# beside it (docker-compose.yml). Sample accounts in a public repository: for
+# a look on your own machine, never for a server.
+databases:
+  - name: satis
+    type: postgresql
+    host: db
+    port: 5432
+    database: satis
+    username: satis_tj          # reads the catalog and asks for counts and sums
+    password: satis_tj
+
+settings:
+  i18n:
+    default_language: tr
+  dashboards:
+    storage_path: /app/data/profiles
+
+superset:
+  url: http://localhost:8088    # this container shares Superset's network
+  username: admin
+  password: admin
+  connections:
+    satis: "Satış (demo)"

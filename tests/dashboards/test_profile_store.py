@@ -152,7 +152,7 @@ class Installation(AutoStage):
 @pytest.fixture
 def first(tmp_path: Path) -> Installation:
     one = Installation(tmp_path, tmp_path / "kept", "first")
-    result = one.auto("--by", "ayse", input="1\n2\ny\n")
+    result = one.auto("--by", "ayse", input="1\n2\n\ny\n")
     assert result.exit_code == 0 and "Kept as postgres-sale-order-line-" in result.output
     return one
 
@@ -217,7 +217,7 @@ def test_a_kept_profile_that_fails_its_checks_here_gives_way_to_discovery(
     changed = second(tmp_path)
     # This installation adds a fee to every order's total: the lines no longer add up to it.
     changed.gateway.speaking._run("UPDATE sale_order SET amount_untaxed = amount_untaxed + 5")
-    result = changed.auto(input="1\n1\nn\n")
+    result = changed.auto(input="1\n1\n\nn\n")
 
     assert "STOP  header_matches_lines" in result.output
     assert "It does not hold on this database" in result.output

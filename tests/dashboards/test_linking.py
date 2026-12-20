@@ -184,6 +184,56 @@ async def test_an_amount_that_is_not_kept_is_asked_for_as_what_it_is_made_of() -
     assert float(rows[0]["total"]) == 122.60
 
 
+async def test_a_worked_out_amount_the_documents_bear_out_is_offered_first() -> None:
+    world = load_world("odoo")
+    gateway = WorldGateway(world)
+    for statement in (
+        # The invoice keeps its goods' total; its lines keep a price per so many
+        # units, a quantity, a discount in percent, and a kind: goods or deposit.
+        "CREATE TABLE invoice (id INTEGER PRIMARY KEY, issued DATE, goods NUMERIC(12, 2))",
+        "INSERT INTO invoice VALUES (1, DATE '2025-03-01', 210.00), "
+        "(2, DATE '2025-03-02', 139.65), (3, DATE '2025-03-05', 307.50)",
+        "CREATE TABLE invoice_line (invoice_id INTEGER, line_no INTEGER, kind CHAR(1), "
+        "price NUMERIC(12, 2), qty NUMERIC(12, 3), per_units INTEGER, discount NUMERIC(5, 2), "
+        "PRIMARY KEY (invoice_id, line_no))",
+        "INSERT INTO invoice_line VALUES "
+        "(1, 10, 'A', 210.00, 100, 100, 0), (1, 20, 'P', 1.50, 10, 1, 0), "
+        "(2, 10, 'A', 9.80, 15, 1, 5), (2, 20, 'P', 3.10, 15, 1, 0), "
+        "(3, 10, 'A', 205.00, 150, 100, 0), (3, 20, 'P', 1.50, 6, 1, 0)",
+    ):
+        await gateway.execute_query(statement)
+    gateway.world = dataclasses.replace(world, tables=(*world.tables, "invoice", "invoice_line"))
+    profiler = KeysHidden(SqlTableProfiler(gateway, ENGINE_OF[world.dialect], quote=gateway.quote))
+    found = await survey(profiler, limit=20)
+    lines = next(c for c in found.candidates if c.table == "invoice_line")
+    (whose,) = await open_links(profiler, found, lines)
+    of_invoice = next(i for i, c in enumerate(whose.choices) if c.label.startswith("of invoice,"))
+    lines = with_document(found, lines, whose, [of_invoice])
+    for question in await open_columns(profiler, found, lines):
+        found = with_links(found, question, [])
+
+    compiler = SqlglotDatasetCompiler()
+    made = await draft(
+        profiler, found, lines, pattern=PATTERN, dialect="postgres", today=TODAY,
+        compiler=compiler, source=gateway,
+    )  # fmt: skip
+    what = next(q for q in made.questions if q.about == "measure")
+    proven = [c.label for c in what.choices if "adds up" in c.label]
+    # Only the goods add up to the invoice's total, and only with the unit and the percent.
+    assert proven == [
+        "price × qty ÷ per_units, less discount % "
+        "(adds up to its document's total over the lines where kind is A)"
+    ]
+    said = answered(
+        made.profile,
+        what,
+        [what.choices.index(next(c for c in what.choices if c.label == proven[0]))],
+    )
+    assert said.roles["measure_1"].expr == (
+        "f.price * f.qty / NULLIF(f.per_units, 0) * (1 - COALESCE(f.discount, 0) / 100)"
+    )
+
+
 async def test_values_that_take_away_from_the_total_are_asked_about_once_and_last() -> None:
     from truejoin.domain.dashboards.questions import Choice, Question, afterwards
 

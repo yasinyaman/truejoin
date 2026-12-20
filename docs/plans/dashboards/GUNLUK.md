@@ -35,6 +35,41 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi |
 | `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | Gönderildi, PR açıldı |
 
+## 2026-12-20 — Demo: veritabanından Superset'e uçtan uca
+
+Sahibin kararı: spesifik doğrulamalar şimdilik bırakıldı; hedef demo yapılabilir bir sistem.
+
+- **Demo verisi** (`scripts/dashboard-demo/satis.sql`): uydurma bir toptancı, 8 tablo, 4.677 sipariş, 13.987 kalem, iki yıl; `setseed` ile her yüklemede aynı satırlar. İlk sürümde `LATERAL` içindeki `random()` bir kez hesaplanıp bütün kalemleri aynı yaptı; düzeltildi.
+- **Gerçek zincir** (yerel PostgreSQL 16 + Superset 6.1.0): `auto` dört soru sordu (durum, tarih, kırılımlar, onay), `publish` 10 grafik yayınladı; toplam 35.512.190,25 = kaynak. Aynı SQL, aynı yapılandırma ve komutlarla iki kez çalıştırıldı: profilin parmak izi ikisinde de `e3022e97f639`.
+- **Kırılım sorusu:** taslağın ilk dördü (ürün, personel, müşteri, birim) veriyi iyi bölüyor ama demo için zayıf; hangilerinin gösterileceğine veri karar veremez. Komut artık bulunan bütün kırılımları değer sayısıyla listeliyor, ilk dördü işaretli; değiştirilince yalnız onların gerektirdiği join'ler kalıyor. Soru komutta, keşifte değil: tezgâhın soru sayısı değişmedi (sekiz dünya aynı).
+- **Okunur isim:** bir tablonun satırlarını ayıran hem kod hem ad varsa, değerlerinin çoğunda boşluk olan seçiliyor (müşteri `C00012` yerine unvanıyla). Sekiz dünya aynı.
+- **Docker paketi:** `docker-compose.yml` (PostgreSQL, Superset 6.1 + psycopg2, Truejoin), `make dashboard-demo-up` / `make dashboard-demo`. Bu ortam imaj çekemiyor: compose `config` ile doğrulandı, SQL ve yapılandırma yerel sunucularda konteynerdeki sırayla çalıştırıldı. Superset imajı özetle sabitlenmedi.
+
+## 2026-12-20 — Çalıştırmadan sonra: anahtarlar ve hesaplanan tutar (geliştirme ölçüsü)
+
+Dünyalar harcandı; buradaki sayılar sonuç değil, neden bulmak için.
+
+- **Sabit noktalı anahtarlar tam sayı:** `NUMBER(8)`, `DECIMAL(8,0)`, `NUMERIC(12)`. Yalnız charlie'de var; diğer yedi dünya aynı. charlie'de satır tablosu ve iki bağ bulunuyor. Yan etki (kuruşsuz tutar) zaten tam sayı tipli tutarlarda olan davranışla aynı.
+- **Hesaplanan tutar, belge toplamıyla kanıtlanan:** yüzde iskonto, birim başına fiyat (1/10/100/1000), dara farkı. Yalnız belge toplamı tutunca öneriliyor (bütün satırlarda ya da bir kolonun tek değerindeki satırlarda; en çok belgenin olduğu değer). Biçime bakarak önermiyor: 100'e kadar miktar yüzde gibi, kod birim gibi görünüyor (ilk denemede odoo testi bunu yakaladı). charlie'de `MENGE × EPREIS ÷ PREINH, less RABATT %` `POSART = A` satırlarında kanıtlandı. alpha'nın toplamı KDV dahil: kanıtlanamıyor.
+- **Ölçütte hata, dokunulmadı:** `score.py` satırları `row_id` metniyle eşleştiriyor. charlie'nin kâğıdı `BELID * 1000 + POSNR`, keşif `BELID-POSNR` yazıyor: aynı satırlar, hepsi eksik sayılıyor. Aynı yazılışla charlie: rol 2/3, kırılım 3/3, yanlış yok. Ölçüt sahibin onayı olmadan değişmez.
+
+## 2026-12-20 — Görülmemiş dünyalarda tek çalıştırma (Qwen3.8-27B): eşikler tutmadı
+
+Kullanıcı `e05e290`'da, sıcaklık 0, üç kez çalıştırdı; üçü aynı. Arada keşfe dokunulmadı.
+
+| Dünya | Tarih+ölçü | Kırılım (kişi/ad kuralı/model) | İşaretsiz yanlış | Soru (kişi/kural/model) |
+|---|---|---|---|---|
+| alpha | 1/3 | 2/3 / 0/3 / 2/3 | ölçü | 8 / 6 / 6 |
+| bravo | 3/3 | 3/3 / 0/3 / 3/3 | yok | 5 / 4 / 4 |
+| charlie | 0/3 | 0/3 | olgu | 0 |
+
+**Model:** isabet 6/10 (%60, eşik %90), bulma 6/6 (ad kuralı 1/6). Yanlış sayılan dördü (iki depo kolonu → depo, `intDispensedBy` → personel, `intOwnerNo` → sahip) şemada gerçek bağlar; cevap kâğıtları yalnız dashboard'un kullandığı bağları listeliyor. Bu, ölçütü kurarken benim yaptığım bir hata: isabet tam bir bağ listesine göre ölçülmeli. Sonuç değiştirilmedi; bundan sonraki cevap kâğıtları bütün bağları listeleyecek.
+
+**Keşif:**
+- bravo: hepsi doğru.
+- alpha: tutar `(brüt − dara) × fiyat × (1 − iskonto %)`; keşfin önerdiği hesaplanan tutarlardan hiçbiri bu olamıyor ve işaretlemedi.
+- charlie (Oracle): hiçbir şey bulunmadı. Kök neden: `NUMBER(8)` anahtarlar tezgâhta `DECIMAL(8,0)` olarak geliyor ve tutar sanılıyor; satırların belgesi hiç aranmıyor. Ölçeği 0 olan sabit noktalı sayıları tam sayı saymak satır tablosunu ve iki bağı buluyor (çalıştırmadan sonra, sonuç değil); tarih, ölçü, satırlar yine yanlış. Yan etkisi: tutarını `NUMERIC(12,0)` diye kuruşsuz tutan sistemde tutar kolonu tutar olmaktan çıkar. Karar bekliyor.
+
 ## 2026-12-20 — Görülmemiş üç dünya hazır; yerel düzeltmeler dalda
 
 Kullanıcı: "bekleyen işleri bitir".

@@ -29,7 +29,13 @@ import click
 from truejoin.application.container import Container
 from truejoin.application.dashboards.asking import with_effects
 from truejoin.application.dashboards.discovery import survey
-from truejoin.application.dashboards.drafting import DraftError, draft
+from truejoin.application.dashboards.drafting import (
+    DIMENSIONS,
+    DraftError,
+    draft,
+    offered_breakdowns,
+    with_breakdowns,
+)
 from truejoin.application.dashboards.linking import (
     open_columns,
     open_links,
@@ -42,7 +48,13 @@ from truejoin.application.dashboards.service import Dashboards, DashboardsNotCon
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import Pattern, PatternError
 from truejoin.domain.dashboards.profile import Profile, ProfileError
-from truejoin.domain.dashboards.questions import Question, afterwards, answered, follows
+from truejoin.domain.dashboards.questions import (
+    Choice,
+    Question,
+    afterwards,
+    answered,
+    follows,
+)
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.audit import AuditAction, AuditEvent
 from truejoin.ports.dashboard_host import DashboardHostError
@@ -548,6 +560,29 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
             last = afterwards(question, picked, last)
             if not waiting and last is not None:
                 waiting, last = [last], None
+
+        # Which breakdowns the dashboard shows is a choice the data does not settle:
+        # the four the draft ranked first are ticked, the person may swap any.
+        offered = offered_breakdowns(made.breakdowns)
+        if offered and not no_input:
+            current = [r.expr for n, r in profile.roles.items() if n.startswith("dimension_")]
+            breakdowns = Question(
+                about="breakdowns",
+                ask=f"What should the amounts be broken down by (at most {DIMENSIONS})?",
+                choices=tuple(
+                    Choice(label=f"{b.title}: {b.expr}", effect=f"{b.values} values")
+                    for b in offered
+                ),
+                assumed=tuple(i for i, b in enumerate(offered) if b.expr in current),
+                several=True,
+            )
+            picked = put(breakdowns) or []
+            while len(picked) > DIMENSIONS:
+                click.echo(f"  At most {DIMENSIONS}.")
+                picked = _ask(breakdowns)
+            if sorted(offered[i].expr for i in picked) != sorted(current):
+                profile = with_breakdowns(profile, [offered[i] for i in picked])
+                interventions += 1
 
         _show_profile(
             profile,

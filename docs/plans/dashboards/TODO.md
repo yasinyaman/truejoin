@@ -164,7 +164,7 @@ truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
 - [x] Senaryolar gerçek Superset 6.1'de (`tests/dashboards/integration/test_superset_real.py`): yayın → sayılar tutar; tekrar → kopya yok; elle değişiklik → durur; grafik çıkar → artık kalmaz; yetkisiz hesap → iz kalmaz. Bozuk profil → hiçbir şey yazılmaz (birim testi).
 - [x] **En dar Superset rolü ölçüldü:** 9 yetki + yayın yapılan bağlantılara erişim. Her biri tek tek çıkarılıp denendi; hepsi gerekli. Admin gerekmiyor. Belgede (`docs/docs/dashboards.md`).
 - [x] Bulgu: Superset bir nesnenin üstüne yalnız sahibi (ya da admin) yazabiliyor → tek hesapla yayın. Hata mesajı bunu söylüyor.
-- [ ] `docker/superset/` (6.1.0, PostgreSQL meta veritabanı, `mysqlclient`): bu ortamda Docker Hub kapalı; denenmemiş compose dosyası koymadım.
+- [~] `scripts/dashboard-demo/`: PostgreSQL + Superset 6.1 + Truejoin compose. Bu ortamda imaj çekilemiyor; compose doğrulandı, adımlar yerel sunucularda çalıştırıldı. Sahibin makinesinde bir kez çalıştırılmalı. MySQL sürücüsü yok.
 - [ ] Yalnız OIDC ile giriş yapan Superset'te API girişi: denenmedi; belgede "denenmedi" diye yazılı.
 
 **🛑 Kontrol noktası 1.** İki sistem testi şemasında dashboard sayıları hakemle tutmalı. Kullanıcı ekranı görür.
@@ -255,7 +255,7 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 - Durduran kontrol ya da açık soru varsa onaylanmaz, taslak yazılır. Onaylanırsa cevap sayısı profile yazılır (`questions_asked`).
 - Hiçbir şey yayınlanmaz; çıktı bir profil dosyasıdır. Denetim kaydına yazılır.
 - [ ] `--yes` (parmak izi tutan onaylı profil için): profil deposu gerektirir, Faz 3.
-- [ ] Boyutları ekrandan değiştirme yok; dosya düzenlenir.
+- [x] Kırılımlar `auto`'da soruluyor (bulunanların hepsi, ilk dördü işaretli).
 
 ### [ ] F2.8 Kataloğa bağlama (O)
 - Onaylanan profilin ölçüleri kataloğa taslak ölçü olarak yazılır (`catalog_review.add_sql_attributes`, `certified=False`).
@@ -338,7 +338,12 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 - [x] Bağlanan tablonun etiketi dışındaki metin kolonları da kırılım olarak sunuluyor (şehir, grup kodu, ürün adı), tablo başına en çok 4, etiketten sonra — 2026-12-20. Harcanmış üç dünyada kırılım 3/9 → 7/9 (%78; eşik %80).
 - [x] Olgu ve belgenin bir adım ötesi de aynı listede soruluyor (müşteri → ülke), kolon başına en olası tablo — 2026-12-20 (`feat/f5.4-deeper-links`). Ek soru yok; liste uzuyor (dolibarr dünyasında 22 satır). İkinci adımdaki tablonun diğer metin kolonları da kırılım olarak sunuluyor. Harcanmış üç dünyada kırılım 7/9 → 9/9.
 - [~] Listeden seçimi yerel modele yaptırmak ve kazancı ölçmek — ölçüm kodu hazır (`bench/discovery/model_run.py`, `application/dashboards/choosing.py`), **model henüz çalıştırılmadı** (bu ortamda model yok). Ölçüt çalıştırmadan önce yazıldı: model seçtiği bağların ≥ %90'ında haklı, ad kuralından ≥ 10 puan fazla doğru bağ buluyor, her cevabı okunabiliyor. Ürüne (komuta) bağlanmadı; ölçüm iyi çıkarsa bağlanacak.
-- [~] Yeni, görülmemiş şemalar: `bench/discovery/unseen/` hazır (bir ajan yazdı, geliştirici okumadı). Kalan: Qwen'le tek çalıştırma.
+- [x] Görülmemiş şemalarda tek çalıştırma (Qwen3.8-27B, 2026-12-20): eşikler tutmadı. Model isabeti %60 (yanlış sayılan dördü kâğıtta olmayan gerçek bağlar), bulma %100; keşif bravo'da doğru, alpha'da ölçü, charlie'de (Oracle) hiçbir şey.
+- [ ] Cevap kâğıtları bütün bağları listelesin (isabet ölçüsü buna dayanıyor).
+- [x] Ölçeği 0 olan sabit noktalı sayılar tam sayı (onaylandı; diğer dünyalar aynı).
+- [x] Yüzde iskonto, birim başına fiyat, dara: belge toplamı tutunca öneriliyor.
+- [ ] KDV dahil belge toplamı: satır tutarı × (1 + KDV) ile kanıtlama (alpha'nın biçimi).
+- [ ] Ölçüt: satırlar `row_id` metniyle değil, satırın kendisiyle eşleşsin (charlie'de doğru taslak sıfır alıyor). Sahibin kararı.
 
 ---
 
