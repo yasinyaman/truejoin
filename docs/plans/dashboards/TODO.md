@@ -338,7 +338,7 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 - [x] Bağlanan tablonun etiketi dışındaki metin kolonları da kırılım olarak sunuluyor (şehir, grup kodu, ürün adı), tablo başına en çok 4, etiketten sonra — 2026-12-20. Harcanmış üç dünyada kırılım 3/9 → 7/9 (%78; eşik %80).
 - [x] Olgu ve belgenin bir adım ötesi de aynı listede soruluyor (müşteri → ülke), kolon başına en olası tablo — 2026-12-20 (`feat/f5.4-deeper-links`). Ek soru yok; liste uzuyor (dolibarr dünyasında 22 satır). İkinci adımdaki tablonun diğer metin kolonları da kırılım olarak sunuluyor. Harcanmış üç dünyada kırılım 7/9 → 9/9.
 - [~] Listeden seçimi yerel modele yaptırmak ve kazancı ölçmek — ölçüm kodu hazır (`bench/discovery/model_run.py`, `application/dashboards/choosing.py`), **model henüz çalıştırılmadı** (bu ortamda model yok). Ölçüt çalıştırmadan önce yazıldı: model seçtiği bağların ≥ %90'ında haklı, ad kuralından ≥ 10 puan fazla doğru bağ buluyor, her cevabı okunabiliyor. Ürüne (komuta) bağlanmadı; ölçüm iyi çıkarsa bağlanacak.
-- [ ] Yeni, görülmemiş şemalar: bu ölçümlerin hiçbiri "görülmemiş şema" iddiası değildir.
+- [~] Yeni, görülmemiş şemalar: `bench/discovery/unseen/` hazır (bir ajan yazdı, geliştirici okumadı). Kalan: Qwen'le tek çalıştırma.
 
 ---
 

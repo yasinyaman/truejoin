@@ -28,8 +28,9 @@ from truejoin.ports.text_generation import TextGenerator
 LINK_QUESTIONS = frozenset({"document", "links"})
 #: Columns listed for one table in the prompt.
 COLUMNS_SHOWN = 40
-#: Tokens the model may answer with.
-ANSWER_TOKENS = 400
+#: Tokens the model may answer with. A reasoning model's thinking counts against them:
+#: qwen3.8-27b thought 7,786 on the Logo world, and at 400 answered nothing.
+ANSWER_TOKENS = 16000
 
 SYSTEM = (
     "You look at a relational database that declares no foreign keys and keys its "

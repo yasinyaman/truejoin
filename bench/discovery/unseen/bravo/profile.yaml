@@ -1,0 +1,33 @@
+# Unseen: the answer, written by hand. Not to be read while developing discovery.
+# chrConsultType: R routine, E emergency, Q an estimate (a quote, not a bill).
+# chrLineType: C a charge, N a note. A consultation not billed yet still counts:
+# the work was done that day; dtmBilled is empty until it is billed.
+format: truejoin-profile/0
+pattern: transactions@0.1.0
+dialect: tsql
+fact: {alias: l, table: tblConsultLine}
+joins:
+  - {alias: c, table: tblConsult, match: {intConsultID: l.intConsultNo}, type: inner, evidence: {source: human}}
+  - {alias: i, table: tblItemMaster, match: {intItemID: l.intItemNo}, evidence: {source: human}}
+  - {alias: s, table: tblClinic, match: {intClinicID: c.intSiteNo}, evidence: {source: human}}
+  - {alias: p, table: tblPet, match: {intPetID: c.intPatientNo}, evidence: {source: human}}
+filters:
+  - expr: c.bitVoid = 0
+    reason: {en: "A voided consultation is kept, flagged"}
+    evidence: {source: human}
+  - expr: c.chrConsultType <> 'Q'
+    reason: {en: "An estimate is a quote, not a bill"}
+    evidence: {source: human}
+  - expr: l.chrLineType = 'C'
+    reason: {en: "Note lines charge nothing"}
+    evidence: {source: human}
+header: {alias: c, total: c.curNetTotal}
+roles:
+  row_id: {expr: l.intLineID}
+  document_id: {expr: c.intConsultID, title: {en: Consultations}}
+  date: {expr: CAST(c.dtmArrived AS DATE), title: {en: Consultation date}}
+  measure_1: {expr: l.curLineNet, title: {en: Net revenue}}
+  measure_2: {expr: l.decQty, title: {en: Quantity}}
+  dimension_1: {expr: i.strItemGroup, title: {en: Item group}}
+  dimension_2: {expr: s.strClinicName, title: {en: Clinic}}
+  dimension_3: {expr: p.strSpecies, title: {en: Species}}

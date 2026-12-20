@@ -1,0 +1,67 @@
+# Worked out by hand from data.sql; nothing here was copied from a run.
+# Documents that count: 2, 3, 5, 8 (RE, posted). Article lines:
+#   2/10: 10 x 16.90                 = 169.00
+#   2/30: 100 x 210.00 / 100         = 210.00
+#   3/10: 20 x 6.20                  = 124.00
+#   3/30: 15 x 9.80 x 0.95           = 139.65
+#   3/50: 30 x 18.40 x 0.95          = 524.40
+#   5/10: 150 x 205.00 / 100         = 307.50
+#   5/30: 10 x 6.20                  =  62.00
+#   8/10: 8 x 9.80                   =  78.40
+#   8/30: 6 x 16.90 x 0.90           =  91.26
+#   sum                              = 1706.21
+#   (headers' WARENWERT: 379.00 + 788.05 + 369.50 + 169.66 = 1706.21)
+# Quantity (crates and litres, see the unit): 10 + 100 + 20 + 15 + 30 + 150 + 10 + 8 + 6 = 349
+# By group: BIER 169 + 210 + 524.40 + 307.50 + 91.26 = 1302.16; WASS 124 + 62 = 186.00;
+#   AFG 139.65 + 78.40 = 218.05
+# By city (invoice recipient): Regensburg (2) 379.00; Landshut (3, 5) 788.05 + 369.50;
+#   Kelheim (8) 169.66
+# By rep: Bauer (2, 5) 379.00 + 369.50; Schulte (3, 8) 788.05 + 169.66
+dialect: oracle
+referee:
+  rows: 9
+  documents: 4
+  measure_1: "1706.21"
+  measure_2: "349"
+  header:
+    sql: SELECT SUM(WARENWERT) FROM BELKOPF WHERE BELART = 'RE' AND STAT = 'G'
+    gives: "1706.21"
+by:
+  dimension_1: {BIER: "1302.16", WASS: "186.00", AFG: "218.05"}
+  dimension_2: {Regensburg: "379.00", Landshut: "1157.55", Kelheim: "169.66"}
+  dimension_3: {"Bauer, M.": "748.50", "Schulte, A.": "957.71"}
+traps:
+  confirmation_and_invoice:
+    why: An order confirmation and the invoice that follows it carry the same lines
+    sql: >
+      SELECT SUM(p.MENGE * p.EPREIS / p.PREINH * (1 - p.RABATT / 100)) FROM BELPOS p
+      JOIN BELKOPF k ON k.BELID = p.BELID WHERE k.STAT = 'G' AND p.POSART = 'A'
+    gives: "2085.21"
+    caught_by: excluded_share
+  drafts_and_cancelled:
+    why: Entered and cancelled invoices are rows too
+    sql: >
+      SELECT SUM(p.MENGE * p.EPREIS / p.PREINH * (1 - p.RABATT / 100)) FROM BELPOS p
+      JOIN BELKOPF k ON k.BELID = p.BELID WHERE k.BELART = 'RE' AND p.POSART = 'A'
+    gives: "2349.51"
+    caught_by: excluded_share
+  deposit_counted:
+    why: Deposit lines are on the invoice but are not sales
+    sql: >
+      SELECT SUM(p.MENGE * p.EPREIS / p.PREINH * (1 - p.RABATT / 100)) FROM BELPOS p
+      JOIN BELKOPF k ON k.BELID = p.BELID WHERE k.BELART = 'RE' AND k.STAT = 'G'
+    gives: "2173.71"
+    caught_by: header_matches_lines
+  price_unit_ignored:
+    why: Keg beer is priced per hectolitre and sold by the litre
+    sql: >
+      SELECT SUM(p.MENGE * p.EPREIS * (1 - p.RABATT / 100)) FROM BELPOS p
+      JOIN BELKOPF k ON k.BELID = p.BELID
+      WHERE k.BELART = 'RE' AND k.STAT = 'G' AND p.POSART = 'A'
+    gives: "52938.71"
+    caught_by: header_matches_lines
+  goods_recipient:
+    why: The goods' recipient is empty when it is the invoice's recipient
+    sql: SELECT COUNT(*) FROM BELKOPF WHERE BELART = 'RE' AND STAT = 'G' AND WAREMPF IS NULL
+    gives: "3"
+    caught_by: none (a join on it loses most documents' customer)
