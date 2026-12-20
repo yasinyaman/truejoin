@@ -535,6 +535,11 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Discovery reads the approved catalog.** `dashboard auto` and the console's
+  Dashboards page read Truejoin's catalog of the database when it is approved:
+  a relationship it verified links tables the database declares no key between
+  (checked against the data first; the profile says it rests on `catalog`), and
+  the reviewed tables' human names title the breakdowns. A draft is not read.
 - **Dashboards from the console.** Administration has a sixth page,
   **Dashboards**: find a dashboard in a database one question at a time,
   certify what it reads, publish it to Superset, see what Superset holds,

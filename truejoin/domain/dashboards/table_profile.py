@@ -88,6 +88,8 @@ class Reference:
     declared: bool = True
     #: Not declared, and a person said it is right when asked.
     confirmed: bool = False
+    #: Not declared: an approved catalog says so, and the data bears it out here.
+    catalogued: bool = False
 
 
 @dataclass(frozen=True, slots=True)

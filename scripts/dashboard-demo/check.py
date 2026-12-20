@@ -107,16 +107,18 @@ def answer(question: dict) -> list[int]:
     return [question["assumed"][0] if question["assumed"] else 0]
 
 
-def walk() -> tuple[list[dict], dict]:
+def walk() -> tuple[list[dict], dict, dict]:
     answers: list[dict] = []
     asked: list[str] = []
+    labels: dict[str, list[str]] = {}
     for _ in range(20):
         data = ok("/dashboards/discover", {"database": "satis", "answers": answers})
         assert len(data["asked"]) == len(answers), data["asked"]
         question = data["question"]
         if question is None:
-            return answers, data
+            return answers, data, labels
         asked.append(question["ask"])
+        labels[question["about"]] = [c["label"] for c in question["choices"]]
         answers.append(
             {
                 "about": question["about"],
@@ -169,8 +171,22 @@ def main() -> None:
     assert status == 409, (status, wrong)
     checks.append("an answer for another question is refused (409)")
 
-    answers, done = walk()
+    answers, done, labels = walk()
+    # No link question: siparis.personel_id declares no key, the approved catalog says it.
     assert [a["about"] for a in answers] == ["rows", "date", "breakdowns"], answers
+    notes = done["survey"]["notes"]
+    assert any(
+        n.startswith("Truejoin's approved catalog was read")
+        and "siparis.personel_id -> personel.id" in n
+        for n in notes
+    ), notes
+    joins = {j["table"]: j["evidence"] for j in done["profile"]["joins"]}
+    assert joins["personel"] == "catalog", joins
+    for named in ("Satış temsilcisi: t6.ad_soyad", "Ürün grubu: t2.ad", "İl: t4.ad"):
+        assert named in labels["breakdowns"], labels["breakdowns"]
+    checks.append(
+        "the approved catalog read: the sales rep linked by it (not declared), its names offered"
+    )
     assert done["can_certify"] is True and done["stops"] == [], done["checks"]
     roles = {r["name"]: r["expr"] for r in done["profile"]["roles"]}
     assert sorted(v for k, v in roles.items() if k.startswith("dimension_")) == sorted(BREAKDOWNS)

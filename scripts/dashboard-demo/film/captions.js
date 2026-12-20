@@ -50,6 +50,29 @@ const PARTS = [
     },
   },
   {
+    slug: "catalog",
+    title: { en: "The approved catalog", tr: "Onaylı katalog" },
+    about: {
+      en: "What Truejoin's catalog says about the sales tables: names, descriptions, and a link the database itself does not declare.",
+      tr: "Truejoin kataloğunun satış tabloları hakkında söyledikleri: adlar, açıklamalar ve veritabanının kendisinin bildirmediği bir bağ.",
+    },
+    lines: {
+      screen: {
+        en: "Catalog: satis is approved. Written for the demo where a model's analysis and a review would be",
+        tr: "Katalog: satis onaylı. Demo için, bir modelin analizi ve bir incelemenin yerine yazıldı",
+      },
+      tables: { en: "Every table approved: what it is called and what it holds", tr: "Her tablo onaylı: adı ve ne tuttuğu" },
+      name: { en: "personel, for people: \"Sales rep\"", tr: "personel, insanlar için: \"Sales rep\"" },
+      tr: { en: "The same in Turkish: \"Satış temsilcisi\"", tr: "Aynısı Türkçe: \"Satış temsilcisi\"" },
+      rel: { en: "siparis.personel_id: the database declares no foreign key for it", tr: "siparis.personel_id: veritabanı bunun için yabancı anahtar bildirmiyor" },
+      verified: { en: "The catalog says it points at personel.id, verified by the data", tr: "Katalog personel.id'yi gösterdiğini söylüyor; veriyle doğrulanmış" },
+      read: {
+        en: "Discovery reads an approved catalog, never a draft: these names and this link go into the dashboard",
+        tr: "Keşif yalnızca onaylı kataloğu okur, taslağı asla: bu adlar ve bu bağ panoya girer",
+      },
+    },
+  },
+  {
     slug: "superset",
     title: { en: "Superset configuration and connection", tr: "Superset yapılandırması ve bağlantısı" },
     about: {
@@ -80,20 +103,29 @@ const PARTS = [
     slug: "discovery",
     title: { en: "Discovery and certification", tr: "Keşif ve onay" },
     about: {
-      en: "Truejoin reads the catalog and asks for counts and sums, asks what the data cannot say, and a person certifies the profile.",
-      tr: "Truejoin kataloğu okur, sayı ve toplam sorar, verinin söyleyemediğini sorar; profili bir kişi onaylar.",
+      en: "Truejoin reads the database's own catalog and its approved one, asks for counts and sums, asks what the data cannot say, and a person certifies the profile.",
+      tr: "Truejoin veritabanının kendi kataloğunu ve onaylı kataloğu okur, sayı ve toplam sorar, verinin söyleyemediğini sorar; profili bir kişi onaylar.",
     },
     lines: {
       page: { en: "Administration › Dashboards: no profile is certified yet", tr: "Yönetim › Dashboard'lar: henüz onaylı profil yok" },
       start: { en: "Find a dashboard in satis: no rows are copied, only counts and sums are asked", tr: "satis içinde dashboard bul: satır kopyalanmaz, yalnızca sayı ve toplam sorulur" },
       survey: { en: "What a dashboard could be made from, and why", tr: "Neyden dashboard yapılabileceği ve neden" },
+      catalog: {
+        en: "The approved catalog was read: one link the database does not declare, eight table names",
+        tr: "Onaylı katalog okundu: veritabanının bildirmediği bir bağ, sekiz tablo adı",
+      },
       rows: { en: "Which orders count? Each status with how many rows and how much money", tr: "Hangi siparişler sayılsın? Her durum, kaç satır ve ne kadar tutar olduğuyla" },
       date: { en: "Which date is the sale's: the order's, or when the record was made?", tr: "Satışın tarihi hangisi: siparişin mi, kaydın oluşturulduğu an mı?" },
       change: { en: "An answer can be changed: Change goes back to that question", tr: "Bir cevap değiştirilebilir: Değiştir o soruya geri döner" },
       again: { en: "Answered again: the order date", tr: "Yeniden cevaplandı: sipariş tarihi" },
       dims: { en: "What to break it down by: at most four, each with how many values it has", tr: "Neye göre kırılsın: en fazla dört, her birinin kaç değeri olduğuyla" },
+      names: {
+        en: "Named as the catalog names them. The sales rep is offered only because the catalog links it",
+        tr: "Kataloğun verdiği adlarla. Satış temsilcisi yalnızca katalog bağladığı için sunuluyor",
+      },
       picked: { en: "Product group, customer segment, city, sales rep", tr: "Ürün grubu, müşteri segmenti, il, satış temsilcisi" },
       profile: { en: "The profile: every part with what it rests on (the schema, a check, or a person)", tr: "Profil: her parça neye dayandığıyla (şema, bir kontrol ya da bir kişi)" },
+      joined: { en: "The sales rep's join rests on the catalog, and says so", tr: "Satış temsilcisinin birleşimi kataloğa dayanıyor ve bunu söylüyor" },
       checks: { en: "The checks: the lines add up to each order's total. Nothing says stop", tr: "Kontroller: satırlar her siparişin toplamını tutuyor. Durdurması gereken bir şey yok" },
       certify: { en: "Certify and keep: only a certified profile is published", tr: "Onayla ve sakla: yalnızca onaylı profil yayımlanır" },
       kept: { en: "Kept, with who certified it and how many questions it took", tr: "Saklandı; kimin onayladığı ve kaç soru sorulduğuyla" },
@@ -150,11 +182,15 @@ const PARTS = [
       tr: "Superset'te elle değiştirilmiş bir grafik, üzerine yazılmadan önce fark edilir; denetim kaydı; panonun kaldırılması ve profilin unutulması.",
     },
     lines: {
-      edit: {
-        en: "Someone renames a chart through Superset's own API",
-        tr: "Biri Superset'in kendi API'si üzerinden bir grafiğin adını değiştiriyor",
+      open: { en: "In the console: the published dashboard, Open in Superset", tr: "Konsolda: yayımlanan pano, Superset'te aç" },
+      edit: { en: "Someone changes a chart by hand: its title, in the chart's own screen", tr: "Biri bir grafiği elle değiştiriyor: başlığını, grafiğin kendi ekranında" },
+      typed: { en: "A new title: \"Ürün grubuna göre ciro\"", tr: "Yeni başlık: \"Ürün grubuna göre ciro\"" },
+      nosave: {
+        en: "Superset will not overwrite it: the chart is managed elsewhere. Only Save as…, a new chart",
+        tr: "Superset üzerine yazmıyor: grafik dışarıdan yönetiliyor. Yalnızca Farklı kaydet…, yeni bir grafik",
       },
-      renamed: { en: "Renamed: \"Ürün grubuna göre ciro\"", tr: "Adı değişti: \"Ürün grubuna göre ciro\"" },
+      api: { en: "Its API still takes the change: a script, run as Superset's admin", tr: "API'si değişikliği yine de kabul ediyor: Superset'in admin'i olarak çalışan bir betik" },
+      renamed: { en: "On the dashboard: \"Ürün grubuna göre ciro\"", tr: "Panoda: \"Ürün grubuna göre ciro\"" },
       again: { en: "Back in the console: Publish again", tr: "Konsola dönüş: yeniden Yayımla" },
       drift: { en: "Superset says what was changed there since: the chart, by its new name", tr: "Superset'te o zamandan beri neyin değiştiği: grafik, yeni adıyla" },
       refused: { en: "Publishing does not write over it unasked", tr: "Yayımlama sormadan üzerine yazmaz" },
@@ -164,7 +200,7 @@ const PARTS = [
       audit: { en: "Administration › Audit: who certified and published what. Names only, no value and no SQL", tr: "Yönetim › Denetim: kim neyi onayladı ve yayımladı. Yalnızca adlar; değer ve SQL yok" },
       remove: { en: "Remove from Superset: the dashboard, its charts and its dataset", tr: "Superset'ten kaldır: pano, grafikleri ve veri kümesi" },
       removed: { en: "Removed. The profile is kept", tr: "Kaldırıldı. Profil saklanıyor" },
-      gone: { en: "In Superset: the dashboard is gone", tr: "Superset'te: pano artık yok" },
+      gone: { en: "Superset's list of dashboards: it is gone", tr: "Superset'in pano listesi: pano artık yok" },
       forget: { en: "Forget: the profile is no longer kept here", tr: "Unut: profil artık burada saklanmıyor" },
       end: { en: "From a database to a certified dashboard, all from the console", tr: "Bir veritabanından onaylı bir panoya, hepsi konsoldan" },
     },

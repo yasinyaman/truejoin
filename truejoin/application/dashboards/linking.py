@@ -23,9 +23,10 @@ from truejoin.application.dashboards.discovery import (
     offers,
     supposed_references,
 )
+from truejoin.domain.catalog.join_graph import JoinEdge
 from truejoin.domain.dashboards.questions import Choice, Question
 from truejoin.domain.dashboards.table_profile import Reference, TableProfile
-from truejoin.ports.table_profiler import TableProfiler
+from truejoin.ports.table_profiler import TableProfileError, TableProfiler
 
 #: How many links are listed for one table.
 LINKS_LISTED = 9
@@ -201,3 +202,60 @@ def with_links(found: Survey, question: Question, picked: Sequence[int]) -> Surv
             profile, references=(*profile.references, *references.values())
         )
     return dataclasses.replace(found, profiles=profiles, asked=found.asked | set(confirmed))
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Catalogued:
+    """What an approved catalog added to a survey."""
+
+    found: Survey
+    #: The links taken, as ``table.column -> table.column``.
+    taken: tuple[str, ...]
+    #: Links the catalog states that the data here does not bear out.
+    refused: tuple[str, ...]
+
+
+async def with_catalog(
+    profiler: TableProfiler, found: Survey, edges: Sequence[JoinEdge]
+) -> Catalogued:
+    """``found`` with the links an approved catalog states where the database declares none.
+
+    ``edges`` are the catalog's verified relationships, many side first
+    (``relationship_edges``). The catalog was checked against the data when it
+    was analysed; this database may not be that one, so each link is checked
+    again here: every value of the column must be a key of the other table.
+    A column the database already links is left as the database says.
+    """
+    profiles = dict(found.profiles)
+    taken: list[str] = []
+    refused: list[str] = []
+    for edge in edges:
+        holder = profiles.get(edge.table)
+        target = profiles.get(edge.ref_table)
+        if holder is None or target is None:
+            continue
+        if any(r.column == edge.column for r in holder.references):
+            continue
+        if edge.column not in {c.name for c in holder.columns} or edge.ref_column not in {
+            c.name for c in target.columns
+        }:
+            continue
+        said = f"{edge.table}.{edge.column} -> {edge.ref_table}.{edge.ref_column}"
+        try:
+            values, missing = await profiler.missing_from(
+                edge.table, edge.column, edge.ref_table, edge.ref_column
+            )
+        except TableProfileError:
+            refused.append(said)
+            continue
+        if not values or missing:
+            refused.append(said)
+            continue
+        reference = Reference(
+            edge.column, edge.ref_table, edge.ref_column, declared=False, catalogued=True
+        )
+        profiles[edge.table] = dataclasses.replace(
+            holder, references=(*holder.references, reference)
+        )
+        taken.append(said)
+    return Catalogued(dataclasses.replace(found, profiles=profiles), tuple(taken), tuple(refused))

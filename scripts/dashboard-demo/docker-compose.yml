@@ -113,9 +113,12 @@ services:
       CONFIG_PATH: /app/config/console.yaml
     volumes:
       - ./console.yaml:/app/config/console.yaml:ro
+      - ./catalogs:/app/seed/catalogs:ro
       - work:/app/data
-    # The key that encrypts what the console keeps (the database's password) is
-    # made on the first start and kept in the volume, so none is in this repository.
+    # On the first start, kept in the volume: the key that encrypts what the
+    # console keeps (the database's password), so none is in this repository, and
+    # the approved catalog of satis (catalogs/, make_catalog.py), copied to where
+    # a review may change it. The commands read the same copy.
     entrypoint:
       - sh
       - -c
@@ -123,6 +126,12 @@ services:
         set -e
         umask 077
         [ -s /app/data/secret.key ] || python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > /app/data/secret.key
+        python -c "
+        from truejoin.adapters.outbound.catalog_store.file_store import CatalogFileStore as Store
+        seed, kept = Store('/app/seed/catalogs'), Store('/app/data/catalogs')
+        for name in sorted(set(seed.list_catalogs()) - set(kept.list_catalogs())):
+            kept.save(seed.load(name))
+        "
         TRUEJOIN_SECRET_KEY="$$(cat /app/data/secret.key)" exec truejoin serve
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]

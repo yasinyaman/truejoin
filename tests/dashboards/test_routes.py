@@ -197,3 +197,21 @@ def test_without_authentication_outside_development_nothing_is_written(tmp_path:
         "/dashboards/certify", json={"database": "erp", "answers": answers}
     )
     assert refused.status_code == 409
+
+
+def test_the_walk_reads_the_approved_catalog_and_says_so(console: Console) -> None:
+    from tests.dashboards.test_catalog import catalog
+    from truejoin.domain.catalog.catalog import CatalogStatus
+
+    console.stage.catalog = catalog()
+    said = console.step([]).json()
+    # The odoo world declares sale_order.team_id: the catalog needs to add nothing.
+    assert "Truejoin's approved catalog was read: 0 link(s)" in " ".join(said["survey"]["notes"])
+
+    console.stage.catalog = catalog(status=CatalogStatus.draft)
+    said = console.step([]).json()
+    assert any("is a draft: not read" in note for note in said["survey"]["notes"])
+
+    console.stage.catalog = None
+    said = console.step([]).json()
+    assert not [note for note in said["survey"]["notes"] if "catalog" in note.lower()]

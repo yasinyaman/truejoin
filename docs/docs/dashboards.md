@@ -70,7 +70,13 @@ truejoin dashboard auto -d erp
 ```
 
 This reads the database's catalog and asks it for counts and sums (no rows
-are copied), then:
+are copied). When Truejoin holds an **approved** catalog of the database (the
+console's Catalog screen), that is read too: a relationship it verified
+links two tables the database declares no key between, once the data here
+bears it out (every value of the column is a key of the other table), and the
+profile says that part rests on `catalog`; the reviewed tables' human names
+title the breakdowns ("Satış temsilcisi" for `personel`). A draft catalog is
+not read. Then:
 
 1. lists the tables a dashboard could be made from, with why: a table with
    amounts and a date, or the lines of one (`order lines, lines of orders

@@ -264,6 +264,7 @@ const GUIDE = [
               tr("On [Dashboards](#admin/dashboards), press **Find a dashboard**, pick the **Database** and press **Start**."),
               tr("Its catalog is read and it is asked for counts and sums; no rows are copied. What the data cannot say is asked one question at a time: which rows count, which date is the sale's, what to break the amounts down by. Each choice says what it comes to. Pick and press **Next**."),
               tr("The answers so far are listed above the question. **Change** goes back to one of them, **Back** to the last."),
+              tr("When the database has an approved catalog here, it is read too: a relationship it verified links tables the database declares no key between (checked against the data first, and marked `catalog`), and its tables' names title the breakdowns. A draft catalog is not read."),
               tr("At the end the profile is shown with what each part rests on, and its checks. **Certify and keep** certifies it in your name and keeps it here. A check that says stop leaves it uncertified."),
               tr("Under **Certified profiles**, press **Publish**, pick the database to **Publish from**, give it a **Title** if you like, and press **Publish**. The dashboard is tried first and its totals compared with the source's; then **Open in Superset** opens it."),
             ],

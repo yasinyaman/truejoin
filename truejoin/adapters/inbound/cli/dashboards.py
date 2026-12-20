@@ -504,6 +504,7 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
                 dashboards, profiler, gateway, pattern=pattern, dialect=dialect,
                 languages=languages, ask=put, pick_table=pick_table, ask_again=ask_again,
                 table=table, breakdowns=not no_input, surveyed=surveyed,
+                catalog=container.repository.load(database),
             )  # fmt: skip
         except DiscoveryError as error:
             raise click.ClickException(str(error)) from None

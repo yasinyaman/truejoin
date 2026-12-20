@@ -19,6 +19,8 @@ settings:
         permissions: [all]
   dashboards:
     storage_path: /app/data/profiles
+  catalog:                         # the approved catalog of satis, seeded by the console's first start
+    storage_path: /app/data/catalogs
   audit:                           # certifying and publishing are kept here (Audit page)
     enabled: true
     file: /app/data/audit.jsonl

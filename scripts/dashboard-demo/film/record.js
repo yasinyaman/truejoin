@@ -3,7 +3,7 @@
 // another: each starts where the one before left the console and Superset.
 //
 //   node scripts/dashboard-demo/film/record.js setup        # plays demo-out/film/setup.cast (terminal.py)
-//   node scripts/dashboard-demo/film/record.js database     # ... superset, discovery, publishing, dashboard, updates
+//   node scripts/dashboard-demo/film/record.js database     # ... catalog, superset, discovery, publishing, dashboard, updates
 //   node scripts/dashboard-demo/film/record.js cards        # the title card of each part, as PNG
 //
 // Each writes demo-out/film/NN-<part>.webm and NN-<part>.json (when each caption
@@ -14,6 +14,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const { spawn } = require("child_process");
 const { chromium } = require("playwright");
 const { drawOverlay } = require("../../demo/overlay");
 const { PARTS } = require("./captions");
@@ -25,6 +26,10 @@ const KEY = "demo-dashboards-admin-7d2c5e91";
 const OUT = path.resolve(process.env.OUT || "demo-out", "film");
 const SIZE = { width: 1280, height: 720 };
 const TITLE = "Satış (demo)";
+const ROOT = path.resolve(__dirname, "../../..");
+// The chart renamed by hand in part `updates`, and its name after.
+const CHART = "Ürün grubu kırılımında Tutar";
+const RENAMED = "Ürün grubuna göre ciro";
 // The README's four breakdowns: product group, customer segment, city, sales rep.
 const BREAKDOWNS = ["t2.ad", "t3.segment", "t4.ad", "t6.ad_soyad"];
 
@@ -117,11 +122,44 @@ const signedIn = async (page) => {
 };
 const supersetLogin = path.join(OUT, "superset-session.json");
 
+// Superset's page is shown only once it is drawn: something of `ready` on it and
+// no loading indicator for a moment. The caption waits for it, not the other way.
+const settled = async (page, ready = "[data-test=chart-container]") => {
+  await page.waitForFunction((sel) => {
+    const now = Date.now();
+    const busy = [...document.querySelectorAll("[data-test=loading-indicator]")].some((e) => e.getClientRects().length);
+    if (busy || !document.querySelector(sel) || window.__busyAt === undefined) {
+      window.__busyAt = now;
+      return false;
+    }
+    return now - window.__busyAt > 700;
+  }, ready, { timeout: 120000, polling: 100 });
+};
+
+// A terminal on the page, the way part `setup` shows one.
+const terminalPage = async (page, xterm, rows) => {
+  await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
+    html,body{margin:0;height:100%;background:#161616}
+    #head{height:56px;display:flex;align-items:center;gap:14px;padding:0 28px;color:#f4f4f4;border-bottom:1px solid #393939;font:16px "IBM Plex Sans",system-ui,sans-serif}
+    #head b{font-size:19px} #head span{color:#a8a8a8}
+    #wrap{padding:12px 24px 0 24px}</style></head>
+    <body><div id="head"><b>truejoin</b><span>scripts/dashboard-demo</span></div><div id="wrap"><div id="t"></div></div></body></html>`);
+  // setContent wrote a new document: the overlay is drawn into it again.
+  await page.evaluate(() => delete window.__demo);
+  await page.evaluate(drawOverlay);
+  await page.addStyleTag({ path: path.join(xterm, "css/xterm.css") });
+  await page.addScriptTag({ path: path.join(xterm, "lib/xterm.js") });
+  await page.evaluate((size) => {
+    window.term = new Terminal({ cols: size.cols, rows: size.rows, fontSize: 15, lineHeight: 1.1, fontFamily: '"DejaVu Sans Mono", monospace', theme: { background: "#161616", foreground: "#e0e0e0" } });
+    window.term.open(document.getElementById("t"));
+  }, rows);
+};
+const XTERM = path.resolve(process.env.XTERM || "demo-out/node_modules/@xterm/xterm");
+
 const parts = {
   // 1. The terminal: a session terminal.py kept, played in xterm.js.
   async setup(browser, part) {
     const cast = fs.readFileSync(path.join(OUT, "setup.cast"), "utf8").trim().split("\n");
-    const xterm = path.resolve(process.env.XTERM || "demo-out/node_modules/@xterm/xterm");
     // [text in the output, caption, how long to hold it]
     const cues = [
       ["make dashboard-demo-down", "down", 2600],
@@ -135,22 +173,8 @@ const parts = {
       ["connections:", "connections", 5200],
     ];
     await film(browser, part, async ({ page, say }) => {
-      await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
-        html,body{margin:0;height:100%;background:#161616}
-        #head{height:56px;display:flex;align-items:center;gap:14px;padding:0 28px;color:#f4f4f4;border-bottom:1px solid #393939;font:16px "IBM Plex Sans",system-ui,sans-serif}
-        #head b{font-size:19px} #head span{color:#a8a8a8}
-        #wrap{padding:12px 24px 0 24px}</style></head>
-        <body><div id="head"><b>truejoin</b><span>scripts/dashboard-demo</span></div><div id="wrap"><div id="t"></div></div></body></html>`);
-      // setContent wrote a new document: the overlay is drawn into it again.
-      await page.evaluate(() => delete window.__demo);
-      await page.evaluate(drawOverlay);
-      await page.addStyleTag({ path: path.join(xterm, "css/xterm.css") });
-      await page.addScriptTag({ path: path.join(xterm, "lib/xterm.js") });
       const head = JSON.parse(cast[0]);
-      await page.evaluate((h) => {
-        window.term = new Terminal({ cols: h.width, rows: h.height, fontSize: 15, lineHeight: 1.1, fontFamily: '"DejaVu Sans Mono", monospace', theme: { background: "#161616", foreground: "#e0e0e0" } });
-        window.term.open(document.getElementById("t"));
-      }, head);
+      await terminalPage(page, XTERM, { cols: head.width, rows: head.height });
       await sleep(800);
       let prev = 0;
       let seen = "";
@@ -239,7 +263,54 @@ const parts = {
     });
   },
 
-  // 3. The Superset settings in the console, and Superset's own connection.
+  // 3. The catalog Truejoin keeps of satis, approved: names, and the link not declared.
+  async catalog(browser, part) {
+    await film(browser, part, async ({ page, say, point, click, bring }) => {
+      await signedIn(page);
+      await page.goto(`${CONSOLE}/ui#catalog/satis`);
+      const nav = page.locator("#view-catalog nav");
+      await nav.getByText("siparis_kalemi", { exact: true }).waitFor({ timeout: 30000 });
+      await sleep(1500);
+      await say("screen");
+      await point(page.locator("#view-catalog .badge, #view-catalog cds-tag", { hasText: "Approved" }).first());
+      await sleep(3800);
+      await say("tables");
+      await point(page.locator("#view-catalog", { hasText: "8 Approved" }).getByText(/8 tables/).first());
+      await sleep(2400);
+      await click(nav.getByText("personel", { exact: true }));
+      const name = page.locator('#view-catalog input[aria-label="Table name"]');
+      await name.waitFor({ timeout: 30000 });
+      await sleep(1000);
+      await say("name");
+      await point(name);
+      await sleep(3200);
+      const language = page.locator("#view-catalog select[aria-label=Language]");
+      await point(language);
+      await language.selectOption("tr");
+      await sleep(600);
+      await click(nav.getByText("personel", { exact: true }));
+      await page.waitForFunction(() => [...document.querySelectorAll("#view-catalog input")].some((i) => i.value === "Satış temsilcisi"), null, { timeout: 30000 });
+      await sleep(800);
+      await say("tr");
+      await point(page.locator('#view-catalog input[aria-label="Table name"]'));
+      await sleep(3600);
+      await click(nav.getByText("siparis", { exact: true }));
+      const link = page.locator("#view-catalog li", { hasText: "personel_id" });
+      await link.waitFor({ timeout: 30000 });
+      await sleep(800);
+      await bring(page.locator("#view-catalog tr", { hasText: "personel_id" }), 200);
+      await say("rel");
+      await point(page.locator("#view-catalog tr", { hasText: "personel_id" }));
+      await sleep(3800);
+      await bring(link, 260);
+      await say("verified");
+      await point(link.locator(".badge, cds-tag").first());
+      await sleep(4200);
+      await say("read", 5200);
+    });
+  },
+
+  // 4. The Superset settings in the console, and Superset's own connection.
   async superset(browser, part) {
     await film(browser, part, async ({ page, say, point, click, type, bring }) => {
       await signedIn(page);
@@ -295,7 +366,7 @@ const parts = {
     });
   },
 
-  // 4. Find a dashboard, answer, change an answer, certify.
+  // 5. Find a dashboard, answer, change an answer, certify.
   async discovery(browser, part) {
     await film(browser, part, async ({ page, say, point, click, bring }) => {
       await signedIn(page);
@@ -325,6 +396,11 @@ const parts = {
       await say("survey");
       await point(panel(page).locator(".walk li").first());
       await sleep(4200);
+      const note = panel(page).locator(".walk p.muted", { hasText: "approved catalog was read" });
+      await bring(note, 260);
+      await say("catalog");
+      await point(note);
+      await sleep(5200);
 
       await bring(question, 120);
       await say("rows");
@@ -356,6 +432,9 @@ const parts = {
       await bring(question, 120);
       await say("dims");
       await sleep(2600);
+      await say("names");
+      await point(question.locator("label.choice", { hasText: "Satış temsilcisi" }).first());
+      await sleep(4200);
       const boxes = question.locator("label.choice");
       for (let i = 0; i < (await boxes.count()); i++) {
         const label = await boxes.nth(i).innerText();
@@ -370,6 +449,10 @@ const parts = {
       await say("profile", 4200);
       await bring(panel(page).locator(".walk table").first(), 80);
       await sleep(2600);
+      const joined = panel(page).locator(".walk tr", { hasText: "personel as" }).first();
+      await say("joined");
+      await point(joined.locator("td").last());
+      await sleep(4200);
       await bring(panel(page).locator(".walk h3", { hasText: "Checks" }), 80);
       await say("checks");
       await point(panel(page).locator(".walk tr", { hasText: "header_matches_lines" }));
@@ -384,7 +467,7 @@ const parts = {
     });
   },
 
-  // 5. Publish: state, grants, title, totals.
+  // 6. Publish: state, grants, title, totals.
   async publishing(browser, part) {
     await film(browser, part, async ({ page, say, point, click, type, bring }) => {
       await signedIn(page);
@@ -419,7 +502,7 @@ const parts = {
     });
   },
 
-  // 6. The dashboard in Superset, filtered.
+  // 7. The dashboard in Superset, filtered.
   async dashboard(browser, part) {
     await film(browser, part, async ({ page, say, point, click }) => {
       await signedIn(page);
@@ -473,35 +556,89 @@ const parts = {
     }, { storage: supersetLogin });
   },
 
-  // 7. Changed by hand, written over on purpose, audited, removed.
+  // 8. Changed by hand, written over on purpose, audited, removed. It starts in
+  // the console, as the part before did, and every move between the console,
+  // Superset and the terminal is a click or a command on screen.
   async updates(browser, part) {
     await film(browser, part, async ({ page, say, point, click, bring }) => {
+      page.on("dialog", (d) => d.accept());
       await signedIn(page);
       await page.goto(`${CONSOLE}/ui#admin/dashboards`);
       await page.waitForSelector("#dashboards-body tbody tr");
+      await sleep(1200);
       await click(page.locator("#dashboards-body tbody tr").first().locator("cds-button", { hasText: "Publish" }));
-      const url = await panel(page).locator("form a", { hasText: "Open" }).first().getAttribute("href", { timeout: 60000 });
-      const slug = url.replace(/\/$/, "").split("/").pop();
+      const link = panel(page).locator("form a", { hasText: "Open" }).first();
+      await link.waitFor({ timeout: 60000 });
+      await say("open");
+      await point(link);
+      await sleep(1800);
+      const url = await link.getAttribute("href");
+      // The link opens a new tab; the film follows it in this one.
+      await page.goto(url);
+      await settled(page);
+      const title = page.getByText(CHART, { exact: true }).first();
+      await title.waitFor({ timeout: 90000 });
+      await sleep(1200);
+      await say("edit");
+      await point(title);
+      await sleep(2400);
+      await click(title);
+      const input = page.locator("[data-test=editable-title-input]").first();
+      await input.waitFor({ timeout: 90000 });
+      await settled(page, "[data-test=editable-title-input]");
+      await sleep(1200);
+      await click(input);
+      await page.keyboard.press("Control+A");
+      await page.keyboard.type(RENAMED, { delay: 70 });
+      await page.keyboard.press("Enter");
+      await say("typed", 2200);
+      await click(page.locator("button", { hasText: "Save" }).first());
+      const dialog = page.locator(".ant-modal", { hasText: "Save chart" });
+      await dialog.waitFor({ timeout: 30000 });
+      await sleep(900);
+      await say("nosave");
+      await point(dialog.getByText("Save (Overwrite)"));
+      await sleep(3600);
+      await point(dialog.getByText("A new chart will be created."));
+      await sleep(2600);
+      await click(dialog.locator("button", { hasText: "Cancel" }));
+      await sleep(900);
+
+      // The terminal, written as the command runs: terminal.py, live.
+      await terminalPage(page, XTERM, { cols: 100, rows: 14 });
+      await sleep(900);
+      await say("api");
+      const cast = path.join(OUT, "rename.cast");
+      fs.rmSync(cast, { force: true });
+      const child = spawn("python3", [path.join(__dirname, "terminal.py"), "rename", cast], { cwd: ROOT, stdio: "inherit" });
+      const exited = new Promise((done) => child.on("exit", done));
+      let ended = null;
+      exited.then((code) => (ended = code));
+      let used = 0;
+      for (;;) {
+        const lines = fs.existsSync(cast) ? fs.readFileSync(cast, "utf8").split("\n").slice(0, -1) : [];
+        for (; used < lines.length; used++) {
+          if (used === 0) continue; // the header
+          const [, , data] = JSON.parse(lines[used]);
+          await page.evaluate((d) => new Promise((done) => window.term.write(d, done)), data);
+        }
+        if (ended !== null) break;
+        await sleep(40);
+      }
+      if (ended !== 0) throw new Error(`terminal.py rename exited ${ended}`);
+      const shown = await page.evaluate(() => {
+        const b = window.term.buffer.active;
+        return Array.from({ length: b.length }, (_, i) => b.getLine(i)?.translateToString() || "").join("\n");
+      });
+      if (!shown.includes(`'${RENAMED}'`)) throw new Error(`the rename did not show: ${shown}`);
+      await sleep(3400);
 
       await page.goto(url);
-      await page.getByText("Grup kırılımında Tutar", { exact: true }).first().waitFor({ timeout: 90000 });
-      await sleep(3000);
-      await point(page.getByText("Grup kırılımında Tutar", { exact: true }).first());
-      await say("edit", 2600);
-      // What a person would send with curl: the session's own token, Superset's own route.
-      const renamed = await page.evaluate(async (dashboard) => {
-        const token = (await (await fetch("/api/v1/security/csrf_token/")).json()).result;
-        const charts = (await (await fetch(`/api/v1/dashboard/${dashboard}/charts`)).json()).result;
-        const chart = charts.find((c) => ["Grup kırılımında Tutar", "Ürün grubuna göre ciro"].includes(c.slice_name));
-        const answer = await fetch(`/api/v1/chart/${chart.id}`, { method: "PUT", headers: { "Content-Type": "application/json", "X-CSRFToken": token }, body: JSON.stringify({ slice_name: "Ürün grubuna göre ciro" }) });
-        return answer.status;
-      }, slug);
-      if (renamed !== 200) throw new Error(`Superset answered ${renamed}`);
-      await page.reload();
-      await page.getByText("Ürün grubuna göre ciro", { exact: true }).first().waitFor({ timeout: 90000 });
-      await sleep(3000);
+      await settled(page);
+      await page.getByText(RENAMED, { exact: true }).first().waitFor({ timeout: 90000 });
+      await sleep(1000);
       await say("renamed");
-      await point(page.getByText("Ürün grubuna göre ciro", { exact: true }).first());
+      await point(page.getByText(RENAMED, { exact: true }).first());
       await sleep(3600);
 
       await page.goto(`${CONSOLE}/ui#admin/dashboards`);
@@ -532,10 +669,11 @@ const parts = {
       await sleep(3800);
 
       await page.goto(url);
-      await page.getByText("Grup kırılımında Tutar", { exact: true }).first().waitFor({ timeout: 90000 });
-      await sleep(3000);
+      await settled(page);
+      await page.getByText(CHART, { exact: true }).first().waitFor({ timeout: 90000 });
+      await sleep(1000);
       await say("restored");
-      await point(page.getByText("Grup kırılımında Tutar", { exact: true }).first());
+      await point(page.getByText(CHART, { exact: true }).first());
       await sleep(3800);
 
       await page.goto(`${CONSOLE}/ui#admin/audit`);
@@ -551,7 +689,7 @@ const parts = {
       if (await published.count()) await point(published);
       await sleep(5200);
 
-      await page.goto(`${CONSOLE}/ui#admin/dashboards`);
+      await click("#nav-dashboards");
       await page.waitForSelector("#dashboards-body tbody tr");
       await sleep(1000);
       await say("remove");
@@ -563,9 +701,12 @@ const parts = {
       await point("#dashboards-status");
       await sleep(3200);
 
-      await page.goto(url);
-      await sleep(5000);
-      await say("gone", 3600);
+      await page.goto(`${SUPERSET}/dashboard/list/`);
+      await settled(page, "[data-test=listview-table], .ant-empty, [data-test=empty-state]");
+      await sleep(600);
+      await say("gone");
+      await point(page.locator("[data-test=listview-table], .ant-empty, [data-test=empty-state]").first());
+      await sleep(3000);
 
       await page.goto(`${CONSOLE}/ui#admin/dashboards`);
       await page.waitForSelector("#dashboards-body tbody tr");

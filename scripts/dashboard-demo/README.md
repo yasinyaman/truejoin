@@ -7,12 +7,13 @@ the data is made up.
 | File | What it is |
 |---|---|
 | `docker-compose.yml` | The PostgreSQL, Superset 6.1, and Truejoin built from this checkout: the commands, and the console beside Superset |
-| `satis.sql` | A made-up wholesaler's sales: 8 tables, about 4,700 orders and 14,000 lines over two years. The same rows on every load |
+| `satis.sql` | A made-up wholesaler's sales: 8 tables, about 4,700 orders and 14,000 lines over two years. The same rows on every load. One key is not declared: `siparis.personel_id` |
 | `roles.sql` | Two accounts that may only read the sales: one for Truejoin, one for Superset |
+| `catalogs/`, `make_catalog.py` | Truejoin's approved catalog of the sales database: names, descriptions, verified relationships (below) |
 | `config.yaml` | The commands' side: the database, the Superset, Turkish titles |
 | `console.yaml` | The console's side: no database (it is added from the console), the same Superset, the sample key |
 | `check.py` | The console's routes end to end against the running setup (`make dashboard-demo-check`) |
-| `film/` | The film of all this, in seven parts (below) |
+| `film/` | The film of all this, in eight parts (below) |
 | `Dockerfile.superset`, `superset_config.py` | Superset with the PostgreSQL driver, keeping its own data in the same PostgreSQL |
 
 ## Run it
@@ -37,7 +38,7 @@ dashboard publish` in a container. The first asks what the data cannot say:
 
 What it found without asking: the lines are the rows, not the orders; the
 line amount is what the order's total is made of (checked on every order); the
-joins, from the declared foreign keys. The profile is written to the `work`
+joins, from the declared foreign keys and the approved catalog (below). The profile is written to the `work`
 volume and kept: a database with the same tables is not asked again.
 
 Then open the link it prints (Superset: `admin` / `admin`). The totals it
@@ -45,6 +46,23 @@ prints are worked out at the source; the dashboard's must match them.
 
 `make dashboard-demo-down` stops it and forgets everything, the kept profiles
 with it.
+
+## The catalog
+
+`satis.sql` does not declare what `siparis.personel_id` points at. Truejoin's
+approved catalog of the database does (`catalogs/satis`): the relationship to
+`personel`, verified, and every table's name and description in Turkish and
+English. Discovery reads an approved catalog, and only an approved one: the
+relationship links the sales rep once the data bears it out (each value is a
+`personel` id), its join is marked `catalog`, and the tables' names title the
+breakdowns ("Satış temsilcisi", "Ürün grubu"). Without it, the sales rep would
+not be offered at all.
+
+The catalog would come from `truejoin catalog analyze` with a model, then a
+reviewer's approval; here `make_catalog.py` writes what that leaves behind,
+without a model, and a test holds the checked-in copy to it. The console copies
+it into the `work` volume on its first start, where its **Catalog** screen shows
+it and the commands read it too.
 
 ## From the console
 
@@ -69,12 +87,12 @@ through Superset's own API, removes the database, and takes it all down again.
 
 ## The film
 
-`film/make.sh` films the whole road in seven parts, in English, against this
+`film/make.sh` films the whole road in eight parts, in English, against this
 setup as it answers: the setup taken down and started (a real terminal session,
-`terminal.py`), the database added in the console, Superset's settings and its
-own connection, discovery and certification, publishing, the dashboard in
-Superset with a filter applied, then a chart changed in Superset by hand, found
-and written over, the audit trail, removal. Nothing is drawn or edited; the
+`terminal.py`), the database added in the console, its approved catalog,
+Superset's settings and its own connection, discovery and certification, publishing, the dashboard in
+Superset with a filter applied, then a chart changed in Superset by hand (its screens refuse, its API
+takes it, in a terminal), found and written over, the audit trail, removal. Nothing is drawn or edited; the
 captions are `film/captions.js`, with their Turkish beside them.
 
 ```bash

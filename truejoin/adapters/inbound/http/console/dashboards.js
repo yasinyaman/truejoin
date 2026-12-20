@@ -23,7 +23,8 @@ function dashTable(head, rows) {
 
 // What a part of the profile rests on, as the CLI writes it: schema, data, human…
 function dashEvidence(source) {
-  const kind = source === "human" ? "tag-blue" : source === "unstated" ? "status-pending" : "status-approved";
+  // A person's word, Truejoin's approved catalog's, or the database's and the data's own.
+  const kind = source === "human" ? "tag-blue" : source === "catalog" ? "tag-purple" : source === "unstated" ? "status-pending" : "status-approved";
   return el("span", { class: `badge ${kind}` }, source);
 }
 

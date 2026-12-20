@@ -10,6 +10,7 @@ was assumed. Nothing is written and nothing is certified here.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 
@@ -25,10 +26,17 @@ from truejoin.application.dashboards.drafting import (
 from truejoin.application.dashboards.linking import (
     open_columns,
     open_links,
+    with_catalog,
     with_document,
     with_links,
 )
 from truejoin.application.dashboards.service import Dashboards
+from truejoin.domain.catalog.catalog import (
+    CatalogStatus,
+    DatabaseCatalog,
+    TableReviewStatus,
+    relationship_edges,
+)
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import Pattern
 from truejoin.domain.dashboards.profile import Profile
@@ -96,6 +104,28 @@ def breakdowns_question(offered: Sequence[Breakdown], current: Sequence[str]) ->
     )
 
 
+def catalog_names(catalog: DatabaseCatalog | None, languages: Sequence[str]) -> dict[str, str]:
+    """An approved catalog's names for its reviewed tables, in the first of ``languages`` each has."""
+    if catalog is None or catalog.status != CatalogStatus.approved:
+        return {}
+    reviewed = (TableReviewStatus.approved, TableReviewStatus.modified)
+    names: dict[str, str] = {}
+    for table, entry in catalog.tables.items():
+        if entry.review_status not in reviewed:
+            continue
+        said = next(
+            (
+                entry.human_name.texts.get(lang)
+                for lang in languages
+                if entry.human_name.texts.get(lang)
+            ),
+            None,
+        )
+        if said and said.strip():
+            names[table] = said.strip()
+    return names
+
+
 async def _no_retry(question: Question, why: str) -> list[int]:
     raise DiscoveryError(why)
 
@@ -114,19 +144,45 @@ async def discover(  # noqa: C901, PLR0912, PLR0913 - one walk, top to bottom
     table: str | None = None,
     breakdowns: bool = True,
     surveyed: Callable[[Survey], None] = lambda found: None,
+    catalog: DatabaseCatalog | None = None,
 ) -> Discovery:
     """Survey the database, ask what it cannot say, and check the draft.
 
     ``pick_table`` chooses among several candidates (``ask`` when not given);
     None from it, or one candidate only, takes the first. ``surveyed`` sees
     the survey before anything is asked. ``breakdowns`` False leaves the
-    draft's breakdowns as they are, without asking.
+    draft's breakdowns as they are, without asking. ``catalog`` is the
+    database's catalog as Truejoin keeps it: when it is approved, its verified
+    relationships link columns the database declares nothing for (each checked
+    against the data here first) and its tables' names title the breakdowns.
+    A draft is not read.
 
     Raises:
         DiscoveryError: No candidate, or ``table`` is not among them.
         DraftError: When no draft can be made of the chosen table.
     """
     found = await survey(profiler)
+    read: list[str] = []
+    names = catalog_names(catalog, languages)
+    if catalog is not None and catalog.status == CatalogStatus.approved:
+        added = await with_catalog(
+            profiler, found, relationship_edges(catalog.database_name, catalog)
+        )
+        found = added.found
+        read.append(
+            f"Truejoin's approved catalog was read: {len(added.taken)} link(s) the database "
+            f"does not declare ({', '.join(added.taken) or 'none needed'}), "
+            f"{len(names)} table name(s)."
+        )
+        read += [
+            f"The catalog's link {said} is not borne out by the data here: not used."
+            for said in added.refused
+        ]
+    elif catalog is not None:
+        read.append(
+            "Truejoin's catalog of this database is a draft: not read until it is approved."
+        )
+    found = dataclasses.replace(found, notes=(*found.notes, *read))
     surveyed(found)
     if not found.candidates:
         raise DiscoveryError("No table with an amount and a date was found: nothing to draft from.")
@@ -171,7 +227,7 @@ async def discover(  # noqa: C901, PLR0912, PLR0913 - one walk, top to bottom
 
     made = await draft(
         profiler, found, chosen, pattern=pattern, dialect=dialect, languages=languages,
-        compiler=dashboards.compiler, source=gateway,
+        compiler=dashboards.compiler, source=gateway, names=names,
     )  # fmt: skip
     profile = made.profile
     waiting = list(made.questions)

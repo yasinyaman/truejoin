@@ -314,6 +314,7 @@ def create_dashboards_router(
                 ask=replay,
                 table=body.table,
                 surveyed=seen.append,
+                catalog=container.repository.load(body.database),
             )
         except _Needed as needed:
             return _Walked(replay, seen[0] if seen else None, None, needed.question)
