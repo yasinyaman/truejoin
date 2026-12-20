@@ -55,36 +55,42 @@ async def test_whose_lines_they_are_is_asked_and_the_answer_is_the_persons_word(
     assert await open_links(profiler, found, said) == []
 
 
-async def test_what_the_columns_point_at_is_listed_with_the_named_ones_ticked() -> None:
+async def test_what_the_columns_point_at_is_one_list_with_the_named_ones_ticked() -> None:
     profiler, _, found, lines = await unshown()
     (question,) = await open_links(profiler, found, lines)
     lines = with_document(found, lines, question, [0])
 
-    of_lines, of_orders = await open_columns(profiler, found, lines)
-    assert of_lines.several and of_lines.table == "sale_order_line"
-    assert "declares no foreign key" in of_lines.ask and "may be chance" in of_lines.ask
-    labels = [c.label for c in of_lines.choices]
-    assert "order_id is a sale_order" not in labels  # already said
-    assert labels[0] == "product_id is a product_product"
-    assert of_lines.choices[0].effect.endswith("and is named after its key")
+    (links,) = await open_columns(profiler, found, lines)  # one question for both tables
+    assert links.several
+    assert links.ask.startswith("sale_order_line and sale_order declare no foreign key.")
+    assert "may be chance" in links.ask
+    labels = [c.label for c in links.choices]
+    assert not [label for label in labels if label.startswith("order_id of")]  # already said
+    assert labels[0] == "product_id of sale_order_line is a product_product"
+    assert links.choices[0].effect.endswith("and is named after its key")
+    assert {"team_id of sale_order is a crm_team", "company_id of sale_order is a res_company"} <= (
+        set(labels)
+    )
     # Named after one table's key: ticked. The others on the list are there to be picked.
-    assert of_lines.assumed == (0,)
-    assert {c.label for c in of_orders.choices} >= {
-        "team_id is a crm_team",
-        "company_id is a res_company",
-    }
+    assert [labels[i] for i in links.assumed] == [
+        "product_id of sale_order_line is a product_product",
+        "company_id of sale_order is a res_company",
+        "team_id of sale_order is a crm_team",
+    ]
 
 
 async def test_confirmed_links_are_drafted_as_the_persons_and_nothing_else_is_supposed() -> None:
     profiler, gateway, found, lines = await unshown()
     (question,) = await open_links(profiler, found, lines)
     lines = with_document(found, lines, question, [0])
-    of_lines, of_orders = await open_columns(profiler, found, lines)
-    team = next(i for i, c in enumerate(of_orders.choices) if c.label == "team_id is a crm_team")
-    found = with_links(found, of_lines, [])  # none of the lines' columns
-    found = with_links(found, of_orders, [team])
+    (links,) = await open_columns(profiler, found, lines)
+    team = next(
+        i for i, c in enumerate(links.choices) if c.label == "team_id of sale_order is a crm_team"
+    )
+    found = with_links(found, links, [team])  # the team, and none of the lines' columns
 
     assert found.asked == {"sale_order_line", "sale_order"}
+    assert found.profiles["sale_order_line"].references == ()
     (reference,) = found.profiles["sale_order"].references
     assert (reference.column, reference.table, reference.declared, reference.confirmed) == (
         "team_id", "crm_team", False, True,
@@ -147,7 +153,7 @@ async def test_an_amount_that_is_not_kept_is_asked_for_as_what_it_is_made_of() -
     of_basket = next(i for i, c in enumerate(whose.choices) if c.label.startswith("of basket,"))
     items = with_document(found, items, whose, [of_basket])
     for question in await open_columns(profiler, found, items):
-        found = with_links(found, question, [])
+        found = with_links(found, question, [])  # none
 
     compiler = SqlglotDatasetCompiler()
     made = await draft(
@@ -171,3 +177,39 @@ async def test_an_amount_that_is_not_kept_is_asked_for_as_what_it_is_made_of() -
     )
     # 30 + 8.10 + 20 + 14.50 + 50, by hand.
     assert float(rows[0]["total"]) == 122.60
+
+
+async def test_values_that_take_away_from_the_total_are_asked_about_once_and_last() -> None:
+    from truejoin.domain.dashboards.questions import Choice, Question, afterwards
+
+    profile = load_world("odoo").profile
+    kinds = Question(
+        about="rows",
+        ask="Which values of kind count?",
+        choices=tuple(Choice(label=v, value=v) for v in ("sale", "return", "draft")),
+        values_of="s.state",
+    )
+    assert afterwards(kinds, [0]) is None  # one value counts: nothing to take away
+    last = afterwards(kinds, [0, 1])
+    lines = Question(
+        about="rows",
+        ask="Which values of display_type count?",
+        choices=(Choice(label="a", value="a"), Choice(label="b", value="b")),
+        values_of="l.display_type",
+    )
+    last = afterwards(lines, [0, 1], last)  # one question for both columns
+    assert last is not None and last.several and last.assumed == ()
+    assert [c.label for c in last.choices] == [
+        "state sale", "state return", "display_type a", "display_type b",
+    ]  # fmt: skip
+
+    assert answered(profile, last, []) == profile  # none: as it was
+    amount = profile.roles["measure_1"].expr
+    returns = answered(profile, last, [1])
+    assert returns.roles["measure_1"].expr == (
+        f"CASE WHEN s.state IN ('return') THEN -({amount}) ELSE {amount} END"
+    )
+    # The document's own kind: its total changes sign with it, and still checks the lines.
+    assert returns.header is not None and returns.header.total.startswith("CASE WHEN s.state IN")
+    # A line's kind: the document's total no longer says what its lines come to.
+    assert answered(profile, last, [1, 2]).header is None

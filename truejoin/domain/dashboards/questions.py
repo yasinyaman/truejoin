@@ -50,8 +50,10 @@ class Choice:
     joins: tuple[Mapping[str, Any], ...] = ()
     #: Asked next when this choice is picked: which column, then which of its values.
     then: Question | None = None
-    #: For a question about how tables hang together: (column, table, its key).
+    #: For a question about how tables hang together: (column, table, its key),
+    #: and the table whose column it is.
     link: tuple[str, str, str] | None = None
+    of: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +71,9 @@ class Question:
     several: bool = False
     #: For a question about how tables hang together: the table whose columns it is about.
     table: str | None = None
+    #: Set (to anything) on the question of which values take away from the total
+    #: instead of adding to it; each of its choices names its column in ``of``.
+    negates: str | None = None
 
 
 def follows(question: Question, picked: Sequence[int]) -> list[Question]:
@@ -78,12 +83,77 @@ def follows(question: Question, picked: Sequence[int]) -> list[Question]:
     return [further for index in picked if (further := question.choices[index].then) is not None]
 
 
+def afterwards(
+    question: Question, picked: Sequence[int], so_far: Question | None = None
+) -> Question | None:
+    """What is asked last because of this answer, added to what ``so_far`` already asks.
+
+    Where several values of a column count, some of them may take away from
+    the total (a return beside a sale, a credit note beside an invoice). The
+    data does not say so. It is asked once, for every such column together,
+    after every other question, since it changes whatever the amount has by
+    then become.
+    """
+    if question.values_of is None or question.about != "rows" or len(picked) < 2:
+        return so_far
+    column = question.values_of
+    name = column.rsplit(".", 1)[-1].strip('"`[]')
+    more = tuple(
+        Choice(
+            label=f"{name} {question.choices[index].label}",
+            value=question.choices[index].value,
+            of=column,
+        )
+        for index in picked
+    )
+    return Question(
+        about="measure",
+        ask="Do rows with any of these take away from the total (returns, credit notes)?",
+        choices=(*(so_far.choices if so_far is not None else ()), *more),
+        assumed=(),
+        several=True,
+        negates="",
+    )
+
+
+def _negated(profile: Profile, question: Question, picked: Sequence[int]) -> Profile:
+    if not picked:
+        return profile
+    if any(i < 0 or i >= len(question.choices) for i in picked):
+        raise ValueError("pick one of the choices offered")
+    data = profile.model_dump(mode="json", exclude_none=True, exclude={"certification"})
+    by_column: dict[str, list[str]] = {}
+    for index in picked:
+        choice = question.choices[index]
+        by_column.setdefault(str(choice.of), []).append(sql_literal(choice.value))
+    when = " OR ".join(
+        f"{column} IN ({', '.join(literals)})" for column, literals in by_column.items()
+    )
+
+    def signed(expr: str) -> str:
+        return f"CASE WHEN {when} THEN -({expr}) ELSE {expr} END"
+
+    role = data["roles"]["measure_1"]
+    role["expr"] = signed(role["expr"])
+    role["evidence"] = {"source": "human", "note": question.ask}
+    header = data.get("header")
+    if header is not None:
+        if all(column.startswith(f"{header['alias']}.") for column in by_column):
+            header["total"] = signed(header["total"])
+        else:
+            # A line's own kind: the document's total no longer says what its lines come to.
+            data.pop("header")
+    return Profile.model_validate(data)
+
+
 def answered(profile: Profile, question: Question, picked: Sequence[int]) -> Profile:
     """``profile`` as it reads with ``picked`` of ``question``'s choices.
 
     Raises:
         ValueError: When nothing is picked, or more than one where one is asked for.
     """
+    if question.negates is not None:
+        return _negated(profile, question, picked)
     if question.several and question.values_of is None:
         return profile  # which columns, or none: the questions that follow do the changing
     if not picked or any(i < 0 or i >= len(question.choices) for i in picked):

@@ -42,7 +42,7 @@ from truejoin.application.dashboards.service import Dashboards, DashboardsNotCon
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import Pattern, PatternError
 from truejoin.domain.dashboards.profile import Profile, ProfileError
-from truejoin.domain.dashboards.questions import Question, answered, follows
+from truejoin.domain.dashboards.questions import Question, afterwards, answered, follows
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.audit import AuditAction, AuditEvent
 from truejoin.ports.dashboard_host import DashboardHostError
@@ -536,16 +536,18 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
         )  # fmt: skip
         profile = made.profile
         waiting = list(made.questions)
+        last: Question | None = None
         while waiting:
             question = await with_effects(dashboards.compiler, gateway, profile, waiting.pop(0))
             picked = put(question)
             if picked is None:
                 continue
             interventions += 1
-            further = follows(question, picked)
-            waiting[:0] = further
-            if not further:
-                profile = answered(profile, question, picked)
+            profile = answered(profile, question, picked)
+            waiting[:0] = follows(question, picked)
+            last = afterwards(question, picked, last)
+            if not waiting and last is not None:
+                waiting, last = [last], None
 
         _show_profile(
             profile,

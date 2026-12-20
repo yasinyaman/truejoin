@@ -31,6 +31,23 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.0-shortlists` | Kanıtlanamayan sorulur (ADR 17) | Gönderildi, PR yok |
 | `feat/f5.1-conditions-attributes` | Birden çok satır koşulu, bağlanan tablonun diğer kolonları | Gönderildi, PR yok |
 | `feat/f5.2-computed-measure` | Kolon olmayan ölçü | Gönderildi, PR yok |
+| `feat/f5.3-fewer-questions` | Tek bağ listesi, işaret sorusu, ara rapor | Gönderildi, PR yok |
+
+## 2026-12-20 — Tek bağ listesi ve işaret sorusu (`feat/f5.3-fewer-questions`)
+
+Harcanmış üç dünya, bilen biri cevaplıyor (geliştirme ölçümü):
+
+| Dünya | Tarih+ölçü | Kırılım | Yanlış | Soru |
+|---|---|---|---|---|
+| northwind | 3/3 | 2/3 | yok | 6 → 5 |
+| dolibarr | 3/3 | 2/3 | yok | 7 → 7 |
+| logo | 1/3 → 2/3 | 3/3 | ölçü → yok | 8 → 8 |
+
+Üçünde de artık yanlış yok. Rol 8/9 = %89 (eşik %80 tutuyor), kırılım 7/9 = %78 (eşik %80 tutmuyor), soru sınırı (6) dolibarr ve logo'da aşılıyor.
+
+Soru sayısı neden düşmedi: bağ soruları birleşince bir soru azaldı, işaret sorusu bir soru ekledi. İşaret sorusu birden çok değer sayılan her şemada soruluyor (veri iadeyi göstermiyor); gerçek ERPNext'te de 4 → 5.
+
+Geliştirme şemaları: Odoo dünyası 2 soru (anahtarlar gizli 5 → 4), ERPNext dünyası 3, gerçek Odoo 1, gerçek ERPNext 5; yanlış yok.
 
 ## 2026-12-20 — Kolon olmayan ölçü (`feat/f5.2-computed-measure`)
 

@@ -23,7 +23,7 @@ from truejoin.application.dashboards.linking import (
 )
 from truejoin.domain.dashboards.pattern import Pattern
 from truejoin.domain.dashboards.profile import Profile
-from truejoin.domain.dashboards.questions import Question, answered, follows
+from truejoin.domain.dashboards.questions import Question, afterwards, answered, follows
 from truejoin.ports.table_profiler import TableProfiler
 
 
@@ -66,7 +66,7 @@ async def discover_and_score(
         answers = [
             index
             for index, choice in enumerate(question.choices)
-            if choice.link is not None and (question.table, *choice.link) in right
+            if choice.link is not None and (choice.of, *choice.link) in right
         ]
         found = with_links(found, question, answers if answer else list(question.assumed))
         asked += answer
@@ -79,6 +79,7 @@ async def discover_and_score(
     profile, open_aspects = made.profile, set(made.unsure)
     if answer and profile.fact.table == expected.fact.table:
         waiting = list(made.questions)
+        last: Question | None = None
         while waiting:
             question = waiting.pop(0)
             picked_choices = await _knowing_answer(
@@ -87,10 +88,12 @@ async def discover_and_score(
             asked += 1
             further = follows(question, picked_choices)
             waiting[:0] = further
-            if further:
-                continue
-            profile = answered(profile, question, picked_choices)
-            open_aspects.discard(question.about)
+            last = afterwards(question, picked_choices, last)
+            if not further:
+                profile = answered(profile, question, picked_choices)
+                open_aspects.discard(question.about)
+            if not waiting and last is not None:
+                waiting, last = [last], None
     proposal = Proposal(
         candidates=names,
         profile=profile,
@@ -142,6 +145,26 @@ async def _knowing_answer(
             if rows and len(rows & right) * 2 >= len(rows):
                 keep.append(index)
         return keep or list(question.assumed)
+    if question.negates is not None:
+        # Which values take away from the total: none, one, or two of them, whichever
+        # leaves the least wrong.
+        tries: list[list[int]] = [[]]
+        indexes = range(len(question.choices))
+        tries += [[i] for i in indexes]
+        tries += [[i, j] for i in indexes for j in indexes if i < j]
+        kept, least = [], None
+        for picks in tries:
+            one = await score(
+                "",
+                pattern,
+                expected,
+                Proposal(candidates=names, profile=answered(profile, question, picks)),
+                database,
+            )
+            wrong = (question.about in one.wrong, len(one.wrong), len(one.roles_missed))
+            if least is None or wrong < least:
+                kept, least = picks, wrong
+        return kept
     if question.several:
         # Which columns say whether a row counts: each one that, with the right
         # values of it, takes away rows that do not count and none that do.

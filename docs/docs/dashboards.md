@@ -128,15 +128,18 @@ Are the rows of sale_order_line lines of a document?
   2. no: each row stands by itself
 Answer [1]: 1
 
-sale_order declares no foreign key. Every value of these columns is a key of
-the table beside it, which may be chance. Which are right?
- *1. company_id is a res_company  (reaches 100% of its rows, and is named after its key)
-  2. company_id is a crm_team  (reaches 100% of its rows)
-  3. company_id is a product_category  (reaches 100% of its rows)
- *4. team_id is a crm_team  (reaches 100% of its rows, and is named after its key)
-  5. team_id is a product_category  (reaches 100% of its rows)
-  6. team_id is a res_company  (reaches 100% of its rows)
-Answer (numbers, comma-separated; 0 for none) [1,4]:
+sale_order_line and sale_order declare no foreign key. Every value of these
+columns is a key of the table beside it, which may be chance. Which are right?
+ *1. product_id of sale_order_line is a product_product  (reaches 100% of its rows, and is named after its key)
+  2. product_id of sale_order_line is a product_template  (reaches 100% of its rows, and is named after its key)
+  3. product_id of sale_order_line is a sale_order  (reaches 50% of its rows)
+ *4. company_id of sale_order is a res_company  (reaches 100% of its rows, and is named after its key)
+  5. company_id of sale_order is a crm_team  (reaches 100% of its rows)
+  6. company_id of sale_order is a product_category  (reaches 100% of its rows)
+ *7. team_id of sale_order is a crm_team  (reaches 100% of its rows, and is named after its key)
+  8. team_id of sale_order is a product_category  (reaches 100% of its rows)
+  9. team_id of sale_order is a res_company  (reaches 100% of its rows)
+Answer (numbers, comma-separated; 0 for none) [1,4,7]:
 ```
 
 - Lines that add up to their document's own total are not asked about: that
@@ -154,6 +157,9 @@ Answer (numbers, comma-separated; 0 for none) [1,4]:
   document's total, none is the product of two others), the amount may not
   be kept at all. You are asked what it is made of: a price times a number of
   pieces, and that less a discount, each with what it comes to.
+- Where several values of a column count, you are asked last, once, whether
+  rows with any of them take away from the total (returns, credit notes).
+  The data does not say; the amount of those rows is then shown negative.
 
 With `--no-input` the starred lines and the first document are taken, and
 the draft is to be read with that in mind.

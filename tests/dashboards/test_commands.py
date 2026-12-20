@@ -457,9 +457,14 @@ def test_auto_on_the_other_world_and_with_a_table_named(tmp_path: Path) -> None:
 
 def test_auto_answers_are_asked_again_when_they_make_no_sense(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path)
-    result = stage.auto(input="9\nx\n1,2\n2\nn\n")
+    # Two states count, so whether either takes away from the total is asked last: 0, none.
+    result = stage.auto(input="9\nx\n1,2\n2\n0\nn\n")
     assert result.output.count("Give numbers between 1 and 4.") == 2
+    assert "Do rows with any of these take away from the total (returns, credit notes)?" in (
+        result.output
+    )
     assert "rows    d.state IN (" in result.output
+    assert "CASE WHEN" not in result.output
 
 
 def test_auto_asks_what_hangs_on_what_where_no_key_is_declared(tmp_path: Path) -> None:
@@ -477,17 +482,18 @@ def test_auto_asks_what_hangs_on_what_where_no_key_is_declared(tmp_path: Path) -
             ),
         }
     )
-    # The lines (2nd candidate); of sale_order; the ticked link of the lines; none of
-    # the order's; the state column; "sale" of its values; the first date; no certifying.
-    result = stage.auto(input="2\n1\n\n0\n1\n1\n1\nn\n")
+    # The lines (2nd candidate); of sale_order; the product link only, of the one list
+    # for both tables; the state column; "sale" of its values; the first date; no certifying.
+    result = stage.auto(input="2\n1\n1\n1\n1\n1\nn\n")
 
     assert result.exit_code == 0, result.output
     out = result.output
     assert "may be lines of sale_order: nothing shows it, you will be asked" in out
     assert "Are the rows of sale_order_line lines of a document?" in out
-    assert "sale_order_line declares no foreign key." in out
-    assert " *1. product_id is a product_product" in out  # ticked: named after its key
-    assert "Answer (numbers, comma-separated; 0 for none) [1]" in out
+    assert "sale_order_line and sale_order declare no foreign key." in out
+    # Ticked: named after its key.
+    assert " *1. product_id of sale_order_line is a product_product" in out
+    assert "is a crm_team" in out
     assert "Which of these columns say whether a row counts?" in out
     assert "  1. state of sale_order  (values: sale, cancel, draft, sent)" in out
     assert "Which values of state count?" in out
