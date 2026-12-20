@@ -48,6 +48,8 @@ class Choice:
     roles: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     header: Mapping[str, str] | None = None
     joins: tuple[Mapping[str, Any], ...] = ()
+    #: The conditions it holds under: which rows count once it is picked.
+    filters: tuple[Mapping[str, Any], ...] = ()
     #: Asked next when this choice is picked: which column, then which of its values.
     then: Question | None = None
     #: For a question about how tables hang together: (column, table, its key),
@@ -184,6 +186,10 @@ def answered(profile: Profile, question: Question, picked: Sequence[int]) -> Pro
         data["roles"][name] = {**kept, **role, "evidence": how}
     if choice.header is not None:
         data["header"] = dict(choice.header)
+    for condition in choice.filters:
+        held = data.setdefault("filters", [])
+        if condition["expr"] not in [f["expr"] for f in held]:
+            held.append({**condition, "evidence": how})
     for join in choice.joins:
         if join not in data["joins"]:
             data["joins"].append(dict(join))

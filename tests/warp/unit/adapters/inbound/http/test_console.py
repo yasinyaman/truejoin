@@ -218,6 +218,15 @@ def test_administration_is_one_screen_and_the_old_addresses_still_open():
     assert 'history.replaceState(null, "", hashOf(name, ...args));' in console
 
 
+def test_a_dashboard_is_written_over_or_removed_only_where_it_was_said():
+    script = _client().get("/ui/dashboards.js").text
+    # Writing over repeats the request that was refused, not what the form says by then.
+    assert "onclick: () => go(request, true)" in script
+    # One profile, several databases: which one's dashboard goes is picked, and named.
+    assert "databases.length > 1 ? openRemove(p, databases)" in script
+    assert "tr`Remove ${p.table} of ${database} from Superset?`" in script
+
+
 def test_the_console_is_not_in_the_openapi_spec():
     assert not any(p.startswith("/ui") for p in _client().get("/openapi.json").json()["paths"])
 

@@ -148,12 +148,20 @@ class _Builder:
                 if profile is None or name in looked or len(looked) >= SUPPOSED_TABLES:
                     continue
                 looked.add(name)
-                if not profile.references and name not in self.found.asked:
-                    supposed = await supposed_references(
-                        profiler, self.profiles, self.housekeeping, name
+                if not profile.declares_keys and name not in self.found.asked:
+                    # A column an approved catalog links is left as the catalog says.
+                    linked = {reference.column for reference in profile.references}
+                    supposed = tuple(
+                        reference
+                        for reference in await supposed_references(
+                            profiler, self.profiles, self.housekeeping, name
+                        )
+                        if reference.column not in linked
                     )
                     if supposed:
-                        profile = dataclasses.replace(profile, references=supposed)
+                        profile = dataclasses.replace(
+                            profile, references=(*profile.references, *supposed)
+                        )
                         self.profiles[name] = profile
                 onward += [reference.table for reference in profile.references]
             level = onward
@@ -1015,7 +1023,7 @@ def with_breakdowns(profile: Profile, picked: Sequence[Breakdown]) -> Profile:
 
     # Drop joins nothing reads, until none is left to drop (one may read another).
     while True:
-        texts = [str(role.get("expr", "")) for role in roles.values()]
+        texts = [str(role.get(part, "")) for role in roles.values() for part in ("expr", "unit")]
         texts += [str(f.get("expr", "")) for f in data.get("filters", [])]
         header = data.get("header") or {}
         texts += [str(v) for v in header.values()]

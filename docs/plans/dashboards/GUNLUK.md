@@ -35,6 +35,13 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi |
 | `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | Gönderildi, PR açıldı |
 
+## 2026-12-20 — Dal incelemesi: 11 bulgu düzeltildi
+
+- **Kuruşsuz tutar:** ölçeği 0 olan sabit noktalı kolon tam sayı kalıyor; tabloda ondalıklı tutar yoksa ve değerleri başka tabloların anahtar aralığını aşıyorsa tutar sayılıyor. Ondalıklı bir oran kolonu da olan tabloda hâlâ bulunmuyor.
+- **Sekiz dünya:** puanlar aynı. Yalnız charlie'nin tutar sorusunda seçenekler değişti (birime benzeyen kolon artık miktar olarak da sunuluyor).
+- **Yetki:** satır kuralı ya da maskesi olan anahtar `/dashboards` rotalarını açamıyor.
+- **Adım cevabı** seçilenlerin yazısını, onaylama da gösterilen profilin özetini taşıyor; uymayan 409.
+
 ## 2026-12-20 — Demo: veritabanından Superset'e uçtan uca
 
 Sahibin kararı: spesifik doğrulamalar şimdilik bırakıldı; hedef demo yapılabilir bir sistem.

@@ -119,11 +119,13 @@ def walk() -> tuple[list[dict], dict, dict]:
             return answers, data, labels
         asked.append(question["ask"])
         labels[question["about"]] = [c["label"] for c in question["choices"]]
+        picked = answer(question)
         answers.append(
             {
                 "about": question["about"],
                 "choices": len(question["choices"]),
-                "picked": answer(question),
+                "picked": picked,
+                "labels": [question["choices"][i]["label"] for i in picked],
             }
         )
     raise AssertionError(f"still asking after {asked}")
@@ -194,7 +196,10 @@ def main() -> None:
     assert {"expr": "d.durum = 'onaylandi'", "evidence": "human"} in done["profile"]["filters"]
     checks.append("three questions asked and answered; the draft's checks pass")
 
-    kept = ok("/dashboards/certify", {"database": "satis", "answers": answers})
+    kept = ok(
+        "/dashboards/certify",
+        {"database": "satis", "answers": answers, "digest": done["profile"]["digest"]},
+    )
     assert kept["status"] == "certified" and kept["certified"]["by"] == "admin", kept
     listed = [p["name"] for p in ok("/dashboards")["profiles"]]
     assert listed == [kept["name"]], listed

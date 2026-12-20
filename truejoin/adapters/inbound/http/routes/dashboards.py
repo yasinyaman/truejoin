@@ -4,12 +4,14 @@ The console's way to what ``truejoin dashboard auto`` and ``publish`` do. The
 server keeps no conversation: the console sends every answer given so far,
 and the walk is taken again from the start up to the next question
 (``application/dashboards/auto.py``). Each answer names the question it
-answers and how many choices it had, so an answer is never applied to a
-different question when the data changed between two steps.
+answers, how many choices it had and what the picked ones said, so an answer is
+never applied to a different question, or to another choice that took its
+place, when the data changed between two steps. Certifying names the digest of
+the profile that was shown.
 
-Every route needs ``admin``: publishing writes to another system, and what
-Superset then shows is read by Superset's own database account, not through
-this server's row rules, masks or audit.
+Every route needs ``admin`` and a caller nothing is withheld from: the walk
+reads every row, and what Superset then shows is read by Superset's own
+database account, not through this server's row rules, masks or audit.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from truejoin.adapters.inbound.http.auth import AuthManager, Permission, caller_of
+from truejoin.adapters.inbound.http.olap import scope_for
 from truejoin.adapters.inbound.http.request_context import request_id_of
 from truejoin.application.container import Container
 from truejoin.application.dashboards.auto import Discovery, DiscoveryError, discover
@@ -67,17 +70,23 @@ CHANGED = (
 
 
 class Answer(BaseModel):
-    """One answer: the question it is for, how many choices it had, and what was picked."""
+    """One answer: the question it is for, how many choices it had, what was picked
+    (positions) and what those choices said."""
 
     about: str = Field(..., max_length=200)
     choices: int = Field(..., ge=0, le=10_000)
     picked: list[int] = Field(default_factory=list, max_length=10_000)
+    labels: list[str] = Field(default_factory=list, max_length=10_000)
 
 
 class DiscoverRequest(BaseModel):
     database: str = Field(..., max_length=63)
     table: str | None = Field(None, max_length=255)
     answers: list[Answer] = Field(default_factory=list, max_length=200)
+
+
+class CertifyRequest(DiscoverRequest):
+    digest: str = Field(..., max_length=100)
 
 
 class ProfileRequest(BaseModel):
@@ -113,6 +122,8 @@ class _Replay:
         picked = sorted(set(answer.picked))
         if any(not 0 <= i < len(question.choices) for i in picked):
             raise HTTPException(status_code=422, detail="An answer names a choice there is not.")
+        if [question.choices[i].label for i in answer.picked] != answer.labels:
+            raise HTTPException(status_code=409, detail=CHANGED)
         if not question.several and not picked:
             raise HTTPException(status_code=422, detail=f"'{question.ask}' needs an answer.")
         if not question.several and question.values_of is None and len(picked) > 1:
@@ -223,9 +234,19 @@ class _Walked:
 def create_dashboards_router(
     container: Container, auth_manager: AuthManager | None, app_env: str
 ) -> APIRouter:
-    """Find, certify, publish and unpublish; every route needs ``admin``."""
+    """Find, certify, publish and unpublish; every route needs ``admin`` and a
+    caller without row rules or masked columns."""
     enabled = auth_manager is not None and auth_manager.enabled
+
+    def unrestricted(http: Request) -> None:
+        if scope_for(caller_of(http), container.settings.settings.masking, {}).is_restricted:
+            raise HTTPException(
+                status_code=403,
+                detail="Dashboards are not available to a caller with row rules or masked columns",
+            )
+
     deps = [Depends(auth_manager.require(Permission.ADMIN))] if enabled and auth_manager else []
+    deps.append(Depends(unrestricted))
     router = APIRouter(prefix="/dashboards", tags=["Dashboards"], dependencies=deps)
 
     def dashboards() -> Dashboards:
@@ -371,7 +392,7 @@ def create_dashboards_router(
         return answer
 
     @router.post("/certify", dependencies=[Depends(may_change)])
-    async def certify(body: DiscoverRequest, http: Request) -> dict[str, Any]:
+    async def certify(body: CertifyRequest, http: Request) -> dict[str, Any]:
         """Take the same answers again, certify what they make, and keep it here."""
         service = dashboards()
         async with opened(body.database) as (config, gateway):
@@ -379,6 +400,8 @@ def create_dashboards_router(
             done = walked.done
             if done is None:
                 raise HTTPException(status_code=409, detail="A question is still open.")
+            if done.profile.digest != body.digest:
+                raise HTTPException(status_code=409, detail=CHANGED)
             if done.report.stops:
                 names = ", ".join(sorted({r.name for r in done.report.stops}))
                 raise HTTPException(status_code=409, detail=f"Checks say stop: {names}.")

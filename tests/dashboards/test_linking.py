@@ -232,6 +232,30 @@ async def test_a_worked_out_amount_the_documents_bear_out_is_offered_first() -> 
     assert said.roles["measure_1"].expr == (
         "f.price * f.qty / NULLIF(f.per_units, 0) * (1 - COALESCE(f.discount, 0) / 100)"
     )
+    # ... and picking it keeps to the lines it was shown for: 210 + 139.65 + 307.50.
+    assert "f.kind = 'A'" in [f.expr for f in said.filters]
+    rows = await gateway.execute_query(
+        f"SELECT SUM(measure_1) AS total FROM ({compiler.compile(said).sql}) q"
+    )
+    assert round(float(rows[0]["total"]), 2) == 657.15
+    again = answered(said, what, [what.choices.index(next(c for c in what.choices if c.filters))])
+    assert [f.expr for f in again.filters].count("f.kind = 'A'") == 1
+
+
+def test_a_quantity_that_looks_like_a_unit_is_still_offered_as_one() -> None:
+    from truejoin.application.dashboards.reconciliation import _made_from
+    from truejoin.domain.dashboards.table_profile import ColumnProfile, TableProfile
+
+    lines = TableProfile(
+        "line", None, 40, False,
+        (
+            ColumnProfile("price", "number", "numeric", 0, 30, 1, 900),
+            ColumnProfile("qty", "integer", "integer", 0, 4, 1, 10),  # 1, 2, 5 and 10
+        ),
+    )  # fmt: skip
+    offered, further = _made_from(lines, frozenset(), ["price"], None)
+    assert [f.label for f in offered] == ["price × qty"]
+    assert not [f for f in further if f.per == f.quantity]
 
 
 async def test_values_that_take_away_from_the_total_are_asked_about_once_and_last() -> None:

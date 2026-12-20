@@ -544,11 +544,12 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   **Dashboards**: find a dashboard in a database one question at a time,
   certify what it reads, publish it to Superset, see what Superset holds,
   remove it, forget a profile. It is `dashboard auto` and `publish` over
-  `{api_prefix}/dashboards` (admin only; `dashboards` is now a reserved
+  `{api_prefix}/dashboards` (admin only, and no caller with row rules or
+  masked columns; `dashboards` is now a reserved
   database name): the walk is one function both use
   (`application/dashboards/auto.py`), and the server keeps no conversation:
-  each step sends every answer, each naming its question, and one that no
-  longer fits is refused with 409. `scripts/dashboard-demo` now serves the
+  each step sends every answer, each naming its question and what was
+  picked, and one that no longer fits is refused with 409. `scripts/dashboard-demo` now serves the
   console beside Superset, and `make dashboard-demo-check` runs the console's
   routes end to end against it, comparing Superset's totals with the
   database's. The guide has the page in both languages.
@@ -560,7 +561,9 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   6.1 beside it, and Truejoin; `make dashboard-demo-up`, then
   `make dashboard-demo` finds the dashboard and publishes it.
 - Discovery reads fixed-point columns with nothing after the point (`NUMBER(8)`,
-  `DECIMAL(8,0)`) as integers: Oracle's keys were taken for amounts.
+  `DECIMAL(8,0)`) as integers: Oracle's keys were taken for amounts. A table
+  that keeps no amount with decimals still has its whole ones found, where
+  their values go beyond every other table's keys.
 - Where no column keeps a line's amount, discovery tries worked-out amounts
   (a percentage off, a price per so many units, a weight less tare) against the
   documents' totals, over all lines or the lines of one kind, and offers first

@@ -16,14 +16,23 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from tests.dashboards.test_commands import AutoStage
+from truejoin.adapters.inbound.http.auth import AuthManager
 from truejoin.adapters.inbound.http.routes.dashboards import create_dashboards_router
 from truejoin.adapters.outbound.dashboards.profile_store import FileProfileStore
 from truejoin.application.dashboards.service import Dashboards
+from truejoin.application.settings import ApiKeyConfig, AuthConfig, MaskingConfig
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 
 
 class Console:
-    def __init__(self, tmp_path: Path, *, env: str = "development") -> None:
+    def __init__(
+        self,
+        tmp_path: Path,
+        *,
+        env: str = "development",
+        auth: AuthManager | None = None,
+        masking: MaskingConfig | None = None,
+    ) -> None:
         self.stage = AutoStage(tmp_path)
         container: Any = self.stage.container
         container.dashboards = Dashboards(
@@ -31,12 +40,14 @@ class Console:
         )
         container.database = self.database
         container.settings = SimpleNamespace(
-            settings=SimpleNamespace(i18n=SimpleNamespace(default_language="en")),
+            settings=SimpleNamespace(
+                i18n=SimpleNamespace(default_language="en"), masking=masking or MaskingConfig()
+            ),
             superset=SimpleNamespace(url="http://superset.test"),
             databases=[SimpleNamespace(name="erp", type="postgresql")],
         )
         app = FastAPI()
-        app.include_router(create_dashboards_router(container, None, env))
+        app.include_router(create_dashboards_router(container, auth, env))
         self.client = TestClient(app)
 
     @staticmethod
@@ -61,9 +72,21 @@ class Console:
             if question is None:
                 return answers, data
             picked = pick.get(question["about"], question["assumed"])
-            answers.append(
-                {"about": question["about"], "choices": len(question["choices"]), "picked": picked}
-            )
+            answers.append(answer(question, picked))
+
+    def certify(self, answers: list[dict[str, Any]], digest: str) -> Any:
+        return self.client.post(
+            "/dashboards/certify", json={"database": "erp", "answers": answers, "digest": digest}
+        )
+
+
+def answer(question: dict[str, Any], picked: list[int]) -> dict[str, Any]:
+    return {
+        "about": question["about"],
+        "choices": len(question["choices"]),
+        "picked": picked,
+        "labels": [question["choices"][i]["label"] for i in picked],
+    }
 
 
 @pytest.fixture
@@ -110,7 +133,14 @@ def test_an_answer_for_another_question_is_refused(console: Console) -> None:
     assert wrong.status_code == 409 and "Start again" in wrong.json()["detail"]
     first = console.step([]).json()["question"]
     out_of_range = console.step(
-        [{"about": first["about"], "choices": len(first["choices"]), "picked": [99]}]
+        [
+            {
+                "about": first["about"],
+                "choices": len(first["choices"]),
+                "picked": [99],
+                "labels": ["x"],
+            }
+        ]
     )
     assert out_of_range.status_code == 422
     nothing = console.step(
@@ -119,10 +149,70 @@ def test_an_answer_for_another_question_is_refused(console: Console) -> None:
     assert nothing.status_code == 422
 
 
+def test_an_answer_is_for_the_choice_that_was_picked_not_for_its_place(console: Console) -> None:
+    question = console.step([]).json()["question"]
+    picked = answer(question, [0])
+    assert console.step([picked]).status_code == 200
+    # The list came back in another order: what was first is not what was picked.
+    moved = console.step([{**picked, "labels": [question["choices"][1]["label"]]}])
+    assert moved.status_code == 409 and "Start again" in moved.json()["detail"]
+    assert console.step([{**picked, "labels": []}]).status_code == 409
+
+
+def test_only_the_profile_that_was_shown_is_certified(console: Console) -> None:
+    answers, _ = console.walk({"rows": [0], "measure": [1]})
+    refused = console.certify(answers, "another")
+    assert refused.status_code == 409 and "Start again" in refused.json()["detail"]
+    assert console.client.get("/dashboards").json()["profiles"] == []
+
+
+def test_a_caller_something_is_withheld_from_is_refused_everywhere(tmp_path: Path) -> None:
+    rules = {"sale_order": [{"column": "team_id", "value": 1}]}
+    auth = AuthManager(
+        AuthConfig(
+            enabled=True,
+            api_keys=[
+                ApiKeyConfig(key="k-all", name="all", permissions=["all"]),
+                ApiKeyConfig(key="k-ruled", name="ruled", permissions=["all"], row_filters=rules),
+                ApiKeyConfig(key="k-dpo", name="dpo", permissions=["all"], roles=["dpo"]),
+            ],
+        )
+    )
+
+    def said(console: Console, key: str) -> set[int]:
+        client, headers = console.client, {"X-API-Key": key}
+        which = {"name": "none", "database": "erp"}
+        return {
+            client.get("/dashboards", headers=headers).status_code,
+            client.delete("/dashboards/profiles/none", headers=headers).status_code,
+            *(
+                client.post(f"/dashboards/{path}", json=body, headers=headers).status_code
+                for path, body in {
+                    "discover": {"database": "erp"},
+                    "certify": {"database": "erp", "digest": "x"},
+                    "status": which,
+                    "publish": which,
+                    "unpublish": which,
+                }.items()
+            ),
+        }
+
+    plain = Console(tmp_path, auth=auth)
+    assert said(plain, "k-ruled") == {403}
+    assert 403 not in said(plain, "k-all")
+    masked = Console(
+        tmp_path,
+        auth=auth,
+        masking=MaskingConfig(enabled=True, rules={"email": "redact"}, exempt_roles=["dpo"]),
+    )
+    assert said(masked, "k-all") == {403}
+    assert 403 not in said(masked, "k-dpo")
+
+
 def test_too_many_breakdowns_are_refused(console: Console) -> None:
     answers, _ = console.walk({"rows": [0], "measure": [1]})
     question = console.step(answers[:-1]).json()["question"]
-    answers[-1]["picked"] = list(range(min(5, len(question["choices"]))))
+    answers[-1] = answer(question, list(range(min(5, len(question["choices"])))))
     assert len(answers[-1]["picked"]) == 5
     assert console.step(answers).status_code == 422
 
@@ -131,21 +221,15 @@ def test_a_stop_is_not_certified(console: Console) -> None:
     # Left as it is, an amount in several currencies is stopped by the unit check.
     answers, done = console.walk({"rows": [0], "measure": [0]})
     assert done["can_certify"] is False and "unit_mixed" in done["stops"]
-    refused = console.client.post(
-        "/dashboards/certify", json={"database": "erp", "answers": answers}
-    )
+    refused = console.certify(answers, done["profile"]["digest"])
     assert refused.status_code == 409 and "unit_mixed" in refused.json()["detail"]
-    open_question = console.client.post(
-        "/dashboards/certify", json={"database": "erp", "answers": answers[:1]}
-    )
+    open_question = console.certify(answers[:1], done["profile"]["digest"])
     assert open_question.status_code == 409
 
 
 def test_certify_publish_status_unpublish_forget(console: Console) -> None:
-    answers, _ = console.walk({"rows": [0], "measure": [1]})
-    certified = console.client.post(
-        "/dashboards/certify", json={"database": "erp", "answers": answers}
-    )
+    answers, done = console.walk({"rows": [0], "measure": [1]})
+    certified = console.certify(answers, done["profile"]["digest"])
     assert certified.status_code == 200, certified.text
     kept = certified.json()
     assert kept["status"] == "certified" and kept["certified"]["by"] == "console"
@@ -192,10 +276,8 @@ def test_unknown_names_are_404(console: Console) -> None:
 def test_without_authentication_outside_development_nothing_is_written(tmp_path: Path) -> None:
     console = Console(tmp_path, env="production")
     assert console.client.get("/dashboards").json()["may_change"] is False
-    answers, _ = console.walk({"rows": [0], "measure": [1]})
-    refused = console.client.post(
-        "/dashboards/certify", json={"database": "erp", "answers": answers}
-    )
+    answers, done = console.walk({"rows": [0], "measure": [1]})
+    refused = console.certify(answers, done["profile"]["digest"])
     assert refused.status_code == 409
 
 

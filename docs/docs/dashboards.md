@@ -120,7 +120,15 @@ cannot tell which way a currency rate goes: it asks.
 Where no column keeps a line's amount, it offers what the amount may be made
 of: a price times a quantity, less a discount. Other shapes (a percentage off,
 a price per 100 units, a weight less tare) are tried against the documents'
-totals and offered, first, only when the totals bear one out.
+totals and offered, first, only when the totals bear one out. One that holds
+only for the lines of one kind (an invoice's goods, not its deposits) keeps to
+those lines when you pick it.
+
+A fixed-point column with nothing after the point (`NUMBER(8)`) is read as a
+whole number, as Oracle declares its keys. Where a table keeps no amount with
+decimals, such a column is an amount (yen as `NUMERIC(12,0)`) when its values
+go beyond every other table's keys. A table that also keeps a rate with
+decimals is not covered: its whole amounts are not found.
 
 **To see it on made-up data**, `scripts/dashboard-demo/` in the repository
 starts a PostgreSQL with a wholesaler's sales and a Superset beside it (`make
@@ -244,12 +252,14 @@ permission:
    Superset is listed and written over only with **Write over it**.
 
 The server keeps no conversation: each step sends every answer so far, and
-each answer names its question and how many choices it had, so an answer is
-never applied to another question when the data changed between two steps
-(the step answers 409 and the walk starts again). Every step reads the
+each answer names its question, how many choices it had and what the picked
+ones said, so an answer is never applied to another question or choice when
+the data changed between two steps (the step answers 409 and the walk starts
+again). Certifying names the digest of the profile that was shown. Every step reads the
 database again, as `dashboard auto` does once. The routes are under
 `{api_prefix}/dashboards` (`dashboards` is a reserved database name), all
-need `admin`, and outside development they refuse to write while
+need `admin` and refuse a caller with row rules or masked columns (the walk
+reads every row), and outside development they refuse to write while
 authentication is off. Which Superset, and as whom, stays in the
 configuration file.
 

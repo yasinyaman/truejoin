@@ -6,14 +6,14 @@ import dataclasses
 import datetime as dt
 from typing import Any
 
-from tests.dashboards.support import ENGINE_OF, WorldGateway, load_world
+from tests.dashboards.support import ENGINE_OF, KeysHidden, WorldGateway, load_world
 from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
 from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.application.dashboards.auto import catalog_names
 from truejoin.application.dashboards.discovery import Survey, survey
 from truejoin.application.dashboards.drafting import draft, offered_breakdowns
-from truejoin.application.dashboards.linking import with_catalog
+from truejoin.application.dashboards.linking import open_columns, with_catalog
 from truejoin.domain.catalog.catalog import (
     CatalogStatus,
     ColumnCatalogEntry,
@@ -134,6 +134,33 @@ async def test_the_breakdown_it_opens_rests_on_the_catalog_and_has_its_name() ->
         compiler=SqlglotDatasetCompiler(),
     )  # fmt: skip
     assert not [b for b in alone.breakdowns if any(j["table"] == "crm_team" for j in b.joins)]
+
+
+async def test_one_link_from_the_catalog_leaves_the_others_to_be_asked() -> None:
+    world = load_world("odoo")
+    gateway = WorldGateway(world)
+    profiler = KeysHidden(SqlTableProfiler(gateway, ENGINE_OF[world.dialect], quote=gateway.quote))
+    found = await survey(profiler)
+    lines = next(c for c in found.candidates if c.table == "sale_order_line")
+
+    def columns(questions: list[Any]) -> set[tuple[str, str]]:
+        return {(c.of, c.link[0]) for q in questions for c in q.choices}
+
+    before = columns(await open_columns(profiler, found, lines))
+    assert lines.document is not None and ("sale_order", "team_id") in before
+    added = await with_catalog(profiler, found, relationship_edges("erp", catalog()))
+    after = columns(await open_columns(profiler, added.found, lines))
+    assert {c for c in before if c[0] == "sale_order"} - after == {("sale_order", "team_id")}
+
+    # Left open, what the names say is supposed beside it as it is without a catalog.
+    async def tables(survey: Survey) -> set[str]:
+        made = await draft(
+            profiler, survey, lines, pattern=PATTERN, dialect="postgres", today=TODAY,
+            compiler=SqlglotDatasetCompiler(),
+        )  # fmt: skip
+        return {str(j["table"]) for b in made.breakdowns for j in b.joins}
+
+    assert await tables(found) - await tables(added.found) == set()
 
 
 def test_names_come_from_an_approved_catalog_in_the_first_language_it_has() -> None:

@@ -9,7 +9,7 @@
 
 const dashPanel = sidePanel();
 let dashData = null; // what GET /dashboards said
-let dashWalk = null; // { database, answers, steps: [question per answer], last }
+let dashWalk = null; // { database, answers, last, taken: the answers `last` was given for }
 
 function dashSay(text, error = false) {
   if (dashPanel.isOpen) return dashPanel.say(text, error); // the panel's own answer
@@ -60,7 +60,7 @@ function dashStartForm() {
   );
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    dashWalk = { database: database.value, answers: [], last: null };
+    dashWalk = { database: database.value, answers: [], last: null, taken: [] };
     dashStep();
   });
   if (!usable.length) return el("p", { class: "muted" }, tr("No database here is of a kind a dashboard can be found in (PostgreSQL, MySQL, SQL Server, Oracle)."));
@@ -72,17 +72,24 @@ function openFinder() {
   dashPanel.open(tr("Find a dashboard"), dashStartForm());
 }
 
+// Whether the panel was closed, or used for something else, while a step ran.
+function dashLeft(walk) {
+  return dashWalk !== walk || !dashPanel.isOpen;
+}
+
 async function dashStep() {
   const walk = dashWalk;
   dashPanel.open(tr`Find a dashboard in ${walk.database}`, el("p", { class: "muted" }, tr("Asking the database…")));
   try {
     walk.last = await api("POST", `${API_PREFIX}/dashboards/discover`, { database: walk.database, answers: walk.answers });
+    walk.taken = [...walk.answers];
   } catch (e) {
-    walk.answers = walk.answers.slice(0, walk.last?.asked?.length || 0); // the step not taken
+    if (dashLeft(walk)) return;
+    walk.answers = [...walk.taken]; // the step not taken, forward or back
     dashPanel.open(tr`Find a dashboard in ${walk.database}`, dashWalkView(walk));
     return dashSay(e.message, true);
   }
-  if (dashWalk !== walk) return; // closed or started again meanwhile
+  if (dashLeft(walk)) return;
   dashPanel.open(tr`Find a dashboard in ${walk.database}`, dashWalkView(walk));
 }
 
@@ -157,7 +164,7 @@ function dashQuestion(walk, q) {
     const picked = [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => Number(i.value));
     if (!q.several && !picked.length) return dashSay(tr("Pick one."), true);
     if (q.about === "breakdowns" && picked.length > 4) return dashSay(tr("At most four."), true);
-    walk.answers.push({ about: q.about, choices: q.choices.length, picked });
+    walk.answers.push({ about: q.about, choices: q.choices.length, picked, labels: picked.map((p) => q.choices[p].label) });
     dashStep();
   });
   return form;
@@ -169,7 +176,7 @@ function dashDone(walk, d) {
     certify.disabled = true;
     dashSay(tr("Certifying…"));
     try {
-      const kept = await api("POST", `${API_PREFIX}/dashboards/certify`, { database: walk.database, answers: walk.answers });
+      const kept = await api("POST", `${API_PREFIX}/dashboards/certify`, { database: walk.database, answers: walk.answers, digest: d.profile.digest });
       dashPanel.close();
       dashLast = walk.database;
       await loadDashboards(false);
@@ -259,6 +266,7 @@ function dashReport(r) {
 }
 
 function openPublish(p) {
+  dashWalk = null; // a walk still running must not take the panel back
   const choices = dashDatabases(p);
   const preferred = choices.find((d) => d.name === dashLast) || choices[0];
   const database = el("select", { class: "field", name: "database" }, ...choices.map((d) => el("option", { value: d.name, selected: d === preferred }, d.name)));
@@ -274,11 +282,13 @@ function openPublish(p) {
       state.replaceChildren(el("p", { class: "error" }, e.message));
     }
   };
-  const go = async (force) => {
+  // `request` is kept with the changes it was refused for: writing over is for those only.
+  const go = async (request, force) => {
+    database.disabled = true;
     form.querySelectorAll("cds-button, button").forEach((b) => (b.disabled = true));
     dashSay(tr("Publishing: the dashboard is tried first, its totals compared with the source's…"));
     try {
-      const report = await api("POST", `${API_PREFIX}/dashboards/publish`, { ...which(), force });
+      const report = await api("POST", `${API_PREFIX}/dashboards/publish`, { ...request, force });
       dashSay("");
       result.replaceChildren(dashReport(report));
       await check();
@@ -288,10 +298,11 @@ function openPublish(p) {
       if (drift) {
         result.replaceChildren(
           el("ul", {}, ...e.detail.differences.map((x) => el("li", {}, x))),
-          el("button", { type: "button", class: "danger", onclick: () => go(true) }, tr("Write over it")),
+          el("button", { type: "button", class: "danger", onclick: () => go(request, true) }, tr("Write over it")),
         );
       }
     } finally {
+      database.disabled = false;
       form.querySelectorAll("cds-button, button").forEach((b) => (b.disabled = false));
     }
   };
@@ -308,9 +319,13 @@ function openPublish(p) {
   );
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    go(false);
+    go(which(), false);
   });
-  database.addEventListener("change", check);
+  database.addEventListener("change", () => {
+    result.replaceChildren(); // what was said of the other database
+    dashSay("");
+    check();
+  });
   dashPanel.open(tr("Publish to Superset"), form);
   if (!dashData?.superset) {
     form.querySelectorAll("cds-button, button").forEach((b) => (b.disabled = !b.classList.contains("link")));
@@ -319,21 +334,49 @@ function openPublish(p) {
   check();
 }
 
+async function dashRemove(p, database) {
+  if (!(await ask(tr("The dashboard, its charts and its dataset are removed from Superset. The profile is kept."), { title: tr`Remove ${p.table} of ${database} from Superset?`, yes: tr("Remove") }))) return;
+  try {
+    const done = await api("POST", `${API_PREFIX}/dashboards/unpublish`, { name: p.name, database });
+    dashSay(done.removed ? tr("Removed from Superset.") : tr("Nothing to remove: it is not published."));
+  } catch (e) {
+    dashSay(e.message, true);
+  }
+}
+
+// One profile may be published from several databases: which one's dashboard goes is picked.
+function openRemove(p, databases) {
+  dashWalk = null;
+  const database = el("select", { class: "field", name: "database" }, ...databases.map((d) => el("option", { value: d.name }, d.name)));
+  const form = el(
+    "form",
+    { class: "filters", "aria-label": tr("Remove from Superset") },
+    el("p", {}, el("strong", {}, p.table), el("span", { class: "muted" }, ` ${p.name}`)),
+    el("label", {}, tr("Published from"), database),
+    el("div", { class: "bar" }, el("button", { type: "submit", class: "danger" }, tr("Remove")), el("button", { type: "button", class: "link", onclick: () => dashPanel.close() }, tr("Cancel"))),
+  );
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const picked = database.value;
+    dashPanel.close(); // the confirmation would open behind it
+    dashRemove(p, picked);
+  });
+  dashPanel.open(tr("Remove from Superset"), form);
+}
+
 function dashRow(p) {
   const databases = dashDatabases(p);
   const publish = el("button", { type: "button", class: "small", disabled: !databases.length || !dashData.may_change, onclick: () => openPublish(p) }, tr("Publish"));
-  const unpublish = el("button", { type: "button", class: "link", hidden: !dashData.superset || !dashData.may_change }, tr("Remove from Superset"));
-  unpublish.addEventListener("click", async () => {
-    const database = databases.find((d) => d.name === dashLast) || databases[0];
-    if (!database) return;
-    if (!(await ask(tr("The dashboard, its charts and its dataset are removed from Superset. The profile is kept."), { title: tr`Remove ${p.table} from Superset?`, yes: tr("Remove") }))) return;
-    try {
-      const done = await api("POST", `${API_PREFIX}/dashboards/unpublish`, { name: p.name, database: database.name });
-      dashSay(done.removed ? tr("Removed from Superset.") : tr("Nothing to remove: it is not published."));
-    } catch (e) {
-      dashSay(e.message, true);
-    }
-  });
+  const unpublish = el(
+    "button",
+    {
+      type: "button",
+      class: "link",
+      hidden: !dashData.superset || !dashData.may_change || !databases.length,
+      onclick: () => (databases.length > 1 ? openRemove(p, databases) : dashRemove(p, databases[0].name)),
+    },
+    tr("Remove from Superset"),
+  );
   const forget = el("button", { type: "button", class: "link", hidden: !dashData.may_change }, tr("Forget"));
   forget.addEventListener("click", async () => {
     if (!(await ask(tr("It is no longer kept here. A dashboard already published is not touched."), { title: tr`Forget ${p.name}?`, yes: tr("Forget") }))) return;
@@ -376,7 +419,7 @@ async function loadDashboards(clearStatus = true) {
   } catch (e) {
     $("dashboards-actions").hidden = true;
     $("dashboards-body").replaceChildren();
-    dashSay(e.status === 403 ? tr("This key cannot make dashboards: that needs the admin permission.") : e.message, true);
+    dashSay(e.status === 403 ? tr("This key cannot make dashboards: that needs the admin permission, and no row rules or masked columns.") : e.message, true);
   }
 }
 
