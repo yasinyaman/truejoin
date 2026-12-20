@@ -26,6 +26,7 @@ from truejoin.application.dashboards.discovery import (
     dates_of,
     measures_of,
 )
+from truejoin.domain.dashboards.formulas import Formula
 from truejoin.domain.dashboards.questions import Choice, Question, sql_literal
 from truejoin.domain.dashboards.table_profile import ColumnProfile, TableProfile
 from truejoin.ports.table_profiler import LinesAgainstDocuments, TableProfileError, TableProfiler
@@ -68,17 +69,23 @@ class Settled:
 
 #: How many columns are tried as the factors of an amount that is not kept.
 FACTORS_TRIED = 4
+#: How many formulas beyond a plain product are tried against the documents' totals.
+FORMULAS_TRIED = 60
+#: A price per so many units.
+_UNITS = frozenset({Decimal(10), Decimal(100), Decimal(1000)})
 
 
 def _made_from(
-    column: Column,
     fact: TableProfile,
     housekeeping: frozenset[str],
     amounts: Sequence[str],
     link_column: str | None,
-) -> list[Choice]:
-    """Products a row's amount may be: a decimal column times another number,
-    and that less a rate (a column that stays between 0 and 1)."""
+) -> tuple[list[Formula], list[Formula]]:
+    """Products a row's amount may be: a decimal column times another number;
+    that less a rate, kept as a fraction (between 0 and 1) or as a percentage
+    (up to 100); per so many units (a column of 1, 10, 100 or 1000); and a
+    quantity that is one column less another (gross weight less tare). Those
+    offered as they are, and those offered only once the documents bear them out."""
 
     def number(value: object) -> Decimal:
         try:
@@ -86,17 +93,18 @@ def _made_from(
         except (ArithmeticError, ValueError):
             return Decimal(0)
 
+    def low(name: str) -> Decimal:
+        return number(fact.column(name).minimum)
+
+    def high(name: str) -> Decimal:
+        return number(fact.column(name).maximum)
+
     pointing = {reference.column for reference in fact.references} | {link_column}
-    rates = [
-        name
-        for name in amounts
-        if number(fact.column(name).minimum) >= 0 and number(fact.column(name).maximum) <= 1
-    ]
+    rates = [name for name in amounts if low(name) >= 0 and high(name) <= 1]
+    percents = [name for name in amounts if low(name) >= 0 and 1 < high(name) <= 100]
     decimals = [name for name in amounts if name not in rates][:FACTORS_TRIED]
-    # A quantity is often kept as a whole number: one that varies, is no key and
-    # points nowhere that is known.
-    whole = [
-        c.name
+    own = [
+        c
         for c in fact.columns
         if c.kind == "integer"
         and c.name not in fact.primary_key
@@ -104,46 +112,81 @@ def _made_from(
         and c.name not in housekeeping
         and (c.distinct or 0) > 1
         and (c.filled_share(fact.rows_read) or 0) > 0.9
-    ][:FACTORS_TRIED]
-    found: list[Choice] = []
+    ]
+    # A price per so many units: every value 1, 10, 100 or 1000, and few of them.
+    units = [
+        c.name
+        for c in own
+        if number(c.minimum) >= 1 and number(c.maximum) in _UNITS and (c.distinct or 0) <= 4
+    ][:2]
+    # A quantity is often kept as a whole number: one that varies, is no key and
+    # points nowhere that is known.
+    whole = [c.name for c in own if c.name not in units][:FACTORS_TRIED]
+    first: list[Formula] = []
+    further: list[Formula] = []
     seen: set[frozenset[str]] = set()
     # Two decimal columns are as likely two amounts (net and gross) as a price
     # and a quantity: they are offered as a product only beside a rate.
+    beside = decimals if rates else ()
     for one in decimals:
-        for other in (*whole, *(decimals if rates else ())):
+        for other in (*whole, *beside):
             pair = frozenset((one, other))
             if other == one or pair in seen:
                 continue
             seen.add(pair)
             # Of a quantity and a price, the quantity is the smaller number more often than not.
-            price, quantity = sorted(
-                (one, other), key=lambda name: -abs(number(fact.column(name).maximum))
-            )
-            product = f"{column('f', price)} * {column('f', quantity)}"
-            second = {"expr": column("f", quantity), "title": {"en": _titled(quantity)}}
-            found.append(
-                Choice(
-                    label=f"{price} × {quantity}",
-                    roles={
-                        "measure_1": {"expr": product, "title": {"en": "Amount"}},
-                        "measure_2": second,
-                    },
+            price, quantity = sorted((one, other), key=lambda name: -abs(high(name)))
+            first.append(Formula(price, quantity))
+            first.extend(Formula(price, quantity, rate=rate) for rate in rates[:1])
+    # Shapes that are offered only where the documents' totals bear them out: a
+    # quantity up to 100 looks like a percentage, and a code like a unit.
+    tried: set[frozenset[str]] = set()
+    for one in decimals:
+        for other in (*whole, *decimals):
+            pair = frozenset((one, other))
+            if other == one or pair in tried or pair <= set(percents):
+                continue
+            tried.add(pair)
+            price, quantity = sorted((one, other), key=lambda name: -abs(high(name)))
+            further.append(Formula(price, quantity))
+            for per in units:
+                further.append(Formula(price, quantity, per=per))
+            for rate in (r for r in percents if r not in pair):
+                further.append(Formula(price, quantity, rate=rate, percent=True))
+                further.extend(
+                    Formula(price, quantity, per=per, rate=rate, percent=True) for per in units
                 )
-            )
-            for rate in rates[:1]:
-                found.append(
-                    Choice(
-                        label=f"{price} × {quantity}, less {rate}",
-                        roles={
-                            "measure_1": {
-                                "expr": f"{product} * (1 - COALESCE({column('f', rate)}, 0))",
-                                "title": {"en": "Amount"},
-                            },
-                            "measure_2": second,
-                        },
-                    )
+    # What is weighed: a gross figure less one that never exceeds it.
+    for gross in decimals:
+        for tare in decimals:
+            if tare == gross or tare in percents or high(tare) > high(gross):
+                continue
+            for price in decimals:
+                if price in (gross, tare) or price in percents:
+                    continue
+                further.append(Formula(price, gross, less=tare))
+                further.extend(
+                    Formula(price, gross, less=tare, rate=rate, percent=True)
+                    for rate in percents
+                    if rate not in (gross, tare, price)
                 )
-    return found[:6]
+    return first[:6], [f for f in further if f not in first][:FORMULAS_TRIED]
+
+
+def _formula_choice(formula: Formula, column: Column, why: str) -> Choice:
+    quantity = column("f", formula.quantity)
+    if formula.less:
+        quantity = f"({quantity} - COALESCE({column('f', formula.less)}, 0))"
+    return Choice(
+        label=f"{formula.label} ({why})" if why else formula.label,
+        roles={
+            "measure_1": {
+                "expr": formula.sql(lambda name: column("f", name)),
+                "title": {"en": "Amount"},
+            },
+            "measure_2": {"expr": quantity, "title": {"en": _titled(formula.quantity)}},
+        },
+    )
 
 
 def _titled(name: str) -> str:
@@ -304,7 +347,17 @@ async def settle(
     # others: the amount of a row may not be stored at all (a price, a quantity
     # and a discount are). What it is made of is asked, with what each comes to.
     if not made_of and settled.quantity is None:
-        made = _made_from(column, fact, housekeeping, amounts, link.column if link else None)
+        offered, tried_only = _made_from(fact, housekeeping, amounts, link.column if link else None)
+        proven: list[tuple[Formula, str]] = []
+        if document is not None and link is not None and compared is not None:
+            proven = await _formulas_that_add_up(
+                profiler, fact, housekeeping, link.column, document, link.to_column,
+                [*offered, *tried_only], compared.documents, settled.notes,
+            )  # fmt: skip
+        sure_of = {formula for formula, _ in proven}
+        made = [_formula_choice(f, column, why) for f, why in proven][:6]
+        made += [_formula_choice(f, column, "") for f in offered if f not in sure_of]
+        made = made[:6]
         if made:
             settled.questions.append(
                 Question(
@@ -426,6 +479,61 @@ async def _kind_that_adds_up(
                 ):
                     return kind.name, value
     return None
+
+
+async def _formulas_that_add_up(
+    profiler: TableProfiler,
+    fact: TableProfile,
+    housekeeping: frozenset[str],
+    link: str,
+    document: TableProfile,
+    key: str,
+    formulas: list[Formula],
+    documents: int,
+    notes: list[str],
+) -> list[tuple[Formula, str]]:
+    """The formulas that, added up over each document's lines, give one of its
+    totals on nearly every document: over all the lines, or else over the lines
+    with one value of a column (the goods of an invoice, not its deposit lines)."""
+    totals = list(measures_of(document, housekeeping))
+    if not formulas or not totals:
+        return []
+
+    def agreeing(compared: LinesAgainstDocuments) -> list[Formula]:
+        found = []
+        for formula in formulas:
+            told = [compared.telling.get((formula.label, total), (0, 0)) for total in totals]
+            if any(n and agree >= math.ceil(RECONCILED_SHARE * n) for n, agree in told):
+                found.append(formula)
+        return found
+
+    where = (fact.table, link, formulas, document.table, key, totals)
+    try:
+        over_all = agreeing(await profiler.formulas_add_up(*where))
+    except (TableProfileError, ValueError) as error:
+        notes.append(f"worked-out amounts could not be compared: {error}")
+        return []
+    if over_all:
+        return [(formula, "adds up to its document's total") for formula in over_all]
+    # Every value that bears a formula out is weighed: the one whose lines most
+    # documents have wins (an invoice's goods, not the deposit some of them carry).
+    best: tuple[int, str, Any, list[Formula]] | None = None
+    for kind in _kinds(fact, {link})[:COLUMNS_TRIED]:
+        try:
+            by = await profiler.formulas_add_up_by(*where, kind.name)
+        except (TableProfileError, ValueError):
+            continue
+        for value, compared in by.items():
+            if value is None or compared.documents < documents / 2:
+                continue
+            found = agreeing(compared)
+            if found and (best is None or compared.documents > best[0]):
+                best = (compared.documents, kind.name, value, found)
+    if best is not None:
+        _, name, value, found = best
+        why = f"adds up to its document's total over the lines where {name} is {value}"
+        return [(formula, why) for formula in found]
+    return []
 
 
 def _markers(

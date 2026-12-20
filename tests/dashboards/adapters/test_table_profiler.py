@@ -188,6 +188,11 @@ def test_kinds_across_the_engines() -> None:
         assert kind_of(db_type) == kind, db_type
     assert kind_of("NUMBER", 0) == "integer" and kind_of("NUMBER", 2) == "number"
     assert kind_of("NUMBER") == "number"
+    # Nothing after the point: an integer whatever it is called.
+    for whole in ("NUMBER(8)", "number(10, 0)", "DECIMAL(8,0)", "numeric(12)", "dec(5,0)"):
+        assert kind_of(whole) == "integer", whole
+    for fraction in ("NUMBER(8,2)", "DECIMAL(18,3)", "numeric(12, 4)", "decimal"):
+        assert kind_of(fraction) == "number", fraction
 
 
 def test_shares_of_an_unread_or_empty_column() -> None:

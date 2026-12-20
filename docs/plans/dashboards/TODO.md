@@ -340,8 +340,10 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 - [~] Listeden seçimi yerel modele yaptırmak ve kazancı ölçmek — ölçüm kodu hazır (`bench/discovery/model_run.py`, `application/dashboards/choosing.py`), **model henüz çalıştırılmadı** (bu ortamda model yok). Ölçüt çalıştırmadan önce yazıldı: model seçtiği bağların ≥ %90'ında haklı, ad kuralından ≥ 10 puan fazla doğru bağ buluyor, her cevabı okunabiliyor. Ürüne (komuta) bağlanmadı; ölçüm iyi çıkarsa bağlanacak.
 - [x] Görülmemiş şemalarda tek çalıştırma (Qwen3.8-27B, 2026-12-20): eşikler tutmadı. Model isabeti %60 (yanlış sayılan dördü kâğıtta olmayan gerçek bağlar), bulma %100; keşif bravo'da doğru, alpha'da ölçü, charlie'de (Oracle) hiçbir şey.
 - [ ] Cevap kâğıtları bütün bağları listelesin (isabet ölçüsü buna dayanıyor).
-- [ ] Ölçeği 0 olan sabit noktalı anahtarlar (`NUMBER(8)`, `DECIMAL(8,0)`) tam sayı sayılsın mı? Tutarı kuruşsuz tutan sistemlerde yan etkisi var; karar.
-- [ ] Yüzde iskonto ve dara gibi biçimlerde hesaplanan tutar.
+- [x] Ölçeği 0 olan sabit noktalı sayılar tam sayı (onaylandı; diğer dünyalar aynı).
+- [x] Yüzde iskonto, birim başına fiyat, dara: belge toplamı tutunca öneriliyor.
+- [ ] KDV dahil belge toplamı: satır tutarı × (1 + KDV) ile kanıtlama (alpha'nın biçimi).
+- [ ] Ölçüt: satırlar `row_id` metniyle değil, satırın kendisiyle eşleşsin (charlie'de doğru taslak sıfır alıyor). Sahibin kararı.
 
 ---
 

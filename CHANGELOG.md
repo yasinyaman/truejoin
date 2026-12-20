@@ -6,6 +6,13 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ## [1.0.0] - in progress
 
+- Discovery reads fixed-point columns with nothing after the point (`NUMBER(8)`,
+  `DECIMAL(8,0)`) as integers: Oracle's keys were taken for amounts.
+- Where no column keeps a line's amount, discovery tries worked-out amounts
+  (a percentage off, a price per so many units, a weight less tare) against the
+  documents' totals, over all lines or the lines of one kind, and offers first
+  the ones that add up. Shapes are never offered on their look alone.
+
 ### Added
 
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**

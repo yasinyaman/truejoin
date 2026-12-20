@@ -25,13 +25,21 @@ _KINDS: tuple[tuple[ColumnKind, re.Pattern[str]], ...] = (
 )  # fmt: skip
 
 
+#: NUMBER(8), DECIMAL(10,0), NUMERIC(10, 0): fixed point with nothing after the point.
+_WHOLE = re.compile(r"^(number|numeric|decimal|dec)\s*\(\s*\d+\s*(,\s*0\s*)?\)")
+
+
 def kind_of(db_type: str, scale: int | None = None) -> ColumnKind:
     """The kind of a column, from the type its database gives it."""
     lowered = (db_type or "").strip().lower()
     for kind, pattern in _KINDS:
         if pattern.search(lowered):
-            # Oracle's NUMBER(10, 0) is an integer in all but name.
-            if kind == "number" and lowered.startswith("number") and scale == 0:
+            # A fixed-point number with nothing after the point is an integer in all
+            # but name, as Oracle declares keys (NUMBER(8)) and as DuckDB then reads
+            # them (DECIMAL(8,0)). Kept apart, such keys were taken for amounts.
+            if kind == "number" and (
+                (scale == 0 and lowered.startswith("number")) or _WHOLE.search(lowered)
+            ):
                 return "integer"
             return kind
     return "other"

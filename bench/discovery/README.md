@@ -222,3 +222,28 @@ and were read as amounts, so the lines' document was never sought. Read
 as an integer, the lines table is found and its two joins with it (measured
 after the run, so not a result), but the date, the measure and the rows are
 still wrong.
+
+### After the unseen run (development, not a result)
+
+These worlds are spent: what follows was measured on them after the run, to
+find causes, and says nothing about worlds not yet seen.
+
+- **Keys kept as fixed point.** `NUMBER(8)`, `DECIMAL(8,0)`, `NUMERIC(12)`
+  are read as integers. Only `charlie` declares such columns; the other seven
+  worlds score the same as before. In `charlie` the lines table and both its
+  joins are found.
+- **Amounts worked out, borne out.** Beside the products offered as before,
+  discovery now tries further shapes against the documents' totals: a
+  percentage off, a price per 1, 10, 100 or 1000 units, a weight less tare.
+  One is offered only when the totals bear it out, over all lines or over the
+  lines with one value of a column (the one most documents have). A quantity
+  up to 100 looks like a percentage and a code like a unit, so nothing is
+  offered on its shape alone. In `charlie` it finds
+  `MENGE × EPREIS ÷ PREINH, less RABATT %` on the lines where `POSART` is `A`.
+  `alpha`'s total includes tax, so nothing bears its formula out there.
+- **A fault in the yardstick, left as it is.** `score.py` matches rows by the
+  text of `row_id`. `charlie`'s sheet writes `BELID * 1000 + POSNR`, discovery
+  `BELID-POSNR`: the same rows, every one counted missing, and the date and
+  measures with them. Written the same way, `charlie` scores roles 2/3,
+  breakdowns 3/3, nothing wrong. The yardstick is not changed without the
+  owner's word.

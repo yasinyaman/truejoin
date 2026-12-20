@@ -35,6 +35,14 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi |
 | `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | Gönderildi, PR açıldı |
 
+## 2026-12-20 — Çalıştırmadan sonra: anahtarlar ve hesaplanan tutar (geliştirme ölçüsü)
+
+Dünyalar harcandı; buradaki sayılar sonuç değil, neden bulmak için.
+
+- **Sabit noktalı anahtarlar tam sayı:** `NUMBER(8)`, `DECIMAL(8,0)`, `NUMERIC(12)`. Yalnız charlie'de var; diğer yedi dünya aynı. charlie'de satır tablosu ve iki bağ bulunuyor. Yan etki (kuruşsuz tutar) zaten tam sayı tipli tutarlarda olan davranışla aynı.
+- **Hesaplanan tutar, belge toplamıyla kanıtlanan:** yüzde iskonto, birim başına fiyat (1/10/100/1000), dara farkı. Yalnız belge toplamı tutunca öneriliyor (bütün satırlarda ya da bir kolonun tek değerindeki satırlarda; en çok belgenin olduğu değer). Biçime bakarak önermiyor: 100'e kadar miktar yüzde gibi, kod birim gibi görünüyor (ilk denemede odoo testi bunu yakaladı). charlie'de `MENGE × EPREIS ÷ PREINH, less RABATT %` `POSART = A` satırlarında kanıtlandı. alpha'nın toplamı KDV dahil: kanıtlanamıyor.
+- **Ölçütte hata, dokunulmadı:** `score.py` satırları `row_id` metniyle eşleştiriyor. charlie'nin kâğıdı `BELID * 1000 + POSNR`, keşif `BELID-POSNR` yazıyor: aynı satırlar, hepsi eksik sayılıyor. Aynı yazılışla charlie: rol 2/3, kırılım 3/3, yanlış yok. Ölçüt sahibin onayı olmadan değişmez.
+
 ## 2026-12-20 — Görülmemiş dünyalarda tek çalıştırma (Qwen3.8-27B): eşikler tutmadı
 
 Kullanıcı `e05e290`'da, sıcaklık 0, üç kez çalıştırdı; üçü aynı. Arada keşfe dokunulmadı.

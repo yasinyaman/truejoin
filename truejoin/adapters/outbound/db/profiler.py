@@ -18,6 +18,7 @@ from typing import Any
 
 from truejoin.adapters.outbound.db.base import DatabaseAdapter
 from truejoin.adapters.outbound.db.dialect import Dialect, dialect_or_generic
+from truejoin.domain.dashboards.formulas import Formula
 from truejoin.domain.dashboards.questions import sql_literal
 from truejoin.domain.dashboards.table_profile import (
     ColumnProfile,
@@ -195,45 +196,108 @@ class SqlTableProfiler:
         totals: Sequence[str],
         only: tuple[str, Any] | None = None,
     ) -> LinesAgainstDocuments:
-        added = ", ".join(f"SUM({self._quote(a)}) AS a{i}" for i, a in enumerate(amounts))
+        worked = {amount: self._quote(amount) for amount in amounts}
+        found = await self._add_up(lines, link, worked, document, key, totals, only, None)
+        return found.get(None, LinesAgainstDocuments(0, {}, {}))
+
+    async def formulas_add_up(
+        self,
+        lines: str,
+        link: str,
+        formulas: Sequence[Formula],
+        document: str,
+        key: str,
+        totals: Sequence[str],
+    ) -> LinesAgainstDocuments:
+        worked = {formula.label: formula.sql(self._quote) for formula in formulas}
+        found = await self._add_up(lines, link, worked, document, key, totals, None, None)
+        return found.get(None, LinesAgainstDocuments(0, {}, {}))
+
+    async def formulas_add_up_by(
+        self,
+        lines: str,
+        link: str,
+        formulas: Sequence[Formula],
+        document: str,
+        key: str,
+        totals: Sequence[str],
+        by: str,
+    ) -> dict[Any, LinesAgainstDocuments]:
+        if is_pii_column(by, self._pii):
+            raise TableProfileError(f"'{by}' looks personal: its values are not read")
+        worked = {formula.label: formula.sql(self._quote) for formula in formulas}
+        return await self._add_up(lines, link, worked, document, key, totals, None, by)
+
+    async def _add_up(
+        self,
+        lines: str,
+        link: str,
+        worked: dict[str, str],
+        document: str,
+        key: str,
+        totals: Sequence[str],
+        only: tuple[str, Any] | None,
+        by: str | None,
+    ) -> dict[Any, LinesAgainstDocuments]:
+        """Each worked amount added up per document (and per value of ``by``) and
+        compared with each total: one answer per value of ``by``, or under None."""
+        amounts = list(worked)
+        added = ", ".join(f"SUM({worked[a]}) AS a{i}" for i, a in enumerate(amounts))
         kept = f" WHERE {self._quote(only[0])} = {sql_literal(only[1])}" if only else ""
+        kind = f", {self._quote(by)}" if by else ""
         per_document = (
-            f"SELECT {self._quote(link)} AS k, {added} FROM ({self._rows_of(lines)}) q{kept} "
-            f"GROUP BY {self._quote(link)}"
+            f"SELECT {self._quote(link)} AS k{kind}{' AS v' if by else ''}, {added} "
+            f"FROM ({self._rows_of(lines)}) q{kept} "
+            f"GROUP BY {self._quote(link)}{kind}"
         )
         pairs = [(i, j) for i in range(len(amounts)) for j in range(len(totals))]
-        agreeing: dict[tuple[str, str], int] = {}
-        telling: dict[tuple[str, str], tuple[int, int]] = {}
-        sums: dict[str, Decimal] = {}
-        documents = 0
+        counted: dict[Any, int] = {}
+        sums: dict[Any, dict[str, Decimal]] = {}
+        agreeing: dict[Any, dict[tuple[str, str], int]] = {}
+        telling: dict[Any, dict[tuple[str, str], tuple[int, int]]] = {}
         for start in range(0, max(len(pairs), 1), PAIRS_PER_QUERY):
-            asked = ["COUNT(*) AS n"]
+            asked = ["s.v AS v"] if by else []
+            asked += ["COUNT(*) AS n"]
             asked += [f"SUM(s.a{i}) AS t{i}" for i in range(len(amounts))] if start == 0 else []
             for i, j in pairs[start : start + PAIRS_PER_QUERY]:
                 total = f"h.{self._quote(totals[j])}"
-                asked.append(
-                    f"SUM(CASE WHEN ABS(s.a{i} - {total}) <= 0.01 + 0.005 * ABS({total}) "
-                    f"THEN 1 ELSE 0 END) AS p{i}_{j}"
-                )
+                near = f"ABS(s.a{i} - {total}) <= 0.01 + 0.005 * ABS({total})"
+                asked.append(f"SUM(CASE WHEN {near} THEN 1 ELSE 0 END) AS p{i}_{j}")
                 asked.append(f"SUM(CASE WHEN {total} <> 0 THEN 1 ELSE 0 END) AS z{i}_{j}")
                 asked.append(
-                    f"SUM(CASE WHEN {total} <> 0 AND ABS(s.a{i} - {total}) <= 0.01 + 0.005 * "
-                    f"ABS({total}) THEN 1 ELSE 0 END) AS y{i}_{j}"
+                    f"SUM(CASE WHEN {total} <> 0 AND {near} THEN 1 ELSE 0 END) AS y{i}_{j}"
                 )
-            row = await self._one(
+            sql = (
                 f"SELECT {', '.join(asked)} FROM ({per_document}) s "
                 f"JOIN {self._named(document)} h ON h.{self._quote(key)} = s.k"
             )
-            documents = int(row.get("n") or 0)
-            if start == 0:
-                sums = {a: Decimal(str(row.get(f"t{i}") or 0)) for i, a in enumerate(amounts)}
-            for i, j in pairs[start : start + PAIRS_PER_QUERY]:
-                agreeing[(amounts[i], totals[j])] = int(row.get(f"p{i}_{j}") or 0)
-                telling[(amounts[i], totals[j])] = (
-                    int(row.get(f"z{i}_{j}") or 0),
-                    int(row.get(f"y{i}_{j}") or 0),
-                )
-        return LinesAgainstDocuments(documents, agreeing, sums, telling)
+            if by:
+                rows = [_lower_keys(row) for row in await self._ask(f"{sql} GROUP BY s.v")]
+            else:
+                rows = [await self._one(sql)]
+            for row in rows:
+                value = row.get("v") if by else None
+                counted[value] = int(row.get("n") or 0)
+                if start == 0:
+                    sums[value] = {
+                        a: Decimal(str(row.get(f"t{i}") or 0)) for i, a in enumerate(amounts)
+                    }
+                for i, j in pairs[start : start + PAIRS_PER_QUERY]:
+                    pair = (amounts[i], totals[j])
+                    agreeing.setdefault(value, {})[pair] = int(row.get(f"p{i}_{j}") or 0)
+                    telling.setdefault(value, {})[pair] = (
+                        int(row.get(f"z{i}_{j}") or 0),
+                        int(row.get(f"y{i}_{j}") or 0),
+                    )
+        return {
+            value: LinesAgainstDocuments(
+                counted[value],
+                agreeing.get(value, {}),
+                sums.get(value, {}),
+                telling.get(value, {}),
+            )
+            for value in counted
+        }
 
     async def lines_add_up_by(
         self,
