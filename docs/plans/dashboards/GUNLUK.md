@@ -29,6 +29,25 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f4.1-heldout-run` | Ayrılmış şemaların tek çalıştırması ve sonucu | Gönderildi, PR yok |
 | `feat/f3.6-docs-titles` | README, llms.txt, kırılım başlıkları | Gönderildi, PR yok |
 | `feat/f5.0-shortlists` | Kanıtlanamayan sorulur (ADR 17) | Gönderildi, PR yok |
+| `feat/f5.1-conditions-attributes` | Birden çok satır koşulu, bağlanan tablonun diğer kolonları | Gönderildi, PR yok |
+
+## 2026-12-20 — Satır koşulları ve kırılım kolonları (`feat/f5.1-conditions-attributes`)
+
+Harcanmış üç dünya, bilen biri cevaplıyor (geliştirme ölçümü):
+
+| Dünya | Tarih+ölçü | Kırılım | Satırlar | Yanlış ve işaretsiz | Soru |
+|---|---|---|---|---|---|
+| northwind | 1/3 | 2/3 | doğru | yok (ölçü işaretli) | 6 → 5 |
+| dolibarr | 3/3 | 1/3 → 2/3 | yanlış → doğru | satır → yok | 6 → 7 |
+| logo | 1/3 | 0/3 → 3/3 | yanlış → doğru | ölçü, satır → ölçü | 6 → 8 |
+
+Toplam: kırılım %33 → %78 (eşik %80), rol %56 (eşik %80), soru sınırı (6) iki dünyada aşılıyor. Sınırı değiştirmedim; tutmuyor diye yazıyorum.
+
+Kalan yanlışların ikisi de ölçü: northwind'de ölçü kolon değil (fiyat × adet × (1 − indirim)), logo'da belge türüne göre işaret değişiyor. İkisi de "kolon seç" ile çözülmez; hesaplanan ölçü önermek gerekir.
+
+Geliştirme şemalarında gerileme yok: Odoo dünyası 2 soru (anahtarlar gizliyken 5), ERPNext dünyası 3, gerçek Odoo 1, gerçek ERPNext 4; hepsinde yanlış yok.
+
+Yan düzeltme: eşit sayıda satırı olan değerlerin sırası çalıştırmadan çalıştırmaya değişebiliyordu (bir test bunu yakaladı); artık değere göre de sıralanıyor.
 
 ## 2026-12-20 — Kanıtlanamayan sorulur (`feat/f5.0-shortlists`, ADR 17)
 

@@ -543,9 +543,8 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
                 continue
             interventions += 1
             further = follows(question, picked)
-            if further is not None:
-                waiting.insert(0, further)
-            else:
+            waiting[:0] = further
+            if not further:
                 profile = answered(profile, question, picked)
 
         _show_profile(

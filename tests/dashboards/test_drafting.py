@@ -171,15 +171,23 @@ async def test_the_erpnext_world_draft_has_no_join_but_the_order() -> None:
     assert profile.filters[0].evidence.source == "reconciliation"
     assert profile.header is not None and profile.roles["measure_1"].unit == "d.currency"
     which, currency = made.questions
-    # Nothing is declared here, so which column says whether a row counts is asked,
-    # the one documents share first, and then which of its values.
-    assert which.ask == "Which column of tabSales Order says whether a row counts?"
+    # Nothing is declared here, so which columns say whether a row counts is asked:
+    # the document's, the one documents share first, then the lines' own. The kind
+    # of line the sums already settled is not asked again.
+    assert which.ask == "Which of these columns say whether a row counts?"
+    assert which.several and which.assumed == ()
     assert [c.label for c in which.choices] == [
-        "docstatus", "status", "none of these: every row counts",
-    ]  # fmt: skip
-    assert answered(made.profile, which, [0]) == made.profile  # the next question changes it
-    states = follows(which, [0])
-    assert states is not None and follows(which, [2]) is None
+        "docstatus of tabSales Order",
+        "status of tabSales Order",
+        "item_name of tabSales Order Item",
+        "item_group of tabSales Order Item",
+    ]
+    assert which.choices[0].effect == "values: 1, 0, 2"
+    # Ticking changes nothing by itself, and none may be ticked: every row counts.
+    assert answered(made.profile, which, [0]) == made.profile
+    assert answered(made.profile, which, []) == made.profile and follows(which, []) == []
+    (states,) = follows(which, [0])
+    assert [q.values_of for q in follows(which, [0, 2])] == ["d.docstatus", "f.item_name"]
     assert states.values_of == "d.docstatus" and [c.value for c in states.choices][0] == 1
     # The same amount is kept in the order's currency and in the company's, and the
     # rate between them was found; which of the two is the company's is asked.
@@ -331,8 +339,9 @@ async def test_without_declared_keys_the_breakdowns_are_still_found_and_said_to_
     # The same questions: a column that points somewhere is not offered as a state.
     assert [q.ask for q in seen.questions][0] == "Which values of state count?"
     which = made.questions[0]
-    assert which.ask == "Which column of sale_order says whether a row counts?"
-    assert which.choices[0].label == "state" and which.choices[0].then is not None
+    assert which.ask == "Which of these columns say whether a row counts?"
+    assert which.choices[0].label == "state of sale_order"
+    assert which.choices[0].then is not None
     assert which.choices[0].then.ask == "Which values of state count?"
 
 
@@ -431,3 +440,15 @@ def test_a_breakdown_is_called_after_the_column_that_leads_to_it(
     column: str, table: str, key: str, title: str
 ) -> None:
     assert _titled(Reference(column, table, key)) == title
+
+
+async def test_what_else_a_joined_table_says_in_words_is_offered_after_its_label() -> None:
+    made, _ = await drafted("odoo")
+
+    by_title = {b.title: b for b in made.breakdowns}
+    company, currency = by_title["Company"], by_title["Company currency"]
+    assert currency.expr.endswith(".currency") and currency.joins == company.joins[:1]
+    assert currency.score < company.score  # the label first
+    # Each company here has a currency of its own: the same rows together, so it is
+    # listed beside the company and not chosen with it.
+    assert currency.same_as == company.expr

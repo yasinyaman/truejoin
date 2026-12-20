@@ -44,6 +44,10 @@ HOP = 0.85
 RAW_TEXT = 0.7
 #: What a breakdown through a link the database does not declare is worth beside
 #: one it does, how far such links are followed, and for how many tables.
+#: What another column of a joined table is worth beside the table's label, and
+#: how many of them are offered for one table.
+ATTRIBUTE = 0.85
+ATTRIBUTES = 4
 SUPPOSED = 0.8
 SUPPOSED_STEPS = 4
 SUPPOSED_TABLES = 40
@@ -482,6 +486,32 @@ async def _dimensions(
                         column.distinct or 0,
                         near * _trust(reference) * (column.filled_share(rows) or 0),
                         (join, *more),
+                        _source(reference),
+                        column.filled_share(rows) or 0,
+                    )  # fmt: skip
+                )
+            # What else that table says of the thing in words: a customer's city,
+            # a product's group, its name beside its code. Offered, after the label.
+            said = expr if label is not None else None
+            told = [
+                other
+                for other in _usable(target)
+                if other.kind == "text"
+                and other.name not in build.housekeeping
+                and other.name not in target.primary_key
+                and (other.distinct or 0) >= 2
+                and (other.filled_share(target.rows_read) or 0) >= 0.5
+                and build.column(first, other.name) != said
+            ]
+            told.sort(key=lambda other: (other.distinct or 0) > FEW_VALUES)
+            for other in told[:ATTRIBUTES]:
+                found.append(
+                    Breakdown(
+                        build.column(first, other.name),
+                        f"{_titled(reference)} {_title(other.name).lower()}",
+                        min(other.distinct or 0, column.distinct or 0),
+                        near * ATTRIBUTE * _trust(reference) * (column.filled_share(rows) or 0),
+                        (join,),
                         _source(reference),
                         column.filled_share(rows) or 0,
                     )  # fmt: skip

@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -275,8 +275,18 @@ async def settle(
 
     # -- which states of a document count -----------------------------------------
     states = await _states(
-        profiler, column, profiles, housekeeping, holder, holder_alias, settled.unit
-    )
+        profiler, column, profiles, housekeeping, holder, holder_alias, settled.unit,
+        lines=fact if document is not None else None,
+        # Not the column that leads to the document, nor one a condition already fixes.
+        skip=[
+            *([link.column] if link is not None else []),
+            *(
+                c.name
+                for c in fact.columns
+                if any(column("f", c.name) in found["expr"] for found in settled.filters)
+            ),
+        ],
+    )  # fmt: skip
     if states is not None:
         settled.questions.append(states)
         settled.unsure.add("rows")
@@ -519,6 +529,8 @@ async def _states(
     holder: TableProfile,
     alias: str,
     unit: str | None,
+    lines: TableProfile | None = None,
+    skip: Sequence[str] = (),
 ) -> Question | None:
     """The column that says what state a document is in, and its values to choose among.
 
@@ -556,10 +568,53 @@ async def _states(
             order[c.name],
         )
     )
+    about = await _asked_of(profiler, column, holder, alias, kinds[:STATE_COLUMNS])
+    if not about:
+        return None
+    if declared:
+        # Where the database says what points where, what is left is the state.
+        return about[0][1]
+    # Where it does not, a column with a few values may as well be a customer's
+    # number as a state, and the lines may have a say of their own (a kind of
+    # line, beside a cancelled document): which columns is asked, not taken.
+    if lines is not None:
+        taken = {reference.column for reference in lines.references} | set(skip)
+        own = [
+            c
+            for c in _kinds(lines, taken)
+            if (c.distinct_share(lines.rows_read) or 1) <= STATE_REPEATS
+        ]
+        about += await _asked_of(profiler, column, lines, "f", own[:STATE_COLUMNS])
+    if len(about) == 1:
+        return about[0][1]
+    return Question(
+        about="rows",
+        ask="Which of these columns say whether a row counts?",
+        choices=tuple(
+            Choice(
+                label=name,
+                effect="values: " + ", ".join(c.label for c in question.choices[:6]),
+                then=question,
+            )
+            for name, question in about
+        ),
+        assumed=(),
+        several=True,
+    )
+
+
+async def _asked_of(
+    profiler: TableProfiler,
+    column: Column,
+    table: TableProfile,
+    alias: str,
+    kinds: Sequence[ColumnProfile],
+) -> list[tuple[str, Question]]:
+    """For each of ``kinds``: its name beside its table's, and the question of which values count."""
     about: list[tuple[str, Question]] = []
-    for kind in kinds[:STATE_COLUMNS]:
+    for kind in kinds:
         try:
-            values = await profiler.values(holder.table, kind.name, FEW_KINDS)
+            values = await profiler.values(table.table, kind.name, FEW_KINDS)
         except TableProfileError:
             continue
         values = tuple(v for v in values if v.value is not None)
@@ -568,7 +623,7 @@ async def _states(
         total = sum(v.rows for v in values)
         about.append(
             (
-                kind.name,
+                f"{kind.name} of {table.table}",
                 Question(
                     about="rows",
                     ask=f"Which values of {kind.name} count?",
@@ -583,25 +638,4 @@ async def _states(
                 ),
             )
         )
-    if not about:
-        return None
-    if len(about) == 1 or declared:
-        # Where the database says what points where, what is left is the state.
-        return about[0][1]
-    # Where it does not, a column with a few values may as well be a customer's
-    # number as a state: which one it is is asked, not taken from its place.
-    return Question(
-        about="rows",
-        ask=f"Which column of {holder.table} says whether a row counts?",
-        choices=(
-            *(
-                Choice(
-                    label=name,
-                    effect="values: " + ", ".join(c.label for c in question.choices[:6]),
-                    then=question,
-                )
-                for name, question in about
-            ),
-            Choice(label="none of these: every row counts"),
-        ),
-    )
+    return about

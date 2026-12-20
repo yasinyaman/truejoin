@@ -71,11 +71,11 @@ class Question:
     table: str | None = None
 
 
-def follows(question: Question, picked: Sequence[int]) -> Question | None:
-    """The question that picking ``picked`` leads to, if there is one."""
-    if question.values_of is None and not question.several and len(picked) == 1:
-        return question.choices[picked[0]].then
-    return None
+def follows(question: Question, picked: Sequence[int]) -> list[Question]:
+    """The questions that picking ``picked`` leads to: one for each choice that has one."""
+    if question.values_of is not None:
+        return []
+    return [further for index in picked if (further := question.choices[index].then) is not None]
 
 
 def answered(profile: Profile, question: Question, picked: Sequence[int]) -> Profile:
@@ -84,6 +84,8 @@ def answered(profile: Profile, question: Question, picked: Sequence[int]) -> Pro
     Raises:
         ValueError: When nothing is picked, or more than one where one is asked for.
     """
+    if question.several and question.values_of is None:
+        return profile  # which columns, or none: the questions that follow do the changing
     if not picked or any(i < 0 or i >= len(question.choices) for i in picked):
         raise ValueError("pick one of the choices offered")
     data = profile.model_dump(mode="json", exclude_none=True, exclude={"certification"})

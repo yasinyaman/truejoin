@@ -488,7 +488,8 @@ def test_auto_asks_what_hangs_on_what_where_no_key_is_declared(tmp_path: Path) -
     assert "sale_order_line declares no foreign key." in out
     assert " *1. product_id is a product_product" in out  # ticked: named after its key
     assert "Answer (numbers, comma-separated; 0 for none) [1]" in out
-    assert "Which column of sale_order says whether a row counts?" in out
+    assert "Which of these columns say whether a row counts?" in out
+    assert "  1. state of sale_order  (values: sale, cancel, draft, sent)" in out
     assert "Which values of state count?" in out
     written = stage.out.read_text(encoding="utf-8")
     assert "not declared: said when asked" in written  # the order

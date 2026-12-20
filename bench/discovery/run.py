@@ -86,8 +86,8 @@ async def discover_and_score(
             )
             asked += 1
             further = follows(question, picked_choices)
-            if further is not None:
-                waiting.insert(0, further)
+            waiting[:0] = further
+            if further:
                 continue
             profile = answered(profile, question, picked_choices)
             open_aspects.discard(question.about)
@@ -142,6 +142,26 @@ async def _knowing_answer(
             if rows and len(rows & right) * 2 >= len(rows):
                 keep.append(index)
         return keep or list(question.assumed)
+    if question.several:
+        # Which columns say whether a row counts: each one that, with the right
+        # values of it, takes away rows that do not count and none that do.
+        async def rows_of(one: Profile) -> set[str]:
+            found = await database.execute_query(compiler.compile(one).sql)
+            return {str(row["row_id"]) for row in found}
+
+        right, now = await rows_of(expected), await rows_of(profile)
+        said = []
+        for index, choice in enumerate(question.choices):
+            if choice.then is None:
+                continue
+            values = await _knowing_answer(pattern, expected, profile, choice.then, database, names)
+            narrowed = answered(profile, choice.then, values)
+            left = await rows_of(narrowed)
+            if now & right <= left and len(left) < len(now):
+                # No more than are needed: what an earlier one took away is not asked again.
+                said.append(index)
+                profile, now = narrowed, left
+        return said
     best, fewest = 0, None
     for index, choice in enumerate(question.choices):
         if choice.then is not None:

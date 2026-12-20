@@ -332,9 +332,9 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 - [x] Eşik: anahtar bildirmeyen şemada en çok 6 soru (`questions_max_undeclared`), yeni sorular sayılmadan önce yazıldı.
 - **Geliştirme ölçümü (harcanmış üç dünya, bilen biri cevaplıyor):** olgu 3/3 ilk sırada, belge bağı 3/3, soru 6/6/6. Tarih+ölçü 5/9, kırılım 3/9; dolibarr'da satırlar, logo'da ölçü ve satırlar hâlâ yanlış ve işaretsiz.
 - [ ] Sütun olmayan ölçü (fiyat × adet × indirim): northwind.
-- [ ] İkinci satır koşulu (satır türü, iptal bayrağı + belge türü): dolibarr, logo.
+- [x] Birden çok satır koşulu — 2026-12-20 (`feat/f5.1-conditions-attributes`): "hangi kolonlar satırın sayılıp sayılmadığını söylüyor" tek liste (belgenin ve satırın kolonları, çoklu seçim, hiçbiri de olur), işaretlenen her kolon için değer sorusu. Harcanmış üç dünyada satırlar artık doğru. Bedeli soru sayısı: 5 / 7 / 8 (sınır 6; ikisinde aşılıyor, sınırı değiştirmedim).
 - [ ] Belge türüne göre işaret: logo.
-- [ ] Bağlanan tablonun etiketi dışındaki az değerli kolonları da kırılım olarak sunmak (şehir, grup kodu, ürün adı).
+- [x] Bağlanan tablonun etiketi dışındaki metin kolonları da kırılım olarak sunuluyor (şehir, grup kodu, ürün adı), tablo başına en çok 4, etiketten sonra — 2026-12-20. Harcanmış üç dünyada kırılım 3/9 → 7/9 (%78; eşik %80).
 - [ ] Olgu ve belgenin ötesindeki tablolar için de sormak (müşteri → ülke).
 - [ ] Listeden seçimi yerel modele yaptırmak ve kazancı ölçmek.
 - [ ] Yeni, görülmemiş şemalar: bu ölçümlerin hiçbiri "görülmemiş şema" iddiası değildir.

@@ -168,7 +168,9 @@ class SqlTableProfiler:
         counted = (
             f"SELECT {quoted} AS v, COUNT(*) AS n FROM ({self._rows_of(table)}) q GROUP BY {quoted}"
         )
-        rows = await self._ask(self._dialect.order_and_limit(f"{counted} ORDER BY n DESC", limit))
+        rows = await self._ask(
+            self._dialect.order_and_limit(f"{counted} ORDER BY n DESC, v", limit)
+        )
         return tuple(
             ValueCount(row.get("v"), int(row.get("n") or 0)) for row in map(_lower_keys, rows)
         )

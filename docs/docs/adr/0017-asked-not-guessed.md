@@ -40,8 +40,9 @@ database's own word:
    at**: one question a table, listing each column beside the tables that
    hold its values. What a column's name says is ticked beforehand and still
    has to be confirmed.
-3. **Which column is the state**, before which of its values count, when
-   more than one column could be.
+3. **Which columns say whether a row counts**, as one list from the
+   document's columns and the lines' own, before which values of each count.
+   More than one may: a cancelled flag, a kind of document, a kind of line.
 
 A link shown by the data (declared, or lines that add up) is not asked
 about. A confirmed link is written into the profile as said by a person

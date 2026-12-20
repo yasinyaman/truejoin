@@ -146,8 +146,10 @@ Answer (numbers, comma-separated; 0 for none) [1,4]:
 - What you confirm is written into the profile as said by a person. Beyond
   the fact table and its document, links are still supposed by name, and the
   draft says which breakdowns came that way.
-- Which column says whether a row counts is asked too, before which of its
-  values do.
+- Which columns say whether a row counts is asked too, as one list to tick
+  from the document's columns and the lines' own (a state, a cancelled flag,
+  a kind of line); each one ticked is followed by which of its values count.
+  Tick none and every row counts.
 
 With `--no-input` the starred lines and the first document are taken, and
 the draft is to be read with that in mind.
