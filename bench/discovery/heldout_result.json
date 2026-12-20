@@ -1,0 +1,199 @@
+{
+  "run_on": "2026-12-19T21:39:02+00:00",
+  "discovery_commit": "59c21d2aec12aa91e8b73b4eb472bfbf7ff1a400",
+  "thresholds": {
+    "fact_in_top": 5,
+    "join_recall_min": 0.9,
+    "role_accuracy_min": 0.8,
+    "breakdown_offered_within": 12,
+    "breakdown_offered_min": 0.8,
+    "wrong_but_sure_max": 0,
+    "questions_max": 3,
+    "approvals_min": 1
+  },
+  "worlds": [
+    {
+      "schema": "northwind",
+      "fact_rank": null,
+      "joins_found": 0,
+      "joins_expected": 1,
+      "roles_right": 0,
+      "roles_expected": 3,
+      "roles_missed": [
+        "date",
+        "measure_1",
+        "measure_2"
+      ],
+      "wrong": [
+        "date",
+        "fact",
+        "measure",
+        "rows"
+      ],
+      "wrong_but_sure": [
+        "fact"
+      ],
+      "questions": 0,
+      "approvals": 1,
+      "notes": [
+        "fact is orders, expected order_details"
+      ],
+      "breakdowns_chosen": 0,
+      "breakdowns_offered": 0,
+      "breakdowns_expected": 3,
+      "breakdowns_missed": [
+        "dimension_1",
+        "dimension_2",
+        "dimension_3"
+      ],
+      "fact": "orders",
+      "draft_notes": [],
+      "asked": [
+        "Which values of customer_id count?",
+        "Which date is when it happened?"
+      ],
+      "roles": {
+        "row_id": "f.order_id",
+        "date": "f.order_date",
+        "measure_1": "f.freight",
+        "dimension_1": "f.customer_id"
+      },
+      "expected_roles": {
+        "row_id": "CONCAT(CAST(d.order_id AS VARCHAR), '-', CAST(d.product_id AS VARCHAR))",
+        "document_id": "o.order_id",
+        "date": "o.order_date",
+        "measure_1": "d.unit_price * d.quantity * (1 - d.discount)",
+        "measure_2": "d.quantity",
+        "dimension_1": "c.category_name",
+        "dimension_2": "o.ship_country",
+        "dimension_3": "p.product_name"
+      },
+      "offered": [
+        "f.customer_id"
+      ]
+    },
+    {
+      "schema": "dolibarr",
+      "fact_rank": 1,
+      "joins_found": 1,
+      "joins_expected": 1,
+      "roles_right": 3,
+      "roles_expected": 3,
+      "roles_missed": [],
+      "wrong": [
+        "rows"
+      ],
+      "wrong_but_sure": [
+        "rows"
+      ],
+      "questions": 3,
+      "approvals": 1,
+      "notes": [
+        "rows: 3 too many, 0 missing"
+      ],
+      "breakdowns_chosen": 0,
+      "breakdowns_offered": 0,
+      "breakdowns_expected": 3,
+      "breakdowns_missed": [
+        "dimension_1",
+        "dimension_2",
+        "dimension_3"
+      ],
+      "fact": "llx_commandedet",
+      "draft_notes": [],
+      "asked": [
+        "Which values of fk_soc count?",
+        "total_ht and multicurrency_total_ht are the same amount in two currencies (multicurrency_total_ht is total_ht times multicurrency_tx). Which is the company's?",
+        "Which date is when it happened?"
+      ],
+      "roles": {
+        "row_id": "f.rowid",
+        "document_id": "d.rowid",
+        "date": "CAST(d.date_creation AS DATE)",
+        "measure_1": "f.total_ht",
+        "measure_2": "f.qty",
+        "dimension_1": "d.multicurrency_code",
+        "dimension_2": "f.description"
+      },
+      "expected_roles": {
+        "row_id": "d.rowid",
+        "document_id": "c.rowid",
+        "date": "c.date_commande",
+        "measure_1": "d.total_ht",
+        "measure_2": "d.qty",
+        "dimension_1": "s.nom",
+        "dimension_2": "co.label",
+        "dimension_3": "p.label"
+      },
+      "offered": [
+        "d.multicurrency_code",
+        "f.description"
+      ]
+    },
+    {
+      "schema": "logo",
+      "fact_rank": 1,
+      "joins_found": 0,
+      "joins_expected": 1,
+      "roles_right": 1,
+      "roles_expected": 3,
+      "roles_missed": [
+        "measure_1",
+        "measure_2"
+      ],
+      "wrong": [
+        "measure",
+        "rows"
+      ],
+      "wrong_but_sure": [
+        "rows"
+      ],
+      "questions": 1,
+      "approvals": 1,
+      "notes": [
+        "rows: 2 too many, 1 missing"
+      ],
+      "breakdowns_chosen": 0,
+      "breakdowns_offered": 0,
+      "breakdowns_expected": 3,
+      "breakdowns_missed": [
+        "dimension_1",
+        "dimension_2",
+        "dimension_3"
+      ],
+      "fact": "LG_001_01_STLINE",
+      "draft_notes": [
+        "breakdowns were ranked without looking at how they split the rows"
+      ],
+      "asked": [
+        "Which values of CLIENTREF count?"
+      ],
+      "roles": {
+        "row_id": "f.LOGICALREF",
+        "date": "CAST(f.DATE_ AS DATE)",
+        "measure_1": "f.AMOUNT",
+        "measure_2": "f.DISTDISC"
+      },
+      "expected_roles": {
+        "row_id": "l.LOGICALREF",
+        "document_id": "i.LOGICALREF",
+        "date": "CAST(i.DATE_ AS DATE)",
+        "measure_1": "CASE WHEN i.TRCODE = 3 THEN -l.LINENET ELSE l.LINENET END",
+        "measure_2": "CASE WHEN i.TRCODE = 3 THEN -l.AMOUNT ELSE l.AMOUNT END",
+        "dimension_1": "t.STGRPCODE",
+        "dimension_2": "c.CITY",
+        "dimension_3": "t.NAME"
+      },
+      "offered": []
+    }
+  ],
+  "not_met": [
+    "northwind: the fact table is not a candidate (first 5)",
+    "northwind: wrong and not flagged: fact",
+    "dolibarr: wrong and not flagged: rows",
+    "logo: wrong and not flagged: rows",
+    "joins: 33% found (at least 90%)",
+    "roles: 44% right (at least 80%)",
+    "breakdowns: 0% among the first 12 offered (at least 80%)"
+  ]
+}

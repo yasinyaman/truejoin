@@ -471,3 +471,20 @@ async def test_read_column_stats_handles_a_missing_row() -> None:
     stats = await reader.read_column_stats("users", columns=["status"])
     assert stats["status"].distinct_count is None
     assert stats["status"].null_count is None
+
+
+@pytest.mark.asyncio
+async def test_a_table_the_database_reported_with_a_space_is_sampled() -> None:
+    from truejoin.adapters.outbound.db.mysql import MySQLAdapter
+
+    adapter = MySQLAdapter({"name": "erp", "database": "erp"})
+    adapter.execute_query = AsyncMock(return_value=[{"net total": 5}])  # type: ignore[method-assign]
+    reader = SampleReader(adapter, db_type="mysql", schema="erp")
+
+    # Until the adapter has seen the name in the catalog, nothing is sent for it.
+    assert await reader.read_samples("tabSales Order") == {}
+    adapter.execute_query.assert_not_called()
+
+    adapter._qb.report(["tabSales Order", "net total"])
+    assert await reader.read_samples("tabSales Order") == {"net total": [5]}
+    assert "`tabSales Order`" in adapter.execute_query.call_args.args[0]

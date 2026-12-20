@@ -35,6 +35,7 @@ nav:
   - Measures from the query history: query-history.md
   - The built-in assistant: assistant.md
   - Running a pilot: pilot.md
+  - Dashboards in Superset: dashboards.md
   - Beside the alternatives: compare.md
   - Architecture Decisions:
       - Overview: adr/README.md
@@ -52,6 +53,9 @@ nav:
       - 12. Access by rewriting the query: adr/0012-access-rewrite.md
       - 13. The certified gate: adr/0013-certified-gate.md
       - 14. The built-in assistant: adr/0014-built-in-assistant.md
+      - 15. Names the database reported: adr/0015-reported-identifiers.md
+      - 16. Discovered profiles and dashboards: adr/0016-discovered-profiles-and-dashboards.md
+      - 17. Asked, not guessed: adr/0017-asked-not-guessed.md
   - API Reference: reference.md
 
 markdown_extensions:

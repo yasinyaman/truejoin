@@ -1,0 +1,28 @@
+# Held out: the answer discovery is measured against in Phase 4, written by hand
+# before any discovery code existed. Not to be read while tuning discovery.
+format: truejoin-profile/0
+pattern: transactions@0.1.0
+dialect: mysql
+fact: {alias: d, table: llx_commandedet}
+joins:
+  - {alias: c, table: llx_commande, match: {rowid: d.fk_commande}, type: inner, evidence: {source: human}}
+  - {alias: p, table: llx_product, match: {rowid: d.fk_product}, evidence: {source: human}}
+  - {alias: s, table: llx_societe, match: {rowid: c.fk_soc}, evidence: {source: human}}
+  - {alias: co, table: llx_c_country, match: {rowid: s.fk_pays}, evidence: {source: human}}
+filters:
+  - expr: c.fk_statut > 0
+    reason: {en: "0 is a draft and -1 is cancelled"}
+    evidence: {source: human}
+  - expr: d.product_type <> 9
+    reason: {en: "Titles and subtotals are not sold"}
+    evidence: {source: human}
+header: {alias: c, total: c.total_ht}
+roles:
+  row_id: {expr: d.rowid}
+  document_id: {expr: c.rowid, title: {en: Orders}}
+  date: {expr: c.date_commande, title: {en: Order date}}
+  measure_1: {expr: d.total_ht, title: {en: Revenue}}
+  measure_2: {expr: d.qty, title: {en: Quantity}}
+  dimension_1: {expr: s.nom, title: {en: Customer}}
+  dimension_2: {expr: co.label, title: {en: Country}}
+  dimension_3: {expr: p.label, title: {en: Product}}

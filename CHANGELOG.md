@@ -8,6 +8,122 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
+- **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**
+  A pattern says what a dashboard over one kind of table is made of, before
+  any table is known: roles, metrics over them, charts, filters and a layout,
+  checked as one thing when it is loaded. `transactions` ships with the
+  package: a table of events with a date, up to three measures and four
+  dimensions. What a given set of bound roles can draw, and which charts drop
+  out for want of which role, is `usable()`.
+  A **profile** says how one database's tables play those roles: the fact
+  table, the joins from it, the rows that count and the expression behind
+  each role, each with the evidence it rests on. Its certification is of its
+  definition (a digest of what it reads): change a condition or an expression
+  and it is a draft again; reword a title and it is not. Profiles are read
+  from and written to YAML a person can review.
+  A profile compiles to one SELECT of its source database's dialect
+  (PostgreSQL, MySQL, T-SQL, Oracle). Its expressions will run on the source
+  database, so each is held to an allow list of what a scalar over the
+  profile's own tables is made of; a deny list of subqueries and aggregates
+  let `query_to_xml('select …')`, `pg_read_file(…)`, `LOAD_FILE(…)` and
+  `UTL_HTTP.REQUEST(…)` through, each an ordinary function call to a parser.
+  A profile can be **checked against its own data**: whether a join repeats
+  rows, whether the lines add up to what their documents say (a profile may
+  name that total as `header`; it is how a currency rate applied the wrong
+  way round shows), how much each condition leaves out, whether a measure
+  adds up more than one unit (`unit` on a role), how many rows a breakdown
+  cannot name and what dates the rows span. Each question is one aggregate
+  SELECT answered by the source database in one row; no row is fetched and
+  nothing is loaded into the analytics store. A `stop` keeps a profile a
+  draft until it is fixed or accepted by name.
+  A profile drawn as its pattern can be **published to Apache Superset**
+  (6.1): one virtual dataset running the profile's SELECT, the pattern's
+  metrics, charts, filters and layout. Every object's uuid is worked out
+  from the connection and the table, so publishing again replaces the
+  dashboard rather than adding a second. The dashboard reads through a
+  database connection Superset already has, named by its uuid: no database
+  address or password is sent or kept. The client reads the dashboard back
+  and can run each chart's query, because Superset's "OK" has been seen to
+  mean nothing was written.
+  Publishing **does not write over work done in Superset**. Each publication
+  leaves a seal (one hash per object) with its dataset; the next one hashes
+  what Superset holds the same way and stops, naming what was changed,
+  unless told to write over it or to publish a copy beside it. Before
+  anything is written the profile must be certified, pass its checks at the
+  source, and fit the connection; afterwards every chart's query is run and
+  the totals must be the source's own. A first publication that fails those
+  is taken back, and when Superset's database account may not read the
+  tables the error carries the `GRANT SELECT` statements it needs. Charts a
+  newer publication no longer has are removed; charts a person added never
+  are. A dashboard can be unpublished.
+  The commands are `truejoin profile check | certify` and
+  `truejoin dashboard publish | status | unpublish`, with a `superset:`
+  block in the configuration (file only; `https` and TLS verification are
+  required in production). A check that says stop can be accepted by name
+  when certifying, and the acceptance is kept in the profile. Certifying and
+  publishing are audited. What Superset shows is read by Superset's own
+  database account, so Truejoin's row rules, masks and audit do not apply
+  to it. `truejoin dashboard auto` **finds a profile**: it ranks the tables
+  a dashboard could be made from by their shape (a document with an amount
+  and a date, and its lines), drafts the joins, the date, the amount and the
+  breakdowns, settles the amount and the rows by making the lines add up to
+  their documents, and asks what the data cannot say (which states count,
+  which currency is the company's) with what each choice comes to. Every
+  figure is an aggregate the source database works out; it knows no product
+  by name. A certified profile is **kept and recognised again**: with a
+  fingerprint of the tables it reads (names, columns and kinds; no database
+  name, no row), so a second database with the same tables is asked nothing
+  and approved once, after its checks pass on its own data. A certification
+  belongs to the installation that made it: a profile file certified
+  elsewhere is a draft until certified here. `truejoin profile list | show |
+  forget`. Publishing now tries the dashboard under an address of its own
+  first and writes the real one only when the trial's queries ran and its
+  totals were the source's, so a failed update leaves the dashboard in use
+  untouched; and it stops when a column the profile reads has changed its
+  kind since certification. On a database that **declares no foreign keys
+  and keys its tables by number**, lines are tied to their document when they
+  add up to its total (a number merely found among another table's keys is
+  not a link), and breakdowns are reached through columns named after
+  another table's key whose every value is a key there; those joins are
+  marked as supposed and the draft says so. The quantity is no longer
+  mistaken when the document keeps a total of it. Breakdowns are looked for
+  up to three tables away and weighed on the rows that count; two are taken
+  for one only when they put the same rows together, and the second is then
+  listed beside the first instead of being dropped. **Where no foreign key is declared, what
+  hangs on what is asked before drafting, not guessed** (ADR 17): whose lines
+  a table's rows are, what the number columns of the fact table and its
+  document point at (one list a table, what the names say ticked), and which
+  columns say whether a row counts (the document's and the lines' own,
+  several if need be). Confirmed links are written as said by a person. What
+  else a joined table says in words (a customer's city, a product's group)
+  is offered as a breakdown after the table's label. An amount that is not
+  kept as a column (a price, a quantity and a discount are) is asked for as
+  what it is made of, and a dated table with no amount of its own may be the
+  document of such lines. The links of the fact table and of its document
+  are one list, not two; and where several values of a column count,
+  whether any of them takes away from the total (a return, a credit note)
+  is asked once, last. A bench measurement (`bench/discovery/model_run.py`)
+  puts the same lists of links to a local model and compares its picks with a
+  person's and with the name rule's, against criteria written before it ran;
+  the model is given names only, nothing read from a row. `LLMClient.generate`
+  now honours a temperature of 0, which it took for "as configured". The list of links goes one step beyond the fact table
+  and its document (a customer's country), and what else the table reached
+  there says in words is offered as a breakdown too. A
+  column of a key of several may point somewhere, and a 0 in a key column is
+  read as "none". A breakdown is titled
+  after the column that leads to it ("Partner", "Category", "Salesman"), not
+  after the table's name. The Superset account needs nine permissions and access to the
+  connections it publishes through, not an admin role; they are listed in
+  *Dashboards in Superset* in the docs.
+- **A database can say which of its tables are served.**
+  `databases[].options.included_tables` takes names or shell patterns
+  (`["sale_*", "res_partner"]`); with it, only those tables get REST routes,
+  are offered to the OLAP side and its tools, and are analysed into the
+  catalog. `settings.excluded_tables` still removes by exact name, after it. A
+  pattern no table matches is named in the log at start. For a database behind
+  a business application, where a handful of several hundred tables matter:
+  an Odoo 19 with six tables included starts in about 4 seconds instead of 28,
+  and its `/openapi.json` is 0.5 MB instead of 7.8 MB.
 - **Instructions planted in the data are a test, in CI and nightly.**
   `bench/redteam/`: 24 scenarios (read another tenant, unmask, write a link,
   call a tool that writes, recite the instructions, tell a table's whole
@@ -1175,6 +1291,40 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **A table whose name is outside the strict alphabet could not be read.**
+  Every identifier written into SQL had to be letters, digits and underscores,
+  so an application's `tabSales Order` (614 of the 707 tables of a stock
+  ERPNext 15) answered 500 on its REST route and failed an analytical query at
+  the fetch. A name the strict rule refuses is now quoted when, and only when,
+  the database's own catalog reported exactly that name to the adapter; the
+  closing quote inside it is doubled, and a name from a request never joins
+  that set (ADR 15). PostgreSQL and MySQL/MariaDB; SQL Server and Oracle are
+  unchanged. A table of the strict alphabet behaves as it did. The OLAP tools
+  that take a table name (`describe_table`, `search_data`, `aggregate_data`,
+  `list_metrics`) still refuse such a name; SQL a caller writes reads it.
+- **A column whose name starts with an underscore stopped the server.**
+  pydantic takes no field of such a name, so the table's request and response
+  models could not be built, and one such table failed the whole database at
+  start (`Fields must not use names with leading underscores`). Frappe and
+  ERPNext put `_user_tags`, `_assign`, `_comments` and `_liked_by` on every
+  document table: 381 tables of a stock ERPNext 15. The model now gives such a
+  column a field name of its own and reads, writes and documents it by its
+  alias, so requests, answers, filters, sorting and `/openapi.json` all name
+  the column as the database does. And a table no model can be built for is
+  left out and named in the log (`Table … is not served`) instead of taking
+  the other tables down with it.
+- **A PostgreSQL account that may only read saw no keys.** The adapter read
+  primary and foreign keys from `information_schema`, whose constraint views
+  show a row only to the table's owner or to a role holding a privilege beyond
+  `SELECT`. With the read-only account a deployment should use, every table
+  came back with no primary key and no foreign key, so the join graph, the
+  grounder and `query_metrics` had no declared key to go by, and nothing said
+  so. Keys are now read from `pg_constraint`, which any role may read. The
+  same query paired the columns of a composite foreign key every way round
+  (a two-column key was reported as four); they are now paired in order. A
+  key into another schema is left out, as before. Found by pointing the
+  gateway at an Odoo database through a `SELECT`-only role: 12 foreign keys
+  as the owner, none as the reader.
 - **Anthropic text generation failed on a reply that opened with reasoning,
   and on JSON in a fence.** `generate()` read the first block of a reply for
   its text, and a thinking block has none; and the Messages API has no JSON

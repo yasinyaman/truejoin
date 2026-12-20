@@ -1,0 +1,28 @@
+# What discovery is held to. Written on 2026-12-19, before any discovery code
+# existed, and applied by bench.discovery.score.verdict. These are not tuned:
+# a threshold that is not met is reported as not met. tests/dashboards/
+# test_discovery_bench.py pins every value, so a change here shows in review.
+#
+# Amended once, on 2026-12-20, before the held-out worlds were run and with the
+# owner's approval: breakdowns are measured by themselves. Which four of the
+# things a table can be broken down by a dashboard should show is a choice, not
+# a fact the data settles (two real installations showed it: a category with
+# one value, a territory never filled), so an expected breakdown counts when
+# it is among the first breakdown_offered_within that discovery offers, chosen
+# ones first. role_accuracy_min now covers the date and the measures, and
+# join_recall_min the joins those and the rows need; the joins breakdowns need
+# are counted with the breakdowns. No other value was changed.
+fact_in_top: 5              # the expected fact table is among the first N candidates, in every schema
+join_recall_min: 0.90       # of all expected joins the date, the measures and the rows need, over every schema
+role_accuracy_min: 0.80     # of all expected date and measure roles, over every schema
+breakdown_offered_within: 12  # an expected breakdown counts when it is among the first N offered
+breakdown_offered_min: 0.80 # of all expected breakdowns, over every schema
+wrong_but_sure_max: 0       # something wrong that discovery did not flag as unsure: none, anywhere
+questions_max: 3            # per fact table, to reach the referee's figures
+# Added on 2026-12-20, after the held-out run and with the owner's decision that
+# what cannot be shown is asked, not guessed: a database that declares no
+# foreign key is asked what its columns point at (one question a table), whose
+# lines a table's rows are, and which column is the state before which of its
+# values. Written before the new questions were first counted on any schema.
+questions_max_undeclared: 6 # the same, for a database that declares no foreign key
+approvals_min: 1            # nothing is published on discovery's word alone

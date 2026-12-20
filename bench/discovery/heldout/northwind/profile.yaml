@@ -1,0 +1,22 @@
+# Held out: the answer discovery is measured against in Phase 4, written by hand
+# before any discovery code existed. Not to be read while tuning discovery.
+format: truejoin-profile/0
+pattern: transactions@0.1.0
+dialect: postgres
+fact: {alias: d, table: order_details}
+joins:
+  - {alias: o, table: orders, match: {order_id: d.order_id}, type: inner, evidence: {source: human}}
+  - {alias: p, table: products, match: {product_id: d.product_id}, evidence: {source: human}}
+  - {alias: c, table: categories, match: {category_id: p.category_id}, evidence: {source: human}}
+roles:
+  row_id:
+    expr: CONCAT(CAST(d.order_id AS VARCHAR), '-', CAST(d.product_id AS VARCHAR))
+  document_id: {expr: o.order_id, title: {en: Orders}}
+  date: {expr: o.order_date, title: {en: Order date}}
+  measure_1:
+    expr: d.unit_price * d.quantity * (1 - d.discount)
+    title: {en: Revenue}
+  measure_2: {expr: d.quantity, title: {en: Quantity}}
+  dimension_1: {expr: c.category_name, title: {en: Category}}
+  dimension_2: {expr: o.ship_country, title: {en: Country}}
+  dimension_3: {expr: p.product_name, title: {en: Product}}

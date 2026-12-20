@@ -52,6 +52,7 @@ from 1:57, in two and a half minutes ([as a video to pause and seek](docs/docs/a
 | **Sign-in** | API keys, OpenID Connect (Keycloak, Entra ID, Okta), LDAP (Active Directory, OpenLDAP, FreeIPA, lldap) and local users |
 | **Web console** | Four screens (Query, Catalog, Administration, Docs) with a built-in user guide; in English and Turkish |
 | **OpenAPI to MCP** | `truejoin mcp convert` turns an OpenAPI or Postman description into an MCP server definition |
+| **Dashboards in Apache Superset (experimental)** | `truejoin dashboard auto` looks at a database, drafts which table, date, amounts and breakdowns a dashboard reads, asks what the data cannot say, checks the figures at the source and, once a person certifies the profile, publishes a dataset, charts and a dashboard to Apache Superset. Superset then reads the database itself: Truejoin's row rules, masks and audit do not cover those reads. On schemas that declare no foreign keys it needs checking by hand ([docs](docs/docs/dashboards.md)) |
 
 Supported databases: **PostgreSQL**, **MySQL / MariaDB**, **Microsoft SQL
 Server** (through ODBC) and **Oracle** (through python-oracledb, no Instant Client). Model providers for the
@@ -208,7 +209,8 @@ Truejoin fits when:
 - the data must stay **on-premises**, Oracle and SQL Server included.
 
 It is not a data warehouse, an ETL tool or a BI dashboard: it reads the
-databases you already have, and serves what each caller may see. The REST
+databases you already have, and serves what each caller may see. (It can
+publish a dashboard to Apache Superset; Superset is the BI tool.) The REST
 routes read them live; the analytical side answers from what it loaded, read
 again every five minutes by default (`olap.refresh_interval`).
 
@@ -264,6 +266,7 @@ The documentation site is **[yaman.dev/truejoin](https://yaman.dev/truejoin/)**.
 | The built-in assistant: turning it on, where rows go, the REST route | [docs/docs/assistant.md](docs/docs/assistant.md) |
 | Running a pilot on your own questions | [docs/docs/pilot.md](docs/docs/pilot.md) |
 | Measures mined from the query history | [docs/docs/query-history.md](docs/docs/query-history.md) |
+| Dashboards in Apache Superset from a discovered, certified profile; how far to trust the discovery | [docs/docs/dashboards.md](docs/docs/dashboards.md), [bench/discovery/README.md](bench/discovery/README.md) |
 | Truejoin beside MCP Toolbox, SQL MCP Server, SQLcl MCP and DreamFactory | [docs/docs/compare.md](docs/docs/compare.md) |
 | The benchmark of the question-reading arms | [bench/README.md](bench/README.md) |
 | OpenAPI to MCP examples | [examples/mcpgen/README.md](examples/mcpgen/README.md) |
@@ -290,7 +293,10 @@ ile sunulur. Her sorgu, kimin yazdığından bağımsız olarak çağıranın **
 kuralları** ve **sütun maskeleri** altında çalışır ve bir **denetim kaydı**
 bırakır. Türkçe sorular onaylı sözlükle, sorgu anında model kullanılmadan
 okunur. Konsol Türkçedir: dört ekranı (Sorgu, Katalog, Yönetim, Belgeler) ve
-içinde bir kullanma kılavuzu vardır. Kendi sunucunuzda, gerekirse internetsiz çalışır ve
+içinde bir kullanma kılavuzu vardır. Deneysel olarak, bir veritabanına bakıp
+Apache Superset'te dashboard yayınlar: hangi tablo, tarih, tutar ve kırılım
+okunacağını taslak olarak çıkarır, veriden anlaşılmayanı sorar, bir kişi
+onaylayınca yayınlar. Kendi sunucunuzda, gerekirse internetsiz çalışır ve
 KVKK denetiminde kimin neyi okuduğunu gösterir. Lisans: Apache 2.0.
 
 ## License

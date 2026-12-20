@@ -274,3 +274,61 @@ class TestSQLServer:
         sql, params = MS.build_select_by_id("users", {"id": 7}, None)
         assert sql == "SELECT * FROM [users] WHERE [id] = ?"
         assert params == [7]
+
+
+class TestANameTheDatabaseReported:
+    """A name outside the strict alphabet is quoted only when the database itself
+    reported it: an application's own table (`tabSales Order`), never a caller's text."""
+
+    def _builder(self, dialect, *names):
+        builder = SafeQueryBuilder(dialect)
+        builder.report(names)
+        return builder
+
+    def test_it_is_refused_until_it_is_reported(self):
+        builder = SafeQueryBuilder("mysql")
+        with pytest.raises(ValueError, match="Invalid SQL identifier"):
+            builder.quote("tabSales Order")
+        builder.report(["tabSales Order"])
+        assert builder.quote("tabSales Order") == "`tabSales Order`"
+
+    def test_only_the_exact_name_passes(self):
+        builder = self._builder("postgresql", "Sales Order")
+        for near in ("sales order", "Sales Order ", "Sales  Order", 'Sales Order" --'):
+            with pytest.raises(ValueError):
+                builder.quote(near)
+
+    @pytest.mark.parametrize(
+        ("dialect", "name", "quoted"),
+        [
+            ("postgresql", 'a"b', '"a""b"'),
+            ("postgresql", 'x"; DROP TABLE users; --', '"x""; DROP TABLE users; --"'),
+            ("mysql", "a`b", "`a``b`"),
+            ("mysql", "x`; DROP TABLE users; -- ", "`x``; DROP TABLE users; -- `"),
+            (MSSQL, "a]b", "[a]]b]"),
+            (MSSQL, "x]; DROP TABLE users; --", "[x]]; DROP TABLE users; --]"),
+            ("oracle", "Sales Order", '"Sales Order"'),
+        ],
+    )
+    def test_the_closing_quote_inside_it_is_doubled(self, dialect, name, quoted):
+        assert self._builder(dialect, name).quote(name) == quoted
+
+    def test_a_reported_name_is_not_folded(self):
+        # Oracle folds what a person wrote; what the dictionary reported is already exact.
+        assert self._builder("oracle", "Mixed Case").quote("Mixed Case") == '"Mixed Case"'
+        assert SafeQueryBuilder("oracle").quote("users") == '"USERS"'
+
+    @pytest.mark.parametrize("name", ["", "a\x00b", "a\nb", "a\tb", "a\x7fb", "x " * 65])
+    def test_some_names_are_refused_even_when_reported(self, name):
+        with pytest.raises(ValueError):
+            self._builder("postgresql", name).quote(name)
+
+    def test_one_builder_does_not_learn_from_another(self):
+        self._builder("postgresql", "Sales Order")
+        with pytest.raises(ValueError):
+            SafeQueryBuilder("postgresql").quote("Sales Order")
+
+    def test_whole_statements_carry_it(self):
+        builder = self._builder("mysql", "tabSales Order", "net total")
+        _, sql, _ = builder.build_select("tabSales Order", ["name", "net total"], None, None, None)
+        assert "FROM `tabSales Order`" in sql and "`net total`" in sql

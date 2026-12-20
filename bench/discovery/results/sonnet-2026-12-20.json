@@ -1,0 +1,662 @@
+{
+  "run_on": "2026-12-20T04:56:01+00:00",
+  "commit": "88d170c17a2435def1b1ae8d72e61051bb1802e6",
+  "model": null,
+  "provider": "openai",
+  "base_url": "",
+  "temperature": 0.0,
+  "worlds": [
+    "/home/claude/src/truejoin/tests/dashboards/fixtures/odoo",
+    "/home/claude/src/truejoin/bench/discovery/heldout/northwind",
+    "/home/claude/src/truejoin/bench/discovery/heldout/dolibarr",
+    "/home/claude/src/truejoin/bench/discovery/heldout/logo"
+  ],
+  "criteria": {
+    "precision_min": 0.9,
+    "recall_over_ticks_min": 0.1,
+    "unreadable_max": 0
+  },
+  "runs": [
+    {
+      "scores": {
+        "person": [
+          {
+            "schema": "odoo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 4,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 3,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "northwind",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 5,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 2,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "dolibarr",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 7,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "logo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 2,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_2"
+            ],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 8,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          }
+        ],
+        "ticks": [
+          {
+            "schema": "odoo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 3,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 3,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "northwind",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 3,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 1,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "dolibarr",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "logo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 2,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_2"
+            ],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ],
+        "model": [
+          {
+            "schema": "odoo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 3,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 3,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "northwind",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 3,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 2,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "dolibarr",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "logo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 2,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_2"
+            ],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          }
+        ]
+      },
+      "summary": {
+        "ticks": {
+          "questions": 6,
+          "picked": 7,
+          "right_picked": 7,
+          "right_listed": 14,
+          "precision": 1.0,
+          "recall": 0.5,
+          "unreadable": 0
+        },
+        "model": {
+          "questions": 6,
+          "picked": 19,
+          "right_picked": 14,
+          "right_listed": 14,
+          "precision": 0.7368421052631579,
+          "recall": 1.0,
+          "unreadable": 0
+        }
+      },
+      "asked": [
+        {
+          "world": "odoo",
+          "answerer": "ticks",
+          "question": "sale_order_line and sale_order declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "product_id of sale_order_line is a product_product",
+            "product_id of sale_order_line is a product_template",
+            "product_id of sale_order_line is a sale_order",
+            "company_id of sale_order is a res_company",
+            "company_id of sale_order is a crm_team",
+            "company_id of sale_order is a product_category",
+            "team_id of sale_order is a crm_team",
+            "team_id of sale_order is a product_category",
+            "team_id of sale_order is a res_company",
+            "product_tmpl_id of product_product is a product_template",
+            "categ_id of product_template is a product_category"
+          ],
+          "picked": [
+            "product_id of sale_order_line is a product_product",
+            "company_id of sale_order is a res_company",
+            "team_id of sale_order is a crm_team",
+            "product_tmpl_id of product_product is a product_template",
+            "categ_id of product_template is a product_category"
+          ],
+          "right_listed": [
+            "product_id of sale_order_line is a product_product",
+            "company_id of sale_order is a res_company",
+            "team_id of sale_order is a crm_team",
+            "product_tmpl_id of product_product is a product_template",
+            "categ_id of product_template is a product_category"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "odoo",
+          "answerer": "model",
+          "question": "sale_order_line and sale_order declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "product_id of sale_order_line is a product_product",
+            "product_id of sale_order_line is a product_template",
+            "product_id of sale_order_line is a sale_order",
+            "company_id of sale_order is a res_company",
+            "company_id of sale_order is a crm_team",
+            "company_id of sale_order is a product_category",
+            "team_id of sale_order is a crm_team",
+            "team_id of sale_order is a product_category",
+            "team_id of sale_order is a res_company",
+            "product_tmpl_id of product_product is a product_template",
+            "categ_id of product_template is a product_category"
+          ],
+          "picked": [
+            "product_id of sale_order_line is a product_product",
+            "company_id of sale_order is a res_company",
+            "team_id of sale_order is a crm_team",
+            "product_tmpl_id of product_product is a product_template",
+            "categ_id of product_template is a product_category"
+          ],
+          "right_listed": [
+            "product_id of sale_order_line is a product_product",
+            "company_id of sale_order is a res_company",
+            "team_id of sale_order is a crm_team",
+            "product_tmpl_id of product_product is a product_template",
+            "categ_id of product_template is a product_category"
+          ],
+          "read": true,
+          "said": "{\"picked\": [1, 4, 7, 10, 11], \"why\": \"Names match keys: product_id to product_product, company_id to res_company, team_id to crm_team, product_tmpl_id and categ_id to their tables.\"}",
+          "prompt": "Tables:\n- sale_order_line: 11 rows; key id; columns id (integer), order_id (integer), product_id (integer), display_type (text), price_subtotal (number), product_uom_qty (number)\n- sale_order: 8 rows; key id; columns id (integer), name (text), state (text), date_order (datetime), company_id (integer), currency (text), currency_rate (number), team_id (integer), amount_untaxed (number)\n- product_product: 4 rows; key id; columns id (integer), product_tmpl_id (integer)\n- product_template: 4 rows; key id; columns id (integer), name (json), categ_id (integer)\n- res_company: 2 rows; key id; columns id (integer), name (text), currency (text)\n- crm_team: 2 rows; key id; columns id (integer), name (json)\n- product_category: 2 rows; key id; columns id (integer), complete_name (text)\n\nsale_order_line and sale_order declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. product_id of sale_order_line is a product_product (reaches 100% of its rows, and is named after its key)\n2. product_id of sale_order_line is a product_template (reaches 100% of its rows, and is named after its key)\n3. product_id of sale_order_line is a sale_order (reaches 50% of its rows)\n4. company_id of sale_order is a res_company (reaches 100% of its rows, and is named after its key)\n5. company_id of sale_order is a crm_team (reaches 100% of its rows)\n6. company_id of sale_order is a product_category (reaches 100% of its rows)\n7. team_id of sale_order is a crm_team (reaches 100% of its rows, and is named after its key)\n8. team_id of sale_order is a product_category (reaches 100% of its rows)\n9. team_id of sale_order is a res_company (reaches 100% of its rows)\n10. product_tmpl_id of product_product is a product_template (reaches 100% of its rows, and is named after its key)\n11. categ_id of product_template is a product_category (reaches 100% of its rows, and is named after its key)"
+        },
+        {
+          "world": "northwind",
+          "answerer": "ticks",
+          "question": "Are the rows of order_details lines of a document?",
+          "listed": [
+            "of orders, through order_id",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of orders, through order_id"
+          ],
+          "right_listed": [
+            "of orders, through order_id"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "northwind",
+          "answerer": "ticks",
+          "question": "order_details and orders declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "product_id of order_details is a products",
+            "employee_id of orders is a categories",
+            "employee_id of orders is a employees",
+            "employee_id of orders is a region",
+            "ship_via of orders is a categories",
+            "ship_via of orders is a employees",
+            "ship_via of orders is a region",
+            "supplier_id of products is a categories",
+            "category_id of products is a categories",
+            "reports_to of employees is a categories"
+          ],
+          "picked": [],
+          "right_listed": [
+            "product_id of order_details is a products",
+            "category_id of products is a categories"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "northwind",
+          "answerer": "model",
+          "question": "Are the rows of order_details lines of a document?",
+          "listed": [
+            "of orders, through order_id",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of orders, through order_id"
+          ],
+          "right_listed": [
+            "of orders, through order_id"
+          ],
+          "read": true,
+          "said": "{\"picked\": [1], \"why\": \"order_details is keyed by order_id plus product_id, so its rows are lines of orders.\"}",
+          "prompt": "Tables:\n- order_details: 6 rows; key order_id, product_id; columns order_id (integer), product_id (integer), unit_price (number), quantity (integer), discount (number)\n- orders: 3 rows; key order_id; columns order_id (integer), customer_id (text), employee_id (integer), order_date (date), required_date (date), shipped_date (date), ship_via (integer), freight (number), ship_country (text)\n\nAre the rows of order_details lines of a document?\nPick the one line that is right.\n\nLines:\n1. of orders, through order_id (3 rows)\n2. no: each row stands by itself"
+        },
+        {
+          "world": "northwind",
+          "answerer": "model",
+          "question": "order_details and orders declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "product_id of order_details is a products",
+            "employee_id of orders is a categories",
+            "employee_id of orders is a employees",
+            "employee_id of orders is a region",
+            "ship_via of orders is a categories",
+            "ship_via of orders is a employees",
+            "ship_via of orders is a region",
+            "supplier_id of products is a categories",
+            "category_id of products is a categories",
+            "reports_to of employees is a categories"
+          ],
+          "picked": [
+            "product_id of order_details is a products",
+            "employee_id of orders is a employees",
+            "category_id of products is a categories"
+          ],
+          "right_listed": [
+            "product_id of order_details is a products",
+            "category_id of products is a categories"
+          ],
+          "read": true,
+          "said": "{\"picked\": [1, 3, 9], \"why\": \"product_id, employee_id and category_id are named after their tables; other matches are chance.\"}",
+          "prompt": "Tables:\n- order_details: 6 rows; key order_id, product_id; columns order_id (integer), product_id (integer), unit_price (number), quantity (integer), discount (number)\n- orders: 3 rows; key order_id; columns order_id (integer), customer_id (text), employee_id (integer), order_date (date), required_date (date), shipped_date (date), ship_via (integer), freight (number), ship_country (text)\n- products: 3 rows; key product_id; columns product_id (integer), product_name (text), supplier_id (integer), category_id (integer), unit_price (number), units_in_stock (integer), discontinued (integer)\n- employees: 2 rows; key employee_id; columns employee_id (integer), last_name (text), first_name (text), birth_date (date), hire_date (date), reports_to (integer)\n- categories: 2 rows; key category_id; columns category_id (integer), category_name (text), description (text)\n- region: 2 rows; key region_id; columns region_id (integer), region_description (text)\n\norder_details and orders declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. product_id of order_details is a products (reaches 100% of its rows)\n2. employee_id of orders is a categories (reaches 100% of its rows)\n3. employee_id of orders is a employees (reaches 100% of its rows)\n4. employee_id of orders is a region (reaches 100% of its rows)\n5. ship_via of orders is a categories (reaches 100% of its rows)\n6. ship_via of orders is a employees (reaches 100% of its rows)\n7. ship_via of orders is a region (reaches 100% of its rows)\n8. supplier_id of products is a categories (reaches 100% of its rows)\n9. category_id of products is a categories (reaches 100% of its rows)\n10. reports_to of employees is a categories (reaches 50% of its rows)"
+        },
+        {
+          "world": "dolibarr",
+          "answerer": "ticks",
+          "question": "llx_commandedet and llx_commande declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "fk_product of llx_commandedet is a llx_actioncomm",
+            "fk_product of llx_commandedet is a llx_categorie",
+            "fk_product of llx_commandedet is a llx_product",
+            "rang of llx_commandedet is a llx_actioncomm",
+            "rang of llx_commandedet is a llx_categorie",
+            "rang of llx_commandedet is a llx_product",
+            "entity of llx_commande is a llx_user",
+            "entity of llx_commande is a llx_c_country",
+            "entity of llx_commande is a llx_facture",
+            "fk_soc of llx_commande is a llx_c_country",
+            "fk_soc of llx_commande is a llx_facture",
+            "fk_soc of llx_commande is a llx_societe",
+            "fk_user_author of llx_commande is a llx_user",
+            "fk_user_author of llx_commande is a llx_c_country",
+            "fk_user_author of llx_commande is a llx_facture",
+            "fk_soc of llx_actioncomm is a llx_c_country",
+            "fk_product_type of llx_product is a llx_c_country",
+            "fk_soc of llx_facture is a llx_c_country",
+            "fk_statut of llx_facture is a llx_c_country",
+            "paye of llx_facture is a llx_c_country",
+            "fk_pays of llx_societe is a llx_c_country",
+            "client of llx_societe is a llx_user"
+          ],
+          "picked": [],
+          "right_listed": [
+            "fk_product of llx_commandedet is a llx_product",
+            "fk_soc of llx_commande is a llx_societe",
+            "fk_pays of llx_societe is a llx_c_country"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "dolibarr",
+          "answerer": "model",
+          "question": "llx_commandedet and llx_commande declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "fk_product of llx_commandedet is a llx_actioncomm",
+            "fk_product of llx_commandedet is a llx_categorie",
+            "fk_product of llx_commandedet is a llx_product",
+            "rang of llx_commandedet is a llx_actioncomm",
+            "rang of llx_commandedet is a llx_categorie",
+            "rang of llx_commandedet is a llx_product",
+            "entity of llx_commande is a llx_user",
+            "entity of llx_commande is a llx_c_country",
+            "entity of llx_commande is a llx_facture",
+            "fk_soc of llx_commande is a llx_c_country",
+            "fk_soc of llx_commande is a llx_facture",
+            "fk_soc of llx_commande is a llx_societe",
+            "fk_user_author of llx_commande is a llx_user",
+            "fk_user_author of llx_commande is a llx_c_country",
+            "fk_user_author of llx_commande is a llx_facture",
+            "fk_soc of llx_actioncomm is a llx_c_country",
+            "fk_product_type of llx_product is a llx_c_country",
+            "fk_soc of llx_facture is a llx_c_country",
+            "fk_statut of llx_facture is a llx_c_country",
+            "paye of llx_facture is a llx_c_country",
+            "fk_pays of llx_societe is a llx_c_country",
+            "client of llx_societe is a llx_user"
+          ],
+          "picked": [
+            "fk_product of llx_commandedet is a llx_product",
+            "fk_soc of llx_commande is a llx_societe",
+            "fk_user_author of llx_commande is a llx_user",
+            "fk_pays of llx_societe is a llx_c_country"
+          ],
+          "right_listed": [
+            "fk_product of llx_commandedet is a llx_product",
+            "fk_soc of llx_commande is a llx_societe",
+            "fk_pays of llx_societe is a llx_c_country"
+          ],
+          "read": true,
+          "said": "{\"picked\": [3, 12, 13, 21], \"why\": \"fk_product, fk_soc, fk_user_author and fk_pays name their real targets; the rest are small-integer coincidences.\"}",
+          "prompt": "Tables:\n- llx_commandedet: 9 rows; key rowid; columns rowid (integer), fk_commande (integer), fk_product (integer), description (text), product_type (integer), qty (number), subprice (number), remise_percent (number), total_ht (number), total_tva (number), total_ttc (number), multicurrency_total_ht (number), special_code (integer), rang (integer)\n- llx_commande: 5 rows; key rowid; columns rowid (integer), ref (text), entity (integer), fk_soc (integer), fk_user_author (integer), date_creation (datetime), date_commande (date), fk_statut (integer), total_ht (number), total_tva (number), total_ttc (number), multicurrency_code (text), multicurrency_tx (number), multicurrency_total_ht (number)\n- llx_actioncomm: 3 rows; key id; columns id (integer), datep (datetime), fk_soc (integer), percent (integer), durationp (number)\n- llx_product: 3 rows; key rowid; columns rowid (integer), ref (text), label (text), fk_product_type (integer), price (number)\n- llx_facture: 2 rows; key rowid; columns rowid (integer), ref (text), fk_soc (integer), datef (date), fk_statut (integer), paye (integer), total_ht (number), total_ttc (number)\n- llx_societe: 2 rows; key rowid; columns rowid (integer), nom (text), fk_pays (integer), client (integer), datec (datetime)\n- llx_categorie: 3 rows; key rowid; columns rowid (integer), label (text), type (integer)\n- llx_user: 1 rows; key rowid; columns rowid (integer), login (text), lastname (text), datec (datetime)\n- llx_c_country: 2 rows; key rowid; columns rowid (integer), code (text), label (text)\n\nllx_commandedet and llx_commande declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. fk_product of llx_commandedet is a llx_actioncomm (reaches 100% of its rows)\n2. fk_product of llx_commandedet is a llx_categorie (reaches 100% of its rows)\n3. fk_product of llx_commandedet is a llx_product (reaches 100% of its rows)\n4. rang of llx_commandedet is a llx_actioncomm (reaches 100% of its rows)\n5. rang of llx_commandedet is a llx_categorie (reaches 100% of its rows)\n6. rang of llx_commandedet is a llx_product (reaches 100% of its rows)\n7. entity of llx_commande is a llx_user (reaches 100% of its rows)\n8. entity of llx_commande is a llx_c_country (reaches 50% of its rows)\n9. entity of llx_commande is a llx_facture (reaches 50% of its rows)\n10. fk_soc of llx_commande is a llx_c_country (reaches 100% of its rows)\n11. fk_soc of llx_commande is a llx_facture (reaches 100% of its rows)\n12. fk_soc of llx_commande is a llx_societe (reaches 100% of its rows)\n13. fk_user_author of llx_commande is a llx_user (reaches 100% of its rows)\n14. fk_user_author of llx_commande is a llx_c_country (reaches 50% of its rows)\n15. fk_user_author of llx_commande is a llx_facture (reaches 50% of its rows)\n16. fk_soc of llx_actioncomm is a llx_c_country (reaches 100% of its rows)\n17. fk_product_type of llx_product is a llx_c_country (reaches 100% of its rows)\n18. fk_soc of llx_facture is a llx_c_country (reaches 100% of its rows)\n19. fk_statut of llx_facture is a llx_c_country (reaches 100% of its rows)\n20. paye of llx_facture is a llx_c_country (reaches 100% of its rows)\n21. fk_pays of llx_societe is a llx_c_country (reaches 100% of its rows)\n22. client of llx_societe is a llx_user (reaches 100% of its rows)"
+        },
+        {
+          "world": "logo",
+          "answerer": "ticks",
+          "question": "Are the rows of LG_001_01_STLINE lines of a document?",
+          "listed": [
+            "of LG_001_01_INVOICE, through INVOICEREF",
+            "of LG_001_01_ORFICHE, through CANCELLED",
+            "of LG_001_01_ORFICHE, through CLIENTREF",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of LG_001_01_INVOICE, through INVOICEREF"
+          ],
+          "right_listed": [
+            "of LG_001_01_INVOICE, through INVOICEREF"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "logo",
+          "answerer": "ticks",
+          "question": "LG_001_01_STLINE and LG_001_01_INVOICE declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "STOCKREF of LG_001_01_STLINE is a LG_001_01_ORFLINE",
+            "STOCKREF of LG_001_01_STLINE is a LG_001_ITEMS",
+            "STOCKREF of LG_001_01_STLINE is a LG_001_01_INVOICE",
+            "CLIENTREF of LG_001_01_STLINE is a LG_001_01_ORFICHE",
+            "CLIENTREF of LG_001_01_STLINE is a LG_001_01_STFICHE",
+            "CLIENTREF of LG_001_01_STLINE is a LG_001_CLCARD",
+            "LINETYPE of LG_001_01_STLINE is a LG_001_01_ORFICHE",
+            "LINETYPE of LG_001_01_STLINE is a LG_001_01_STFICHE",
+            "LINETYPE of LG_001_01_STLINE is a LG_001_CLCARD",
+            "TRCODE of LG_001_01_INVOICE is a LG_001_01_STLINE",
+            "CLIENTREF of LG_001_01_INVOICE is a LG_001_01_ORFICHE",
+            "CLIENTREF of LG_001_01_INVOICE is a LG_001_01_STFICHE",
+            "CLIENTREF of LG_001_01_INVOICE is a LG_001_CLCARD",
+            "CANCELLED of LG_001_01_INVOICE is a LG_001_01_ORFICHE",
+            "CANCELLED of LG_001_01_INVOICE is a LG_001_01_STFICHE",
+            "CANCELLED of LG_001_01_INVOICE is a LG_001_CLCARD",
+            "ORDFICHEREF of LG_001_01_ORFLINE is a LG_001_01_ORFICHE",
+            "STOCKREF of LG_001_01_ORFLINE is a LG_001_ITEMS",
+            "CARDTYPE of LG_001_ITEMS is a L_CAPIFIRM",
+            "TRCODE of LG_001_01_ORFICHE is a L_CAPIFIRM",
+            "CLIENTREF of LG_001_01_ORFICHE is a LG_001_01_STFICHE",
+            "INVOICEREF of LG_001_01_STFICHE is a LG_001_01_ORFICHE"
+          ],
+          "picked": [],
+          "right_listed": [
+            "STOCKREF of LG_001_01_STLINE is a LG_001_ITEMS",
+            "CLIENTREF of LG_001_01_INVOICE is a LG_001_CLCARD"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "logo",
+          "answerer": "model",
+          "question": "Are the rows of LG_001_01_STLINE lines of a document?",
+          "listed": [
+            "of LG_001_01_INVOICE, through INVOICEREF",
+            "of LG_001_01_ORFICHE, through CANCELLED",
+            "of LG_001_01_ORFICHE, through CLIENTREF",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of LG_001_01_INVOICE, through INVOICEREF"
+          ],
+          "right_listed": [
+            "of LG_001_01_INVOICE, through INVOICEREF"
+          ],
+          "read": true,
+          "said": "{\"picked\": [1], \"why\": \"STLINE rows are invoice lines via INVOICEREF.\"}",
+          "prompt": "Tables:\n- LG_001_01_STLINE: 8 rows; key LOGICALREF; columns LOGICALREF (integer), STOCKREF (integer), INVOICEREF (integer), CLIENTREF (integer), LINETYPE (integer), TRCODE (integer), DATE_ (datetime), AMOUNT (number), PRICE (number), TOTAL (number), DISTDISC (number), LINENET (number), CANCELLED (integer)\n- LG_001_01_INVOICE: 5 rows; key LOGICALREF; columns LOGICALREF (integer), FICHENO (text), DATE_ (datetime), TRCODE (integer), CLIENTREF (integer), CANCELLED (integer), NETTOTAL (number), TOTALVAT (number), GROSSTOTAL (number), TRCURR (integer), TRRATE (number), CAPIBLOCK_CREADEDDATE (datetime)\n- LG_001_01_ORFICHE: 2 rows; key LOGICALREF; columns LOGICALREF (integer), FICHENO (text), DATE_ (datetime), TRCODE (integer), CLIENTREF (integer), STATUS (integer), NETTOTAL (number)\n\nAre the rows of LG_001_01_STLINE lines of a document?\nPick the one line that is right.\n\nLines:\n1. of LG_001_01_INVOICE, through INVOICEREF (5 rows)\n2. of LG_001_01_ORFICHE, through CANCELLED (2 rows)\n3. of LG_001_01_ORFICHE, through CLIENTREF (2 rows)\n4. no: each row stands by itself"
+        },
+        {
+          "world": "logo",
+          "answerer": "model",
+          "question": "LG_001_01_STLINE and LG_001_01_INVOICE declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "STOCKREF of LG_001_01_STLINE is a LG_001_01_ORFLINE",
+            "STOCKREF of LG_001_01_STLINE is a LG_001_ITEMS",
+            "STOCKREF of LG_001_01_STLINE is a LG_001_01_INVOICE",
+            "CLIENTREF of LG_001_01_STLINE is a LG_001_01_ORFICHE",
+            "CLIENTREF of LG_001_01_STLINE is a LG_001_01_STFICHE",
+            "CLIENTREF of LG_001_01_STLINE is a LG_001_CLCARD",
+            "LINETYPE of LG_001_01_STLINE is a LG_001_01_ORFICHE",
+            "LINETYPE of LG_001_01_STLINE is a LG_001_01_STFICHE",
+            "LINETYPE of LG_001_01_STLINE is a LG_001_CLCARD",
+            "TRCODE of LG_001_01_INVOICE is a LG_001_01_STLINE",
+            "CLIENTREF of LG_001_01_INVOICE is a LG_001_01_ORFICHE",
+            "CLIENTREF of LG_001_01_INVOICE is a LG_001_01_STFICHE",
+            "CLIENTREF of LG_001_01_INVOICE is a LG_001_CLCARD",
+            "CANCELLED of LG_001_01_INVOICE is a LG_001_01_ORFICHE",
+            "CANCELLED of LG_001_01_INVOICE is a LG_001_01_STFICHE",
+            "CANCELLED of LG_001_01_INVOICE is a LG_001_CLCARD",
+            "ORDFICHEREF of LG_001_01_ORFLINE is a LG_001_01_ORFICHE",
+            "STOCKREF of LG_001_01_ORFLINE is a LG_001_ITEMS",
+            "CARDTYPE of LG_001_ITEMS is a L_CAPIFIRM",
+            "TRCODE of LG_001_01_ORFICHE is a L_CAPIFIRM",
+            "CLIENTREF of LG_001_01_ORFICHE is a LG_001_01_STFICHE",
+            "INVOICEREF of LG_001_01_STFICHE is a LG_001_01_ORFICHE"
+          ],
+          "picked": [
+            "STOCKREF of LG_001_01_STLINE is a LG_001_ITEMS",
+            "CLIENTREF of LG_001_01_STLINE is a LG_001_CLCARD",
+            "CLIENTREF of LG_001_01_INVOICE is a LG_001_CLCARD",
+            "ORDFICHEREF of LG_001_01_ORFLINE is a LG_001_01_ORFICHE",
+            "STOCKREF of LG_001_01_ORFLINE is a LG_001_ITEMS"
+          ],
+          "right_listed": [
+            "STOCKREF of LG_001_01_STLINE is a LG_001_ITEMS",
+            "CLIENTREF of LG_001_01_INVOICE is a LG_001_CLCARD"
+          ],
+          "read": true,
+          "said": "{\"picked\": [2, 6, 13, 17, 18], \"why\": \"STOCKREF to items, CLIENTREF to CLCARD and ORDFICHEREF to ORFICHE are named correctly; others are coincidence.\"}",
+          "prompt": "Tables:\n- LG_001_01_STLINE: 8 rows; key LOGICALREF; columns LOGICALREF (integer), STOCKREF (integer), INVOICEREF (integer), CLIENTREF (integer), LINETYPE (integer), TRCODE (integer), DATE_ (datetime), AMOUNT (number), PRICE (number), TOTAL (number), DISTDISC (number), LINENET (number), CANCELLED (integer)\n- LG_001_01_INVOICE: 5 rows; key LOGICALREF; columns LOGICALREF (integer), FICHENO (text), DATE_ (datetime), TRCODE (integer), CLIENTREF (integer), CANCELLED (integer), NETTOTAL (number), TOTALVAT (number), GROSSTOTAL (number), TRCURR (integer), TRRATE (number), CAPIBLOCK_CREADEDDATE (datetime)\n- LG_001_01_ORFLINE: 3 rows; key LOGICALREF; columns LOGICALREF (integer), ORDFICHEREF (integer), STOCKREF (integer), LINETYPE (integer), AMOUNT (number), SHIPPEDAMOUNT (number), LINENET (number)\n- LG_001_ITEMS: 3 rows; key LOGICALREF; columns LOGICALREF (integer), CODE (text), NAME (text), STGRPCODE (text), CARDTYPE (integer)\n- LG_001_01_ORFICHE: 2 rows; key LOGICALREF; columns LOGICALREF (integer), FICHENO (text), DATE_ (datetime), TRCODE (integer), CLIENTREF (integer), STATUS (integer), NETTOTAL (number)\n- LG_001_01_STFICHE: 2 rows; key LOGICALREF; columns LOGICALREF (integer), FICHENO (text), DATE_ (datetime), TRCODE (integer), INVOICEREF (integer), NETTOTAL (number)\n- LG_001_CLCARD: 2 rows; key LOGICALREF; columns LOGICALREF (integer), CODE (text), DEFINITION_ (text), CITY (text)\n- L_CAPIFIRM: 1 rows; key LOGICALREF; columns LOGICALREF (integer), NR (integer), NAME (text)\n\nLG_001_01_STLINE and LG_001_01_INVOICE declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. STOCKREF of LG_001_01_STLINE is a LG_001_01_ORFLINE (reaches 100% of its rows)\n2. STOCKREF of LG_001_01_STLINE is a LG_001_ITEMS (reaches 100% of its rows)\n3. STOCKREF of LG_001_01_STLINE is a LG_001_01_INVOICE (reaches 80% of its rows)\n4. CLIENTREF of LG_001_01_STLINE is a LG_001_01_ORFICHE (reaches 100% of its rows)\n5. CLIENTREF of LG_001_01_STLINE is a LG_001_01_STFICHE (reaches 100% of its rows)\n6. CLIENTREF of LG_001_01_STLINE is a LG_001_CLCARD (reaches 100% of its rows)\n7. LINETYPE of LG_001_01_STLINE is a LG_001_01_ORFICHE (reaches 100% of its rows)\n8. LINETYPE of LG_001_01_STLINE is a LG_001_01_STFICHE (reaches 100% of its rows)\n9. LINETYPE of LG_001_01_STLINE is a LG_001_CLCARD (reaches 100% of its rows)\n10. TRCODE of LG_001_01_INVOICE is a LG_001_01_STLINE (reaches 50% of its rows)\n11. CLIENTREF of LG_001_01_INVOICE is a LG_001_01_ORFICHE (reaches 100% of its rows)\n12. CLIENTREF of LG_001_01_INVOICE is a LG_001_01_STFICHE (reaches 100% of its rows)\n13. CLIENTREF of LG_001_01_INVOICE is a LG_001_CLCARD (reaches 100% of its rows)\n14. CANCELLED of LG_001_01_INVOICE is a LG_001_01_ORFICHE (reaches 100% of its rows)\n15. CANCELLED of LG_001_01_INVOICE is a LG_001_01_STFICHE (reaches 100% of its rows)\n16. CANCELLED of LG_001_01_INVOICE is a LG_001_CLCARD (reaches 100% of its rows)\n17. ORDFICHEREF of LG_001_01_ORFLINE is a LG_001_01_ORFICHE (reaches 100% of its rows)\n18. STOCKREF of LG_001_01_ORFLINE is a LG_001_ITEMS (reaches 100% of its rows)\n19. CARDTYPE of LG_001_ITEMS is a L_CAPIFIRM (reaches 100% of its rows)\n20. TRCODE of LG_001_01_ORFICHE is a L_CAPIFIRM (reaches 100% of its rows)\n21. CLIENTREF of LG_001_01_ORFICHE is a LG_001_01_STFICHE (reaches 100% of its rows)\n22. INVOICEREF of LG_001_01_STFICHE is a LG_001_01_ORFICHE (reaches 100% of its rows)"
+        }
+      ],
+      "not_met": [
+        "model precision 74% (at least 90%)"
+      ]
+    }
+  ]
+}

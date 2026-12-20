@@ -20,6 +20,7 @@ from truejoin.adapters.outbound.warp_inproc.loop import GatewayLoop
 from truejoin.domain.gateway.filtering import parse_filter_conditions
 from truejoin.domain.gateway.raw_query import QueryValidator
 from truejoin.domain.gateway.sql_types import type_kind
+from truejoin.domain.gateway.table_filter import select_tables
 from truejoin.domain.olap.errors import ConnectionError, QueryError
 from truejoin.domain.olap.models import (
     ColumnInfo,
@@ -50,7 +51,7 @@ class InProcessSource:
 
     type: "warp" · gateway (a ``DatabaseGateway``) · loop (the ``GatewayLoop``) ·
     raw_query (pushdown allowed, default off) · raw_query_whitelist ·
-    excluded_tables · batch_size · timeout (seconds per call / per batch) ·
+    excluded_tables · included_tables (names or patterns) · batch_size · timeout (seconds per call / per batch) ·
     statement_timeout_ms
 
     The source owns the gateway it is given: ``connect`` opens it on the loop
@@ -68,6 +69,7 @@ class InProcessSource:
         raw_query: bool = False,
         raw_query_whitelist: Sequence[str] | None = None,
         excluded_tables: Sequence[str] = (),
+        included_tables: Sequence[str] = (),
         batch_size: int = DEFAULT_BATCH_SIZE,
         timeout: float = DEFAULT_TIMEOUT,
         statement_timeout_ms: int = 0,
@@ -78,6 +80,7 @@ class InProcessSource:
         self._raw_query = raw_query
         self._validator = QueryValidator(list(raw_query_whitelist or ["SELECT"]))
         self._excluded = frozenset(excluded_tables)
+        self._included = tuple(included_tables)
         self._batch_size = batch_size
         self._timeout = timeout
         self._statement_timeout_ms = statement_timeout_ms
@@ -101,6 +104,7 @@ class InProcessSource:
             raw_query=bool(config.get("raw_query", False)),
             raw_query_whitelist=config.get("raw_query_whitelist"),
             excluded_tables=config.get("excluded_tables") or (),
+            included_tables=config.get("included_tables") or (),
             batch_size=int(config.get("batch_size", DEFAULT_BATCH_SIZE)),
             timeout=float(config.get("timeout", DEFAULT_TIMEOUT)),
             statement_timeout_ms=int(config.get("statement_timeout_ms", 0)),
@@ -123,7 +127,7 @@ class InProcessSource:
             tables = self._call(self._gateway.get_tables())
         except Exception as e:
             raise ConnectionError(f"Cannot connect to database '{self.name}': {e}") from e
-        self._tables = [t for t in tables if t not in self._excluded]
+        self._tables = select_tables(tables, self._included, self._excluded)
         self._connected = True
         logger.info("Connected to %s in-process (tables=%d)", self.name, len(self._tables))
 

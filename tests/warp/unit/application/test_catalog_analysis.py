@@ -394,6 +394,22 @@ class TestCatalogAnalysisService:
         assert analyzer_adapter.get_tables.called
 
     @pytest.mark.asyncio
+    async def test_analyze_keeps_to_the_databases_included_tables(
+        self, analyzer_adapter, analyzer_config, llm_response
+    ):
+        analyzer = _service(
+            gateway=analyzer_adapter,
+            config=analyzer_config,
+            text_generator=LLMClient(provider=MockLLMProvider(response=llm_response)),
+            database_name="testdb",
+            included_tables=["user*"],
+        )
+
+        catalog = await analyzer.analyze()
+        assert catalog.table_count == 1
+        assert catalog.get_table("users") is not None
+
+    @pytest.mark.asyncio
     async def test_analyze_with_excluded_tables(self, analyzer_adapter, llm_response):
         config = Settings(
             databases=[],

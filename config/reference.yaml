@@ -57,6 +57,10 @@ databases:
   #   readonly_password: ${MSSQL_READONLY_PASS:}
   #   options:
   #     schema: dbo
+  #     # The only tables served, analysed and loaded: names or shell patterns.
+  #     # Without it, every table but settings.excluded_tables. A pattern no
+  #     # table matches is named in the log at start.
+  #     # included_tables: ["sale_*", "res_partner"]
   #     trust_server_certificate: true   # the compose container is self-signed
   #     pool_size: 10
   #     # Tell SQL Server who each REST statement runs for (SESSION_CONTEXT keys),
@@ -417,3 +421,24 @@ mcp:
   # tools: [query_data, list_sources, describe_table]   # narrow it further by name
   # stdio_api_key_name: analyst   # with auth enabled, the key a stdio session acts as
   http_path: /mcp
+
+# Certified dashboard profiles are kept in settings.dashboards.storage_path
+# ("./profiles" by default), each with a fingerprint of the tables it reads, so
+# a database with the same tables is recognised and not asked again:
+# settings:
+#   dashboards:
+#     storage_path: "./profiles"
+
+# Apache Superset, to publish dashboards to (see docs: Dashboards in Superset).
+# File only: none of this can be changed from the console. Superset must
+# already have a connection to the database; no database password is sent.
+# What Superset shows is read by Superset's own database account: the row
+# rules, masks and audit of this server do not apply to it.
+# superset:
+#   url: "https://superset.example.com"     # https in production
+#   username: "${SUPERSET_USER}"
+#   password: "${SUPERSET_PASSWORD}"
+#   provider: db                            # db | ldap: how that account signs in
+#   verify_tls: true
+#   timeout_seconds: 60
+#   connections: {}                         # database name here -> connection name in Superset

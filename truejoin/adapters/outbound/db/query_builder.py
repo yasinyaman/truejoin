@@ -13,7 +13,7 @@ Invariants:
 - Only integer pagination (already range-validated upstream) is interpolated.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from truejoin.adapters.outbound.db.dialect import Dialect, ReturningStyle, get_dialect
@@ -25,6 +25,8 @@ class SafeQueryBuilder:
     def __init__(self, dialect: str | Dialect) -> None:
         """Create a builder for a dialect name (``postgresql``, ``mysql``, ``mssql``, ...) or object."""
         self.dialect: Dialect = get_dialect(dialect)
+        #: Names the database's own catalog reported that the strict alphabet refuses.
+        self._reported: set[str] = set()
 
     # --- dialect primitives -------------------------------------------------
 
@@ -32,9 +34,28 @@ class SafeQueryBuilder:
         """Positional placeholder: ``$N``, ``%s`` or ``?`` depending on the dialect."""
         return self.dialect.placeholder(index)
 
+    def report(self, names: Iterable[str]) -> None:
+        """Remember table or column names the database itself reported.
+
+        Only an adapter calls this, with what its introspection queries
+        returned. A name from a request never gets here, so :meth:`quote`
+        accepts a name outside the strict alphabet only when it is, letter for
+        letter, one the engine's catalog holds.
+        """
+        self._reported.update(name for name in names if isinstance(name, str))
+
     def quote(self, name: str) -> str:
-        """Validate and quote an identifier for this dialect."""
-        return self.dialect.quote(name)
+        """Validate and quote an identifier for this dialect.
+
+        A name of letters, digits and underscores is quoted as it always was.
+        Any other is refused unless the database reported exactly that name.
+        """
+        try:
+            return self.dialect.quote(name)
+        except ValueError:
+            if name in self._reported:
+                return self.dialect.quote_reported(name)
+            raise
 
     @property
     def returning_style(self) -> ReturningStyle:

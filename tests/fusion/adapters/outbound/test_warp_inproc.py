@@ -118,6 +118,12 @@ class TestInProcessSource:
         with pytest.raises(QueryError, match="unknown table"):
             source.fetch_table("audit_log")
 
+    def test_only_included_tables_are_discovered(self, gateway_loop):
+        source = _source(gateway_loop, included_tables=["user*"])
+        assert set(source.discover_schema()) == {"users"}
+        with pytest.raises(QueryError, match="unknown table"):
+            source.fetch_table("audit_log")
+
     def test_schema_carries_types_and_row_estimates(self, gateway_loop):
         users = _source(gateway_loop).discover_schema()["users"]
         assert [(c.name, c.type) for c in users.columns] == [

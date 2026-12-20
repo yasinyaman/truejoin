@@ -1,0 +1,36 @@
+# Held out: the answer discovery is measured against in Phase 4, written by hand
+# before any discovery code existed. Not to be read while tuning discovery.
+format: truejoin-profile/0
+pattern: transactions@0.1.0
+dialect: tsql
+fact: {alias: l, table: LG_001_01_STLINE}
+joins:
+  - {alias: i, table: LG_001_01_INVOICE, match: {LOGICALREF: l.INVOICEREF}, type: inner, evidence: {source: human}}
+  - {alias: t, table: LG_001_ITEMS, match: {LOGICALREF: l.STOCKREF}, evidence: {source: human}}
+  - {alias: c, table: LG_001_CLCARD, match: {LOGICALREF: i.CLIENTREF}, evidence: {source: human}}
+filters:
+  - expr: i.CANCELLED = 0
+    reason: {en: "A cancelled invoice is kept, flagged"}
+    evidence: {source: human}
+  - expr: i.TRCODE IN (3, 7, 8)
+    reason: {en: "Sales and their returns; 1 is a purchase"}
+    evidence: {source: human}
+  - expr: l.LINETYPE = 0
+    reason: {en: "Discount lines carry no goods"}
+    evidence: {source: human}
+header:
+  alias: i
+  total: CASE WHEN i.TRCODE = 3 THEN -i.NETTOTAL ELSE i.NETTOTAL END
+roles:
+  row_id: {expr: l.LOGICALREF}
+  document_id: {expr: i.LOGICALREF, title: {en: Invoices, tr: Fatura}}
+  date: {expr: CAST(i.DATE_ AS DATE), title: {en: Invoice date, tr: Fatura tarihi}}
+  measure_1:
+    expr: CASE WHEN i.TRCODE = 3 THEN -l.LINENET ELSE l.LINENET END
+    title: {en: Net sales, tr: Net satış}
+  measure_2:
+    expr: CASE WHEN i.TRCODE = 3 THEN -l.AMOUNT ELSE l.AMOUNT END
+    title: {en: Quantity, tr: Miktar}
+  dimension_1: {expr: t.STGRPCODE, title: {en: Item group, tr: Malzeme grubu}}
+  dimension_2: {expr: c.CITY, title: {en: City, tr: Şehir}}
+  dimension_3: {expr: t.NAME, title: {en: Item, tr: Malzeme}}

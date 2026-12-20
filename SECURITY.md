@@ -42,7 +42,10 @@ Truejoin is built with safe-by-default behavior. Key controls:
 - **Parameterized SQL** — all values are bound parameters (raw SQL uses `:name`
   placeholders bound by `truejoin.adapters.outbound.db.params`); dynamic identifiers
   go through a single strict whitelist/quoting layer
-  (`truejoin.adapters.outbound.db.identifiers`). Filter values are converted to the
+  (`truejoin.adapters.outbound.db.identifiers`). A name outside that alphabet (an
+  application's `tabSales Order`) is quoted only when the database's own catalog
+  reported exactly that name to the adapter, with the closing quote inside it doubled;
+  a name from a request is never added to that set (ADR 15). Filter values are converted to the
   column's type rather than guessed from their shape.
 - **Catalog endpoints** — every `/api/v1/catalog/*` route requires an API key
   with the matching permission (read / create for analysis / update / delete).

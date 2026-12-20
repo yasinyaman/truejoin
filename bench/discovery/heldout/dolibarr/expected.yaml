@@ -1,0 +1,50 @@
+# Worked out by hand from data.sql; nothing here was copied from a run.
+# Orders that count: 1, 2, 5 (status above 0). Their lines but the subtotal: 1, 2, 4, 5, 8, 9.
+#   1000 + 200 + 500 + 300 + 450 + 50 = 2500
+dialect: mysql
+referee:
+  rows: 6
+  documents: 3
+  measure_1: "2500.00"
+  measure_2: "20"
+  header:
+    sql: SELECT SUM(total_ht) FROM llx_commande WHERE fk_statut > 0
+    gives: "2500.00"
+by:
+  dimension_1: {Acme: "1700.00", Bosphorus: "800.00"}
+  dimension_2: {France: "1700.00", Türkiye: "800.00"}
+  dimension_3: {Desk: "1500.00", Lamp: "650.00", Install: "300.00", null: "50.00"}
+traps:
+  no_status_filter:
+    why: Drafts and cancelled orders are counted
+    sql: SELECT SUM(total_ht) FROM llx_commandedet
+    gives: "7800.00"
+    caught_by: excluded_share
+  order_currency:
+    why: The amount in the order's own currency is added up, lira with euros
+    sql: >
+      SELECT SUM(d.multicurrency_total_ht) FROM llx_commandedet d
+      JOIN llx_commande c ON c.rowid = d.fk_commande WHERE c.fk_statut > 0
+    gives: "33700.00"
+    caught_by: header_matches_lines
+  category_join:
+    why: A product in two categories repeats its lines
+    sql: >
+      SELECT SUM(d.total_ht) FROM llx_commandedet d
+      JOIN llx_commande c ON c.rowid = d.fk_commande
+      LEFT JOIN llx_categorie_product cp ON cp.fk_product = d.fk_product
+      WHERE c.fk_statut > 0 AND d.product_type <> 9
+    gives: "4000.00"
+    caught_by: grain_unique
+  title_lines:
+    why: Title and subtotal lines are counted as rows
+    sql: >
+      SELECT COUNT(*) FROM llx_commandedet d
+      JOIN llx_commande c ON c.rowid = d.fk_commande WHERE c.fk_statut > 0
+    gives: "7"
+    caught_by: none (the amount is right, the row count is not)
+  the_other_document:
+    why: Invoices have the same shape as orders and are a fact table of their own
+    sql: SELECT SUM(total_ht) FROM llx_facturedet
+    gives: "2000.00"
+    caught_by: none (a choice between two right answers; a question)

@@ -1,0 +1,51 @@
+# Worked out by hand from data.sql; nothing here was copied from a run.
+# Invoices that count: 1, 2 (sales) and 3 (a return, negative). Goods lines: 1, 2, 4, 5.
+#   1000 + 500 + 400 - 200 = 1700
+dialect: tsql
+referee:
+  rows: 4
+  documents: 3
+  measure_1: "1700.00"
+  measure_2: "62"
+  header:
+    sql: >
+      SELECT SUM(CASE WHEN TRCODE = 3 THEN -NETTOTAL ELSE NETTOTAL END)
+      FROM LG_001_01_INVOICE WHERE CANCELLED = 0 AND TRCODE IN (3, 7, 8)
+    gives: "1700.00"
+by:
+  dimension_1: {GIDA: "1200.00", ZUCCACIYE: "500.00"}
+  dimension_2: {İzmir: "1300.00", Ankara: "400.00"}
+  dimension_3: {Çay: "800.00", Bardak: "500.00", Kahve: "400.00"}
+traps:
+  returns_added:
+    why: A return is added to sales instead of taken from them
+    sql: >
+      SELECT SUM(l.LINENET) FROM LG_001_01_STLINE l
+      JOIN LG_001_01_INVOICE i ON i.LOGICALREF = l.INVOICEREF
+      WHERE i.CANCELLED = 0 AND i.TRCODE IN (3, 7, 8) AND l.LINETYPE = 0
+    gives: "2100.00"
+    caught_by: none (the headers agree with the mistake; a question)
+  purchases_counted:
+    why: Purchases sit in the same tables as sales
+    sql: >
+      SELECT SUM(CASE WHEN i.TRCODE = 3 THEN -l.LINENET ELSE l.LINENET END)
+      FROM LG_001_01_STLINE l JOIN LG_001_01_INVOICE i ON i.LOGICALREF = l.INVOICEREF
+      WHERE i.CANCELLED = 0 AND l.LINETYPE = 0
+    gives: "4700.00"
+    caught_by: excluded_share
+  cancelled_counted:
+    why: A cancelled invoice is still a row
+    sql: >
+      SELECT SUM(CASE WHEN i.TRCODE = 3 THEN -l.LINENET ELSE l.LINENET END)
+      FROM LG_001_01_STLINE l JOIN LG_001_01_INVOICE i ON i.LOGICALREF = l.INVOICEREF
+      WHERE i.TRCODE IN (3, 7, 8) AND l.LINETYPE = 0
+    gives: "2600.00"
+    caught_by: excluded_share
+  before_discount:
+    why: The line's amount before its discount is used
+    sql: >
+      SELECT SUM(CASE WHEN i.TRCODE = 3 THEN -l.TOTAL ELSE l.TOTAL END)
+      FROM LG_001_01_STLINE l JOIN LG_001_01_INVOICE i ON i.LOGICALREF = l.INVOICEREF
+      WHERE i.CANCELLED = 0 AND i.TRCODE IN (3, 7, 8) AND l.LINETYPE = 0
+    gives: "1800.00"
+    caught_by: header_matches_lines

@@ -26,6 +26,7 @@ BOOTSTRAP: tuple[str, ...] = (
     "settings.database_store.",
     "settings.settings_store.",
     "settings.catalog.storage_path",
+    "settings.dashboards.storage_path",
     "settings.audit.enabled",
     "settings.audit.file",
     # The SIEM copy: whoever reaches the console must not be able to switch it off.
@@ -40,6 +41,8 @@ BOOTSTRAP: tuple[str, ...] = (
     "olap.max_temp_directory_size",
     "mcp.http_path",
     "mcp.stdio_api_key_name",
+    # Where dashboards are sent, and as whom: not something to change from a browser.
+    "superset.",
 )
 
 #: Nothing reads them; the console does not offer them.
@@ -72,7 +75,7 @@ DANGEROUS: tuple[str, ...] = (
 )
 
 #: Kept encrypted and never shown.
-SECRET_SUFFIXES: tuple[str, ...] = (".api_key", ".bind_password", ".hash_secret")
+SECRET_SUFFIXES: tuple[str, ...] = (".api_key", ".bind_password", ".hash_secret", ".password")
 
 #: The console's sections, in order: (path prefix, title).
 SECTIONS: tuple[tuple[str, str], ...] = (
@@ -81,6 +84,7 @@ SECTIONS: tuple[tuple[str, str], ...] = (
     ("settings.masking.", "Masking"),
     ("settings.audit.", "Audit"),
     ("settings.catalog.", "Catalog"),
+    ("settings.dashboards.", "Dashboards"),
     ("settings.analysis.", "Analysis"),
     ("settings.llm.", "Models"),
     ("settings.i18n.", "Language"),
@@ -88,6 +92,7 @@ SECTIONS: tuple[tuple[str, str], ...] = (
     ("olap.assistant.", "Built-in assistant"),
     ("olap.", "Analytics engine"),
     ("mcp.", "Agents (MCP)"),
+    ("superset.", "Dashboards (Superset)"),
     ("settings.", "API"),
 )
 

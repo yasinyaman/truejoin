@@ -1,5 +1,7 @@
 """Schema analyzer for discovering and analyzing database structures."""
 
+import logging
+from collections.abc import Sequence
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
@@ -12,7 +14,10 @@ from truejoin.domain.gateway.schema import (
     TableSchema,
 )
 from truejoin.domain.gateway.sql_types import DB_TYPE_MAPPING, python_type_for
+from truejoin.domain.gateway.table_filter import select_tables, unmatched_patterns
 from truejoin.ports.database import DatabaseGateway
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["DB_TYPE_MAPPING", "SchemaAnalyzer", "TYPE_EXAMPLES"]
 
@@ -82,6 +87,29 @@ TYPE_EXAMPLES = {
 # Mapping from database types to Python types for Pydantic model generation
 
 
+def _field_names(columns: list[str]) -> dict[str, str]:
+    """The model field each column gets: its own name, unless pydantic refuses it.
+
+    pydantic takes no field that starts with an underscore, and applications do
+    name columns so (Frappe's ``_user_tags``, ``_assign``, ``_comments``). Such
+    a column gets a stand-in no other column of the table has; the model reads
+    and writes it by alias, so the stand-in never leaves this module.
+    """
+    taken = set(columns)
+    names: dict[str, str] = {}
+    for column in columns:
+        name = column
+        if column.startswith("_"):
+            name = column.lstrip("_")
+            if not name.isidentifier():
+                name = f"f{name}"
+            while name in taken:
+                name += "_"
+            taken.add(name)
+        names[column] = name
+    return names
+
+
 class SchemaAnalyzer:
     """Analyzes database schema and generates Pydantic models.
 
@@ -93,15 +121,23 @@ class SchemaAnalyzer:
         UserModel = analyzer.generate_pydantic_model(schema.tables['users'])
     """
 
-    def __init__(self, db_adapter: DatabaseGateway, excluded_tables: list[str] | None = None):
+    def __init__(
+        self,
+        db_adapter: DatabaseGateway,
+        excluded_tables: list[str] | None = None,
+        included_tables: Sequence[str] = (),
+    ):
         """Initialize the schema analyzer.
 
         Args:
             db_adapter: Database adapter instance.
             excluded_tables: List of table names to exclude from analysis.
+            included_tables: Names or patterns of the only tables to analyse;
+                none means every table.
         """
         self.db = db_adapter
         self.excluded_tables = set(excluded_tables or [])
+        self.included_tables = tuple(included_tables)
         self._pydantic_models: dict[str, type[BaseModel]] = {}
 
     async def analyze(self) -> DatabaseSchema:
@@ -113,10 +149,10 @@ class SchemaAnalyzer:
         tables = await self.db.get_tables()
         schema = DatabaseSchema(database_name=self.db.name)
 
-        for table_name in tables:
-            if table_name in self.excluded_tables:
-                continue
+        for pattern in unmatched_patterns(tables, self.included_tables):
+            logger.warning(f"included_tables of {self.db.name}: no table matches '{pattern}'")
 
+        for table_name in select_tables(tables, self.included_tables, self.excluded_tables):
             table_schema = await self.analyze_table(table_name)
             schema.tables[table_name] = table_schema
 
@@ -180,6 +216,7 @@ class SchemaAnalyzer:
             return self._pydantic_models[cache_key]
 
         fields: dict[str, Any] = {}
+        field_names = _field_names([col.name for col in table_schema.columns])
 
         for col in table_schema.columns:
             # Skip auto-generated columns (serial/identity/computed) for create models
@@ -195,21 +232,28 @@ class SchemaAnalyzer:
             # Build field description
             description = self._build_field_description(col)
 
+            # A field that had to take another name is still the column to
+            # everything outside: read, written and documented by its alias.
+            field_name = field_names[col.name]
+            alias = col.name if field_name != col.name else None
+
             if is_optional:
                 python_type = python_type | None
                 field_info = Field(
                     default=None,
+                    alias=alias,
                     description=description,
                     json_schema_extra={"example": example_value} if example_value else None,
                 )
             else:
                 field_info = Field(
                     ...,
+                    alias=alias,
                     description=description,
                     json_schema_extra={"example": example_value} if example_value else None,
                 )
 
-            fields[col.name] = (python_type, field_info)
+            fields[field_name] = (python_type, field_info)
 
         # Request models reject unknown fields (an auto-generated primary key
         # sent by a client is an error, not something to drop silently);

@@ -6,6 +6,7 @@ and LLM generation to produce a complete DatabaseCatalog.
 
 import json
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -34,6 +35,7 @@ from truejoin.domain.catalog.catalog_review import record_model_changes
 from truejoin.domain.catalog.terms import Term, carry_over
 from truejoin.domain.gateway.errors import AnalysisError
 from truejoin.domain.gateway.samples import TableSamples, mask_pii_samples, samples_for_storage
+from truejoin.domain.gateway.table_filter import select_tables
 from truejoin.ports.database import DatabaseGateway
 from truejoin.ports.metadata import CommentSource, SampleSource
 from truejoin.ports.text_generation import TextGenerator
@@ -83,6 +85,7 @@ class CatalogAnalysisService:
         db_type: str = "postgresql",
         database_name: str = "",
         light_generator: TextGenerator | None = None,
+        included_tables: Sequence[str] = (),
     ):
         """Store the collaborators; `review=None` means the catalog is not persisted."""
         self.gateway = gateway
@@ -98,6 +101,8 @@ class CatalogAnalysisService:
         self.i18n = localization or LocalizationManager.from_config(config)
         self.db_type = db_type
         self.database_name = database_name
+        #: The database's own allow list (``options.included_tables``); none is every table.
+        self.included_tables = tuple(included_tables)
         self.report: AnalysisReport | None = None
 
     async def analyze(  # noqa: C901, PLR0912, PLR0915
@@ -129,8 +134,11 @@ class CatalogAnalysisService:
             all_db_tables = await self.gateway.get_tables()
 
             if table_names is None:
-                excluded = set(self.config.settings.analysis.excluded_tables)
-                table_names = [t for t in all_db_tables if t not in excluded]
+                table_names = select_tables(
+                    all_db_tables,
+                    self.included_tables,
+                    self.config.settings.analysis.excluded_tables,
+                )
             else:
                 # Normalize user-provided table names against actual DB names
                 # (handles case-sensitivity: e.g. "Categories" -> "categories")

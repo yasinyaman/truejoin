@@ -831,3 +831,90 @@ class TestOneRowOneShape:
         assert prices_client.get("/api/v1/prices?fields=amount").json()["items"] == [
             {"amount": 100.0}
         ]
+
+
+# A column an application names with a leading underscore (Frappe's `_user_tags`,
+# `_assign`, `_comments` on every document table), beside the two names a
+# stand-in for it could collide with.
+UNDERSCORED = TableSchema(
+    table_name="notes",
+    columns=[
+        ColumnSchema(name="id", type="integer", nullable=False, extra="auto_increment"),
+        ColumnSchema(name="title", type="varchar", nullable=False),
+        ColumnSchema(name="_user_tags", type="varchar", nullable=True),
+        ColumnSchema(name="user_tags", type="varchar", nullable=True),
+        ColumnSchema(name="user_tags_", type="varchar", nullable=True),
+    ],
+    primary_key="id",
+)
+
+
+@pytest.fixture
+def underscored(mock_db):
+    mock_db.add_mock_table(
+        "notes",
+        {"table_name": "notes", "primary_key": "id"},
+        [{"id": 1, "title": "a", "_user_tags": "red", "user_tags": "x", "user_tags_": "y"}],
+    )
+    factory = RouterFactory(db=mock_db, schema_analyzer=SchemaAnalyzer(mock_db))
+    app = FastAPI()
+    for router in factory.create_routers_for_all_tables({"notes": UNDERSCORED}):
+        app.include_router(router, prefix="/api/v1")
+    return TestClient(app)
+
+
+class TestAColumnThatStartsWithAnUnderscore:
+    """pydantic takes no field of such a name, and one such column used to stop the server."""
+
+    def test_it_is_read_under_its_own_name(self, underscored):
+        row = underscored.get("/api/v1/notes/1").json()
+        assert (row["_user_tags"], row["user_tags"], row["user_tags_"]) == ("red", "x", "y")
+        listed = underscored.get("/api/v1/notes?fields=id,_user_tags").json()["items"]
+        assert listed == [{"id": 1, "_user_tags": "red"}]
+
+    def test_it_is_written_under_its_own_name(self, underscored):
+        made = underscored.post("/api/v1/notes", json={"title": "b", "_user_tags": "blue"})
+        assert made.status_code == 201 and made.json()["_user_tags"] == "blue"
+        assert made.json()["user_tags"] is None
+        changed = underscored.put("/api/v1/notes/1", json={"_user_tags": "green"})
+        assert changed.status_code == 200
+        assert (changed.json()["_user_tags"], changed.json()["user_tags"]) == ("green", "x")
+
+    def test_the_stand_in_name_is_not_a_way_in(self, underscored):
+        # Whatever the model calls the field inside, a request names the column.
+        for stand_in in ("user_tags__", "f_user_tags", "field__user_tags"):
+            r = underscored.post("/api/v1/notes", json={"title": "b", stand_in: "blue"})
+            assert r.status_code == 422, stand_in
+
+    def test_it_filters_and_sorts(self, underscored):
+        assert underscored.get("/api/v1/notes?filter[_user_tags]=red").json()["total"] == 1
+        assert underscored.get("/api/v1/notes?sort=-_user_tags").status_code == 200
+
+    def test_the_openapi_schema_names_the_column(self, underscored):
+        schemas = underscored.get("/openapi.json").json()["components"]["schemas"]
+        for model in ("NotesResponse", "NotesCreate", "NotesUpdate"):
+            properties = schemas[model]["properties"]
+            assert {"_user_tags", "user_tags", "user_tags_"} <= set(properties), model
+            assert not [name for name in properties if name.endswith("__")], model
+
+
+class TestATableThatCannotBeServed:
+    def test_it_is_left_out_and_the_rest_are_served(self, mock_db, monkeypatch):
+        mock_db.add_mock_table(
+            "users",
+            {"table_name": "users", "primary_key": "id"},
+            [{"id": 1, "username": "alice", "email": "a@x.com", "status": "active"}],
+        )
+        analyzer = SchemaAnalyzer(mock_db)
+        build = analyzer.generate_crud_models
+
+        def refuse_notes(schema):
+            if schema.table_name == "notes":
+                raise ValueError("a model nothing can build")
+            return build(schema)
+
+        monkeypatch.setattr(analyzer, "generate_crud_models", refuse_notes)
+        factory = RouterFactory(db=mock_db, schema_analyzer=analyzer)
+        routers = factory.create_routers_for_all_tables({"notes": UNDERSCORED, "users": SCHEMA})
+        assert [r.prefix for r in routers] == ["/users"]
+        assert factory.skipped == {"notes": "a model nothing can build"}

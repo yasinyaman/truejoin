@@ -7,6 +7,8 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
+from truejoin.adapters.outbound.db.query_builder import SafeQueryBuilder
+
 
 class DatabaseAdapter(ABC):
     """Abstract base class for database adapters.
@@ -27,6 +29,22 @@ class DatabaseAdapter(ABC):
         self.config = config
         self.name = config.get("name", "default")
         self._pool: Any = None
+
+    #: Set by each adapter: builds its SQL and remembers the names its database reported.
+    _qb: SafeQueryBuilder
+
+    def quote_identifier(self, name: str) -> str:
+        """Quote a table or column name as this adapter's own statements do.
+
+        For the readers that write SQL beside the adapter (samples): a name
+        the database reported with a space in it is quoted here and refused
+        by the dialect alone.
+
+        Raises:
+            ValueError: When the name is neither of the strict alphabet nor one
+                this database reported.
+        """
+        return self._qb.quote(name)
 
     @abstractmethod
     async def connect(self) -> None:

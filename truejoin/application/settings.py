@@ -24,7 +24,9 @@ class DatabaseConfig(BaseModel):
 
     ``options`` reaches the adapter untouched. Common keys: ``pool_size``,
     ``pool_min_size``, ``ssl`` (PostgreSQL) and ``schema`` (the schema to
-    introspect; defaults to ``public`` / the database name / ``dbo``). The ODBC
+    introspect; defaults to ``public`` / the database name / ``dbo``) and
+    ``included_tables`` (names or shell patterns: the only tables served, analysed
+    and loaded; without it, every table but ``settings.excluded_tables``). The ODBC
     adapter (``mssql``, ``sqlserver``, ``odbc``) also reads ``driver`` (ODBC
     driver name), ``connection_string`` (used verbatim instead of
     host/port/database), ``encrypt`` and ``trust_server_certificate`` (SQL
@@ -57,7 +59,21 @@ class DatabaseConfig(BaseModel):
         # Fails at load, not at the first statement: a procedure name is written
         # into SQL, and a setting the engine has no use for would never apply.
         parse_session_identity(self.type, self.options)
+        included = self.options.get("included_tables")
+        if included is not None and not (
+            isinstance(included, list)
+            and all(isinstance(name, str) and name.strip() for name in included)
+        ):
+            raise ValueError(
+                f"databases[{self.name}].options.included_tables must be a list of table "
+                f"names or patterns (for example ['sale_*', 'res_partner']), got {included!r}"
+            )
         return self
+
+    @property
+    def included_tables(self) -> tuple[str, ...]:
+        """The tables of this database that are served at all; none means every one."""
+        return tuple(self.options.get("included_tables") or ())
 
     def readonly_config(self) -> dict[str, Any] | None:
         """Build an adapter config for the read-only connection, or None.
@@ -592,6 +608,12 @@ class SettingsStoreConfig(BaseModel):
     key_env: str = "TRUEJOIN_SECRET_KEY"
 
 
+class DashboardsConfig(BaseModel):
+    """Where certified dashboard profiles are kept, to be recognised again."""
+
+    storage_path: str = "./profiles"
+
+
 class SettingsConfig(BaseModel):
     """Application settings."""
 
@@ -611,6 +633,7 @@ class SettingsConfig(BaseModel):
     database_store: DatabaseStoreConfig = Field(default_factory=DatabaseStoreConfig)
     settings_store: SettingsStoreConfig = Field(default_factory=SettingsStoreConfig)
     catalog: CatalogConfig = Field(default_factory=CatalogConfig)
+    dashboards: DashboardsConfig = Field(default_factory=DashboardsConfig)
     masking: MaskingConfig = Field(default_factory=MaskingConfig)
     audit: AuditConfig = Field(default_factory=AuditConfig)
     analysis: AnalysisConfig = Field(default_factory=AnalysisConfig)
@@ -870,6 +893,42 @@ class McpConfig(BaseModel):
         return frozenset(self.tools)
 
 
+class SupersetConfig(BaseModel):
+    """The Apache Superset that dashboards are published to.
+
+    The account is one of Superset's own (it needs to import assets and to
+    read the connections); the database password stays in Superset, which
+    already has it. ``connections`` says which Superset connection reads a
+    database configured here, where the two are not named alike.
+    """
+
+    url: str = ""
+    username: str = ""
+    password: str = ""
+    provider: Literal["db", "ldap"] = "db"
+    verify_tls: bool = True
+    timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    connections: dict[str, str] = Field(default_factory=dict)
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.url)
+
+    def connection_for(self, database: str) -> str:
+        """The Superset connection that reads ``database``: its namesake unless said."""
+        return self.connections.get(database, database)
+
+    @model_validator(mode="after")
+    def _an_address_needs_an_account(self) -> "SupersetConfig":
+        if self.url and not self.url.startswith(("http://", "https://")):
+            raise ValueError("superset.url must start with http:// or https://")
+        if self.url and not (self.username and self.password):
+            raise ValueError(
+                "superset.url is set: superset.username and superset.password are needed"
+            )
+        return self
+
+
 class Settings(BaseModel):
     """Main configuration container."""
 
@@ -877,6 +936,7 @@ class Settings(BaseModel):
     settings: SettingsConfig = Field(default_factory=SettingsConfig)
     olap: OlapConfig = Field(default_factory=OlapConfig)
     mcp: McpConfig = Field(default_factory=McpConfig)
+    superset: SupersetConfig = Field(default_factory=SupersetConfig)
     #: The dotted paths the configuration file writes (``settings.pagination.
     #: max_limit``): the console shows them and may not change them.
     _file_paths: frozenset[str] = PrivateAttr(default_factory=frozenset)
@@ -1284,5 +1344,17 @@ def validate_production_config(
             "key. Remove it from auth.public_paths, or set "
             "auth.allow_public_openapi: true to accept this explicitly."
         )
+
+    if settings.superset.enabled:
+        if not settings.superset.url.startswith("https://"):
+            violations.append(
+                "superset.url is not https: the Superset password and every dashboard "
+                "definition would cross the network unencrypted."
+            )
+        if not settings.superset.verify_tls:
+            violations.append(
+                "superset.verify_tls is false: anyone on the way could answer as Superset "
+                "and be handed its password."
+            )
 
     return violations

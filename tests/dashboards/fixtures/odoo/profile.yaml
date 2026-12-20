@@ -1,0 +1,38 @@
+# Sales order lines of an Odoo 19, written by hand: the answer discovery will
+# be measured against. Checked against Odoo's own sale.report (see GUNLUK.md).
+format: truejoin-profile/0
+pattern: transactions@0.1.0
+dialect: postgres
+fact: {alias: l, table: sale_order_line}
+joins:
+  - {alias: s, table: sale_order, match: {id: l.order_id}, type: inner, evidence: {source: schema}}
+  - {alias: p, table: product_product, match: {id: l.product_id}, evidence: {source: schema}}
+  - {alias: t, table: product_template, match: {id: p.product_tmpl_id}, evidence: {source: schema}}
+  - {alias: c, table: product_category, match: {id: t.categ_id}, evidence: {source: schema}}
+  - {alias: tm, table: crm_team, match: {id: s.team_id}, evidence: {source: schema}}
+filters:
+  - expr: s.state = 'sale'
+    reason: {en: "Quotations, drafts and cancelled orders are not revenue", tr: "Teklif, taslak ve iptaller ciro değildir"}
+    evidence: {source: human}
+  - expr: l.display_type IS NULL
+    reason: {en: "Section and note lines carry no amount", tr: "Bölüm ve not satırları tutar taşımaz"}
+    evidence: {source: human}
+  - expr: l.product_id IS NOT NULL
+    reason: {en: "A line with no product is not a sale of anything"}
+    evidence: {source: human}
+header: {alias: s, total: "s.amount_untaxed / COALESCE(NULLIF(s.currency_rate, 0), 1)"}
+roles:
+  row_id: {expr: l.id}
+  document_id: {expr: s.id, title: {en: Orders, tr: Sipariş}}
+  date: {expr: CAST(s.date_order AS DATE), title: {en: Order date, tr: Sipariş tarihi}}
+  measure_1:
+    expr: l.price_subtotal / COALESCE(NULLIF(s.currency_rate, 0), 1)
+    title: {en: Revenue, tr: Ciro}
+  measure_2: {expr: l.product_uom_qty, title: {en: Quantity, tr: Miktar}}
+  dimension_1: {expr: c.complete_name, title: {en: Category, tr: Kategori}}
+  dimension_2:
+    expr: COALESCE(tm.name->>'tr_TR', tm.name->>'en_US')
+    title: {en: Sales team, tr: Satış ekibi}
+  dimension_3:
+    expr: COALESCE(t.name->>'tr_TR', t.name->>'en_US')
+    title: {en: Product, tr: Ürün}
