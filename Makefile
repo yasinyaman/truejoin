@@ -2,7 +2,7 @@
 # truejoin - Makefile
 # ===========================================
 
-.PHONY: help install lock dev test test-integration it-up it it-down lint format clean image wheelhouse image-offline smoke demo-up demo-down demo-check helm-check docs docker-build docker-up docker-up-mssql docker-down docker-logs docker-shell docker-restart docker-clean db-reset db-shell-pg db-shell-mysql db-shell-mssql ssl-certs quickstart
+.PHONY: help install lock dev test test-integration it-up it it-down lint format clean image wheelhouse image-offline smoke demo-up demo-down demo-check dashboard-demo-up dashboard-demo dashboard-demo-down helm-check docs docker-build docker-up docker-up-mssql docker-down docker-logs docker-shell docker-restart docker-clean db-reset db-shell-pg db-shell-mysql db-shell-mssql ssl-certs quickstart
 
 # Load local secrets/credentials from .env when present (copy .env.example -> .env).
 -include .env
@@ -115,6 +115,7 @@ smoke:
 # The sample setup (scripts/demo): a PostgreSQL with made-up data and the image
 # built from this checkout, every console page on, for this machine alone.
 DEMO_COMPOSE = docker compose -f scripts/demo/docker-compose.yml
+DASHBOARD_COMPOSE = docker compose -f scripts/dashboard-demo/docker-compose.yml
 
 demo-up:
 	$(DEMO_COMPOSE) up --build -d --wait
@@ -130,6 +131,17 @@ demo-check:
 	python3 scripts/demo/check.py; status=$$?; \
 		[ $$status -eq 0 ] || $(DEMO_COMPOSE) logs api | tail -60; \
 		$(DEMO_COMPOSE) down -v --remove-orphans; exit $$status
+
+dashboard-demo-up:
+	$(DASHBOARD_COMPOSE) up --build -d --wait
+	@echo "Superset is at http://localhost:8088 (admin / admin). Next: make dashboard-demo"
+
+dashboard-demo:
+	$(DASHBOARD_COMPOSE) run --rm truejoin dashboard auto -d satis -o /app/data/satis.yaml
+	$(DASHBOARD_COMPOSE) run --rm truejoin dashboard publish -d satis -f /app/data/satis.yaml --title "Satış (demo)"
+
+dashboard-demo-down:
+	$(DASHBOARD_COMPOSE) down -v
 
 helm-check:
 	helm lint helm/truejoin

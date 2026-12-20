@@ -386,7 +386,9 @@ class AutoStage(Stage):
 
 def test_auto_finds_asks_shows_and_certifies(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path)
-    result = stage.auto("--by", "ayse", input="1\n2\ny\n")  # sale; divide by the rate; certify
+    result = stage.auto(
+        "--by", "ayse", input="1\n2\n\ny\n"
+    )  # sale; the rate; breakdowns as ticked; certify
 
     assert result.exit_code == 0, result.output
     said = result.output
@@ -429,14 +431,41 @@ def test_auto_without_input_leaves_the_questions_open_and_writes_a_draft(tmp_pat
     assert stage.events[-1].change.startswith("profile drafted ")
 
 
+def test_auto_lets_the_person_pick_the_breakdowns(tmp_path: Path) -> None:
+    stage = AutoStage(tmp_path)
+    ticked = stage.auto("--no-input")
+    assert "What should the amounts be broken down by" not in ticked.output  # nothing asked
+
+    picked = stage.auto(input="1\n2\n1\nn\n")  # sale; the rate; one breakdown; no certifying
+    assert picked.exit_code == 0, picked.output
+    said = picked.output
+    assert "What should the amounts be broken down by (at most 4)?" in said
+    assert " *1. " in said  # the draft's four come ticked
+    profile = read_profile(stage.out.read_text())
+    dimensions = [n for n in profile.roles if n.startswith("dimension_")]
+    assert dimensions == ["dimension_1"]
+    assert profile.roles["dimension_1"].evidence.source == "human"
+    # Only the joins something still reads are kept.
+    read = " ".join(
+        [r.expr for r in profile.roles.values()]
+        + [f.expr for f in profile.filters]
+        + [v for j in profile.joins for v in j.match.values()]
+        + ([profile.header.total] if profile.header else [])
+    )
+    assert all(f"{join.alias}." in read for join in profile.joins)
+
+    too_many = stage.auto(input="1\n2\n1,2,3,4,5\n1\nn\n")
+    assert "At most 4." in too_many.output
+
+
 def test_auto_does_not_certify_what_fails_a_check_or_what_is_declined(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path)
-    declined = stage.auto(input="1\n2\nn\n")
+    declined = stage.auto(input="1\n2\n\nn\n")
     assert declined.exit_code == 0 and "Draft: " in declined.output
     assert read_profile(stage.out.read_text()).status == "draft"
 
     # Left as it is, an amount in several currencies is stopped by the unit check.
-    stopped = stage.auto(input="1\n1\n")
+    stopped = stage.auto(input="1\n1\n\n")
     assert "STOP  unit_mixed [measure_1]: measure_1 adds up 3 different units" in stopped.output
     assert "1 check(s) say stop. Written as a draft." in stopped.output
     assert "Certify" not in stopped.output
@@ -445,7 +474,7 @@ def test_auto_does_not_certify_what_fails_a_check_or_what_is_declined(tmp_path: 
 def test_auto_on_the_other_world_and_with_a_table_named(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path, "erpnext")
     # No key is declared there: which column is the state is asked before its values.
-    result = stage.auto("--table", "tabSales Order Item", input="1\n1\n1\nn\n")
+    result = stage.auto("--table", "tabSales Order Item", input="1\n1\n1\n\nn\n")
 
     assert result.exit_code == 0, result.output
     assert "rows    f.parenttype = 'Sales Order'  [reconciliation]" in result.output
@@ -458,7 +487,7 @@ def test_auto_on_the_other_world_and_with_a_table_named(tmp_path: Path) -> None:
 def test_auto_answers_are_asked_again_when_they_make_no_sense(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path)
     # Two states count, so whether either takes away from the total is asked last: 0, none.
-    result = stage.auto(input="9\nx\n1,2\n2\n0\nn\n")
+    result = stage.auto(input="9\nx\n1,2\n2\n0\n\nn\n")
     assert result.output.count("Give numbers between 1 and 4.") == 2
     assert "Do rows with any of these take away from the total (returns, credit notes)?" in (
         result.output
@@ -484,7 +513,7 @@ def test_auto_asks_what_hangs_on_what_where_no_key_is_declared(tmp_path: Path) -
     )
     # The lines (2nd candidate); of sale_order; the ticked links as they are (Enter), of
     # the one list; the state column; "sale" of its values; the first date; no certifying.
-    result = stage.auto(input="2\n1\n\n1\n1\n1\nn\n")
+    result = stage.auto(input="2\n1\n\n1\n1\n1\n\nn\n")
 
     assert result.exit_code == 0, result.output
     out = result.output

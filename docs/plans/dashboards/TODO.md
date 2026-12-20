@@ -164,7 +164,7 @@ truejoin dashboard unpublish -d <db> -f profil.yaml [--yes]
 - [x] Senaryolar gerçek Superset 6.1'de (`tests/dashboards/integration/test_superset_real.py`): yayın → sayılar tutar; tekrar → kopya yok; elle değişiklik → durur; grafik çıkar → artık kalmaz; yetkisiz hesap → iz kalmaz. Bozuk profil → hiçbir şey yazılmaz (birim testi).
 - [x] **En dar Superset rolü ölçüldü:** 9 yetki + yayın yapılan bağlantılara erişim. Her biri tek tek çıkarılıp denendi; hepsi gerekli. Admin gerekmiyor. Belgede (`docs/docs/dashboards.md`).
 - [x] Bulgu: Superset bir nesnenin üstüne yalnız sahibi (ya da admin) yazabiliyor → tek hesapla yayın. Hata mesajı bunu söylüyor.
-- [ ] `docker/superset/` (6.1.0, PostgreSQL meta veritabanı, `mysqlclient`): bu ortamda Docker Hub kapalı; denenmemiş compose dosyası koymadım.
+- [~] `scripts/dashboard-demo/`: PostgreSQL + Superset 6.1 + Truejoin compose. Bu ortamda imaj çekilemiyor; compose doğrulandı, adımlar yerel sunucularda çalıştırıldı. Sahibin makinesinde bir kez çalıştırılmalı. MySQL sürücüsü yok.
 - [ ] Yalnız OIDC ile giriş yapan Superset'te API girişi: denenmedi; belgede "denenmedi" diye yazılı.
 
 **🛑 Kontrol noktası 1.** İki sistem testi şemasında dashboard sayıları hakemle tutmalı. Kullanıcı ekranı görür.
@@ -255,7 +255,7 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 - Durduran kontrol ya da açık soru varsa onaylanmaz, taslak yazılır. Onaylanırsa cevap sayısı profile yazılır (`questions_asked`).
 - Hiçbir şey yayınlanmaz; çıktı bir profil dosyasıdır. Denetim kaydına yazılır.
 - [ ] `--yes` (parmak izi tutan onaylı profil için): profil deposu gerektirir, Faz 3.
-- [ ] Boyutları ekrandan değiştirme yok; dosya düzenlenir.
+- [x] Kırılımlar `auto`'da soruluyor (bulunanların hepsi, ilk dördü işaretli).
 
 ### [ ] F2.8 Kataloğa bağlama (O)
 - Onaylanan profilin ölçüleri kataloğa taslak ölçü olarak yazılır (`catalog_review.add_sql_attributes`, `certified=False`).

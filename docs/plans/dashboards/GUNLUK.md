@@ -35,6 +35,16 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi |
 | `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | Gönderildi, PR açıldı |
 
+## 2026-12-20 — Demo: veritabanından Superset'e uçtan uca
+
+Sahibin kararı: spesifik doğrulamalar şimdilik bırakıldı; hedef demo yapılabilir bir sistem.
+
+- **Demo verisi** (`scripts/dashboard-demo/satis.sql`): uydurma bir toptancı, 8 tablo, 4.677 sipariş, 13.987 kalem, iki yıl; `setseed` ile her yüklemede aynı satırlar. İlk sürümde `LATERAL` içindeki `random()` bir kez hesaplanıp bütün kalemleri aynı yaptı; düzeltildi.
+- **Gerçek zincir** (yerel PostgreSQL 16 + Superset 6.1.0): `auto` dört soru sordu (durum, tarih, kırılımlar, onay), `publish` 10 grafik yayınladı; toplam 35.512.190,25 = kaynak. Aynı SQL, aynı yapılandırma ve komutlarla iki kez çalıştırıldı: profilin parmak izi ikisinde de `e3022e97f639`.
+- **Kırılım sorusu:** taslağın ilk dördü (ürün, personel, müşteri, birim) veriyi iyi bölüyor ama demo için zayıf; hangilerinin gösterileceğine veri karar veremez. Komut artık bulunan bütün kırılımları değer sayısıyla listeliyor, ilk dördü işaretli; değiştirilince yalnız onların gerektirdiği join'ler kalıyor. Soru komutta, keşifte değil: tezgâhın soru sayısı değişmedi (sekiz dünya aynı).
+- **Okunur isim:** bir tablonun satırlarını ayıran hem kod hem ad varsa, değerlerinin çoğunda boşluk olan seçiliyor (müşteri `C00012` yerine unvanıyla). Sekiz dünya aynı.
+- **Docker paketi:** `docker-compose.yml` (PostgreSQL, Superset 6.1 + psycopg2, Truejoin), `make dashboard-demo-up` / `make dashboard-demo`. Bu ortam imaj çekemiyor: compose `config` ile doğrulandı, SQL ve yapılandırma yerel sunucularda konteynerdeki sırayla çalıştırıldı. Superset imajı özetle sabitlenmedi.
+
 ## 2026-12-20 — Çalıştırmadan sonra: anahtarlar ve hesaplanan tutar (geliştirme ölçüsü)
 
 Dünyalar harcandı; buradaki sayılar sonuç değil, neden bulmak için.
