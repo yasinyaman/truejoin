@@ -29,6 +29,8 @@ from truejoin.ports.table_profiler import TableProfiler
 
 #: How many links are listed for one table.
 LINKS_LISTED = 9
+#: How many columns are listed for a table one step beyond them.
+LINKS_BEYOND = 3
 
 
 async def open_links(
@@ -107,6 +109,43 @@ async def open_columns(
                         of=table,
                     )
                 )
+    # One step on: what the tables those columns most likely point at point at
+    # themselves (a customer's country), the likeliest table for each column only.
+    # Confirming one of these does nothing unless the link that leads there is
+    # confirmed too.
+    beyond = list(dict.fromkeys(choice.link[1] for choice in listed if choice.link))
+    for table in beyond:
+        profile = found.profiles[table]
+        if profile.references or table in found.asked or table in tables:
+            continue
+        by_name = {
+            (reference.column, reference.table)
+            for reference in await supposed_references(
+                profiler, found.profiles, housekeeping, table
+            )
+        }
+        mine = 0
+        for column, fitting in (
+            await offers(profiler, found.profiles, housekeeping, table)
+        ).items():
+            if mine == LINKS_BEYOND:
+                break
+            fitting.sort(key=lambda f: (f[0].column, f[0].table) not in by_name)
+            reference, covered, named = fitting[0]
+            if reference.table in tables:
+                continue  # back to where it came from
+            mine += 1
+            if (reference.column, reference.table) in by_name:
+                ticked.append(len(listed))
+            listed.append(
+                Choice(
+                    label=f"{column} of {table} is a {reference.table}",
+                    effect=f"reaches {covered:.0%} of its rows"
+                    + (", and is named after its key" if named else ""),
+                    link=(reference.column, reference.table, reference.to_column),
+                    of=table,
+                )
+            )
     if not listed:
         return []
     return [

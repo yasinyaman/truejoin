@@ -14,8 +14,8 @@ Anahtar bildiren ya da metin anahtarlı şemalarda keşif 1–5 soruyla doğru p
 | ERPNext dünyası | metin anahtar | 1. | 3/3 | 3/3 | yok | 3 |
 | Gerçek Odoo 19 | anahtar bildiriyor | 2. | 3/3 | 2/3 | yok | 1 |
 | Gerçek ERPNext | metin anahtar | 3. | 3/3 | 1/3 | yok | 5 |
-| northwind | sayı anahtar, bildirim yok | 1. | 3/3 | 2/3 | yok | 5 |
-| dolibarr | sayı anahtar, bildirim yok | 1. | 3/3 | 2/3 | yok | 7 |
+| northwind | sayı anahtar, bildirim yok | 1. | 3/3 | 3/3 | yok | 5 |
+| dolibarr | sayı anahtar, bildirim yok | 1. | 3/3 | 3/3 | yok | 7 |
 | logo | sayı anahtar, bildirim yok | 1. | 2/3 | 3/3 | yok | 8 |
 
 Soruları doğru profili bilen biri (ölçüm düzeneği) cevaplıyor; gerçek bir kullanıcıyla ölçülmedi.
@@ -32,7 +32,7 @@ Soruları doğru profili bilen biri (ölçüm düzeneği) cevaplıyor; gerçek b
 |---|---|
 | Olgu tablosu ilk 5'te | tutuyor |
 | Tarih ve ölçü ≥ %80 | tutuyor (20/21) |
-| Kırılım ilk 12'de ≥ %80 | tutmuyor (16/21, %76) |
+| Kırılım ilk 12'de ≥ %80 | tutuyor (18/21, %86) |
 | İşaretsiz yanlış = 0 | tutuyor |
 | Soru ≤ 3 (anahtar bildiren) | tutuyor |
 | Soru ≤ 6 (bildirmeyen) | iki şemada tutmuyor (7 ve 8) |
@@ -53,7 +53,7 @@ Anahtar bildirmeyen şemada, sırayla: satırlar hangi belgenin; kolonlar neye i
 - **Yeni, görülmemiş şemalar** ve onlarda tek çalıştırma.
 - **Yerel model:** listeden seçimi modele yaptırıp soru sayısını düşürmek; kazancı ölçmek için model erişimi ve yeni şemalar gerekiyor.
 - Soru sayısı: iki şemada sınırın üstünde.
-- Olgu ve belgenin ötesindeki tablolar için bağ sorulmuyor (müşteri → ülke); ad kuralıyla varsayılıyor ve işaretleniyor.
+- Bağ listesi uzun: anahtar bildirmeyen şemada 20'den fazla satır olabiliyor, çoğu tesadüf. Olgu ve belgeden iki adım ötesi hâlâ ad kuralıyla varsayılıyor ve işaretleniyor.
 - Başlıklar yalnız İngilizce ve kolon adından.
 - SQL Server ve Oracle'da keşif ölçülmedi; büyük hacim ölçülmedi.
 - Görünümlerden ve sorgu geçmişinden filtre; ölçüleri kataloğa taslak yazma; tarih kaydırma kontrolü.
@@ -61,4 +61,4 @@ Anahtar bildirmeyen şemada, sırayla: satırlar hangi belgenin; kolonlar neye i
 
 ## Dallar
 
-28 dal gönderildi, hiçbiri için PR açılmadı. Sıra ve içerik `GUNLUK.md` başındaki tabloda.
+29 dal gönderildi, hiçbiri için PR açılmadı. Sıra ve içerik `GUNLUK.md` başındaki tabloda.

@@ -48,6 +48,7 @@ RAW_TEXT = 0.7
 #: how many of them are offered for one table.
 ATTRIBUTE = 0.85
 ATTRIBUTES = 4
+ATTRIBUTES_FURTHER = 2
 SUPPOSED = 0.8
 SUPPOSED_STEPS = 4
 SUPPOSED_TABLES = 40
@@ -551,6 +552,36 @@ async def _dimensions(
                             * _trust(onward)
                             * (column.filled_share(rows) or 0),
                             (join, *holder_joins, onward_join, *more),
+                            _source(reference, onward),
+                            column.filled_share(rows) or 0,
+                        )  # fmt: skip
+                    )
+                # And what else that table says in words (a country's name beside its code).
+                said = label[0] if label is not None else None
+                told = [
+                    other
+                    for other in _usable(further)
+                    if other.kind == "text"
+                    and other.name not in build.housekeeping
+                    and other.name not in further.primary_key
+                    and (other.distinct or 0) >= 2
+                    and (other.filled_share(further.rows_read) or 0) >= 0.5
+                    and build.column(second, other.name) != said
+                ]
+                told.sort(key=lambda other: (other.distinct or 0) > FEW_VALUES)
+                for other in told[:ATTRIBUTES_FURTHER]:
+                    found.append(
+                        Breakdown(
+                            build.column(second, other.name),
+                            f"{_titled(onward)} {_title(other.name).lower()}",
+                            min(other.distinct or 0, onward_column.distinct or 0),
+                            near
+                            * HOP
+                            * ATTRIBUTE
+                            * _trust(reference)
+                            * _trust(onward)
+                            * (column.filled_share(rows) or 0),
+                            (join, *holder_joins, onward_join),
                             _source(reference, onward),
                             column.filled_share(rows) or 0,
                         )  # fmt: skip

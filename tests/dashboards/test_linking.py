@@ -76,7 +76,11 @@ async def test_what_the_columns_point_at_is_one_list_with_the_named_ones_ticked(
         "product_id of sale_order_line is a product_product",
         "company_id of sale_order is a res_company",
         "team_id of sale_order is a crm_team",
+        # One step on, in the same list: what the tables those point at point at.
+        "product_tmpl_id of product_product is a product_template",
+        "categ_id of product_template is a product_category",
     ]
+    assert not [label for label in labels if " is a sale_order_line" in label]  # not back again
 
 
 async def test_confirmed_links_are_drafted_as_the_persons_and_nothing_else_is_supposed() -> None:
@@ -89,7 +93,8 @@ async def test_confirmed_links_are_drafted_as_the_persons_and_nothing_else_is_su
     )
     found = with_links(found, links, [team])  # the team, and none of the lines' columns
 
-    assert found.asked == {"sale_order_line", "sale_order"}
+    # Everything the list was about is settled, the tables one step on included.
+    assert found.asked >= {"sale_order_line", "sale_order", "product_product"}
     assert found.profiles["sale_order_line"].references == ()
     (reference,) = found.profiles["sale_order"].references
     assert (reference.column, reference.table, reference.declared, reference.confirmed) == (

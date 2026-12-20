@@ -336,7 +336,7 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 - [x] Belge türüne göre işaret — 2026-12-20 (`feat/f5.3-fewer-questions`). Bir kolonun birden çok değeri sayılıyorsa en sonda, bütün kolonlar için tek soru: "bunlardan toplamdan düşen var mı (iade, alacak dekontu)". Seçilenlerde tutar eksi gösterilir; kolon belgeninse belge toplamı da işaret değiştirir, satırınsa belge-satır kontrolü kalkar. logo: ölçü doğru.
 - [x] Bağ soruları tek liste (olgu ve belge birlikte) — 2026-12-20.
 - [x] Bağlanan tablonun etiketi dışındaki metin kolonları da kırılım olarak sunuluyor (şehir, grup kodu, ürün adı), tablo başına en çok 4, etiketten sonra — 2026-12-20. Harcanmış üç dünyada kırılım 3/9 → 7/9 (%78; eşik %80).
-- [ ] Olgu ve belgenin ötesindeki tablolar için de sormak (müşteri → ülke).
+- [x] Olgu ve belgenin bir adım ötesi de aynı listede soruluyor (müşteri → ülke), kolon başına en olası tablo — 2026-12-20 (`feat/f5.4-deeper-links`). Ek soru yok; liste uzuyor (dolibarr dünyasında 22 satır). İkinci adımdaki tablonun diğer metin kolonları da kırılım olarak sunuluyor. Harcanmış üç dünyada kırılım 7/9 → 9/9.
 - [ ] Listeden seçimi yerel modele yaptırmak ve kazancı ölçmek.
 - [ ] Yeni, görülmemiş şemalar: bu ölçümlerin hiçbiri "görülmemiş şema" iddiası değildir.
 

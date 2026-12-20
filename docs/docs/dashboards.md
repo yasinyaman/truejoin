@@ -146,9 +146,13 @@ Answer (numbers, comma-separated; 0 for none) [1,4,7]:
   shows whose they are.
 - A starred line is what the column's name says. It is a suggestion: on one
   schema it was right 97 times in 100, on three others it found nothing.
-- What you confirm is written into the profile as said by a person. Beyond
-  the fact table and its document, links are still supposed by name, and the
-  draft says which breakdowns came that way.
+- The same list goes one step on: for the tables those columns most likely
+  point at, what their own columns point at (a customer's country), the
+  likeliest table for each. Confirming one of these does nothing unless the
+  link that leads there is confirmed too.
+- What you confirm is written into the profile as said by a person. Further
+  on than that, links are still supposed by name, and the draft says which
+  breakdowns came that way.
 - Which columns say whether a row counts is asked too, as one list to tick
   from the document's columns and the lines' own (a state, a cancelled flag,
   a kind of line); each one ticked is followed by which of its values count.

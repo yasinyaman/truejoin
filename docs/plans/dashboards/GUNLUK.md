@@ -32,6 +32,27 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.1-conditions-attributes` | Birden çok satır koşulu, bağlanan tablonun diğer kolonları | Gönderildi, PR yok |
 | `feat/f5.2-computed-measure` | Kolon olmayan ölçü | Gönderildi, PR yok |
 | `feat/f5.3-fewer-questions` | Tek bağ listesi, işaret sorusu, ara rapor | Gönderildi, PR yok |
+| `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi, PR yok |
+
+## 2026-12-20 — Bir adım ötedeki bağlar (`feat/f5.4-deeper-links`)
+
+Harcanmış üç dünya, bilen biri cevaplıyor (geliştirme ölçümü):
+
+| Dünya | Tarih+ölçü | Kırılım | Yanlış | Soru |
+|---|---|---|---|---|
+| northwind | 3/3 | 2/3 → 3/3 | yok | 5 |
+| dolibarr | 3/3 | 2/3 → 3/3 | yok | 7 |
+| logo | 2/3 | 3/3 | yok | 8 |
+
+Kırılım 9/9. Kalan tek tutmayan eşik soru sayısı (dolibarr 7, logo 8; sınır 6).
+
+Bedeli: bağ listesi uzadı. Dolibarr dünyasında 22 satır, çoğu tesadüf (ör. `fk_statut of llx_facture is a llx_c_country`). Listeyi kısaltmanın veriden bir yolunu bulamadım; bu, modele ya da kişiye bırakılan seçim.
+
+Yapmadıklarım ve nedeni:
+- **Türkçe başlık:** kolon adından Türkçe ad çıkarmak uydurmak olur; model ya da kişi gerekir. Profil dosyasında elle yazılabiliyor.
+- **Tarih kaydırma kontrolü:** saat dilimi profilde yok ve saat okumak için ifade izin listesini genişletmek gerekiyor; ikisi de tasarım kararı.
+
+Gerileme yok: Odoo dünyası 2 soru (anahtarlar gizli 4), gerçek Odoo 1, gerçek ERPNext 5; yanlış yok.
 
 ## 2026-12-20 — Tek bağ listesi ve işaret sorusu (`feat/f5.3-fewer-questions`)
 

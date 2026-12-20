@@ -102,7 +102,9 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   document of such lines. The links of the fact table and of its document
   are one list, not two; and where several values of a column count,
   whether any of them takes away from the total (a return, a credit note)
-  is asked once, last. A
+  is asked once, last. The list of links goes one step beyond the fact table
+  and its document (a customer's country), and what else the table reached
+  there says in words is offered as a breakdown too. A
   column of a key of several may point somewhere, and a 0 in a key column is
   read as "none". A breakdown is titled
   after the column that leads to it ("Partner", "Category", "Salesman"), not

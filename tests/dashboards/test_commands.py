@@ -482,9 +482,9 @@ def test_auto_asks_what_hangs_on_what_where_no_key_is_declared(tmp_path: Path) -
             ),
         }
     )
-    # The lines (2nd candidate); of sale_order; the product link only, of the one list
-    # for both tables; the state column; "sale" of its values; the first date; no certifying.
-    result = stage.auto(input="2\n1\n1\n1\n1\n1\nn\n")
+    # The lines (2nd candidate); of sale_order; the ticked links as they are (Enter), of
+    # the one list; the state column; "sale" of its values; the first date; no certifying.
+    result = stage.auto(input="2\n1\n\n1\n1\n1\nn\n")
 
     assert result.exit_code == 0, result.output
     out = result.output
@@ -500,4 +500,4 @@ def test_auto_asks_what_hangs_on_what_where_no_key_is_declared(tmp_path: Path) -
     written = stage.out.read_text(encoding="utf-8")
     assert "not declared: said when asked" in written  # the order
     assert "not declared: confirmed when asked" in written  # the product
-    assert "crm_team" not in written  # 0: none of the order's columns
+    assert "product_category" in written  # reached through the links one step on
