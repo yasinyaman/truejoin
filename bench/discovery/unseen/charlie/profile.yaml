@@ -1,0 +1,41 @@
+# Unseen: the answer, written by hand. Not to be read while developing discovery.
+# BELART: AN quote, AB order confirmation (its invoice follows with the same lines),
+# RE invoice. STAT: E entered, G posted, S cancelled (storniert).
+# POSART: A article, P deposit (Pfand), T text. No line amount is stored: quantity x
+# price per price unit (PREINH, 100 for keg beer priced per hectolitre), less the
+# discount. WARENWERT is the goods' total without deposit and VAT. WAREMPF is filled
+# only when the goods go to someone other than the invoice's recipient (RGEMPF).
+format: truejoin-profile/0
+pattern: transactions@0.1.0
+dialect: oracle
+fact: {alias: p, table: BELPOS}
+joins:
+  - {alias: k, table: BELKOPF, match: {BELID: p.BELID}, type: inner, evidence: {source: human}}
+  - {alias: a, table: ARTSTM, match: {ARTNR: p.ARTNR}, evidence: {source: human}}
+  - {alias: d, table: KDSTM, match: {KDNR: k.RGEMPF}, evidence: {source: human}}
+  - {alias: v, table: VTRSTM, match: {VTRNR: k.VTR}, evidence: {source: human}}
+filters:
+  - expr: k.BELART = 'RE'
+    reason: {en: "Only invoices; quotes and order confirmations are not sales"}
+    evidence: {source: human}
+  - expr: k.STAT = 'G'
+    reason: {en: "Only posted invoices; entered ones are drafts, S is cancelled"}
+    evidence: {source: human}
+  - expr: p.POSART = 'A'
+    reason: {en: "Deposit is returned, text lines carry nothing"}
+    evidence: {source: human}
+header: {alias: k, total: k.WARENWERT}
+roles:
+  row_id: {expr: p.BELID * 1000 + p.POSNR}
+  document_id: {expr: k.BELID, title: {en: Invoices, de: Rechnungen}}
+  date: {expr: k.BELDAT, title: {en: Invoice date, de: Belegdatum}}
+  measure_1:
+    expr: p.MENGE * p.EPREIS / p.PREINH * (1 - p.RABATT / 100)
+    title: {en: Net sales, de: Warenwert}
+  measure_2:
+    expr: p.MENGE
+    title: {en: Quantity, de: Menge}
+    unit: a.ME
+  dimension_1: {expr: a.WGR, title: {en: Product group, de: Warengruppe}}
+  dimension_2: {expr: d.ORT, title: {en: City, de: Ort}}
+  dimension_3: {expr: v.VTRNAME, title: {en: Sales rep, de: Vertreter}}

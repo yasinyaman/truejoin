@@ -1,0 +1,59 @@
+# Worked out by hand from data.sql; nothing here was copied from a run.
+# Consultations that count: 1, 2, 3, 6 (not void, not an estimate). Charge lines:
+# 1, 2, 4, 5, 6, 7, 8, 14, 15.
+#   42.00 + 55.00 + 37.80 + 43.20 + 120.00 + 95.00 + 37.00 + 42.00 + 24.00 = 496.00
+#   (headers: 97.00 + 81.00 + 252.00 + 66.00 = 496.00)
+# Quantity: 1 + 1 + 1 + 2 + 1 + 1 + 2 + 1 + 1 = 11
+# By group: Consultation 42 + 37.80 + 120 + 42 = 241.80; Vaccination 55;
+#   Medication 43.20 + 37 + 24 = 104.20; Diagnostics 95
+# By clinic: Northgate (1, 3, 6) 97 + 252 + 66 = 415; Riverside (2) 81
+# By species: Dog (1) 97; Cat (2, 6) 81 + 66 = 147; Rabbit (3) 252
+dialect: tsql
+referee:
+  rows: 9
+  documents: 4
+  measure_1: "496.00"
+  measure_2: "11"
+  header:
+    sql: SELECT SUM(curNetTotal) FROM tblConsult WHERE bitVoid = 0 AND chrConsultType <> 'Q'
+    gives: "496.00"
+by:
+  dimension_1: {Consultation: "241.80", Vaccination: "55.00", Medication: "104.20", Diagnostics: "95.00"}
+  dimension_2: {Northgate Vets: "415.00", Riverside Animal Clinic: "81.00"}
+  dimension_3: {Dog: "97.00", Cat: "147.00", Rabbit: "252.00"}
+traps:
+  estimates_counted:
+    why: An estimate has the same shape as a bill
+    sql: >
+      SELECT SUM(l.curLineNet) FROM tblConsultLine l
+      JOIN tblConsult c ON c.intConsultID = l.intConsultNo WHERE c.bitVoid = 0
+    gives: "633.00"
+    caught_by: excluded_share
+  void_counted:
+    why: A voided consultation is still a row
+    sql: >
+      SELECT SUM(l.curLineNet) FROM tblConsultLine l
+      JOIN tblConsult c ON c.intConsultID = l.intConsultNo WHERE c.chrConsultType <> 'Q'
+    gives: "556.50"
+    caught_by: excluded_share
+  billed_date:
+    why: The billing date is empty for a consultation not billed yet
+    sql: >
+      SELECT COUNT(*) FROM tblConsult
+      WHERE dtmBilled IS NULL AND bitVoid = 0 AND chrConsultType <> 'Q'
+    gives: "1"
+    caught_by: date_range
+  payments_as_revenue:
+    why: Payments are money in, with VAT, and partly paid
+    sql: SELECT SUM(curAmount) FROM tblPayment
+    gives: "363.60"
+    caught_by: header_matches_lines
+  list_price:
+    why: The catalogue's price is used instead of the line's
+    sql: >
+      SELECT SUM(i.curListPrice * l.decQty) FROM tblConsultLine l
+      JOIN tblConsult c ON c.intConsultID = l.intConsultNo
+      JOIN tblItemMaster i ON i.intItemID = l.intItemNo
+      WHERE c.bitVoid = 0 AND c.chrConsultType <> 'Q' AND l.chrLineType = 'C'
+    gives: "505.00"
+    caught_by: header_matches_lines

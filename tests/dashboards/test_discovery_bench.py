@@ -267,6 +267,21 @@ async def test_a_held_out_world_is_what_its_answer_sheet_says(name: str) -> None
     assert len(world.expected["traps"]) >= 4
 
 
+UNSEEN = ROOT / "bench" / "discovery" / "unseen"
+
+
+@pytest.mark.parametrize(
+    "folder", sorted(p for p in UNSEEN.glob("*") if p.is_dir()), ids=lambda p: p.name
+)
+async def test_an_unseen_world_is_what_its_answer_sheet_says(folder: Path) -> None:
+    # Written on 2026-12-20 by an agent the developer did not read, for one run with a
+    # model. This checks each answer sheet against its own data, and nothing else.
+    world = load_world_from(folder)
+    await check_world(world, DuckDbSpeaking.holding(world))
+    schema = (folder / "schema.sql").read_text(encoding="utf-8").upper()
+    assert "FOREIGN KEY" not in schema and "REFERENCES" not in schema
+
+
 def test_the_held_out_worlds_are_read_from_nowhere_else() -> None:
     allowed = {
         Path("tests/dashboards/test_discovery_bench.py"),
@@ -275,7 +290,9 @@ def test_the_held_out_worlds_are_read_from_nowhere_else() -> None:
         # worlds that have been looked at, and says so. Discovery's code still may not.
         Path("bench/discovery/model_run.py"),
     }
-    names = re.compile(r"heldout|northwind|dolibarr|LG_001", re.IGNORECASE)
+    names = re.compile(
+        r"heldout|discovery/unseen|[\"']unseen[\"']|northwind|dolibarr|LG_001", re.IGNORECASE
+    )
     offenders = []
     for folder in ("truejoin", "tests/dashboards", "bench/discovery"):
         for file in sorted((ROOT / folder).rglob("*.py")):

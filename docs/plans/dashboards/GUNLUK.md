@@ -35,6 +35,15 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi |
 | `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | Gönderildi, PR açıldı |
 
+## 2026-12-20 — Görülmemiş üç dünya hazır; yerel düzeltmeler dalda
+
+Kullanıcı: "bekleyen işleri bitir".
+
+- Kullanıcının çalışma kopyasındaki iki düzeltme dala alındı: düşünen model için 16.000 jetonluk cevap sınırı; sonuç dosyasında sunucunun yalnız adı, klasörlerin yalnız adı. Qwen sonucu da `results/` altında (adres, anahtar, yol içermiyor; kontrol edildi). Çalışma kopyasındaki ilgisiz bench sonuçları alınmadı.
+- `bench/discovery/unseen/{alpha,bravo,charlie}`: bu konuşmayı görmeyen yeni bir ajan yazdı, geliştiricinin açmadığı bir klasöre; içerik okunmadan repoya taşındı. Ajana keşfin nasıl çalıştığını okuması yasaklandı; FK yok, sayı anahtar, önceki dünyalardan farklı adlandırma, bilinen örnek şemalar yasak. Cevap kâğıtlarını `check_world` doğruluyor (geçti); keşif kodu bu klasörün adını anamaz (koruma testi).
+- Sınır: bunlar bir modelin uydurduğu şemalar, gerçek kurulum değil; gerçek bir müşteri veritabanından zayıf bir sınav.
+- Sıradaki tek adım kullanıcının: ölçümü Qwen'le bir kez çalıştırmak (`unseen/README.md`).
+
 ## 2026-12-20 — Yerinde model: Qwen3.8-27B, ve düzeltilmiş isabet
 
 Kullanıcı ölçümü kendi sunucusunda Qwen3.8-27B ile çalıştırdı (sıcaklık 0, üç kez). Altı sorunun hepsinde Sonnet'le birebir aynı seçimler, üç çalıştırma aynı; açıklamalar farklı yazılmış (oynatma değil). İsabet 14/19 (%74), bulma 14/14: geçmedi. Düşünen model 400 jetonluk cevap sınırında boş dönüyordu; çalışma kopyasında 16.000'e çıkarıldı (henüz `main`'de değil).

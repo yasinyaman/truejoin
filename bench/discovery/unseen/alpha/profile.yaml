@@ -1,0 +1,37 @@
+# Unseen: the answer, written by hand. Not to be read while developing discovery.
+# fis_turu: SAT sale, TRF transfer between depots, KON consignment (not sold yet).
+# kalem_tipi: MAL goods, NUM free sample (no price). No line amount is stored:
+# net kilos (gross less tare) x price per kilo, less the line's discount.
+# The document's kdv_dahil_toplam includes VAT, so it is not a total of the lines.
+format: truejoin-profile/0
+pattern: transactions@0.1.0
+dialect: postgres
+fact: {alias: k, table: sevk_kalemi}
+joins:
+  - {alias: f, table: sevk_fisi, match: {id: k.fis_ref}, type: inner, evidence: {source: human}}
+  - {alias: u, table: urun, match: {id: k.stok}, evidence: {source: human}}
+  - {alias: c, table: cari_hesap, match: {id: f.alici_cari}, evidence: {source: human}}
+  - {alias: p, table: personel, match: {id: f.plasiyer}, evidence: {source: human}}
+filters:
+  - expr: NOT f.iptal
+    reason: {en: "A cancelled dispatch note is kept, flagged"}
+    evidence: {source: human}
+  - expr: f.fis_turu = 'SAT'
+    reason: {en: "Transfers and consignments are not sales"}
+    evidence: {source: human}
+  - expr: k.kalem_tipi = 'MAL'
+    reason: {en: "Free samples are not sold"}
+    evidence: {source: human}
+roles:
+  row_id: {expr: k.id}
+  document_id: {expr: f.id, title: {en: Dispatch notes, tr: Sevk fişi}}
+  date: {expr: f.fis_tarihi, title: {en: Dispatch date, tr: Fiş tarihi}}
+  measure_1:
+    expr: (k.brut_kg - k.dara_kg) * k.kg_fiyati * (1 - k.iskonto_yuzde / 100)
+    title: {en: Net sales, tr: Net satış}
+  measure_2:
+    expr: k.brut_kg - k.dara_kg
+    title: {en: Net kilos, tr: Net kg}
+  dimension_1: {expr: u.urun_grubu, title: {en: Product group, tr: Ürün grubu}}
+  dimension_2: {expr: c.il, title: {en: Province, tr: İl}}
+  dimension_3: {expr: p.ad_soyad, title: {en: Salesperson, tr: Plasiyer}}

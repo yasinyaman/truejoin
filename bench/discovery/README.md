@@ -183,3 +183,10 @@ A secondary figure beside the result, which stays as it is:
 Right at the threshold. Two models agreeing and finding every right link says
 picking links is a task a model does well; whether it holds on schemas no one
 has looked at is what the next run on unseen worlds is for.
+
+### Next: three unseen worlds, run once
+
+`unseen/` holds three worlds written for the decisive run, by an agent the
+developer did not read (`unseen/README.md` says how, and the command). Their
+answer sheets are checked against their own data and nothing else; one run
+with the on-premises model decides, and then they are spent.
