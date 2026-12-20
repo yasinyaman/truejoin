@@ -271,6 +271,9 @@ def test_the_held_out_worlds_are_read_from_nowhere_else() -> None:
     allowed = {
         Path("tests/dashboards/test_discovery_bench.py"),
         Path("bench/discovery/heldout_run.py"),  # Phase 4's runner, when it exists
+        # Spent since the one run of 2026-12-20: a model is measured on them as
+        # worlds that have been looked at, and says so. Discovery's code still may not.
+        Path("bench/discovery/model_run.py"),
     }
     names = re.compile(r"heldout|northwind|dolibarr|LG_001", re.IGNORECASE)
     offenders = []

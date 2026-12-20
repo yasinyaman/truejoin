@@ -77,6 +77,16 @@ class TestLLMClient:
         assert call["max_tokens"] == 2048
 
     @pytest.mark.asyncio
+    async def test_a_temperature_of_zero_is_a_temperature(self):
+        provider = MockLLMProvider(response="done")
+        client = LLMClient(provider=provider, temperature=0.3, max_tokens=4096)
+
+        await client.generate("Test", temperature=0.0)
+        assert provider._calls[-1]["temperature"] == 0.0
+        await client.generate("Test")
+        assert provider._calls[-1]["temperature"] == 0.3  # None: as configured
+
+    @pytest.mark.asyncio
     async def test_close(self):
         provider = MockLLMProvider()
         client = LLMClient(provider=provider)

@@ -699,13 +699,14 @@ class LLMClient:
         t0 = time.monotonic()
         logger.debug(
             f"LLM request: format={response_format}, "
-            f"prompt_len={len(prompt)}, temp={temperature or self.temperature}"
+            f"prompt_len={len(prompt)}, temp={self.temperature if temperature is None else temperature}"
         )
         result = await self.provider.generate(
             prompt=prompt,
             system_prompt=system_prompt,
-            temperature=temperature or self.temperature,
-            max_tokens=max_tokens or self.max_tokens,
+            # 0 is a temperature: only None means "as configured".
+            temperature=self.temperature if temperature is None else temperature,
+            max_tokens=self.max_tokens if max_tokens is None else max_tokens,
             response_format=response_format,
         )
         elapsed = time.monotonic() - t0

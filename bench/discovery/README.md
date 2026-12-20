@@ -94,3 +94,39 @@ counted). The date and the measures are right in five of nine, the expected
 breakdowns among those offered in three of nine, and two worlds still have
 something wrong that is not flagged. `docs/plans/dashboards/GUNLUK.md` says
 which and why.
+
+## Measuring a model (`model_run.py`)
+
+Whether a model picks the links on those lists as well as a person, measured
+before any of it is used in place of a person. Run it where the model is:
+
+```bash
+uv run --frozen --extra llm python -m bench.discovery.model_run \
+    --base-url http://HOST:8000/v1 --model NAME --repeat 3
+```
+
+Any OpenAI-compatible server will do (vLLM, LM Studio; `--provider ollama`
+for Ollama). Three answerers go through every world, and every other question
+is answered by someone who knows the right profile, so the difference is the
+links alone:
+
+| Answerer | Who picks the links |
+|---|---|
+| `person` | someone who knows: the best that can be reached |
+| `ticks` | the list as ticked by the name rule: what `--no-input` takes today |
+| `model` | the model, given table and column names, row counts and the share of rows a column reaches; nothing read from a row |
+
+The right links are a world's declared foreign keys (hidden from discovery)
+and its answer sheet's joins. A world that declares none has only its sheet,
+so there a right link the sheet does not use counts against the model.
+
+What the model is held to was written before it was run on anything
+(`CRITERIA`, pinned by a test): at least 90% of the links it picks right; at
+least ten points more of the right links found than the ticks find; every
+answer readable; and the bench's own thresholds on the drafts it leads to.
+
+The worlds it runs by default have all been looked at. `--worlds DIR ...`
+adds folders laid out like `heldout/*`, and `--only` runs those alone: only
+worlds discovery was not developed against say anything about schemas it
+has not seen. Every prompt and every answer is written to the result file
+(`model_result.json`), to be read.

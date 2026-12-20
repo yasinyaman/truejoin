@@ -9,11 +9,12 @@ among them is the person's first step, and its rank is scored separately.
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from bench.discovery.score import Proposal, Score, score
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
-from truejoin.application.dashboards.discovery import survey
+from truejoin.application.dashboards.discovery import Survey, survey
 from truejoin.application.dashboards.drafting import Draft, draft
 from truejoin.application.dashboards.linking import (
     open_columns,
@@ -37,10 +38,14 @@ async def discover_and_score(
     languages: tuple[str, ...] = ("tr", "en"),
     today: dt.date | None = None,
     answer: bool = True,
+    links_by: LinksAnswer | None = None,
 ) -> tuple[Score, Draft]:
     """Survey, draft, have the questions answered by someone who knows, and score.
 
-    With ``answer=False`` the draft is scored as discovery left it.
+    With ``answer=False`` the draft is scored as discovery left it. ``links_by``
+    answers the questions about what hangs on what in place of the person who
+    knows (a model, the list's own ticks); what it answers is not counted as a
+    question to a person. It may return None to leave one to the person.
     """
     found = await survey(profiler)
     names = tuple(c.table for c in found.candidates)
@@ -53,23 +58,27 @@ async def discover_and_score(
     # What hangs on what, where the database does not say: asked before drafting.
     right = _links_of(expected)
     for question in await open_links(profiler, found, picked):
-        answers = [
-            index
-            for index, choice in enumerate(question.choices)
-            if choice.link is not None and (picked.table, *choice.link) in right
-        ][:1] or [len(question.choices) - 1]
-        picked = with_document(
-            found, picked, question, answers if answer else list(question.assumed)
-        )
-        asked += answer
+        said = await links_by(question, found, picked.table) if links_by else None
+        if said is None:
+            said = [
+                index
+                for index, choice in enumerate(question.choices)
+                if choice.link is not None and (picked.table, *choice.link) in right
+            ][:1] or [len(question.choices) - 1]
+            said = said if answer else list(question.assumed)
+            asked += answer
+        picked = with_document(found, picked, question, said)
     for question in await open_columns(profiler, found, picked):
-        answers = [
-            index
-            for index, choice in enumerate(question.choices)
-            if choice.link is not None and (choice.of, *choice.link) in right
-        ]
-        found = with_links(found, question, answers if answer else list(question.assumed))
-        asked += answer
+        said = await links_by(question, found, picked.table) if links_by else None
+        if said is None:
+            said = [
+                index
+                for index, choice in enumerate(question.choices)
+                if choice.link is not None and (choice.of, *choice.link) in right
+            ]
+            said = said if answer else list(question.assumed)
+            asked += answer
+        found = with_links(found, question, said)
 
     compiler = SqlglotDatasetCompiler()
     made = await draft(
@@ -103,6 +112,12 @@ async def discover_and_score(
         declares_keys=declares,
     )
     return await score(schema, pattern, expected, proposal, database), made
+
+
+#: Answers a question about what hangs on what: the indexes picked, or None to
+#: leave it to the person who knows. Given the question, the survey so far and
+#: the fact table.
+LinksAnswer = Callable[[Question, Survey, str], Awaitable[list[int] | None]]
 
 
 def _links_of(profile: Profile) -> set[tuple[str, str, str, str]]:

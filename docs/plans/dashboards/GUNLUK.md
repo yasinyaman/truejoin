@@ -32,7 +32,18 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.1-conditions-attributes` | Birden çok satır koşulu, bağlanan tablonun diğer kolonları | Gönderildi, PR yok |
 | `feat/f5.2-computed-measure` | Kolon olmayan ölçü | Gönderildi, PR yok |
 | `feat/f5.3-fewer-questions` | Tek bağ listesi, işaret sorusu, ara rapor | Gönderildi, PR yok |
-| `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi, PR yok |
+| `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi |
+| `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | Gönderildi, PR açıldı |
+
+## 2026-12-20 — Model ölçüm kodu ve PR (`feat/f5.5-model-chooser`)
+
+Kullanıcı: "PR aç, model için yapılacak model test kodunu yaz".
+
+- `application/dashboards/choosing.py`: bağ listesini modele verir. Modele giden: tablo ve kolon adları, kolon türü, satır sayısı, kolonun hedef tablonun satırlarının ne kadarına ulaştığı. **Satırdan okunan hiçbir değer gitmez** (testte dünyanın sipariş adları ve durum değerleri istemde aranıyor, yok). Ad kuralının işaretleri gösterilmez (model ona yaslanmasın). Cevap satır numarası; listede olmayan atılır; okunamayan cevapta liste olduğu gibi kalır ve "okunamadı" sayılır.
+- `bench/discovery/model_run.py`: her dünyada üç cevaplayıcı (bilen kişi, ad kuralı, model); diğer bütün soruları bilen kişi cevaplar, fark yalnız bağlardan gelir. Doğru bağ = dünyanın bildirilmiş FK'ları (keşiften gizli) ∪ cevap kâğıdı.
+- Ölçüt, model hiç çalıştırılmadan yazıldı ve testle sabitlendi: isabet ≥ %90; ad kuralından ≥ 10 puan fazla doğru bağ; okunamayan cevap 0; tezgâhın kendi eşikleri.
+- Yan düzeltme: `LLMClient.generate` sıcaklık 0'ı "yapılandırıldığı gibi" sayıyordu (`temperature or self.temperature`); ölçüm tekrarlanabilir olsun diye düzeltildi.
+- Model burada çalıştırılmadı: bu ortamda model yok, DGX Spark'a erişim yok. Düzenek sahte bir modelle uçtan uca sınandı (adı anahtara uyanları seçen sahte model ad kuralından fazlasını bulamıyor, ölçüt bunu "tutmadı" diye söylüyor).
 
 ## 2026-12-20 — Bir adım ötedeki bağlar (`feat/f5.4-deeper-links`)
 
