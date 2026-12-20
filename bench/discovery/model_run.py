@@ -50,6 +50,7 @@ from bench.discovery.worlds import (
     WorldGateway,
     load_world_from,
 )
+from bench.live_adapters import server_label
 from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
 from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.application.dashboards.choosing import ShortlistChooser, answers, kept_apart
@@ -327,7 +328,7 @@ def model_from(args: argparse.Namespace) -> TextGenerator:
         model=args.model,
         base_url=args.base_url,
     )
-    return LLMClient(provider, temperature=args.temperature, max_tokens=400)
+    return LLMClient(provider, temperature=args.temperature)
 
 
 async def main(argv: Sequence[str] | None = None, model: TextGenerator | None = None) -> int:
@@ -395,9 +396,10 @@ async def main(argv: Sequence[str] | None = None, model: TextGenerator | None = 
                 "commit": _commit(),
                 "model": args.model,
                 "provider": args.provider,
-                "base_url": args.base_url,
+                # The repository is public: a host's name, never its address or this machine's paths.
+                "base_url": server_label(args.base_url) if args.base_url else "",
                 "temperature": args.temperature,
-                "worlds": [str(folder) for folder in folders],
+                "worlds": [folder.name for folder in folders],
                 "criteria": CRITERIA,
                 "runs": runs,
             },

@@ -11,6 +11,7 @@ import pytest
 from bench.discovery import model_run
 from tests.dashboards.support import FIXTURES
 from truejoin.application.dashboards.choosing import (
+    ANSWER_TOKENS,
     ShortlistChooser,
     answers,
     kept_apart,
@@ -57,7 +58,7 @@ class Canned:
                        response_format=None) -> str:  # fmt: skip
         self.asked.append(
             {"prompt": prompt, "system": system_prompt, "temperature": temperature,
-             "format": response_format}
+             "format": response_format, "max_tokens": max_tokens}
         )  # fmt: skip
         if self.refuse_json and response_format == "json":
             raise RuntimeError("this server has no JSON mode")
@@ -147,6 +148,14 @@ async def test_a_server_without_a_json_mode_is_asked_again_without() -> None:
     assert [a["format"] for a in model.asked] == ["json", None]
 
 
+async def test_a_reasoning_model_has_room_to_think_before_it_answers() -> None:
+    # LM Studio refuses the JSON mode; the second call once got 400 tokens, all thought.
+    model = Canned('{"picked": [3]}', refuse_json=True)
+    await ShortlistChooser(model).choose(LINKS, PROFILES)
+    assert [a["max_tokens"] for a in model.asked] == [ANSWER_TOKENS] * 2
+    assert ANSWER_TOKENS >= 8000
+
+
 def test_one_table_per_column() -> None:
     assert kept_apart((1, 0, 2), LINKS) == (0, 2)  # customer_id: the first listed stays
 
@@ -180,8 +189,9 @@ async def test_the_measurement_runs_end_to_end_with_a_model_that_picks_what_is_n
     model = Named()
     out = tmp_path / "result.json"
     code = await model_run.main(
-        ["--worlds", str(FIXTURES / "odoo"), "--only", "--out", str(out)], model=model
-    )
+        ["--worlds", str(FIXTURES / "odoo"), "--only", "--out", str(out),
+         "--base-url", "http://10.1.2.3:1234/v1"], model=model
+    )  # fmt: skip
     printed = capsys.readouterr().out
     written = json.loads(out.read_text(encoding="utf-8"))
 
@@ -203,6 +213,8 @@ async def test_the_measurement_runs_end_to_end_with_a_model_that_picks_what_is_n
     for value in ("S001", "S005", "draft", "cancel", "Satış", "Website"):
         assert value not in prompts
     assert written["model"] is None and written["criteria"] == model_run.CRITERIA
+    # Published as it is: no numeric address, no path of the machine that ran it.
+    assert written["base_url"] == "a server by address" and written["worlds"] == ["odoo"]
 
 
 async def test_answers_written_down_beforehand_are_replayed_and_the_rest_left_pending(
