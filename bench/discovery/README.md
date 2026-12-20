@@ -190,3 +190,35 @@ has looked at is what the next run on unseen worlds is for.
 developer did not read (`unseen/README.md` says how, and the command). Their
 answer sheets are checked against their own data and nothing else; one run
 with the on-premises model decides, and then they are spent.
+
+### The unseen run: Qwen3.8-27B, 2026-12-20 — the thresholds were not met
+
+Run once by the owner on premises, at `e05e290`, temperature 0, three runs,
+all the same (`results/unseen-qwen3.8-27b.json`). Discovery was not changed
+between writing the worlds and this run.
+
+| World | Answerer | Links right/picked | Right links found | Date and measures | Breakdowns | Unflagged | Questions |
+|---|---|---|---|---|---|---|---|
+| alpha | person / ticks / model | – / 1/1 / 3/5 | – / 1/2 / 2/2 | 1/3 | 2/3 / 0/3 / 2/3 | measure | 8 / 6 / 6 |
+| bravo | person / ticks / model | – / 0/0 / 3/5 | – / 0/3 / 3/3 | 3/3 | 3/3 / 0/3 / 3/3 | – | 5 / 4 / 4 |
+| charlie | all three | – | – | 0/3 | 0/3 | fact | 0 |
+
+The model: 6 of its 10 picks right by the answer sheets (60%, against 90%),
+every right link on the lists found (the name rule found 1 of 6). The four
+picks counted wrong (`cikis_depo` and `hedef_depo` of a dispatch note are a
+warehouse, `intDispensedBy` is a member of staff, `intOwnerNo` of a pet is
+its owner) are links in those schemas that the dashboards did not need, so
+the sheets did not list them. The criterion asks for precision against a
+complete list of links, and these answer sheets, like the held-out ones,
+list only the joins a dashboard needs: that is a fault of how the criterion
+was set up, not something to correct after the run. Future answer sheets list
+every link.
+
+Discovery itself: right in `bravo`; in `alpha` the amount is
+`(gross − tare) × price × (1 − discount %)`, which none of its computed
+amounts can be, and it was not flagged; in `charlie` (Oracle) nothing was
+found, because keys declared `NUMBER(8)` reach the bench as `DECIMAL(8,0)`
+and were read as amounts, so the lines' document was never sought. Read
+as an integer, the lines table is found and its two joins with it (measured
+after the run, so not a result), but the date, the measure and the rows are
+still wrong.

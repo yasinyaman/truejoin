@@ -35,6 +35,23 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henü
 | `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi |
 | `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | Gönderildi, PR açıldı |
 
+## 2026-12-20 — Görülmemiş dünyalarda tek çalıştırma (Qwen3.8-27B): eşikler tutmadı
+
+Kullanıcı `e05e290`'da, sıcaklık 0, üç kez çalıştırdı; üçü aynı. Arada keşfe dokunulmadı.
+
+| Dünya | Tarih+ölçü | Kırılım (kişi/ad kuralı/model) | İşaretsiz yanlış | Soru (kişi/kural/model) |
+|---|---|---|---|---|
+| alpha | 1/3 | 2/3 / 0/3 / 2/3 | ölçü | 8 / 6 / 6 |
+| bravo | 3/3 | 3/3 / 0/3 / 3/3 | yok | 5 / 4 / 4 |
+| charlie | 0/3 | 0/3 | olgu | 0 |
+
+**Model:** isabet 6/10 (%60, eşik %90), bulma 6/6 (ad kuralı 1/6). Yanlış sayılan dördü (iki depo kolonu → depo, `intDispensedBy` → personel, `intOwnerNo` → sahip) şemada gerçek bağlar; cevap kâğıtları yalnız dashboard'un kullandığı bağları listeliyor. Bu, ölçütü kurarken benim yaptığım bir hata: isabet tam bir bağ listesine göre ölçülmeli. Sonuç değiştirilmedi; bundan sonraki cevap kâğıtları bütün bağları listeleyecek.
+
+**Keşif:**
+- bravo: hepsi doğru.
+- alpha: tutar `(brüt − dara) × fiyat × (1 − iskonto %)`; keşfin önerdiği hesaplanan tutarlardan hiçbiri bu olamıyor ve işaretlemedi.
+- charlie (Oracle): hiçbir şey bulunmadı. Kök neden: `NUMBER(8)` anahtarlar tezgâhta `DECIMAL(8,0)` olarak geliyor ve tutar sanılıyor; satırların belgesi hiç aranmıyor. Ölçeği 0 olan sabit noktalı sayıları tam sayı saymak satır tablosunu ve iki bağı buluyor (çalıştırmadan sonra, sonuç değil); tarih, ölçü, satırlar yine yanlış. Yan etkisi: tutarını `NUMERIC(12,0)` diye kuruşsuz tutan sistemde tutar kolonu tutar olmaktan çıkar. Karar bekliyor.
+
 ## 2026-12-20 — Görülmemiş üç dünya hazır; yerel düzeltmeler dalda
 
 Kullanıcı: "bekleyen işleri bitir".

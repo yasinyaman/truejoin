@@ -1,0 +1,1457 @@
+{
+  "run_on": "2026-12-20T08:57:35+00:00",
+  "commit": "e05e290309b9a4e714b81bf0c39097aceadd90e7",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "openai",
+  "base_url": "a server by address",
+  "temperature": 0.0,
+  "worlds": [
+    "alpha",
+    "bravo",
+    "charlie"
+  ],
+  "criteria": {
+    "precision_min": 0.9,
+    "recall_over_ticks_min": 0.1,
+    "unreadable_max": 0
+  },
+  "runs": [
+    {
+      "scores": {
+        "person": [
+          {
+            "schema": "alpha",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 1,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "measure"
+            ],
+            "wrong_but_sure": [
+              "measure"
+            ],
+            "questions": 8,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 2,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "bravo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 5,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "charlie",
+            "fact_rank": null,
+            "joins_found": 0,
+            "joins_expected": 2,
+            "roles_right": 0,
+            "roles_expected": 3,
+            "roles_missed": [
+              "date",
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "date",
+              "fact",
+              "measure",
+              "rows"
+            ],
+            "wrong_but_sure": [
+              "fact"
+            ],
+            "questions": 0,
+            "approvals": 1,
+            "notes": [
+              "fact is BELKOPF, expected BELPOS"
+            ],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ],
+        "ticks": [
+          {
+            "schema": "alpha",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 1,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "measure"
+            ],
+            "wrong_but_sure": [
+              "measure"
+            ],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "bravo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 4,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "charlie",
+            "fact_rank": null,
+            "joins_found": 0,
+            "joins_expected": 2,
+            "roles_right": 0,
+            "roles_expected": 3,
+            "roles_missed": [
+              "date",
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "date",
+              "fact",
+              "measure",
+              "rows"
+            ],
+            "wrong_but_sure": [
+              "fact"
+            ],
+            "questions": 0,
+            "approvals": 1,
+            "notes": [
+              "fact is BELKOPF, expected BELPOS"
+            ],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ],
+        "model": [
+          {
+            "schema": "alpha",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 1,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "measure"
+            ],
+            "wrong_but_sure": [
+              "measure"
+            ],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 2,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "bravo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 4,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "charlie",
+            "fact_rank": null,
+            "joins_found": 0,
+            "joins_expected": 2,
+            "roles_right": 0,
+            "roles_expected": 3,
+            "roles_missed": [
+              "date",
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "date",
+              "fact",
+              "measure",
+              "rows"
+            ],
+            "wrong_but_sure": [
+              "fact"
+            ],
+            "questions": 0,
+            "approvals": 1,
+            "notes": [
+              "fact is BELKOPF, expected BELPOS"
+            ],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ]
+      },
+      "summary": {
+        "ticks": {
+          "questions": 3,
+          "picked": 1,
+          "right_picked": 1,
+          "right_listed": 6,
+          "precision": 1.0,
+          "recall": 0.16666666666666666,
+          "unreadable": 0
+        },
+        "model": {
+          "questions": 3,
+          "picked": 10,
+          "right_picked": 6,
+          "right_listed": 6,
+          "precision": 0.6,
+          "recall": 1.0,
+          "unreadable": 0
+        }
+      },
+      "asked": [
+        {
+          "world": "alpha",
+          "answerer": "ticks",
+          "question": "Are the rows of sevk_kalemi lines of a document?",
+          "listed": [
+            "of sevk_fisi, through fis_ref",
+            "of tahsilat, through sira",
+            "of sevk_fisi, through stok",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "right_listed": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "alpha",
+          "answerer": "ticks",
+          "question": "sevk_kalemi and sevk_fisi declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "sira of sevk_kalemi is a personel",
+            "sira of sevk_kalemi is a tahsilat",
+            "sira of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a urun",
+            "stok of sevk_kalemi is a sevk_fisi",
+            "alici_cari of sevk_fisi is a cari_hesap",
+            "alici_cari of sevk_fisi is a urun",
+            "alici_cari of sevk_fisi is a sevk_kalemi",
+            "cikis_depo of sevk_fisi is a depo",
+            "cikis_depo of sevk_fisi is a personel",
+            "cikis_depo of sevk_fisi is a tahsilat",
+            "hedef_depo of sevk_fisi is a depo",
+            "hedef_depo of sevk_fisi is a personel",
+            "hedef_depo of sevk_fisi is a tahsilat",
+            "cari of tahsilat is a depo"
+          ],
+          "picked": [],
+          "right_listed": [
+            "stok of sevk_kalemi is a urun",
+            "alici_cari of sevk_fisi is a cari_hesap"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "alpha",
+          "answerer": "model",
+          "question": "Are the rows of sevk_kalemi lines of a document?",
+          "listed": [
+            "of sevk_fisi, through fis_ref",
+            "of tahsilat, through sira",
+            "of sevk_fisi, through stok",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "right_listed": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "read": true,
+          "said": "{\n  \"picked\": [1],\n  \"why\": \"fis_ref in sevk_kalemi names a reference to the shipment document table sevk_fisi.\"\n}",
+          "prompt": "Tables:\n- sevk_kalemi: 13 rows; key id; columns id (integer), fis_ref (integer), sira (integer), stok (integer), kalem_tipi (text), kasa_adet (integer), brut_kg (number), dara_kg (number), kg_fiyati (number), iskonto_yuzde (number), kdv_orani (number)\n- sevk_fisi: 7 rows; key id; columns id (integer), fis_no (text), fis_tarihi (date), kayit_zamani (datetime), fis_turu (text), alici_cari (integer), cikis_depo (integer), hedef_depo (integer), plasiyer (integer), plaka (text), iptal (boolean), kdv_dahil_toplam (number), aciklama (text)\n- tahsilat: 3 rows; key id; columns id (integer), cari (integer), tahsilat_tarihi (date), tutar (number), odeme_sekli (text)\n\nAre the rows of sevk_kalemi lines of a document?\nPick the one line that is right.\n\nLines:\n1. of sevk_fisi, through fis_ref (7 rows)\n2. of tahsilat, through sira (3 rows)\n3. of sevk_fisi, through stok (7 rows)\n4. no: each row stands by itself"
+        },
+        {
+          "world": "alpha",
+          "answerer": "model",
+          "question": "sevk_kalemi and sevk_fisi declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "sira of sevk_kalemi is a personel",
+            "sira of sevk_kalemi is a tahsilat",
+            "sira of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a urun",
+            "stok of sevk_kalemi is a sevk_fisi",
+            "alici_cari of sevk_fisi is a cari_hesap",
+            "alici_cari of sevk_fisi is a urun",
+            "alici_cari of sevk_fisi is a sevk_kalemi",
+            "cikis_depo of sevk_fisi is a depo",
+            "cikis_depo of sevk_fisi is a personel",
+            "cikis_depo of sevk_fisi is a tahsilat",
+            "hedef_depo of sevk_fisi is a depo",
+            "hedef_depo of sevk_fisi is a personel",
+            "hedef_depo of sevk_fisi is a tahsilat",
+            "cari of tahsilat is a depo"
+          ],
+          "picked": [
+            "stok of sevk_kalemi is a urun",
+            "alici_cari of sevk_fisi is a cari_hesap",
+            "cikis_depo of sevk_fisi is a depo",
+            "hedef_depo of sevk_fisi is a depo"
+          ],
+          "right_listed": [
+            "stok of sevk_kalemi is a urun",
+            "alici_cari of sevk_fisi is a cari_hesap"
+          ],
+          "read": true,
+          "said": "{\"picked\": [5, 7, 10, 13], \"why\": \"The column names indicate product, customer, and warehouse references, while the other options are semantically unrelated.\"}",
+          "prompt": "Tables:\n- sevk_kalemi: 13 rows; key id; columns id (integer), fis_ref (integer), sira (integer), stok (integer), kalem_tipi (text), kasa_adet (integer), brut_kg (number), dara_kg (number), kg_fiyati (number), iskonto_yuzde (number), kdv_orani (number)\n- sevk_fisi: 7 rows; key id; columns id (integer), fis_no (text), fis_tarihi (date), kayit_zamani (datetime), fis_turu (text), alici_cari (integer), cikis_depo (integer), hedef_depo (integer), plasiyer (integer), plaka (text), iptal (boolean), kdv_dahil_toplam (number), aciklama (text)\n- tahsilat: 3 rows; key id; columns id (integer), cari (integer), tahsilat_tarihi (date), tutar (number), odeme_sekli (text)\n- personel: 3 rows; key id; columns id (integer), sicil_no (text), ad_soyad (text), gorev (text)\n- cari_hesap: 4 rows; key id; columns id (integer), cari_kod (text), unvan (text), il (text), cari_tipi (text), aktif (boolean)\n- urun: 4 rows; key id; columns id (integer), urun_kodu (text), urun_adi (text), urun_grubu (text), birim (text), liste_fiyati (number)\n- depo: 2 rows; key id; columns id (integer), depo_adi (text), sehir (text)\n\nsevk_kalemi and sevk_fisi declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. sira of sevk_kalemi is a personel (reaches 100% of its rows)\n2. sira of sevk_kalemi is a tahsilat (reaches 100% of its rows)\n3. sira of sevk_kalemi is a cari_hesap (reaches 75% of its rows)\n4. stok of sevk_kalemi is a cari_hesap (reaches 100% of its rows)\n5. stok of sevk_kalemi is a urun (reaches 100% of its rows)\n6. stok of sevk_kalemi is a sevk_fisi (reaches 57% of its rows)\n7. alici_cari of sevk_fisi is a cari_hesap (reaches 100% of its rows)\n8. alici_cari of sevk_fisi is a urun (reaches 100% of its rows)\n9. alici_cari of sevk_fisi is a sevk_kalemi (reaches 31% of its rows)\n10. cikis_depo of sevk_fisi is a depo (reaches 100% of its rows)\n11. cikis_depo of sevk_fisi is a personel (reaches 67% of its rows)\n12. cikis_depo of sevk_fisi is a tahsilat (reaches 67% of its rows)\n13. hedef_depo of sevk_fisi is a depo (reaches 50% of its rows)\n14. hedef_depo of sevk_fisi is a personel (reaches 33% of its rows)\n15. hedef_depo of sevk_fisi is a tahsilat (reaches 33% of its rows)\n16. cari of tahsilat is a depo (reaches 100% of its rows)"
+        },
+        {
+          "world": "bravo",
+          "answerer": "ticks",
+          "question": "tblConsultLine and tblConsult declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "intLineSeq of tblConsultLine is a tblPet",
+            "intLineSeq of tblConsultLine is a tblConsult",
+            "intLineSeq of tblConsultLine is a tblItemMaster",
+            "intItemNo of tblConsultLine is a tblConsult",
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intDispensedBy of tblConsultLine is a tblOwner",
+            "intDispensedBy of tblConsultLine is a tblPayment",
+            "intDispensedBy of tblConsultLine is a tblStaff",
+            "intPatientNo of tblConsult is a tblPet",
+            "intPatientNo of tblConsult is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblConsultLine",
+            "intSiteNo of tblConsult is a tblClinic",
+            "intSiteNo of tblConsult is a tblInsurer",
+            "intSiteNo of tblConsult is a tblOwner",
+            "intVetNo of tblConsult is a tblClinic",
+            "intVetNo of tblConsult is a tblInsurer",
+            "intVetNo of tblConsult is a tblOwner",
+            "intOwnerNo of tblPet is a tblOwner",
+            "intConsultNo of tblPayment is a tblOwner"
+          ],
+          "picked": [],
+          "right_listed": [
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblPet",
+            "intSiteNo of tblConsult is a tblClinic"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "bravo",
+          "answerer": "model",
+          "question": "tblConsultLine and tblConsult declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "intLineSeq of tblConsultLine is a tblPet",
+            "intLineSeq of tblConsultLine is a tblConsult",
+            "intLineSeq of tblConsultLine is a tblItemMaster",
+            "intItemNo of tblConsultLine is a tblConsult",
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intDispensedBy of tblConsultLine is a tblOwner",
+            "intDispensedBy of tblConsultLine is a tblPayment",
+            "intDispensedBy of tblConsultLine is a tblStaff",
+            "intPatientNo of tblConsult is a tblPet",
+            "intPatientNo of tblConsult is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblConsultLine",
+            "intSiteNo of tblConsult is a tblClinic",
+            "intSiteNo of tblConsult is a tblInsurer",
+            "intSiteNo of tblConsult is a tblOwner",
+            "intVetNo of tblConsult is a tblClinic",
+            "intVetNo of tblConsult is a tblInsurer",
+            "intVetNo of tblConsult is a tblOwner",
+            "intOwnerNo of tblPet is a tblOwner",
+            "intConsultNo of tblPayment is a tblOwner"
+          ],
+          "picked": [
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intDispensedBy of tblConsultLine is a tblStaff",
+            "intPatientNo of tblConsult is a tblPet",
+            "intSiteNo of tblConsult is a tblClinic",
+            "intOwnerNo of tblPet is a tblOwner"
+          ],
+          "right_listed": [
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblPet",
+            "intSiteNo of tblConsult is a tblClinic"
+          ],
+          "read": true,
+          "said": "{\"picked\": [5, 8, 9, 12, 18], \"why\": \"The names indicate references to item, staff, pet, clinic, and owner tables.\"}",
+          "prompt": "Tables:\n- tblConsultLine: 15 rows; key intLineID; columns intLineID (integer), intConsultNo (integer), intLineSeq (integer), intItemNo (integer), chrLineType (text), decQty (number), curUnitPrice (number), decDiscPct (number), curLineNet (number), intDispensedBy (integer), strNote (text)\n- tblConsult: 6 rows; key intConsultID; columns intConsultID (integer), strConsultRef (text), dtmArrived (datetime), dtmBilled (datetime), intPatientNo (integer), intSiteNo (integer), intVetNo (integer), chrConsultType (text), bitVoid (boolean), curNetTotal (number), curVAT (number), intInsurerNo (integer)\n- tblPet: 4 rows; key intPetID; columns intPetID (integer), intOwnerNo (integer), strPetName (text), strSpecies (text), dtmBirth (date), bitDeceased (boolean)\n- tblPayment: 3 rows; key intPaymentID; columns intPaymentID (integer), intConsultNo (integer), dtmPaid (datetime), curAmount (number), strMethod (text)\n- tblItemMaster: 6 rows; key intItemID; columns intItemID (integer), strItemCode (text), strDescription (text), strItemGroup (text), chrItemKind (text), curListPrice (number)\n- tblOwner: 3 rows; key intOwnerID; columns intOwnerID (integer), strLastName (text), strFirstName (text), strPostCode (text), dtmCreated (datetime)\n- tblStaff: 3 rows; key intStaffID; columns intStaffID (integer), strInitials (text), strFullName (text), chrRole (text)\n- tblClinic: 2 rows; key intClinicID; columns intClinicID (integer), strClinicCode (text), strClinicName (text), strCity (text)\n- tblInsurer: 2 rows; key intInsurerID; columns intInsurerID (integer), strInsurerName (text)\n\ntblConsultLine and tblConsult declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. intLineSeq of tblConsultLine is a tblPet (reaches 100% of its rows)\n2. intLineSeq of tblConsultLine is a tblConsult (reaches 67% of its rows)\n3. intLineSeq of tblConsultLine is a tblItemMaster (reaches 67% of its rows)\n4. intItemNo of tblConsultLine is a tblConsult (reaches 100% of its rows)\n5. intItemNo of tblConsultLine is a tblItemMaster (reaches 100% of its rows)\n6. intDispensedBy of tblConsultLine is a tblOwner (reaches 100% of its rows)\n7. intDispensedBy of tblConsultLine is a tblPayment (reaches 100% of its rows)\n8. intDispensedBy of tblConsultLine is a tblStaff (reaches 100% of its rows)\n9. intPatientNo of tblConsult is a tblPet (reaches 100% of its rows)\n10. intPatientNo of tblConsult is a tblItemMaster (reaches 67% of its rows)\n11. intPatientNo of tblConsult is a tblConsultLine (reaches 27% of its rows)\n12. intSiteNo of tblConsult is a tblClinic (reaches 100% of its rows)\n13. intSiteNo of tblConsult is a tblInsurer (reaches 100% of its rows)\n14. intSiteNo of tblConsult is a tblOwner (reaches 67% of its rows)\n15. intVetNo of tblConsult is a tblClinic (reaches 100% of its rows)\n16. intVetNo of tblConsult is a tblInsurer (reaches 100% of its rows)\n17. intVetNo of tblConsult is a tblOwner (reaches 67% of its rows)\n18. intOwnerNo of tblPet is a tblOwner (reaches 100% of its rows)\n19. intConsultNo of tblPayment is a tblOwner (reaches 100% of its rows)"
+        }
+      ],
+      "not_met": [
+        "model precision 60% (at least 90%)",
+        "bench: alpha: wrong and not flagged: measure",
+        "bench: charlie: the fact table is not a candidate (first 5)",
+        "bench: charlie: wrong and not flagged: fact",
+        "bench: joins: 50% found (at least 90%)",
+        "bench: roles: 44% right (at least 80%)",
+        "bench: breakdowns: 56% among the first 12 offered (at least 80%)"
+      ]
+    },
+    {
+      "scores": {
+        "person": [
+          {
+            "schema": "alpha",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 1,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "measure"
+            ],
+            "wrong_but_sure": [
+              "measure"
+            ],
+            "questions": 8,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 2,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "bravo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 5,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "charlie",
+            "fact_rank": null,
+            "joins_found": 0,
+            "joins_expected": 2,
+            "roles_right": 0,
+            "roles_expected": 3,
+            "roles_missed": [
+              "date",
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "date",
+              "fact",
+              "measure",
+              "rows"
+            ],
+            "wrong_but_sure": [
+              "fact"
+            ],
+            "questions": 0,
+            "approvals": 1,
+            "notes": [
+              "fact is BELKOPF, expected BELPOS"
+            ],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ],
+        "ticks": [
+          {
+            "schema": "alpha",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 1,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "measure"
+            ],
+            "wrong_but_sure": [
+              "measure"
+            ],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "bravo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 4,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "charlie",
+            "fact_rank": null,
+            "joins_found": 0,
+            "joins_expected": 2,
+            "roles_right": 0,
+            "roles_expected": 3,
+            "roles_missed": [
+              "date",
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "date",
+              "fact",
+              "measure",
+              "rows"
+            ],
+            "wrong_but_sure": [
+              "fact"
+            ],
+            "questions": 0,
+            "approvals": 1,
+            "notes": [
+              "fact is BELKOPF, expected BELPOS"
+            ],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ],
+        "model": [
+          {
+            "schema": "alpha",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 1,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "measure"
+            ],
+            "wrong_but_sure": [
+              "measure"
+            ],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 2,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "bravo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 4,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "charlie",
+            "fact_rank": null,
+            "joins_found": 0,
+            "joins_expected": 2,
+            "roles_right": 0,
+            "roles_expected": 3,
+            "roles_missed": [
+              "date",
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "date",
+              "fact",
+              "measure",
+              "rows"
+            ],
+            "wrong_but_sure": [
+              "fact"
+            ],
+            "questions": 0,
+            "approvals": 1,
+            "notes": [
+              "fact is BELKOPF, expected BELPOS"
+            ],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ]
+      },
+      "summary": {
+        "ticks": {
+          "questions": 3,
+          "picked": 1,
+          "right_picked": 1,
+          "right_listed": 6,
+          "precision": 1.0,
+          "recall": 0.16666666666666666,
+          "unreadable": 0
+        },
+        "model": {
+          "questions": 3,
+          "picked": 10,
+          "right_picked": 6,
+          "right_listed": 6,
+          "precision": 0.6,
+          "recall": 1.0,
+          "unreadable": 0
+        }
+      },
+      "asked": [
+        {
+          "world": "alpha",
+          "answerer": "ticks",
+          "question": "Are the rows of sevk_kalemi lines of a document?",
+          "listed": [
+            "of sevk_fisi, through fis_ref",
+            "of tahsilat, through sira",
+            "of sevk_fisi, through stok",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "right_listed": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "alpha",
+          "answerer": "ticks",
+          "question": "sevk_kalemi and sevk_fisi declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "sira of sevk_kalemi is a personel",
+            "sira of sevk_kalemi is a tahsilat",
+            "sira of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a urun",
+            "stok of sevk_kalemi is a sevk_fisi",
+            "alici_cari of sevk_fisi is a cari_hesap",
+            "alici_cari of sevk_fisi is a urun",
+            "alici_cari of sevk_fisi is a sevk_kalemi",
+            "cikis_depo of sevk_fisi is a depo",
+            "cikis_depo of sevk_fisi is a personel",
+            "cikis_depo of sevk_fisi is a tahsilat",
+            "hedef_depo of sevk_fisi is a depo",
+            "hedef_depo of sevk_fisi is a personel",
+            "hedef_depo of sevk_fisi is a tahsilat",
+            "cari of tahsilat is a depo"
+          ],
+          "picked": [],
+          "right_listed": [
+            "stok of sevk_kalemi is a urun",
+            "alici_cari of sevk_fisi is a cari_hesap"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "alpha",
+          "answerer": "model",
+          "question": "Are the rows of sevk_kalemi lines of a document?",
+          "listed": [
+            "of sevk_fisi, through fis_ref",
+            "of tahsilat, through sira",
+            "of sevk_fisi, through stok",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "right_listed": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "read": true,
+          "said": "{\n  \"picked\": [1],\n  \"why\": \"fis_ref in sevk_kalemi names a reference to the shipment document table sevk_fisi.\"\n}",
+          "prompt": "Tables:\n- sevk_kalemi: 13 rows; key id; columns id (integer), fis_ref (integer), sira (integer), stok (integer), kalem_tipi (text), kasa_adet (integer), brut_kg (number), dara_kg (number), kg_fiyati (number), iskonto_yuzde (number), kdv_orani (number)\n- sevk_fisi: 7 rows; key id; columns id (integer), fis_no (text), fis_tarihi (date), kayit_zamani (datetime), fis_turu (text), alici_cari (integer), cikis_depo (integer), hedef_depo (integer), plasiyer (integer), plaka (text), iptal (boolean), kdv_dahil_toplam (number), aciklama (text)\n- tahsilat: 3 rows; key id; columns id (integer), cari (integer), tahsilat_tarihi (date), tutar (number), odeme_sekli (text)\n\nAre the rows of sevk_kalemi lines of a document?\nPick the one line that is right.\n\nLines:\n1. of sevk_fisi, through fis_ref (7 rows)\n2. of tahsilat, through sira (3 rows)\n3. of sevk_fisi, through stok (7 rows)\n4. no: each row stands by itself"
+        },
+        {
+          "world": "alpha",
+          "answerer": "model",
+          "question": "sevk_kalemi and sevk_fisi declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "sira of sevk_kalemi is a personel",
+            "sira of sevk_kalemi is a tahsilat",
+            "sira of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a urun",
+            "stok of sevk_kalemi is a sevk_fisi",
+            "alici_cari of sevk_fisi is a cari_hesap",
+            "alici_cari of sevk_fisi is a urun",
+            "alici_cari of sevk_fisi is a sevk_kalemi",
+            "cikis_depo of sevk_fisi is a depo",
+            "cikis_depo of sevk_fisi is a personel",
+            "cikis_depo of sevk_fisi is a tahsilat",
+            "hedef_depo of sevk_fisi is a depo",
+            "hedef_depo of sevk_fisi is a personel",
+            "hedef_depo of sevk_fisi is a tahsilat",
+            "cari of tahsilat is a depo"
+          ],
+          "picked": [
+            "stok of sevk_kalemi is a urun",
+            "alici_cari of sevk_fisi is a cari_hesap",
+            "cikis_depo of sevk_fisi is a depo",
+            "hedef_depo of sevk_fisi is a depo"
+          ],
+          "right_listed": [
+            "stok of sevk_kalemi is a urun",
+            "alici_cari of sevk_fisi is a cari_hesap"
+          ],
+          "read": true,
+          "said": "{\"picked\": [5, 7, 10, 13], \"why\": \"The column names indicate product, customer, and warehouse references, while the other options are semantically unrelated.\"}",
+          "prompt": "Tables:\n- sevk_kalemi: 13 rows; key id; columns id (integer), fis_ref (integer), sira (integer), stok (integer), kalem_tipi (text), kasa_adet (integer), brut_kg (number), dara_kg (number), kg_fiyati (number), iskonto_yuzde (number), kdv_orani (number)\n- sevk_fisi: 7 rows; key id; columns id (integer), fis_no (text), fis_tarihi (date), kayit_zamani (datetime), fis_turu (text), alici_cari (integer), cikis_depo (integer), hedef_depo (integer), plasiyer (integer), plaka (text), iptal (boolean), kdv_dahil_toplam (number), aciklama (text)\n- tahsilat: 3 rows; key id; columns id (integer), cari (integer), tahsilat_tarihi (date), tutar (number), odeme_sekli (text)\n- personel: 3 rows; key id; columns id (integer), sicil_no (text), ad_soyad (text), gorev (text)\n- cari_hesap: 4 rows; key id; columns id (integer), cari_kod (text), unvan (text), il (text), cari_tipi (text), aktif (boolean)\n- urun: 4 rows; key id; columns id (integer), urun_kodu (text), urun_adi (text), urun_grubu (text), birim (text), liste_fiyati (number)\n- depo: 2 rows; key id; columns id (integer), depo_adi (text), sehir (text)\n\nsevk_kalemi and sevk_fisi declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. sira of sevk_kalemi is a personel (reaches 100% of its rows)\n2. sira of sevk_kalemi is a tahsilat (reaches 100% of its rows)\n3. sira of sevk_kalemi is a cari_hesap (reaches 75% of its rows)\n4. stok of sevk_kalemi is a cari_hesap (reaches 100% of its rows)\n5. stok of sevk_kalemi is a urun (reaches 100% of its rows)\n6. stok of sevk_kalemi is a sevk_fisi (reaches 57% of its rows)\n7. alici_cari of sevk_fisi is a cari_hesap (reaches 100% of its rows)\n8. alici_cari of sevk_fisi is a urun (reaches 100% of its rows)\n9. alici_cari of sevk_fisi is a sevk_kalemi (reaches 31% of its rows)\n10. cikis_depo of sevk_fisi is a depo (reaches 100% of its rows)\n11. cikis_depo of sevk_fisi is a personel (reaches 67% of its rows)\n12. cikis_depo of sevk_fisi is a tahsilat (reaches 67% of its rows)\n13. hedef_depo of sevk_fisi is a depo (reaches 50% of its rows)\n14. hedef_depo of sevk_fisi is a personel (reaches 33% of its rows)\n15. hedef_depo of sevk_fisi is a tahsilat (reaches 33% of its rows)\n16. cari of tahsilat is a depo (reaches 100% of its rows)"
+        },
+        {
+          "world": "bravo",
+          "answerer": "ticks",
+          "question": "tblConsultLine and tblConsult declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "intLineSeq of tblConsultLine is a tblPet",
+            "intLineSeq of tblConsultLine is a tblConsult",
+            "intLineSeq of tblConsultLine is a tblItemMaster",
+            "intItemNo of tblConsultLine is a tblConsult",
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intDispensedBy of tblConsultLine is a tblOwner",
+            "intDispensedBy of tblConsultLine is a tblPayment",
+            "intDispensedBy of tblConsultLine is a tblStaff",
+            "intPatientNo of tblConsult is a tblPet",
+            "intPatientNo of tblConsult is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblConsultLine",
+            "intSiteNo of tblConsult is a tblClinic",
+            "intSiteNo of tblConsult is a tblInsurer",
+            "intSiteNo of tblConsult is a tblOwner",
+            "intVetNo of tblConsult is a tblClinic",
+            "intVetNo of tblConsult is a tblInsurer",
+            "intVetNo of tblConsult is a tblOwner",
+            "intOwnerNo of tblPet is a tblOwner",
+            "intConsultNo of tblPayment is a tblOwner"
+          ],
+          "picked": [],
+          "right_listed": [
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblPet",
+            "intSiteNo of tblConsult is a tblClinic"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "bravo",
+          "answerer": "model",
+          "question": "tblConsultLine and tblConsult declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "intLineSeq of tblConsultLine is a tblPet",
+            "intLineSeq of tblConsultLine is a tblConsult",
+            "intLineSeq of tblConsultLine is a tblItemMaster",
+            "intItemNo of tblConsultLine is a tblConsult",
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intDispensedBy of tblConsultLine is a tblOwner",
+            "intDispensedBy of tblConsultLine is a tblPayment",
+            "intDispensedBy of tblConsultLine is a tblStaff",
+            "intPatientNo of tblConsult is a tblPet",
+            "intPatientNo of tblConsult is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblConsultLine",
+            "intSiteNo of tblConsult is a tblClinic",
+            "intSiteNo of tblConsult is a tblInsurer",
+            "intSiteNo of tblConsult is a tblOwner",
+            "intVetNo of tblConsult is a tblClinic",
+            "intVetNo of tblConsult is a tblInsurer",
+            "intVetNo of tblConsult is a tblOwner",
+            "intOwnerNo of tblPet is a tblOwner",
+            "intConsultNo of tblPayment is a tblOwner"
+          ],
+          "picked": [
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intDispensedBy of tblConsultLine is a tblStaff",
+            "intPatientNo of tblConsult is a tblPet",
+            "intSiteNo of tblConsult is a tblClinic",
+            "intOwnerNo of tblPet is a tblOwner"
+          ],
+          "right_listed": [
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblPet",
+            "intSiteNo of tblConsult is a tblClinic"
+          ],
+          "read": true,
+          "said": "{\"picked\": [5, 8, 9, 12, 18], \"why\": \"The names indicate references to item, staff, pet, clinic, and owner tables.\"}",
+          "prompt": "Tables:\n- tblConsultLine: 15 rows; key intLineID; columns intLineID (integer), intConsultNo (integer), intLineSeq (integer), intItemNo (integer), chrLineType (text), decQty (number), curUnitPrice (number), decDiscPct (number), curLineNet (number), intDispensedBy (integer), strNote (text)\n- tblConsult: 6 rows; key intConsultID; columns intConsultID (integer), strConsultRef (text), dtmArrived (datetime), dtmBilled (datetime), intPatientNo (integer), intSiteNo (integer), intVetNo (integer), chrConsultType (text), bitVoid (boolean), curNetTotal (number), curVAT (number), intInsurerNo (integer)\n- tblPet: 4 rows; key intPetID; columns intPetID (integer), intOwnerNo (integer), strPetName (text), strSpecies (text), dtmBirth (date), bitDeceased (boolean)\n- tblPayment: 3 rows; key intPaymentID; columns intPaymentID (integer), intConsultNo (integer), dtmPaid (datetime), curAmount (number), strMethod (text)\n- tblItemMaster: 6 rows; key intItemID; columns intItemID (integer), strItemCode (text), strDescription (text), strItemGroup (text), chrItemKind (text), curListPrice (number)\n- tblOwner: 3 rows; key intOwnerID; columns intOwnerID (integer), strLastName (text), strFirstName (text), strPostCode (text), dtmCreated (datetime)\n- tblStaff: 3 rows; key intStaffID; columns intStaffID (integer), strInitials (text), strFullName (text), chrRole (text)\n- tblClinic: 2 rows; key intClinicID; columns intClinicID (integer), strClinicCode (text), strClinicName (text), strCity (text)\n- tblInsurer: 2 rows; key intInsurerID; columns intInsurerID (integer), strInsurerName (text)\n\ntblConsultLine and tblConsult declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. intLineSeq of tblConsultLine is a tblPet (reaches 100% of its rows)\n2. intLineSeq of tblConsultLine is a tblConsult (reaches 67% of its rows)\n3. intLineSeq of tblConsultLine is a tblItemMaster (reaches 67% of its rows)\n4. intItemNo of tblConsultLine is a tblConsult (reaches 100% of its rows)\n5. intItemNo of tblConsultLine is a tblItemMaster (reaches 100% of its rows)\n6. intDispensedBy of tblConsultLine is a tblOwner (reaches 100% of its rows)\n7. intDispensedBy of tblConsultLine is a tblPayment (reaches 100% of its rows)\n8. intDispensedBy of tblConsultLine is a tblStaff (reaches 100% of its rows)\n9. intPatientNo of tblConsult is a tblPet (reaches 100% of its rows)\n10. intPatientNo of tblConsult is a tblItemMaster (reaches 67% of its rows)\n11. intPatientNo of tblConsult is a tblConsultLine (reaches 27% of its rows)\n12. intSiteNo of tblConsult is a tblClinic (reaches 100% of its rows)\n13. intSiteNo of tblConsult is a tblInsurer (reaches 100% of its rows)\n14. intSiteNo of tblConsult is a tblOwner (reaches 67% of its rows)\n15. intVetNo of tblConsult is a tblClinic (reaches 100% of its rows)\n16. intVetNo of tblConsult is a tblInsurer (reaches 100% of its rows)\n17. intVetNo of tblConsult is a tblOwner (reaches 67% of its rows)\n18. intOwnerNo of tblPet is a tblOwner (reaches 100% of its rows)\n19. intConsultNo of tblPayment is a tblOwner (reaches 100% of its rows)"
+        }
+      ],
+      "not_met": [
+        "model precision 60% (at least 90%)",
+        "bench: alpha: wrong and not flagged: measure",
+        "bench: charlie: the fact table is not a candidate (first 5)",
+        "bench: charlie: wrong and not flagged: fact",
+        "bench: joins: 50% found (at least 90%)",
+        "bench: roles: 44% right (at least 80%)",
+        "bench: breakdowns: 56% among the first 12 offered (at least 80%)"
+      ]
+    },
+    {
+      "scores": {
+        "person": [
+          {
+            "schema": "alpha",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 1,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "measure"
+            ],
+            "wrong_but_sure": [
+              "measure"
+            ],
+            "questions": 8,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 2,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "bravo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 5,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "charlie",
+            "fact_rank": null,
+            "joins_found": 0,
+            "joins_expected": 2,
+            "roles_right": 0,
+            "roles_expected": 3,
+            "roles_missed": [
+              "date",
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "date",
+              "fact",
+              "measure",
+              "rows"
+            ],
+            "wrong_but_sure": [
+              "fact"
+            ],
+            "questions": 0,
+            "approvals": 1,
+            "notes": [
+              "fact is BELKOPF, expected BELPOS"
+            ],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ],
+        "ticks": [
+          {
+            "schema": "alpha",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 1,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "measure"
+            ],
+            "wrong_but_sure": [
+              "measure"
+            ],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "bravo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 4,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "charlie",
+            "fact_rank": null,
+            "joins_found": 0,
+            "joins_expected": 2,
+            "roles_right": 0,
+            "roles_expected": 3,
+            "roles_missed": [
+              "date",
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "date",
+              "fact",
+              "measure",
+              "rows"
+            ],
+            "wrong_but_sure": [
+              "fact"
+            ],
+            "questions": 0,
+            "approvals": 1,
+            "notes": [
+              "fact is BELKOPF, expected BELPOS"
+            ],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ],
+        "model": [
+          {
+            "schema": "alpha",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 1,
+            "roles_expected": 3,
+            "roles_missed": [
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "measure"
+            ],
+            "wrong_but_sure": [
+              "measure"
+            ],
+            "questions": 6,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 1,
+            "breakdowns_offered": 2,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_3"
+            ],
+            "declares_keys": false
+          },
+          {
+            "schema": "bravo",
+            "fact_rank": 1,
+            "joins_found": 1,
+            "joins_expected": 1,
+            "roles_right": 3,
+            "roles_expected": 3,
+            "roles_missed": [],
+            "wrong": [],
+            "wrong_but_sure": [],
+            "questions": 4,
+            "approvals": 1,
+            "notes": [],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 3,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [],
+            "declares_keys": false
+          },
+          {
+            "schema": "charlie",
+            "fact_rank": null,
+            "joins_found": 0,
+            "joins_expected": 2,
+            "roles_right": 0,
+            "roles_expected": 3,
+            "roles_missed": [
+              "date",
+              "measure_1",
+              "measure_2"
+            ],
+            "wrong": [
+              "date",
+              "fact",
+              "measure",
+              "rows"
+            ],
+            "wrong_but_sure": [
+              "fact"
+            ],
+            "questions": 0,
+            "approvals": 1,
+            "notes": [
+              "fact is BELKOPF, expected BELPOS"
+            ],
+            "breakdowns_chosen": 0,
+            "breakdowns_offered": 0,
+            "breakdowns_expected": 3,
+            "breakdowns_missed": [
+              "dimension_1",
+              "dimension_2",
+              "dimension_3"
+            ],
+            "declares_keys": false
+          }
+        ]
+      },
+      "summary": {
+        "ticks": {
+          "questions": 3,
+          "picked": 1,
+          "right_picked": 1,
+          "right_listed": 6,
+          "precision": 1.0,
+          "recall": 0.16666666666666666,
+          "unreadable": 0
+        },
+        "model": {
+          "questions": 3,
+          "picked": 10,
+          "right_picked": 6,
+          "right_listed": 6,
+          "precision": 0.6,
+          "recall": 1.0,
+          "unreadable": 0
+        }
+      },
+      "asked": [
+        {
+          "world": "alpha",
+          "answerer": "ticks",
+          "question": "Are the rows of sevk_kalemi lines of a document?",
+          "listed": [
+            "of sevk_fisi, through fis_ref",
+            "of tahsilat, through sira",
+            "of sevk_fisi, through stok",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "right_listed": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "alpha",
+          "answerer": "ticks",
+          "question": "sevk_kalemi and sevk_fisi declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "sira of sevk_kalemi is a personel",
+            "sira of sevk_kalemi is a tahsilat",
+            "sira of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a urun",
+            "stok of sevk_kalemi is a sevk_fisi",
+            "alici_cari of sevk_fisi is a cari_hesap",
+            "alici_cari of sevk_fisi is a urun",
+            "alici_cari of sevk_fisi is a sevk_kalemi",
+            "cikis_depo of sevk_fisi is a depo",
+            "cikis_depo of sevk_fisi is a personel",
+            "cikis_depo of sevk_fisi is a tahsilat",
+            "hedef_depo of sevk_fisi is a depo",
+            "hedef_depo of sevk_fisi is a personel",
+            "hedef_depo of sevk_fisi is a tahsilat",
+            "cari of tahsilat is a depo"
+          ],
+          "picked": [],
+          "right_listed": [
+            "stok of sevk_kalemi is a urun",
+            "alici_cari of sevk_fisi is a cari_hesap"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "alpha",
+          "answerer": "model",
+          "question": "Are the rows of sevk_kalemi lines of a document?",
+          "listed": [
+            "of sevk_fisi, through fis_ref",
+            "of tahsilat, through sira",
+            "of sevk_fisi, through stok",
+            "no: each row stands by itself"
+          ],
+          "picked": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "right_listed": [
+            "of sevk_fisi, through fis_ref"
+          ],
+          "read": true,
+          "said": "{\n  \"picked\": [1],\n  \"why\": \"fis_ref in sevk_kalemi names a reference to the shipment document table sevk_fisi.\"\n}",
+          "prompt": "Tables:\n- sevk_kalemi: 13 rows; key id; columns id (integer), fis_ref (integer), sira (integer), stok (integer), kalem_tipi (text), kasa_adet (integer), brut_kg (number), dara_kg (number), kg_fiyati (number), iskonto_yuzde (number), kdv_orani (number)\n- sevk_fisi: 7 rows; key id; columns id (integer), fis_no (text), fis_tarihi (date), kayit_zamani (datetime), fis_turu (text), alici_cari (integer), cikis_depo (integer), hedef_depo (integer), plasiyer (integer), plaka (text), iptal (boolean), kdv_dahil_toplam (number), aciklama (text)\n- tahsilat: 3 rows; key id; columns id (integer), cari (integer), tahsilat_tarihi (date), tutar (number), odeme_sekli (text)\n\nAre the rows of sevk_kalemi lines of a document?\nPick the one line that is right.\n\nLines:\n1. of sevk_fisi, through fis_ref (7 rows)\n2. of tahsilat, through sira (3 rows)\n3. of sevk_fisi, through stok (7 rows)\n4. no: each row stands by itself"
+        },
+        {
+          "world": "alpha",
+          "answerer": "model",
+          "question": "sevk_kalemi and sevk_fisi declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "sira of sevk_kalemi is a personel",
+            "sira of sevk_kalemi is a tahsilat",
+            "sira of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a cari_hesap",
+            "stok of sevk_kalemi is a urun",
+            "stok of sevk_kalemi is a sevk_fisi",
+            "alici_cari of sevk_fisi is a cari_hesap",
+            "alici_cari of sevk_fisi is a urun",
+            "alici_cari of sevk_fisi is a sevk_kalemi",
+            "cikis_depo of sevk_fisi is a depo",
+            "cikis_depo of sevk_fisi is a personel",
+            "cikis_depo of sevk_fisi is a tahsilat",
+            "hedef_depo of sevk_fisi is a depo",
+            "hedef_depo of sevk_fisi is a personel",
+            "hedef_depo of sevk_fisi is a tahsilat",
+            "cari of tahsilat is a depo"
+          ],
+          "picked": [
+            "stok of sevk_kalemi is a urun",
+            "alici_cari of sevk_fisi is a cari_hesap",
+            "cikis_depo of sevk_fisi is a depo",
+            "hedef_depo of sevk_fisi is a depo"
+          ],
+          "right_listed": [
+            "stok of sevk_kalemi is a urun",
+            "alici_cari of sevk_fisi is a cari_hesap"
+          ],
+          "read": true,
+          "said": "{\"picked\": [5, 7, 10, 13], \"why\": \"The column names indicate product, customer, and warehouse references, while the other options are semantically unrelated.\"}",
+          "prompt": "Tables:\n- sevk_kalemi: 13 rows; key id; columns id (integer), fis_ref (integer), sira (integer), stok (integer), kalem_tipi (text), kasa_adet (integer), brut_kg (number), dara_kg (number), kg_fiyati (number), iskonto_yuzde (number), kdv_orani (number)\n- sevk_fisi: 7 rows; key id; columns id (integer), fis_no (text), fis_tarihi (date), kayit_zamani (datetime), fis_turu (text), alici_cari (integer), cikis_depo (integer), hedef_depo (integer), plasiyer (integer), plaka (text), iptal (boolean), kdv_dahil_toplam (number), aciklama (text)\n- tahsilat: 3 rows; key id; columns id (integer), cari (integer), tahsilat_tarihi (date), tutar (number), odeme_sekli (text)\n- personel: 3 rows; key id; columns id (integer), sicil_no (text), ad_soyad (text), gorev (text)\n- cari_hesap: 4 rows; key id; columns id (integer), cari_kod (text), unvan (text), il (text), cari_tipi (text), aktif (boolean)\n- urun: 4 rows; key id; columns id (integer), urun_kodu (text), urun_adi (text), urun_grubu (text), birim (text), liste_fiyati (number)\n- depo: 2 rows; key id; columns id (integer), depo_adi (text), sehir (text)\n\nsevk_kalemi and sevk_fisi declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. sira of sevk_kalemi is a personel (reaches 100% of its rows)\n2. sira of sevk_kalemi is a tahsilat (reaches 100% of its rows)\n3. sira of sevk_kalemi is a cari_hesap (reaches 75% of its rows)\n4. stok of sevk_kalemi is a cari_hesap (reaches 100% of its rows)\n5. stok of sevk_kalemi is a urun (reaches 100% of its rows)\n6. stok of sevk_kalemi is a sevk_fisi (reaches 57% of its rows)\n7. alici_cari of sevk_fisi is a cari_hesap (reaches 100% of its rows)\n8. alici_cari of sevk_fisi is a urun (reaches 100% of its rows)\n9. alici_cari of sevk_fisi is a sevk_kalemi (reaches 31% of its rows)\n10. cikis_depo of sevk_fisi is a depo (reaches 100% of its rows)\n11. cikis_depo of sevk_fisi is a personel (reaches 67% of its rows)\n12. cikis_depo of sevk_fisi is a tahsilat (reaches 67% of its rows)\n13. hedef_depo of sevk_fisi is a depo (reaches 50% of its rows)\n14. hedef_depo of sevk_fisi is a personel (reaches 33% of its rows)\n15. hedef_depo of sevk_fisi is a tahsilat (reaches 33% of its rows)\n16. cari of tahsilat is a depo (reaches 100% of its rows)"
+        },
+        {
+          "world": "bravo",
+          "answerer": "ticks",
+          "question": "tblConsultLine and tblConsult declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "intLineSeq of tblConsultLine is a tblPet",
+            "intLineSeq of tblConsultLine is a tblConsult",
+            "intLineSeq of tblConsultLine is a tblItemMaster",
+            "intItemNo of tblConsultLine is a tblConsult",
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intDispensedBy of tblConsultLine is a tblOwner",
+            "intDispensedBy of tblConsultLine is a tblPayment",
+            "intDispensedBy of tblConsultLine is a tblStaff",
+            "intPatientNo of tblConsult is a tblPet",
+            "intPatientNo of tblConsult is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblConsultLine",
+            "intSiteNo of tblConsult is a tblClinic",
+            "intSiteNo of tblConsult is a tblInsurer",
+            "intSiteNo of tblConsult is a tblOwner",
+            "intVetNo of tblConsult is a tblClinic",
+            "intVetNo of tblConsult is a tblInsurer",
+            "intVetNo of tblConsult is a tblOwner",
+            "intOwnerNo of tblPet is a tblOwner",
+            "intConsultNo of tblPayment is a tblOwner"
+          ],
+          "picked": [],
+          "right_listed": [
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblPet",
+            "intSiteNo of tblConsult is a tblClinic"
+          ],
+          "read": true,
+          "said": "",
+          "prompt": ""
+        },
+        {
+          "world": "bravo",
+          "answerer": "model",
+          "question": "tblConsultLine and tblConsult declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?",
+          "listed": [
+            "intLineSeq of tblConsultLine is a tblPet",
+            "intLineSeq of tblConsultLine is a tblConsult",
+            "intLineSeq of tblConsultLine is a tblItemMaster",
+            "intItemNo of tblConsultLine is a tblConsult",
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intDispensedBy of tblConsultLine is a tblOwner",
+            "intDispensedBy of tblConsultLine is a tblPayment",
+            "intDispensedBy of tblConsultLine is a tblStaff",
+            "intPatientNo of tblConsult is a tblPet",
+            "intPatientNo of tblConsult is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblConsultLine",
+            "intSiteNo of tblConsult is a tblClinic",
+            "intSiteNo of tblConsult is a tblInsurer",
+            "intSiteNo of tblConsult is a tblOwner",
+            "intVetNo of tblConsult is a tblClinic",
+            "intVetNo of tblConsult is a tblInsurer",
+            "intVetNo of tblConsult is a tblOwner",
+            "intOwnerNo of tblPet is a tblOwner",
+            "intConsultNo of tblPayment is a tblOwner"
+          ],
+          "picked": [
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intDispensedBy of tblConsultLine is a tblStaff",
+            "intPatientNo of tblConsult is a tblPet",
+            "intSiteNo of tblConsult is a tblClinic",
+            "intOwnerNo of tblPet is a tblOwner"
+          ],
+          "right_listed": [
+            "intItemNo of tblConsultLine is a tblItemMaster",
+            "intPatientNo of tblConsult is a tblPet",
+            "intSiteNo of tblConsult is a tblClinic"
+          ],
+          "read": true,
+          "said": "{\"picked\": [5, 8, 9, 12, 18], \"why\": \"The names indicate references to item, staff, pet, clinic, and owner tables.\"}",
+          "prompt": "Tables:\n- tblConsultLine: 15 rows; key intLineID; columns intLineID (integer), intConsultNo (integer), intLineSeq (integer), intItemNo (integer), chrLineType (text), decQty (number), curUnitPrice (number), decDiscPct (number), curLineNet (number), intDispensedBy (integer), strNote (text)\n- tblConsult: 6 rows; key intConsultID; columns intConsultID (integer), strConsultRef (text), dtmArrived (datetime), dtmBilled (datetime), intPatientNo (integer), intSiteNo (integer), intVetNo (integer), chrConsultType (text), bitVoid (boolean), curNetTotal (number), curVAT (number), intInsurerNo (integer)\n- tblPet: 4 rows; key intPetID; columns intPetID (integer), intOwnerNo (integer), strPetName (text), strSpecies (text), dtmBirth (date), bitDeceased (boolean)\n- tblPayment: 3 rows; key intPaymentID; columns intPaymentID (integer), intConsultNo (integer), dtmPaid (datetime), curAmount (number), strMethod (text)\n- tblItemMaster: 6 rows; key intItemID; columns intItemID (integer), strItemCode (text), strDescription (text), strItemGroup (text), chrItemKind (text), curListPrice (number)\n- tblOwner: 3 rows; key intOwnerID; columns intOwnerID (integer), strLastName (text), strFirstName (text), strPostCode (text), dtmCreated (datetime)\n- tblStaff: 3 rows; key intStaffID; columns intStaffID (integer), strInitials (text), strFullName (text), chrRole (text)\n- tblClinic: 2 rows; key intClinicID; columns intClinicID (integer), strClinicCode (text), strClinicName (text), strCity (text)\n- tblInsurer: 2 rows; key intInsurerID; columns intInsurerID (integer), strInsurerName (text)\n\ntblConsultLine and tblConsult declare no foreign key. Every value of these columns is a key of the table beside it, which may be chance. Which are right?\nPick every line that is right, and none if none is. A column points at one table at most.\n\nLines:\n1. intLineSeq of tblConsultLine is a tblPet (reaches 100% of its rows)\n2. intLineSeq of tblConsultLine is a tblConsult (reaches 67% of its rows)\n3. intLineSeq of tblConsultLine is a tblItemMaster (reaches 67% of its rows)\n4. intItemNo of tblConsultLine is a tblConsult (reaches 100% of its rows)\n5. intItemNo of tblConsultLine is a tblItemMaster (reaches 100% of its rows)\n6. intDispensedBy of tblConsultLine is a tblOwner (reaches 100% of its rows)\n7. intDispensedBy of tblConsultLine is a tblPayment (reaches 100% of its rows)\n8. intDispensedBy of tblConsultLine is a tblStaff (reaches 100% of its rows)\n9. intPatientNo of tblConsult is a tblPet (reaches 100% of its rows)\n10. intPatientNo of tblConsult is a tblItemMaster (reaches 67% of its rows)\n11. intPatientNo of tblConsult is a tblConsultLine (reaches 27% of its rows)\n12. intSiteNo of tblConsult is a tblClinic (reaches 100% of its rows)\n13. intSiteNo of tblConsult is a tblInsurer (reaches 100% of its rows)\n14. intSiteNo of tblConsult is a tblOwner (reaches 67% of its rows)\n15. intVetNo of tblConsult is a tblClinic (reaches 100% of its rows)\n16. intVetNo of tblConsult is a tblInsurer (reaches 100% of its rows)\n17. intVetNo of tblConsult is a tblOwner (reaches 67% of its rows)\n18. intOwnerNo of tblPet is a tblOwner (reaches 100% of its rows)\n19. intConsultNo of tblPayment is a tblOwner (reaches 100% of its rows)"
+        }
+      ],
+      "not_met": [
+        "model precision 60% (at least 90%)",
+        "bench: alpha: wrong and not flagged: measure",
+        "bench: charlie: the fact table is not a candidate (first 5)",
+        "bench: charlie: wrong and not flagged: fact",
+        "bench: joins: 50% found (at least 90%)",
+        "bench: roles: 44% right (at least 80%)",
+        "bench: breakdowns: 56% among the first 12 offered (at least 80%)"
+      ]
+    }
+  ]
+}
