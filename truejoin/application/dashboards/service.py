@@ -82,6 +82,26 @@ class Dashboards:
             return None
         return self.store.save(profile, here, now)
 
+    async def changed_since_certified(
+        self, profile: Profile, gateway: DatabaseGateway, config: Any
+    ) -> bool:
+        """Whether a column the certified ``profile`` reads is not what it was then.
+
+        A column that changed its kind (a date that became text) can still run
+        and mean something else. The fingerprint kept with the certification
+        says what the tables were; what they are is read from the catalog now.
+        False where nothing was kept to compare with.
+        """
+        if self.store is None or self.profiler_for is None or profile.status != "certified":
+            return False
+        kept = next(
+            (k for k in self.store.all() if k.profile.definition == profile.definition), None
+        )
+        if kept is None:
+            return False
+        here = await fingerprint_here(self.compiler, self.profiler_for(gateway, config), profile)
+        return kept.fingerprint.against(here) == "none"
+
     def dialect_of(self, database_type: str) -> str:
         """The dialect a profile for a database of this type is written in.
 

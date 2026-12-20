@@ -46,7 +46,7 @@ const GUIDE = [
             list: [
               { needs: "query", text: tr("[Query](#query): ask in SQL or in words, and read the answer.") },
               { needs: "read", text: tr("[Catalog](#catalog): what the tables, columns and business terms mean. A model drafts it and a reviewer approves it.") },
-              { needs: "manage", text: tr("[Administration](#admin): databases, keys, users, the audit trail and settings.") },
+              { needs: "manage", text: tr("[Administration](#admin): databases, dashboards, keys, users, the audit trail and settings.") },
               tr("[Docs](#docs): this guide, how an agent connects, and the REST API."),
             ],
           },
@@ -232,7 +232,7 @@ const GUIDE = [
     id: "guide-admin",
     title: tr("Administration"),
     needs: "manage",
-    intro: tr("[Administration](#admin) holds up to five pages, one per section below. What is changed there takes effect at once, without a restart."),
+    intro: tr("[Administration](#admin) holds up to six pages, one per section below. What is changed there takes effect at once, without a restart."),
     sections: [
       {
         id: "databases",
@@ -251,6 +251,30 @@ const GUIDE = [
           tr("A database added there is served at once: its REST routes, SQL and the agents' tools. **Remove** stops that at once and keeps its catalog."),
           tr("Databases under **From the configuration** are changed in the configuration file, not in the console."),
           { note: tr("Passwords are stored encrypted and never shown again. Leave the field blank to keep the one that is set.") },
+        ],
+      },
+      {
+        id: "dashboards",
+        title: tr("Dashboards"),
+        needs: "admin",
+        covers: "dashboards",
+        body: [
+          {
+            steps: [
+              tr("On [Dashboards](#admin/dashboards), press **Find a dashboard**, pick the **Database** and press **Start**."),
+              tr("Its catalog is read and it is asked for counts and sums; no rows are copied. What the data cannot say is asked one question at a time: which rows count, which date is the sale's, what to break the amounts down by. Each choice says what it comes to. Pick and press **Next**."),
+              tr("The answers so far are listed above the question. **Change** goes back to one of them, **Back** to the last."),
+              tr("When the database has an approved catalog here, it is read too: a relationship it verified links tables the database declares no key between (checked against the data first, and marked `catalog`), and its tables' names title the breakdowns. A draft catalog is not read."),
+              tr("At the end the profile is shown with what each part rests on, and its checks. **Certify and keep** certifies it in your name and keeps it here. A check that says stop leaves it uncertified."),
+              tr("Under **Certified profiles**, press **Publish**, pick the database to **Publish from**, give it a **Title** if you like, and press **Publish**. The dashboard is tried first and its totals compared with the source's; then **Open in Superset** opens it."),
+            ],
+          },
+          tr("A dashboard changed in Superset since it was published is not written over: the changes are listed, and **Write over it** publishes all the same."),
+          tr("**Remove from Superset** takes the dashboard, its charts and its dataset away and keeps the profile; where several databases could have published it, pick the one it was **Published from**. **Forget** stops keeping the profile and leaves a published dashboard as it is."),
+          tr("Before publishing, the panel says what Superset holds now and the `GRANT` statements its own database account needs to read what the dashboard reads."),
+          tr("A key with row rules or masked columns cannot open this page, even with the admin permission: finding a dashboard reads every row."),
+          tr("Which Superset, and as whom, is set in the configuration file (`superset.url`), never here."),
+          { note: tr("Superset reads the dashboard's data with its own database account: the row rules, masks and audit of this server do not apply to what it shows.") },
         ],
       },
       {

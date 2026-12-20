@@ -42,7 +42,10 @@ schema is met; a dashboard is published only from a certified profile.
    connection, and a second connection of the same name is refused.
 4. **Evidence before questions, in this order**: the declared schema (keys,
    types, comments); the data's own shape (cardinality, nulls, value
-   overlap); reconciliation (do the lines add up to their header: this tells
+   overlap); Truejoin's own **approved** catalog (a relationship it verified
+   links tables the database declares no key between, checked against this
+   data again, and its tables' names title the breakdowns; a draft is not
+   read); reconciliation (do the lines add up to their header: this tells
    the direction of a currency rate and a missing condition); the views and
    the query history the database holds; a model, which picks among
    candidates and never writes SQL; and last, a person. Every part of a

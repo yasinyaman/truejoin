@@ -563,3 +563,12 @@ dialog.side-panel::backdrop { background: transparent; }
 .filter-bar .field, .filter-bar select { width: 100%; }
 .filter-bar .bar { margin: 0; min-height: 40px; }
 #audit-filters .modes { margin: 0 0 16px; }
+
+/* Dashboards: the questions one at a time, and the answers so far. */
+.walk form.question { display: block; margin-top: 16px; }
+.walk fieldset { margin: 0 0 12px; padding: 0; border: 0; }
+.walk legend { margin-bottom: 8px; font-weight: 600; }
+.walk label.choice { display: flex; align-items: baseline; margin: 6px 0; }
+.walk ol.asked { margin: 0 0 16px; padding-left: 20px; }
+.walk ol.asked li { margin: 4px 0; }
+.published table { max-width: 420px; }

@@ -41,6 +41,7 @@ _ASSETS = {
     "keys.js": "text/javascript",
     "users.js": "text/javascript",
     "databases.js": "text/javascript",
+    "dashboards.js": "text/javascript",
     "settings.js": "text/javascript",
     "console.css": "text/css",
 }

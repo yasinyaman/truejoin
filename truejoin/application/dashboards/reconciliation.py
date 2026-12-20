@@ -113,7 +113,8 @@ def _made_from(
         and (c.distinct or 0) > 1
         and (c.filled_share(fact.rows_read) or 0) > 0.9
     ]
-    # A price per so many units: every value 1, 10, 100 or 1000, and few of them.
+    # Maybe a price per so many units (1, 10, 100, 1000). A quantity up to 100 looks
+    # the same, so these are tried as a quantity too, after the others.
     units = [
         c.name
         for c in own
@@ -121,7 +122,7 @@ def _made_from(
     ][:2]
     # A quantity is often kept as a whole number: one that varies, is no key and
     # points nowhere that is known.
-    whole = [c.name for c in own if c.name not in units][:FACTORS_TRIED]
+    whole = [*(c.name for c in own if c.name not in units), *units][:FACTORS_TRIED]
     first: list[Formula] = []
     further: list[Formula] = []
     seen: set[frozenset[str]] = set()
@@ -149,12 +150,13 @@ def _made_from(
             tried.add(pair)
             price, quantity = sorted((one, other), key=lambda name: -abs(high(name)))
             further.append(Formula(price, quantity))
-            for per in units:
+            pers = [per for per in units if per not in pair]
+            for per in pers:
                 further.append(Formula(price, quantity, per=per))
             for rate in (r for r in percents if r not in pair):
                 further.append(Formula(price, quantity, rate=rate, percent=True))
                 further.extend(
-                    Formula(price, quantity, per=per, rate=rate, percent=True) for per in units
+                    Formula(price, quantity, per=per, rate=rate, percent=True) for per in pers
                 )
     # What is weighed: a gross figure less one that never exceeds it.
     for gross in decimals:
@@ -173,7 +175,11 @@ def _made_from(
     return first[:6], [f for f in further if f not in first][:FORMULAS_TRIED]
 
 
-def _formula_choice(formula: Formula, column: Column, why: str) -> Choice:
+def _formula_choice(
+    formula: Formula, column: Column, why: str = "", only: tuple[str, Any] | None = None
+) -> Choice:
+    """``only``: the column and its value the formula was borne out for; picking the
+    choice keeps to those lines."""
     quantity = column("f", formula.quantity)
     if formula.less:
         quantity = f"({quantity} - COALESCE({column('f', formula.less)}, 0))"
@@ -186,6 +192,16 @@ def _formula_choice(formula: Formula, column: Column, why: str) -> Choice:
             },
             "measure_2": {"expr": quantity, "title": {"en": _titled(formula.quantity)}},
         },
+        filters=(
+            (
+                {
+                    "expr": f"{column('f', only[0])} = {sql_literal(only[1])}",
+                    "reason": {"en": "Only these lines add up to their document's total"},
+                },
+            )
+            if only is not None
+            else ()
+        ),
     )
 
 
@@ -348,15 +364,15 @@ async def settle(
     # and a discount are). What it is made of is asked, with what each comes to.
     if not made_of and settled.quantity is None:
         offered, tried_only = _made_from(fact, housekeeping, amounts, link.column if link else None)
-        proven: list[tuple[Formula, str]] = []
+        proven: list[tuple[Formula, str, tuple[str, Any] | None]] = []
         if document is not None and link is not None and compared is not None:
             proven = await _formulas_that_add_up(
                 profiler, fact, housekeeping, link.column, document, link.to_column,
                 [*offered, *tried_only], compared.documents, settled.notes,
             )  # fmt: skip
-        sure_of = {formula for formula, _ in proven}
-        made = [_formula_choice(f, column, why) for f, why in proven][:6]
-        made += [_formula_choice(f, column, "") for f in offered if f not in sure_of]
+        sure_of = {formula for formula, _, _ in proven}
+        made = [_formula_choice(f, column, why, only) for f, why, only in proven][:6]
+        made += [_formula_choice(f, column) for f in offered if f not in sure_of]
         made = made[:6]
         if made:
             settled.questions.append(
@@ -491,10 +507,11 @@ async def _formulas_that_add_up(
     formulas: list[Formula],
     documents: int,
     notes: list[str],
-) -> list[tuple[Formula, str]]:
+) -> list[tuple[Formula, str, tuple[str, Any] | None]]:
     """The formulas that, added up over each document's lines, give one of its
     totals on nearly every document: over all the lines, or else over the lines
-    with one value of a column (the goods of an invoice, not its deposit lines)."""
+    with one value of a column (the goods of an invoice, not its deposit lines),
+    which comes back with them."""
     totals = list(measures_of(document, housekeeping))
     if not formulas or not totals:
         return []
@@ -514,7 +531,7 @@ async def _formulas_that_add_up(
         notes.append(f"worked-out amounts could not be compared: {error}")
         return []
     if over_all:
-        return [(formula, "adds up to its document's total") for formula in over_all]
+        return [(formula, "adds up to its document's total", None) for formula in over_all]
     # Every value that bears a formula out is weighed: the one whose lines most
     # documents have wins (an invoice's goods, not the deposit some of them carry).
     best: tuple[int, str, Any, list[Formula]] | None = None
@@ -532,7 +549,7 @@ async def _formulas_that_add_up(
     if best is not None:
         _, name, value, found = best
         why = f"adds up to its document's total over the lines where {name} is {value}"
-        return [(formula, why) for formula in found]
+        return [(formula, why, (name, value)) for formula in found]
     return []
 
 

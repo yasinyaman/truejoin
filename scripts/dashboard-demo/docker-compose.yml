@@ -9,7 +9,9 @@
 #   docker compose -f scripts/dashboard-demo/docker-compose.yml run --rm truejoin \
 #     dashboard publish -d satis -f /app/data/satis.yaml --title "Satış (demo)"
 #
-# Then http://localhost:8088 (admin / admin). `... down -v` forgets it all.
+# Or the same from the console: http://localhost:8000/ui, with the sample key
+# in console.yaml: add the database on Databases, then Dashboards. Then http://localhost:8088 (admin / admin).
+# `... down -v` forgets it all.
 # Sample accounts written in a public repository: the ports are bound to this
 # machine alone.
 name: truejoin-dashboard-demo
@@ -42,6 +44,8 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${DEMO_SUPERSET_PORT:-8088}:8088"
+      # The console's (service console shares this network).
+      - "127.0.0.1:${DEMO_PORT:-8000}:8000"
     environment:
       SUPERSET_CONFIG_PATH: /app/demo/superset_config.py
       SUPERSET_SECRET_KEY: truejoin-dashboard-demo-not-a-secret
@@ -90,6 +94,51 @@ services:
     volumes:
       - ./config.yaml:/app/config/dashboard-demo.yaml:ro
       - work:/app/data
+
+  # The console beside Superset (console.yaml): the database is added from its
+  # Databases page, then Dashboards does what `dashboard auto` and `publish` do.
+  # The profiles it certifies are kept in the same volume the commands keep them in.
+  console:
+    build:
+      context: ../..
+      args:
+        WITH_MSSQL_ODBC: "0"
+    image: truejoin:demo
+    network_mode: "service:superset"
+    depends_on:
+      superset:
+        condition: service_healthy
+    environment:
+      APP_ENV: demo
+      CONFIG_PATH: /app/config/console.yaml
+    volumes:
+      - ./console.yaml:/app/config/console.yaml:ro
+      - ./catalogs:/app/seed/catalogs:ro
+      - work:/app/data
+    # On the first start, kept in the volume: the key that encrypts what the
+    # console keeps (the database's password), so none is in this repository, and
+    # the approved catalog of satis (catalogs/, make_catalog.py), copied to where
+    # a review may change it. The commands read the same copy.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        umask 077
+        [ -s /app/data/secret.key ] || python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > /app/data/secret.key
+        python -c "
+        from truejoin.adapters.outbound.catalog_store.file_store import CatalogFileStore as Store
+        seed, kept = Store('/app/seed/catalogs'), Store('/app/data/catalogs')
+        for name in sorted(set(seed.list_catalogs()) - set(kept.list_catalogs())):
+            kept.save(seed.load(name))
+        "
+        TRUEJOIN_SECRET_KEY="$$(cat /app/data/secret.key)" exec truejoin serve
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+      start_period: 5s
 
 volumes:
   work:

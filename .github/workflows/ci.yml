@@ -76,9 +76,9 @@ jobs:
       - name: Install (hash-verified lock)
         run: uv sync --all-extras --frozen
       - name: Ruff (lint)
-        run: uv run ruff check truejoin tests bench demo
+        run: uv run ruff check truejoin tests bench demo scripts
       - name: Ruff (format)
-        run: uv run ruff format --check truejoin tests bench demo
+        run: uv run ruff format --check truejoin tests bench demo scripts
       - name: Mypy (strict)
         run: uv run mypy truejoin
       - name: The lock matches pyproject.toml

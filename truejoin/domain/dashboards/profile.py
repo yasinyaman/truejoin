@@ -33,7 +33,7 @@ JoinType = Literal["inner", "left"]
 #: Where a part of a profile came from, strongest first (ADR 16); ``unstated``
 #: is a part nobody vouched for, which is not the same as weak evidence.
 EvidenceSource = Literal[
-    "schema", "data", "reconciliation", "history", "model", "human", "unstated"
+    "schema", "data", "catalog", "reconciliation", "history", "model", "human", "unstated"
 ]
 Status = Literal["draft", "certified"]
 

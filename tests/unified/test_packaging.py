@@ -362,6 +362,18 @@ class TestSummariesForReaders:
         built = runpy.run_path(str(smoke / "make_catalog.py"))["build"]()
         assert kept(demo / "catalogs" / "smoke" / "catalog.json") == told(built)
         assert kept(smoke / "catalogs" / "smoke" / "catalog.json") == told(built)
+        # The dashboard demo's: the relationship it exists for is in it, verified.
+        dash = ROOT / "scripts" / "dashboard-demo"
+        satis = runpy.run_path(str(dash / "make_catalog.py"))["build"]()
+        assert kept(dash / "catalogs" / "satis" / "catalog.json") == told(satis)
+        rep = satis.tables["siparis"].relationships[1]
+        assert (rep.source_column, rep.target_table, rep.verified) == (
+            "personel_id",
+            "personel",
+            True,
+        )
+        sql = (dash / "satis.sql").read_text()
+        assert "personel_id INTEGER NOT NULL," in sql  # not declared: the catalog says it
 
     def test_the_sample_report_joins_both_databases_and_any_caller_may_be_offered_it(self):
         import re

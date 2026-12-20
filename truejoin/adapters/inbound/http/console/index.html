@@ -29,6 +29,7 @@
 <script src="/ui/keys.js" defer></script>
 <script src="/ui/users.js" defer></script>
 <script src="/ui/databases.js" defer></script>
+<script src="/ui/dashboards.js" defer></script>
 <script src="/ui/settings.js" defer></script>
 </head>
 <body>
@@ -70,6 +71,7 @@
     <cds-side-nav-link id="side-catalog" href="#catalog" data-t>Catalog</cds-side-nav-link>
     <cds-side-nav-menu id="side-admin" title="Administration" data-t-attrs="title" expanded>
       <cds-side-nav-menu-item id="side-databases" href="#admin/databases" data-t>Databases</cds-side-nav-menu-item>
+      <cds-side-nav-menu-item id="side-dashboards" href="#admin/dashboards" data-t>Dashboards</cds-side-nav-menu-item>
       <cds-side-nav-menu-item id="side-keys" href="#admin/keys" data-t>Keys</cds-side-nav-menu-item>
       <cds-side-nav-menu-item id="side-users" href="#admin/users" data-t>Users</cds-side-nav-menu-item>
       <cds-side-nav-menu-item id="side-audit" href="#admin/audit" data-t>Audit</cds-side-nav-menu-item>
@@ -141,6 +143,7 @@
   <nav id="admin-nav" aria-label="Administration sections" data-t-label>
     <div class="admin-links">
       <a class="item" id="nav-databases" href="#admin/databases" data-t>Databases</a>
+      <a class="item" id="nav-dashboards" href="#admin/dashboards" data-t>Dashboards</a>
       <a class="item" id="nav-keys" href="#admin/keys" data-t>Keys</a>
       <a class="item" id="nav-users" href="#admin/users" data-t>Users</a>
       <a class="item" id="nav-audit" href="#admin/audit" data-t>Audit</a>
@@ -158,6 +161,17 @@
     </header>
     <p id="databases-status" class="muted" role="status"></p>
     <div id="databases-body"></div>
+  </section>
+  <section id="pane-dashboards" tabindex="-1" hidden aria-label="Dashboards" data-t-label>
+    <header class="page-head">
+      <div>
+        <h1 data-t>Dashboards</h1>
+        <p class="muted" data-t>Find a dashboard in a database, certify what it reads, and publish it to Superset.</p>
+      </div>
+      <div class="bar" id="dashboards-actions"></div>
+    </header>
+    <p id="dashboards-status" class="muted" role="status"></p>
+    <div id="dashboards-body"></div>
   </section>
   <section id="pane-keys" tabindex="-1" hidden aria-label="API keys" data-t-label>
     <header class="page-head">

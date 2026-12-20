@@ -28,7 +28,7 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
   [--base-url]`; keys from `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`). Where
   `ANTHROPIC_BASE_URL` is set for something else, pass `--base-url https://api.anthropic.com`.
 - Coverage gate: `uv run --frozen pytest --cov=truejoin` fails under 80% (`fail_under`, CI on 3.12 and 3.13).
-- Lint: `uv run --frozen ruff check truejoin tests bench demo` and `ruff format --check ...`
+- Lint: `uv run --frozen ruff check truejoin tests bench demo scripts` and `ruff format --check ...`
   (`make format` fixes both; `make lint` also runs mypy)
 - Types: `uv run --frozen mypy truejoin` (strict on `domain`, `ports`, `application`)
 - Lock check: `uv lock --check`. After changing a dependency in `pyproject.toml`: `uv lock`

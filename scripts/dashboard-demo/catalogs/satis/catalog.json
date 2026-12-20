@@ -1,0 +1,1328 @@
+{
+  "database_name": "satis",
+  "database_type": "postgresql",
+  "description": {
+    "texts": {
+      "tr": "Uydurma bir toptancının iki yıllık satışları",
+      "en": "A made-up wholesaler's sales over two years"
+    }
+  },
+  "tables": {
+    "bolge": {
+      "table_name": "bolge",
+      "description": {
+        "texts": {
+          "tr": "Satış bölgeleri",
+          "en": "The sales regions"
+        }
+      },
+      "human_name": {
+        "texts": {
+          "tr": "Bölge",
+          "en": "Region"
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Kayıt numarası",
+              "en": "Record id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "ad",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Bölgenin adı",
+              "en": "Region name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [],
+      "row_count": null,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "approved",
+      "user_overrides": {}
+    },
+    "il": {
+      "table_name": "il",
+      "description": {
+        "texts": {
+          "tr": "Müşterilerin bulunduğu iller",
+          "en": "The cities customers are in"
+        }
+      },
+      "human_name": {
+        "texts": {
+          "tr": "İl",
+          "en": "City"
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Kayıt numarası",
+              "en": "Record id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "ad",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "İlin adı",
+              "en": "City name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "bolge_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Bağlı olduğu bölge",
+              "en": "Its region"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [
+        {
+          "source_column": "bolge_id",
+          "target_table": "bolge",
+          "target_column": "id",
+          "relationship_type": "many-to-one",
+          "description": {
+            "texts": {
+              "tr": "Her il bir bölgededir",
+              "en": "Each city is in one region"
+            }
+          },
+          "verified": true
+        }
+      ],
+      "row_count": null,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "approved",
+      "user_overrides": {}
+    },
+    "personel": {
+      "table_name": "personel",
+      "description": {
+        "texts": {
+          "tr": "Siparişleri alan satış temsilcileri",
+          "en": "The sales reps who take the orders"
+        }
+      },
+      "human_name": {
+        "texts": {
+          "tr": "Satış temsilcisi",
+          "en": "Sales rep"
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Kayıt numarası",
+              "en": "Record id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "ad_soyad",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Adı ve soyadı",
+              "en": "Full name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "bolge_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Çalıştığı bölge",
+              "en": "The region they work in"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [
+        {
+          "source_column": "bolge_id",
+          "target_table": "bolge",
+          "target_column": "id",
+          "relationship_type": "many-to-one",
+          "description": {
+            "texts": {
+              "tr": "Her temsilci bir bölgede çalışır",
+              "en": "Each rep works in one region"
+            }
+          },
+          "verified": true
+        }
+      ],
+      "row_count": null,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "approved",
+      "user_overrides": {}
+    },
+    "musteri": {
+      "table_name": "musteri",
+      "description": {
+        "texts": {
+          "tr": "Toptancının müşterileri: marketler, oteller, lokantalar",
+          "en": "The wholesaler's customers: shops, hotels, restaurants"
+        }
+      },
+      "human_name": {
+        "texts": {
+          "tr": "Müşteri",
+          "en": "Customer"
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Kayıt numarası",
+              "en": "Record id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "kod",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Müşteri kodu",
+              "en": "Customer code"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "unvan",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Ticari unvanı",
+              "en": "Trading name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "segment",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Müşteri segmenti",
+              "en": "Customer segment"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "il_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Bulunduğu il",
+              "en": "Its city"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "kayit_tarihi",
+          "data_type": "date",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Müşteri olduğu tarih",
+              "en": "When it became a customer"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [
+        {
+          "source_column": "il_id",
+          "target_table": "il",
+          "target_column": "id",
+          "relationship_type": "many-to-one",
+          "description": {
+            "texts": {
+              "tr": "Her müşteri bir ildedir",
+              "en": "Each customer is in one city"
+            }
+          },
+          "verified": true
+        }
+      ],
+      "row_count": null,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "approved",
+      "user_overrides": {}
+    },
+    "urun_grubu": {
+      "table_name": "urun_grubu",
+      "description": {
+        "texts": {
+          "tr": "Ürünlerin grupları",
+          "en": "The groups products fall in"
+        }
+      },
+      "human_name": {
+        "texts": {
+          "tr": "Ürün grubu",
+          "en": "Product group"
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Kayıt numarası",
+              "en": "Record id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "ad",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Grubun adı",
+              "en": "Group name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [],
+      "row_count": null,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "approved",
+      "user_overrides": {}
+    },
+    "urun": {
+      "table_name": "urun",
+      "description": {
+        "texts": {
+          "tr": "Satılan ürünler",
+          "en": "The products sold"
+        }
+      },
+      "human_name": {
+        "texts": {
+          "tr": "Ürün",
+          "en": "Product"
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Kayıt numarası",
+              "en": "Record id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "kod",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Ürün kodu",
+              "en": "Product code"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "ad",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Ürünün adı",
+              "en": "Product name"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "grup_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Ürün grubu",
+              "en": "Product group"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "birim",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Satış birimi",
+              "en": "Unit sold in"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "liste_fiyati",
+          "data_type": "numeric",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Liste fiyatı",
+              "en": "List price"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [
+        {
+          "source_column": "grup_id",
+          "target_table": "urun_grubu",
+          "target_column": "id",
+          "relationship_type": "many-to-one",
+          "description": {
+            "texts": {
+              "tr": "Her ürün bir gruptadır",
+              "en": "Each product is in one group"
+            }
+          },
+          "verified": true
+        }
+      ],
+      "row_count": null,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "approved",
+      "user_overrides": {}
+    },
+    "siparis": {
+      "table_name": "siparis",
+      "description": {
+        "texts": {
+          "tr": "Müşterilerin siparişleri",
+          "en": "The customers' orders"
+        }
+      },
+      "human_name": {
+        "texts": {
+          "tr": "Sipariş",
+          "en": "Order"
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Kayıt numarası",
+              "en": "Record id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "siparis_no",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Sipariş numarası",
+              "en": "Order number"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "siparis_tarihi",
+          "data_type": "date",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Siparişin tarihi",
+              "en": "Order date"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "musteri_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Siparişi veren müşteri",
+              "en": "The customer who ordered"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "personel_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Siparişi alan satış temsilcisi",
+              "en": "The sales rep who took it"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "durum",
+          "data_type": "varchar",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Durumu: onaylandı, taslak, iptal",
+              "en": "Status: confirmed, draft, cancelled"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "toplam_tutar",
+          "data_type": "numeric",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Siparişin toplam tutarı",
+              "en": "The order's total"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "olusturma_zamani",
+          "data_type": "timestamp",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Kaydın oluşturulduğu an",
+              "en": "When the record was made"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [
+        {
+          "source_column": "musteri_id",
+          "target_table": "musteri",
+          "target_column": "id",
+          "relationship_type": "many-to-one",
+          "description": {
+            "texts": {
+              "tr": "Her siparişin bir müşterisi vardır",
+              "en": "Each order has one customer"
+            }
+          },
+          "verified": true
+        },
+        {
+          "source_column": "personel_id",
+          "target_table": "personel",
+          "target_column": "id",
+          "relationship_type": "many-to-one",
+          "description": {
+            "texts": {
+              "tr": "Her siparişi bir satış temsilcisi alır",
+              "en": "Each order is taken by one sales rep"
+            }
+          },
+          "verified": true
+        }
+      ],
+      "row_count": null,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "approved",
+      "user_overrides": {}
+    },
+    "siparis_kalemi": {
+      "table_name": "siparis_kalemi",
+      "description": {
+        "texts": {
+          "tr": "Siparişlerin satırları",
+          "en": "The lines of the orders"
+        }
+      },
+      "human_name": {
+        "texts": {
+          "tr": "Sipariş kalemi",
+          "en": "Order line"
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Kayıt numarası",
+              "en": "Record id"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": true,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "siparis_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Ait olduğu sipariş",
+              "en": "Its order"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "sira",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Siparişteki sırası",
+              "en": "Its place in the order"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "urun_id",
+          "data_type": "integer",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Satılan ürün",
+              "en": "The product sold"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "miktar",
+          "data_type": "numeric",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Miktar",
+              "en": "Quantity"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "birim_fiyat",
+          "data_type": "numeric",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Birim fiyat",
+              "en": "Unit price"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "iskonto_orani",
+          "data_type": "numeric",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "İskonto oranı",
+              "en": "Discount rate"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        },
+        {
+          "name": "tutar",
+          "data_type": "numeric",
+          "full_type": null,
+          "description": {
+            "texts": {
+              "tr": "Satırın tutarı",
+              "en": "The line's amount"
+            }
+          },
+          "semantic_type": null,
+          "nullable": true,
+          "is_primary_key": false,
+          "is_foreign_key": false,
+          "references": null,
+          "default_value": null,
+          "tags": [],
+          "sample_values": [],
+          "db_comment": null,
+          "generated_description": null,
+          "generated_semantic_type": null,
+          "previous_generated": {},
+          "edited": {},
+          "user_overrides": {}
+        }
+      ],
+      "primary_key": "id",
+      "foreign_keys": [],
+      "indexes": [],
+      "relationships": [
+        {
+          "source_column": "siparis_id",
+          "target_table": "siparis",
+          "target_column": "id",
+          "relationship_type": "many-to-one",
+          "description": {
+            "texts": {
+              "tr": "Her kalem bir siparişin satırıdır",
+              "en": "Each line belongs to one order"
+            }
+          },
+          "verified": true
+        },
+        {
+          "source_column": "urun_id",
+          "target_table": "urun",
+          "target_column": "id",
+          "relationship_type": "many-to-one",
+          "description": {
+            "texts": {
+              "tr": "Her kalem bir ürünü satar",
+              "en": "Each line sells one product"
+            }
+          },
+          "verified": true
+        }
+      ],
+      "row_count": null,
+      "tags": [],
+      "db_comment": null,
+      "generated_description": null,
+      "generated_human_name": null,
+      "previous_generated": {},
+      "edited": {},
+      "review_status": "approved",
+      "user_overrides": {}
+    }
+  },
+  "generated_at": "2026-12-20T12:36:12.992985Z",
+  "updated_at": "2026-12-20T12:36:12.993024Z",
+  "version": "1.0.0",
+  "languages": [
+    "tr",
+    "en"
+  ],
+  "llm_provider": null,
+  "llm_model": null,
+  "status": "approved",
+  "terms": {},
+  "glossary": {},
+  "notes": [],
+  "table_owners": {},
+  "term_owners": {},
+  "examples": {}
+}
