@@ -61,13 +61,17 @@ Süreler tek kişi, tam zaman varsayımıyla tahmindir. A1 bitmeden başka faza 
 
 Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz yazarız; A5'te keşfin karşılaştırılacağı beklenen cevaplar olurlar.
 
-### [ ] A1.0 Zincirli iki dünya ve yasak kelime testi (B)
+### [x] A1.0 Zincirli iki dünya ve yasak kelime testi (B) — bitti 2026-12-22
 - `tests/flows/fixtures/{tedarik,musteri}/`: elle yazılmış şema + veri, akış tanımı, **elle hesaplanmış** beklenen sayılar ve tuzaklar (`expected.yaml`). Düzen `tests/dashboards/fixtures` ile aynı; `support.py`'deki `DuckDbSpeaking` kullanılır.
 - **Tedarik:** satınalma siparişi → mal kabul → stok hareketi → üretim → sevkiyat. **Müşteri:** aday → fırsat → teklif → sipariş → fatura → tahsilat, kayıp ve iptal dallarıyla.
 - Dört türün (`milestones`, `chain`, `history`, `snapshots`) her biri en az bir dünyada bulunur.
 - Tuzaklar (her biri bir beklenen sayıyı bozar): kısmi sevkiyat (bir sipariş, iki sevkiyat); toplu fatura (iki sipariş, bir fatura); sevkten sonra iptal; yeniden açılan fırsat; aşama atlayan nesne; geriye tarihli kayıt; boş tarih; iade; gün kayması; silinen kayıt.
 - Yasak kelime testi `truejoin/**/flows` yollarını kapsayacak biçimde genişler.
 - Ürün kodu ya da SQL'i kopyalanmaz.
+- **Sonuç:** `tests/flows/` (35 test, sunucusuz). Tedarik 12 satınalma siparişi, 7 aşama ve üç iş emri durumu (`milestones`, `chain`, `snapshots`); müşteri 12 aday, 8 aşama (`chain`, `history`). Stok, giriş, çıkış, geçiş, tutar, ortanca gün ve geç payı elle; her birinin yanında dünyanın lehçesinde hakem sorgusu. Tuzaklar: tedarikte 7, müşteride 6; istenen on türün hepsi var.
+- Tedarikin hakem sorguları gerçek PostgreSQL 16'da da aynı sayıları verdi (elle çalıştırıldı, test değil). Müşteri yalnız DuckDB çiftinde; gerçek MariaDB A1.2'ye kaldı.
+- **Hiçbir kontrolün yakalamadığı iki tuzak:** taslak ödemenin sayılması ve iptal edilen siparişin hiç sipariş olmamış sayılması. İkisinde de aşamalar toplanıyor ve mutabakat tutuyor; koşulu kişinin onaylaması gerekiyor.
+- Biçimin söylemedikleri `GUNLUK.md`'de; A1.1 onlara karar vermeden başlamamalı.
 
 ### [ ] A1.1 Akış tanımı modeli (O)
 - `domain/flows/flow.py`, `adapters/outbound/flows/flow_files.py`; biçim `truejoin-flow/0` (`ANALIZ.md` §5.3).

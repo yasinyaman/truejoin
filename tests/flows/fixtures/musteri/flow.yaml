@@ -1,0 +1,61 @@
+# Written by hand, in the draft format of docs/plans/flows/ANALIZ.md 5.3. Not certified.
+# What the flow follows is the lead: a stage on another document is where a lead stands
+# once that document is there. A change log is an object too, whose rows say when.
+format: truejoin-flow/0
+name: lead-to-payment
+dialect: mysql
+objects:
+  lead: {table: tabLead, key: name}
+  opportunity: {table: tabOpportunity, key: name}
+  opportunity_change:
+    table: tabVersion
+    key: name
+    counts: [{expr: "ref_doctype = 'Opportunity'", evidence: human}]
+  quotation:
+    table: tabQuotation
+    key: name
+    counts: [{expr: "docstatus = 1", evidence: human}]
+  # A cancelled order was an order until the log says it was cancelled.
+  order:
+    table: tabSales Order
+    key: name
+    counts: [{expr: "docstatus IN (1, 2)", evidence: human}]
+  order_line: {table: tabSales Order Item, key: name}
+  order_change:
+    table: tabVersion
+    key: name
+    counts: [{expr: "ref_doctype = 'Sales Order'", evidence: human}]
+  invoice:
+    table: tabSales Invoice
+    key: name
+    counts: [{expr: "docstatus = 1", evidence: human}]
+  invoice_line: {table: tabSales Invoice Item, key: name}
+  payment:
+    table: tabPayment Entry
+    key: name
+    counts: [{expr: "docstatus = 1", evidence: human}]
+  payment_line: {table: tabPayment Entry Reference, key: name}
+links:
+  - {from: opportunity, to: lead, match: {party_name: name}, evidence: human}
+  - {from: opportunity_change, to: opportunity, match: {docname: name}, evidence: human}
+  - {from: quotation, to: opportunity, match: {opportunity: name}, evidence: human}
+  - {from: order_line, to: quotation, match: {prevdoc_docname: name}, evidence: human}
+  - {from: order_line, to: order, match: {parent: name}, evidence: human}
+  - {from: order_change, to: order, match: {docname: name}, evidence: human}
+  - {from: invoice_line, to: order, match: {sales_order: name}, evidence: human}
+  - {from: invoice_line, to: invoice, match: {parent: name}, evidence: human}
+  - {from: payment_line, to: invoice, match: {reference_name: name}, evidence: human}
+  - {from: payment_line, to: payment, match: {parent: name}, evidence: human}
+stages:
+  - {id: new, object: lead, kind: chain, at: creation, evidence: human}
+  - {id: open, object: opportunity_change, kind: history, at: creation, where: "new_value = 'Open'", evidence: human}
+  - {id: quoted, object: quotation, kind: chain, at: transaction_date, evidence: human}
+  - {id: ordered, object: order, kind: chain, at: transaction_date, evidence: human}
+  - {id: invoiced, object: invoice, kind: chain, at: posting_date, evidence: human}
+  - {id: paid, object: payment, kind: chain, at: posting_date, evidence: human}
+  - {id: lost, object: opportunity_change, kind: history, at: creation, where: "new_value = 'Lost'", evidence: human}
+  - {id: cancelled, object: order_change, kind: history, at: creation, where: "new_value = 'Cancelled'", evidence: human}
+measures:
+  amount: {object: opportunity, expr: opportunity_amount, unit: currency}
+late:
+  - {stage: paid, after: due_date, evidence: human}
