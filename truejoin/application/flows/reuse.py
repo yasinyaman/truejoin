@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
+from truejoin.application.flows.statements import Statements
 from truejoin.domain.dashboards.fingerprint import Fingerprint, Match, fingerprint_of
 from truejoin.domain.flows.flow import Flow
-from truejoin.ports.flow_sql import FlowSqlCompiler, FlowSqlError
-from truejoin.ports.flow_store import FlowStore, StoredFlow
+from truejoin.ports.flow_sql import FlowSqlError
+from truejoin.ports.flow_store import StoredFlow
 from truejoin.ports.table_profiler import TableProfileError, TableProfiler
 
 
@@ -20,7 +22,7 @@ class Reusable:
 
 
 async def fingerprint_here(
-    compiler: FlowSqlCompiler, profiler: TableProfiler, flow: Flow
+    statements: Statements, profiler: TableProfiler, flow: Flow
 ) -> Fingerprint | None:
     """The fingerprint of the connected database for ``flow``; None when it does not fit.
 
@@ -28,7 +30,7 @@ async def fingerprint_here(
     is read from too. Reads the catalog only: no row is looked at.
     """
     try:
-        touched = compiler.compile(flow).touched
+        touched = (await statements.of(flow)).touched
     except FlowSqlError:
         return None
     present = await profiler.tables()
@@ -45,14 +47,14 @@ async def fingerprint_here(
 
 
 async def reusable_here(
-    store: FlowStore, compiler: FlowSqlCompiler, profiler: TableProfiler, dialect: str
+    kept: Iterable[StoredFlow], statements: Statements, profiler: TableProfiler, dialect: str
 ) -> list[Reusable]:
-    """Stored flows that fit the connected database, exact matches first, then newest."""
+    """Those of ``kept`` that fit the connected database, exact matches first, then newest."""
     found = []
-    for stored in store.all():
+    for stored in kept:
         if stored.flow.dialect != dialect:
             continue
-        here = await fingerprint_here(compiler, profiler, stored.flow)
+        here = await fingerprint_here(statements, profiler, stored.flow)
         match = stored.fingerprint.against(here)
         if match != "none":
             found.append(Reusable(stored, match))

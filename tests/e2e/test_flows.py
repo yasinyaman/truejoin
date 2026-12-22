@@ -84,14 +84,19 @@ def test_certified_by_command_then_listed_and_read_by_route(here: Installation) 
         refused = client.get(path, params=JUNE, headers=RULED)
         assert refused.status_code == 403
         assert client.get(path, params=JUNE).status_code == 401
+        assert client.get(path, params=JUNE, headers={"X-API-Key": "nope"}).status_code == 401
 
         # Answered where the rows are: the analytics store holds no table.
         assert tables_held(runtime_of(app).fusion) == 0
 
     reads = [e for e in here.served.events() if e["action"] == "read"]
-    assert [e["actor"] for e in reads] == ["reader"] * 4
+    # The one held to row rules is refused, and recorded; nobody at all is only refused.
+    assert [(e["actor"], e["status"]) for e in reads] == [("reader", 200)] * 4 + [("ruled", 403)]
+    # A key that is none is the authentication's to record, on this route as on any other.
+    (sign_in,) = [e for e in here.served.events() if e["event"] == "sign_in"]
+    assert (sign_in["outcome"], sign_in["method"]) == ("refused", "key")
     # The first list held none: an event all the same, that names none.
-    assert [e.get("flow", "") for e in reads] == ["", *["supply-chain"] * 3]
+    assert [e.get("flow", "") for e in reads] == ["", *["supply-chain"] * 4]
     assert reads[-1]["request_id"] and "SELECT" not in here.served.trail.read_text()
 
 

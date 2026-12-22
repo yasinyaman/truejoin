@@ -11,6 +11,7 @@ figures.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -343,14 +344,21 @@ class Connection(WorldGateway):
     is_connected = False
 
     async def connect(self) -> None:
+        await self._factory.reached("connect")
         self._factory.open += 1
         self.is_connected = True
 
+    async def get_tables(self) -> list[str]:
+        await self._factory.reached("get_tables")
+        return await super().get_tables()
+
     async def disconnect(self) -> None:
+        await self._factory.reached("disconnect")
         self._factory.open -= self.is_connected
         self.is_connected = False
 
     async def get_table_schema(self, table: str) -> dict[str, Any]:
+        await self._factory.reached("get_table_schema")
         schema = await super().get_table_schema(table)
         # What the served app documents a column by, beside what a flow asks for.
         columns = [{**column, "nullable": True} for column in schema["columns"]]
@@ -379,8 +387,25 @@ class WorldsFactory:
         self.since: dict[tuple[str, str], str | None] = {}
         #: Awaited before each statement, with its text: to hold it up, or to fail.
         self.before: Callable[[str], Awaitable[None]] | None = None
+        #: The steps beside a statement at which the source stops answering for good.
+        self.stalled: set[str] = set()
+        #: Whether such a step does not end at once when it is given up.
+        self.stubborn = False
+        #: The account each connection was made with, in turn.
+        self.accounts: list[str] = []
+
+    async def reached(self, step: str) -> None:
+        if step in self.stalled:
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                if not self.stubborn:
+                    raise
+                # As a driver that tells the server it gives up, and waits to be heard.
+                await asyncio.Event().wait()
 
     def create(self, config: Any) -> Connection:
+        self.accounts.append(config["username"] if isinstance(config, dict) else config.username)
         name = config["database"] if isinstance(config, dict) else config.database
         return Connection(self.worlds[name], self)
 

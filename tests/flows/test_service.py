@@ -7,18 +7,23 @@ database behind it stands in.
 from __future__ import annotations
 
 import asyncio
+import math
+import threading
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tests.flows.adapters.test_sqlglot_flow import changed
-from tests.flows.support import EVER, Served, check_served, load_world, moments_of
+from tests.flows.support import EVER, Connection, Served, check_served, load_world, moments_of
 from truejoin.adapters.outbound.flows.flow_store import FileFlowStore, name_of
+from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.application.flows import service as made
 from truejoin.application.flows.service import (
+    LOOKS_AT_ONCE,
     READS_AT_ONCE,
     DatabaseUnsaidError,
     FlowAlteredError,
@@ -30,11 +35,13 @@ from truejoin.application.flows.service import (
     FlowUnknownError,
     FlowWindowError,
 )
+from truejoin.application.flows.statements import Statements
 from truejoin.application.settings import DatabaseConfig
 from truejoin.domain.flows.figures import Given, given
 from truejoin.domain.flows.flow import Flow, Layout
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.ports.flow_sql import FlowSqlError
+from truejoin.ports.flow_store import FlowStoreError
 
 SUPPLY = load_world("tedarik")
 CUSTOMER = load_world("musteri")
@@ -143,6 +150,33 @@ async def test_a_definition_kept_under_another_name_is_replaced_and_said(supply:
     assert [kept.flow.name for kept in supply.flows.kept()] == ["purchases"]
 
 
+async def test_a_copy_somebody_left_in_the_folder_does_not_stop_a_certification(
+    supply: Served,
+) -> None:
+    first = (await certified(supply)).stored
+    copy = supply.folder / "supply-chain (copy).yaml"
+    copy.write_text((supply.folder / f"{first.name}.yaml").read_text())
+    again = await certified(supply, changed(SUPPLY.flow, measures={}))
+    assert again.unfinished == () and [old.name for old in again.replaced] == [first.name]
+    assert supply.flows.kept() == [again.stored] and copy.exists()
+
+
+@pytest.mark.parametrize("error", [FlowStoreError("busy"), RuntimeError("the row 4711")])
+async def test_what_fails_after_a_flow_is_kept_is_said_beside_it(
+    supply: Served, monkeypatch, error: Exception
+) -> None:
+    first = (await certified(supply)).stored
+
+    def refuse(self: FileFlowStore, name: str) -> bool:
+        raise error
+
+    monkeypatch.setattr(FileFlowStore, "remove", refuse)
+    again = await certified(supply, changed(SUPPLY.flow, measures={}))
+    assert supply.flows.kept() == [again.stored] and again.replaced == (first,)
+    (left,) = again.unfinished
+    assert (left.step, left.stored, left.kind) == ("remove", first, type(error).__name__)
+
+
 async def test_the_positions_a_file_brings_are_kept(supply: Served) -> None:
     dragged = SUPPLY.flow.model_copy(update={"layout": Layout(positions={"stored": (7, 900)})})
     positions = (await certified(supply, dragged)).stored.flow.layout.positions
@@ -209,6 +243,52 @@ async def test_a_schema_that_changed_is_refused_and_one_that_grew_is_not(supply:
     assert await supply.flows.fitting("tedarik") == []
 
 
+def _without_a_table(supply: Served) -> None:
+    supply.change("DROP TABLE stock_move")
+
+    class Fewer(Connection):
+        async def get_tables(self) -> list[str]:
+            return [name for name in await super().get_tables() if name != "stock_move"]
+
+    supply.factory.create = lambda config: Fewer(supply.world, supply.factory)
+
+
+def _without_a_column(supply: Served) -> None:
+    supply.factory.since["purchase_order", "amount_total"] = None
+
+
+@pytest.mark.parametrize("lose", [_without_a_table, _without_a_column])
+async def test_a_database_without_what_the_flow_reads_is_not_said_to_have_changed(
+    supply: Served, lose
+) -> None:
+    await certified(supply)
+    lose(supply)
+    for refused in (supply.flows.look("supply-chain", "tedarik"), june(supply)):
+        with pytest.raises(FlowMisfitError, match="not one the flow 'supply-chain' is for") as no:
+            await refused
+        said = str(no.value)
+        assert "'tedarik'" in said and "changed" not in said and "again" not in said
+        assert "stock_move" not in said and "amount_total" not in said
+    assert await supply.flows.fitting("tedarik") == []
+
+
+async def test_a_stage_with_no_place_in_its_file_is_told_one(supply: Served) -> None:
+    kept = (await certified(supply)).stored
+    file = supply.folder / f"{kept.name}.yaml"
+    content = yaml.safe_load(file.read_text())
+    content["flow"]["layout"]["positions"]["requested"] = [float("nan"), 0]
+    file.write_text(yaml.safe_dump(content))
+    before = kept.flow.layout.positions
+    positions = (await supply.flows.look("supply-chain", "tedarik")).stored.flow.layout.positions
+    assert list(positions) == list(before) and all(map(math.isfinite, positions["requested"]))
+    assert {s: at for s, at in positions.items() if s != "requested"} == {
+        s: at for s, at in before.items() if s != "requested"
+    }
+    # And a place for good at the next certification, among the others.
+    again = (await certified(supply)).stored.flow.layout.positions
+    assert again.keys() == before.keys() and all(map(math.isfinite, again["requested"]))
+
+
 async def test_a_file_changed_by_hand_is_refused_and_said_to_be_one(supply: Served) -> None:
     kept = (await certified(supply)).stored
     file = supply.folder / f"{kept.name}.yaml"
@@ -269,6 +349,84 @@ async def test_a_question_that_takes_too_long_is_given_up(supply: Served) -> Non
     impatient = replace(supply.flows, query_seconds=0.01)
     with pytest.raises(FlowSourceError, match="TimeoutError"):
         await impatient.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"])
+
+
+@pytest.mark.parametrize("step", ["connect", "get_tables", "get_table_schema", "disconnect"])
+async def test_a_source_that_stalls_beside_a_statement_is_given_up_and_gives_its_place_back(
+    supply: Served, step: str
+) -> None:
+    await certified(supply)
+    supply.factory.stalled = {step}
+    flows = replace(supply.flows, query_seconds=0.05, wait_seconds=0.05)
+
+    async def given_up(asked) -> None:
+        with pytest.raises(FlowSourceError, match="did not answer .TimeoutError."):
+            await asyncio.wait_for(asked, 5)
+
+    # More of each than have a place: none is left waiting, and none is told it is busy.
+    for _ in range(max(READS_AT_ONCE, LOOKS_AT_ONCE) + 1):
+        await given_up(flows.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"]))
+        await given_up(flows.look("supply-chain", "tedarik"))
+        await given_up(flows.fitting("tedarik"))
+    await given_up(flows.check(SUPPLY.flow, "tedarik"))
+    await given_up(flows.certify(SUPPLY.flow, "tedarik", by="ayse"))
+    supply.factory.stalled = set()
+    assert (await june(supply)).counted.value == 11
+
+
+@pytest.mark.parametrize(
+    "step", ["connect", "get_tables", "get_table_schema", "statement", "disconnect"]
+)
+async def test_a_driver_that_will_not_be_given_up_holds_nothing_up(
+    supply: Served, step: str
+) -> None:
+    # asyncpg, cancelled on a connection that went silent, waits on that connection.
+    await certified(supply)
+
+    async def statement(sql: str) -> None:
+        await supply.factory.reached("statement")
+
+    supply.factory.before = statement
+    supply.factory.stalled, supply.factory.stubborn = {step}, True
+    flows = replace(supply.flows, query_seconds=0.05, wait_seconds=0.05)
+    for _ in range(READS_AT_ONCE + 1):
+        with pytest.raises(FlowSourceError, match="TimeoutError"):
+            await asyncio.wait_for(
+                flows.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"]), 5
+            )
+    supply.factory.stalled = set()
+    assert (await june(supply)).counted.value == 11
+
+
+async def test_a_connection_that_was_not_made_in_time_is_let_go(supply: Served) -> None:
+    await certified(supply)
+
+    class Halfway(Connection):
+        async def connect(self) -> None:
+            await super().connect()
+            await asyncio.Event().wait()  # a pool is open, and its first question hangs
+
+    supply.factory.create = lambda config: Halfway(supply.world, supply.factory)
+    with pytest.raises(FlowSourceError, match="TimeoutError"):
+        impatient = replace(supply.flows, query_seconds=0.05)
+        await asyncio.wait_for(impatient.look("supply-chain", "tedarik"), 5)
+    assert supply.factory.open == 0
+
+
+# -- which account ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("readonly", ["", "reader"])
+async def test_a_database_is_asked_with_its_read_only_account_when_it_has_one(
+    supply: Served, readonly: str
+) -> None:
+    supply.container.settings.databases[0].readonly_username = readonly
+    await supply.flows.check(SUPPLY.flow, "tedarik")
+    await certified(supply)
+    await june(supply)
+    await supply.flows.look("supply-chain", "tedarik")
+    await supply.flows.fitting("tedarik")
+    assert supply.factory.accounts == [readonly or "u"] * 5
 
 
 # -- which database --------------------------------------------------------------------
@@ -369,6 +527,109 @@ async def test_the_figures_are_counted_held_back_or_not(supply: Served) -> None:
     assert figures.count == 1 + 7 * 4 + 8 * 2 + 3
 
 
+# -- what is done on the server's loop --------------------------------------------------
+
+
+class Counting(SqlglotFlowCompiler):
+    """The compiler, counting what it is asked and where it is asked from."""
+
+    def __init__(self) -> None:
+        self.compiled: list[str] = []
+        self.threads: set[int] = set()
+
+    def compile(self, flow, schema=None):
+        self.compiled.append(flow.digest)
+        self.threads.add(threading.get_ident())
+        return super().compile(flow, schema)
+
+
+async def test_a_kept_flow_is_compiled_once_and_off_the_loop(supply: Served) -> None:
+    await certified(supply)
+    # A server beside the command: its own service on the same folder.
+    compiler = Counting()
+    served = replace(supply.flows, compiler=compiler)
+
+    async def use() -> None:
+        await served.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"])
+        await served.look("supply-chain", "tedarik")
+        await served.fitting("tedarik")
+
+    await asyncio.gather(use(), use())  # two at once make one between them
+    assert compiler.compiled == [SUPPLY.flow.digest]
+    assert threading.get_ident() not in compiler.threads
+
+    # Another definition of the name is another flow, compiled at its first read and once.
+    other = changed(SUPPLY.flow, measures={})
+    await certified(supply, other)
+    await use()
+    await use()
+    assert compiler.compiled == [SUPPLY.flow.digest, other.digest]
+
+
+async def test_the_statements_of_a_flow_no_longer_kept_are_dropped(supply: Served) -> None:
+    first = (await certified(supply)).stored
+    compiler = Counting()
+    served = replace(supply.flows, compiler=compiler)
+    await served.look("supply-chain", "tedarik")
+    file = supply.folder / f"{first.name}.yaml"
+    text = file.read_text()
+    file.unlink()
+    assert await served.fitting("tedarik") == []
+    file.write_text(text)
+    await served.look("supply-chain", "tedarik")
+    assert compiler.compiled == [SUPPLY.flow.digest] * 2
+
+
+async def test_no_more_statements_are_kept_than_a_bound(supply: Served) -> None:
+    compiler = Counting()
+    statements = Statements(compiler, most=2)
+    flows = [SUPPLY.flow, SUPPLY.flows["work-orders"], changed(SUPPLY.flow, measures={})]
+    for flow in flows:
+        await statements.of(flow)
+    assert len(statements) == 2 and len(compiler.compiled) == 3
+    await statements.of(flows[2])
+    assert len(compiler.compiled) == 3
+    await statements.of(flows[0])  # the oldest had made room
+    assert len(statements) == 2 and len(compiler.compiled) == 4
+
+
+async def test_the_kept_files_are_read_off_the_loop(supply: Served, monkeypatch) -> None:
+    await certified(supply)
+    threads, read = [], FileFlowStore._files
+
+    def noting(self: FileFlowStore):
+        threads.append(threading.get_ident())
+        return read(self)
+
+    monkeypatch.setattr(FileFlowStore, "_files", noting)
+    await june(supply)
+    await supply.flows.look("supply-chain", "tedarik")
+    await supply.flows.fitting("tedarik")
+    with pytest.raises(FlowUnknownError):
+        await supply.flows.look("nope", "tedarik")
+    assert threads and threading.get_ident() not in threads
+
+
+async def test_a_kept_flow_this_version_cannot_write_is_refused_and_said_to_be_one(
+    supply: Served,
+) -> None:
+    await certified(supply)
+
+    class Stricter(SqlglotFlowCompiler):
+        def compile(self, flow, schema=None):
+            raise FlowSqlError("amount_total: not something a flow may say")
+
+    served = replace(supply.flows, compiler=Stricter())
+    for refused in (
+        served.look("supply-chain", "tedarik"),
+        served.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"]),
+    ):
+        with pytest.raises(FlowMisfitError, match="this version") as said:
+            await refused
+        assert "amount_total" not in str(said.value)
+    assert await served.fitting("tedarik") == []
+
+
 # -- how much is asked at once ---------------------------------------------------------
 
 
@@ -400,6 +661,28 @@ async def test_no_more_than_a_few_reads_ask_at_once_and_the_next_is_told_it_is_b
     assert (await read()).figures.counted.value == 11  # and its place is given back
 
 
+async def test_no_more_than_a_few_look_at_once_beside_the_reads(supply: Served) -> None:
+    await certified(supply)
+    supply.factory.stalled = {"get_tables"}
+    flows = replace(supply.flows, wait_seconds=0.05)
+
+    # The list and one flow share their places, which are not those of the figures.
+    asked = [flows.look("supply-chain", "tedarik") for _ in range(LOOKS_AT_ONCE - 1)]
+    running = [asyncio.create_task(one) for one in (*asked, flows.fitting("tedarik"))]
+    while supply.factory.open < LOOKS_AT_ONCE:
+        await asyncio.sleep(0.01)
+    for one_more in (flows.look("supply-chain", "tedarik"), flows.fitting("tedarik")):
+        with pytest.raises(FlowBusyError):
+            await asyncio.wait_for(one_more, 5)
+    supply.factory.stalled = set()
+    assert (await june(supply)).counted.value == 11
+    for task in running:
+        task.cancel()
+    await asyncio.gather(*running, return_exceptions=True)
+    assert supply.factory.open == 0
+    assert (await flows.look("supply-chain", "tedarik")).match == "exact"
+
+
 async def test_a_read_that_fails_gives_its_place_back(supply: Served) -> None:
     await certified(supply)
 
@@ -416,4 +699,5 @@ async def test_a_read_that_fails_gives_its_place_back(supply: Served) -> None:
 
 def test_the_bounds_are_small_and_fixed() -> None:
     assert (made.READS_AT_ONCE, made.WAIT_SECONDS) == (2, 5.0)
+    assert (made.LOOKS_AT_ONCE, made.QUERY_SECONDS) == (4, 30.0)
     assert moments_of(EVER)["from"] < moments_of(EVER)["to"]

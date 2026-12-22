@@ -34,6 +34,7 @@ from truejoin.application.flows.service import (
     FlowSourceError,
     FlowUnknownError,
     FlowWindowError,
+    is_address,
 )
 from truejoin.domain.flows.figures import FlowFigures, Given
 from truejoin.domain.flows.flow import Flow
@@ -146,6 +147,32 @@ def create_flows_router(
     caller without row rules or masked columns."""
     enabled = auth_manager is not None and auth_manager.enabled
 
+    def event(http: Request, database: str, **about: Any) -> None:
+        """One event of the trail, as the caller's."""
+        caller = caller_of(http)
+        container.audit.record(
+            AuditEvent(
+                action="read",
+                database=database,
+                actor=caller.name if caller else None,
+                tenant=caller.tenant if caller else None,
+                roles=tuple(caller.roles) if caller else (),
+                request_id=request_id_of(http),
+                **about,
+            )
+        )
+
+    def record_refused(http: Request) -> None:
+        """What a restricted caller asked for. Their words only where they are a name: a
+        database there is, and what a flow may be called."""
+        named = http.query_params.get("database")
+        try:
+            database = flows().database(named).name
+        except (DatabaseNotConfiguredError, DatabaseUnsaidError, HTTPException):
+            database = ""
+        asked = http.path_params.get("name", "")
+        event(http, database, table="", status=403, flow=asked if is_address(asked) else "")
+
     def unrestricted(http: Request) -> None:
         if not enabled and app_env != "development":
             raise HTTPException(
@@ -156,6 +183,7 @@ def create_flows_router(
         if enabled and caller is None:  # a path made public: nobody is known, and so not enough
             raise HTTPException(status_code=403, detail="Flows are read by a known caller only")
         if scope_for(caller, container.settings.settings.masking, {}).is_restricted:
+            record_refused(http)
             raise HTTPException(
                 status_code=403,
                 detail="Flows are not available to a caller with row rules or masked columns",
@@ -194,20 +222,13 @@ def create_flows_router(
 
     def record(http: Request, database: str, read: list[StoredFlow], figures: int) -> None:
         """One event for a read: names, and how many figures were given or held back."""
-        caller = caller_of(http)
         tables = dict.fromkeys(table for stored in read for table in stored.flow.tables)
-        container.audit.record(
-            AuditEvent(
-                action="read",
-                database=database,
-                table=",".join(tables),
-                actor=caller.name if caller else None,
-                tenant=caller.tenant if caller else None,
-                roles=tuple(caller.roles) if caller else (),
-                request_id=request_id_of(http),
-                row_count=figures,
-                flow=",".join(stored.flow.name for stored in read),
-            )
+        event(
+            http,
+            database,
+            table=",".join(tables),
+            row_count=figures,
+            flow=",".join(stored.flow.name for stored in read),
         )
 
     @router.get("", summary="The certified flows that fit the database")
