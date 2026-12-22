@@ -347,7 +347,7 @@ late:
   - {stage: paid, after: [{object: invoice, column: due_date}, {object: order, column: transaction_date}]}
 ```
 
-**Benim seçtiğim varsayılanlar** (sahibin dediğinin içinde değil; itiraz edilirse değişir):
+**Benim seçtiğim varsayılanlar** (sahibin dediğinin içinde değildi; sahibi 2026-12-22'de hepsini onayladı, yalnız gün tutan vadenin günün başı sayılması dahil):
 
 - Pay kolonu yazılmamışsa her satır 1 sayılır (satır sayısıyla bölünür).
 - Sayılmayan bir kayda giden pay kimseye yazılmaz, kalanlara dağıtılmaz; ne kadarının dağıtılmadığını A1.3 raporlar.
@@ -476,9 +476,9 @@ Bağımlılık kuralı aynı test tarafından denetlenir; `flows` ayrılmış ve
 | Kapsam büyür (aksiyon, simülasyon, harita) | Bitmeyen iş | §1 kapsam dışı; her biri ayrı ADR |
 | Superset'in gömme davranışı sürümle değişir | Derinleşme bozulur | Gerçek Superset testi (dashboards F1.9 düzeni); sürüm sabit |
 
-## 8. Sahibin kararını bekleyenler
+## 8. Sahibin kararına bırakılanlar
 
-Veriden ya da denemeden çözülemeyenler. Her birinde varsayılanla ilerlenir.
+Veriden ya da denemeden çözülemeyenler. **Sahibi 2026-12-22'de tablodaki varsayılanların hepsini onayladı;** ADR 18 bu onayla kabul edildi (`docs/docs/adr/0018-flows-from-a-certified-definition.md`). Ölçüm gelince yeniden açılabilecekler ADR'de yazılı. Hâlâ açık olan tek seçim kimliğin Superset'ten Truejoin'e hangi yolla taşınacağıdır: iki yol denenecek ve kanıtıyla gelinecek (A3.1).
 
 | Karar | Varsayılan | Neden karar |
 |---|---|---|

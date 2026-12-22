@@ -41,12 +41,12 @@ Süreler tek kişi, tam zaman varsayımıyla tahmindir. A1 bitmeden başka faza 
 
 ## Faz A0: Önkoşullar
 
-### [ ] A0.1 Konsoldan dashboard işi `main`'e (K) 🛑
-- PR #13 `main`'e değil `feat/f5.7-unseen-result`'a birleşti (2026-12-20, PR #12'den dört dakika sonra): sekiz commit o dalda (`86d39dc`), `main`'de yok. `feat/f5.7-unseen-result` → `main` için yeni bir PR gerekir; sahibin işi.
-- Akış yürüyüşü (A5.5) ve Superset'e iniş (A3) onun rotalarını ve ekranını kalıp alır. A1 ona bağlı değil.
+### [x] A0.1 Konsoldan dashboard işi `main`'e (K) — 2026-12-22 (PR #17)
+- PR #13 `main`'e değil `feat/f5.7-unseen-result`'a birleşmişti; sekiz commit (`86d39dc`) PR #17 ile `main`'e alındı. Doğrulandı: `86d39dc` `main`'in atası.
 
-### [ ] A0.2 ADR 18 (K) 🛑
-- `0018-flows-from-a-certified-definition.md` taslağı `docs/docs/adr/`'ye (ve `adr/README.md` listesine); `ANALIZ.md` §8'deki yedi kararın varsayılanları onaylanır ya da değişir.
+### [x] A0.2 ADR 18 (K) — kabul edildi 2026-12-22
+- Sahibi `ANALIZ.md` §8'deki varsayılanların hepsini onayladı. ADR 18 `docs/docs/adr/`'ye taşındı (liste ve site menüsü dahil), durumu "Accepted". Metni kabulden önce bugüne getirildi: izlenen nesne ve sayma kuralları, bölüştürme, her sayının bir zamanı olması ve dünyalarda denenenler eklendi.
+- Kabulle kapanmayan: kimliğin Superset'ten nasıl taşınacağı (A3.1, iki yol denenecek) ve tasarımın gösterilip onaylanması (A2.0).
 
 ### [x] A0.3 Plan ve deneme depoya (K) — 2026-12-22 (`feat/a0.3-flows-plan`)
 - `docs/plans/flows/{ANALIZ,TODO,GUNLUK}.md`, ADR 18 taslağı ve `spike/`. Yayımlanan siteye girmez (`docs_dir: docs/docs`).
@@ -134,6 +134,7 @@ GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
 ## Faz A2: Ekran
 
 ### [ ] A2.0 Ekran eşikleri ve tasarım onayı (K) 🛑
+- **Eşikler onaylandı (2026-12-22).** Tasarım onayı duruyor: çizim henüz gösterilmedi, gösterilmeden ekran kodu yazılmaz.
 - Eşikler `bench/flows/thresholds.yaml`'a, ölçümden önce:
 
 | Ölçü | Eşik |
@@ -183,6 +184,7 @@ GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
 - Göstermedikleri `ANALIZ.md` §3b'nin sonunda: kimlik bir anahtar tablosuyla taklit edildi; gömülü panel, zaman dilimi, SQL Lab, raporlar ve yük denenmedi.
 
 ### [ ] A3.1 Kimlik: kişi Truejoin'e nasıl taşınır (B) 🛑
+- **İki yolun denenmesi onaylandı (2026-12-22).** Seçim, denemenin kanıtıyla sahibine gelince yapılır.
 - İki yol denenir, kanıtıyla sahibine gelinir: (a) aynı kimlik sağlayıcının jetonu Superset'ten Truejoin'e geçer; (b) güvenilen bir Superset hesabı, adı verilen kişi adına sorar.
 - (b) yeni bir yetkidir ("başkası adına sorma") ve anahtar kuralını (`domain/governance/keys.py`) etkiler: ADR ister. Denetim olayı hem kişiyi hem aracıyı söylemeli.
 - Ölçüt: anahtar tablosu olmadan §3b'nin tablosu aynı çıkar; Superset hesabı ele geçirilse bile kimsenin göremediği satır görülmez.
