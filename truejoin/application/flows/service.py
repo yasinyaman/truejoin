@@ -18,7 +18,7 @@ import asyncio
 import logging
 import math
 import re
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -45,9 +45,14 @@ logger = logging.getLogger(__name__)
 #: read is some ten aggregates over whole tables, and what that costs a source has not been
 #: measured (docs/plans/flows/ANALIZ.md 5.10).
 READS_AT_ONCE = 2
+#: How many lists of flows and looks at one read a source's catalog at once. Places of their
+#: own, so that figures that take minutes do not keep a list from being shown, nor a list the
+#: figures; each has a connection of its own, so they are few as well.
+LOOKS_AT_ONCE = 4
 #: How long one more waits for its turn before it is told the server is busy.
 WAIT_SECONDS = 5.0
-#: How long one figure may take before the read gives up.
+#: How long one thing asked of a source may take before it is given up: connecting, what its
+#: catalog says of the tables, one figure, and letting go.
 QUERY_SECONDS = 30.0
 
 #: From before any row to after any: every move a source has seen.
@@ -150,6 +155,7 @@ class Flows:
     #: The moment a check reads the stages at, by this server's clock.
     clock: Callable[[], datetime] = datetime.now
     slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(READS_AT_ONCE))
+    looks: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(LOOKS_AT_ONCE))
     wait_seconds: float = WAIT_SECONDS
     query_seconds: float = QUERY_SECONDS
 
@@ -202,16 +208,22 @@ class Flows:
     async def _opened(self, config: DatabaseConfig) -> AsyncIterator[DatabaseGateway]:
         """A connection to ``config``, let go on the way out.
 
+        Flows only read: with the read-only account when there is one.
+
         Raises:
             FlowSourceError: Whatever goes wrong at the source, here or while it is used.
         """
         with _naming(config.name):
-            gateway = self.gateways.create(config)
-            await gateway.connect()
+            gateway = self.gateways.create(config.readonly_config() or config)
             try:
+                await self._in_time(gateway.connect())
                 yield gateway
             finally:
-                await gateway.disconnect()
+                await self._in_time(gateway.disconnect())
+
+    async def _in_time[T](self, asked: Awaitable[T]) -> T:
+        """What a source answers, given up when it takes too long."""
+        return await asyncio.wait_for(asked, self.query_seconds)
 
     def _refuse_withheld(self, flow: Flow, config: DatabaseConfig) -> None:
         """Refuse a flow over a table this server serves to nobody: its figures would."""
@@ -265,7 +277,9 @@ class Flows:
             blocked_by = blocking(checked.report, accepted)
             if blocked_by:
                 raise FlowBlockedError(checked, blocked_by)
-            here = await fingerprint_here(self.compiler, self.profiler_for(gateway, config), flow)
+            here = await self._in_time(
+                fingerprint_here(self.compiler, self.profiler_for(gateway, config), flow)
+            )
             if here is None:
                 raise FlowMisfitError(
                     f"The flow '{flow.name}' reads what is no longer in the database"
@@ -309,13 +323,14 @@ class Flows:
 
     async def _checked(self, flow: Flow, gateway: DatabaseGateway) -> Checked:
         at = self.clock()
+        schema = await self._in_time(facts_of(gateway, flow.tables))
         report = await FlowChecker(self.checks).check(
             flow,
             gateway,
             at=at,
             offset_minutes=0,
             least=self.settings.settings.flows.min_group,
-            schema=await facts_of(gateway, flow.tables),
+            schema=schema,
         )
         return Checked(report, at)
 
@@ -329,15 +344,21 @@ class Flows:
     # -- reading -------------------------------------------------------------------
 
     async def fitting(self, database: str) -> list[Reusable]:
-        """The certified flows that fit ``database``, exact matches first, then newest."""
+        """The certified flows that fit ``database``, exact matches first, then newest.
+
+        Raises:
+            FlowRefusedError: Too busy, or no answer.
+        """
         config = self.database(database)
         dialect = DIALECT_OF.get(config.type.lower())
         current = {stored.name for stored in self.kept()}
         if dialect is None or not current:
             return []
-        async with self._opened(config) as gateway:
-            found = await reusable_here(
-                self.store, self.compiler, self.profiler_for(gateway, config), dialect
+        async with self._turn(self.looks), self._opened(config) as gateway:
+            found = await self._in_time(
+                reusable_here(
+                    self.store, self.compiler, self.profiler_for(gateway, config), dialect
+                )
             )
         excluded = self.settings.settings.excluded_tables
         return [
@@ -352,18 +373,19 @@ class Flows:
         """The certified flow called ``name``, and how it fits ``database``.
 
         Raises:
-            FlowRefusedError: There is none, its file was changed, or it does not fit.
+            FlowRefusedError: There is none, its file was changed, or it does not fit;
+                or too busy, or no answer.
         """
         stored = self.kept_as(name)
         config = self._for(stored.flow, database)
-        async with self._opened(config) as gateway:
+        async with self._turn(self.looks), self._opened(config) as gateway:
             return await self._fit(stored, config, gateway)
 
     async def _fit(
         self, stored: StoredFlow, config: DatabaseConfig, gateway: DatabaseGateway
     ) -> Reusable:
-        here = await fingerprint_here(
-            self.compiler, self.profiler_for(gateway, config), stored.flow
+        here = await self._in_time(
+            fingerprint_here(self.compiler, self.profiler_for(gateway, config), stored.flow)
         )
         match = stored.fingerprint.against(here)
         if match == "none":
@@ -377,7 +399,7 @@ class Flows:
         """The figures of one window: what stands where at its end, and what moved in it.
 
         Raises:
-            FlowRefusedError: As :meth:`look`; or no window, too busy, or no answer.
+            FlowRefusedError: As :meth:`look`; or no window.
         """
         if start.tzinfo is not None or end.tzinfo is not None:
             raise FlowWindowError(
@@ -387,7 +409,7 @@ class Flows:
             raise FlowWindowError("A window's start has to come before its end")
         stored = self.kept_as(name)
         config = self._for(stored.flow, database)
-        async with self._turn(), self._opened(config) as gateway:
+        async with self._turn(self.slots), self._opened(config) as gateway:
             await self._fit(stored, config, gateway)
             compiled = self.compiler.compile(stored.flow)
             ask = _Asking(compiled, gateway, start, end, self.query_seconds)
@@ -395,18 +417,16 @@ class Flows:
         return FlowReading(stored, figures)
 
     @asynccontextmanager
-    async def _turn(self) -> AsyncIterator[None]:
-        """One of the few places to read from, waited for a while and always given back."""
+    async def _turn(self, places: asyncio.Semaphore) -> AsyncIterator[None]:
+        """One of the few ``places`` to read from, waited for a while and always given back."""
         try:
-            await asyncio.wait_for(self.slots.acquire(), self.wait_seconds)
+            await asyncio.wait_for(places.acquire(), self.wait_seconds)
         except TimeoutError:
-            raise FlowBusyError(
-                "Other reads of flow figures are running: ask again in a moment"
-            ) from None
+            raise FlowBusyError("Other reads of flows are running: ask again in a moment") from None
         try:
             yield
         finally:
-            self.slots.release()
+            places.release()
 
 
 @contextmanager

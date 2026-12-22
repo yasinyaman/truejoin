@@ -15,10 +15,11 @@ from pathlib import Path
 import pytest
 
 from tests.flows.adapters.test_sqlglot_flow import changed
-from tests.flows.support import EVER, Served, check_served, load_world, moments_of
+from tests.flows.support import EVER, Connection, Served, check_served, load_world, moments_of
 from truejoin.adapters.outbound.flows.flow_store import FileFlowStore, name_of
 from truejoin.application.flows import service as made
 from truejoin.application.flows.service import (
+    LOOKS_AT_ONCE,
     READS_AT_ONCE,
     DatabaseUnsaidError,
     FlowAlteredError,
@@ -299,6 +300,60 @@ async def test_a_question_that_takes_too_long_is_given_up(supply: Served) -> Non
         await impatient.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"])
 
 
+@pytest.mark.parametrize("step", ["connect", "get_tables", "get_table_schema", "disconnect"])
+async def test_a_source_that_stalls_beside_a_statement_is_given_up_and_gives_its_place_back(
+    supply: Served, step: str
+) -> None:
+    await certified(supply)
+    supply.factory.stalled = {step}
+    flows = replace(supply.flows, query_seconds=0.05, wait_seconds=0.05)
+
+    async def given_up(asked) -> None:
+        with pytest.raises(FlowSourceError, match="did not answer .TimeoutError."):
+            await asyncio.wait_for(asked, 5)
+
+    # More of each than have a place: none is left waiting, and none is told it is busy.
+    for _ in range(max(READS_AT_ONCE, LOOKS_AT_ONCE) + 1):
+        await given_up(flows.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"]))
+        await given_up(flows.look("supply-chain", "tedarik"))
+        await given_up(flows.fitting("tedarik"))
+    await given_up(flows.check(SUPPLY.flow, "tedarik"))
+    await given_up(flows.certify(SUPPLY.flow, "tedarik", by="ayse"))
+    supply.factory.stalled = set()
+    assert (await june(supply)).counted.value == 11
+
+
+async def test_a_connection_that_was_not_made_in_time_is_let_go(supply: Served) -> None:
+    await certified(supply)
+
+    class Halfway(Connection):
+        async def connect(self) -> None:
+            await super().connect()
+            await asyncio.Event().wait()  # a pool is open, and its first question hangs
+
+    supply.factory.create = lambda config: Halfway(supply.world, supply.factory)
+    with pytest.raises(FlowSourceError, match="TimeoutError"):
+        impatient = replace(supply.flows, query_seconds=0.05)
+        await asyncio.wait_for(impatient.look("supply-chain", "tedarik"), 5)
+    assert supply.factory.open == 0
+
+
+# -- which account ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("readonly", ["", "reader"])
+async def test_a_database_is_asked_with_its_read_only_account_when_it_has_one(
+    supply: Served, readonly: str
+) -> None:
+    supply.container.settings.databases[0].readonly_username = readonly
+    await supply.flows.check(SUPPLY.flow, "tedarik")
+    await certified(supply)
+    await june(supply)
+    await supply.flows.look("supply-chain", "tedarik")
+    await supply.flows.fitting("tedarik")
+    assert supply.factory.accounts == [readonly or "u"] * 5
+
+
 # -- which database --------------------------------------------------------------------
 
 
@@ -428,6 +483,28 @@ async def test_no_more_than_a_few_reads_ask_at_once_and_the_next_is_told_it_is_b
     assert (await read()).figures.counted.value == 11  # and its place is given back
 
 
+async def test_no_more_than_a_few_look_at_once_beside_the_reads(supply: Served) -> None:
+    await certified(supply)
+    supply.factory.stalled = {"get_tables"}
+    flows = replace(supply.flows, wait_seconds=0.05)
+
+    # The list and one flow share their places, which are not those of the figures.
+    asked = [flows.look("supply-chain", "tedarik") for _ in range(LOOKS_AT_ONCE - 1)]
+    running = [asyncio.create_task(one) for one in (*asked, flows.fitting("tedarik"))]
+    while supply.factory.open < LOOKS_AT_ONCE:
+        await asyncio.sleep(0.01)
+    for one_more in (flows.look("supply-chain", "tedarik"), flows.fitting("tedarik")):
+        with pytest.raises(FlowBusyError):
+            await asyncio.wait_for(one_more, 5)
+    supply.factory.stalled = set()
+    assert (await june(supply)).counted.value == 11
+    for task in running:
+        task.cancel()
+    await asyncio.gather(*running, return_exceptions=True)
+    assert supply.factory.open == 0
+    assert (await flows.look("supply-chain", "tedarik")).match == "exact"
+
+
 async def test_a_read_that_fails_gives_its_place_back(supply: Served) -> None:
     await certified(supply)
 
@@ -444,4 +521,5 @@ async def test_a_read_that_fails_gives_its_place_back(supply: Served) -> None:
 
 def test_the_bounds_are_small_and_fixed() -> None:
     assert (made.READS_AT_ONCE, made.WAIT_SECONDS) == (2, 5.0)
+    assert (made.LOOKS_AT_ONCE, made.QUERY_SECONDS) == (4, 30.0)
     assert moments_of(EVER)["from"] < moments_of(EVER)["to"]

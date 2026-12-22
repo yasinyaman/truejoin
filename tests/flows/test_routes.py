@@ -228,6 +228,15 @@ def test_each_refusal_has_its_status_and_no_sql(site: Site) -> None:
         assert "amount_total" not in gone.text
 
 
+@pytest.mark.parametrize("path", PATHS)
+def test_a_source_that_stalls_is_one_that_did_not_answer(site: Site, path: str) -> None:
+    object.__setattr__(site.served.flows, "query_seconds", 0.05)
+    site.served.factory.stalled = {"get_tables"}
+    down = site.get(path)
+    assert down.status_code == 502
+    assert down.json()["detail"] == "The database 'tedarik' did not answer (TimeoutError)"
+
+
 def test_a_file_changed_by_hand_is_said_to_be_one(site: Site) -> None:
     for file in site.served.folder.glob("*purchase-order*.yaml"):
         file.write_text(file.read_text().replace("state <> 'cancel'", "state = 'done'"))
@@ -241,6 +250,12 @@ def test_a_busy_server_says_when_to_come_back(site: Site) -> None:
     flows.slots._value = 0
     busy = site.get("/flows/supply-chain/metrics")
     assert busy.status_code == 429 and busy.headers["Retry-After"]
+    assert site.get("/flows").status_code == site.get("/flows/supply-chain").status_code == 200
+    for path in PATHS[:2]:
+        # A fresh one each time: a request is a loop of its own here, and a wait binds to one.
+        object.__setattr__(flows, "looks", asyncio.Semaphore(0))
+        busy = site.get(path)
+        assert busy.status_code == 429 and busy.headers["Retry-After"]
 
 
 # -- the trail -------------------------------------------------------------------------

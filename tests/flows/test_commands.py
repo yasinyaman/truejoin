@@ -47,6 +47,12 @@ def test_check_says_what_it_found_and_changes_nothing(desk: Desk) -> None:
     assert desk.served.events() == [] and desk.served.flows.kept() == []
 
 
+def test_the_commands_ask_with_the_read_only_account_when_there_is_one(desk: Desk) -> None:
+    desk.served.container.settings.databases[0].readonly_username = "reader"
+    assert desk.on("check").exit_code == desk.on("certify").exit_code == 0
+    assert desk.served.factory.accounts == ["reader", "reader"]
+
+
 def test_check_fails_on_a_stop(desk: Desk) -> None:
     desk.served.change("UPDATE purchase_order SET currency = 'XXX' WHERE id = 1")
     said = desk.on("check")
