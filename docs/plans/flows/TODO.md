@@ -29,7 +29,7 @@ Boyut: **K** yarım gün, **O** 1–2 gün, **B** 3–5 gün. Tahmindir.
 | A0 | Önkoşullar ve karar | ~0,5 hafta | ADR 18 kabul |
 | A1 | Elle yazılmış tanımdan doğru sayılar (hat) | ~2,5 hafta | Sayılar elle hesaplananla tutuyor mu |
 | A2 | Ekran: aşamalar, geçişler, yeniden oynatma | ~2 hafta | **İlk gösterilebilir sürüm** |
-| A3 | Aşamadan Superset dashboard'una iniş | ~1,5 hafta | Sınır doğru çizildi mi |
+| A3 | Aşamadan Superset dashboard'una iniş, Truejoin üzerinden | ~3,5 hafta | Kimlik ve önbellek sınandı mı |
 | A4 | Canlı değerler ve jetonlar | ~2 hafta | Gecikme ve yük eşikleri |
 | A5 | Akışın otomatik keşfi | ~3 hafta | Ayrılmış dünyalarda ölçüm |
 | A6 | Birden çok veritabanı | ~2 hafta | İki motorlu demo |
@@ -152,36 +152,51 @@ GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
 
 ---
 
-## Faz A3: Superset'e iniş
+## Faz A3: Superset'e iniş, Truejoin üzerinden
 
-### [ ] A3.0 Deneme, koddan önce (O)
-Gerçek Superset 6.1'de (`scripts/dashboard-demo`), sonuç `GUNLUK.md`'ye:
-- Misafir jetonu verebilen **en dar rol** (dashboards F1.9 yöntemi: yetkiler tek tek çıkarılır).
-- Gömülü dashboard konsolun CSP'siyle (yalnız `frame-src` eklenmiş) açılıyor mu; Superset'in kendi çerçeve politikası ne istiyor.
-- Tıklanan aşama ve tarih aralığı dashboard filtresine nasıl geçiyor: en az iki yol denenir, çalışan seçilir.
-- Jetondaki `rls` koşulu grafik sorgularına giriyor mu (toplam, koşullu ve koşulsuz karşılaştırılır).
-- SDK vendor edilmeli mi, yoksa aynı işi yapan küçük bir modül yeter mi.
+`ANALIZ.md` §3b'deki deneme tuttu: Superset Truejoin'e bağlanınca her kullanıcı kendi satırlarını gördü, kişisel kolon maskeli geldi ve okumalar denetim kaydına soranın adıyla düştü. Bu faz onu ürüne taşır. Kural 11: her görev kendi denemesiyle başlar.
 
-### [ ] A3.1 Port ve istemci (O)
-- `ports/dashboard_host.py`: `guest_token(publication, clauses, ttl)`. `adapters/outbound/superset/client.py` uygular; `tests/dashboards/fake_superset.py` genişler.
-- Jeton kısa ömürlü; sunucuda saklanmaz; denetim kaydına "kim, hangi dashboard" yazılır.
+### [x] A3.0 Deneme: Superset Truejoin üzerinden okur (O) — 2026-12-22
+- Superset 6.1.0 kendi sanal ortamında, Truejoin kaynaktan, PostgreSQL 16; betikler `spike/superset/`, kanıt `evidence/`.
+- Aynı soru: `ayse` 350,00, `burak` 999,00, `admin` 1.349,00; `tc_kimlik` maskeli; anahtarı olmayan kullanıcı reddedildi; 33 denetim olayının 11'i `ayse`, 9'u `burak`.
+- **Bulunan açık:** Superset'in sonuç önbelleği açıkken varsayılan ayarla ikinci kullanıcı birincinin satırlarını aldı. `CACHE_IMPERSONATION` ve bağlantıda `impersonate_user` birlikte açılınca almadı (G25).
+- Göstermedikleri `ANALIZ.md` §3b'nin sonunda: kimlik bir anahtar tablosuyla taklit edildi; gömülü panel, zaman dilimi, SQL Lab, raporlar ve yük denenmedi.
 
-### [ ] A3.2 CSP ve ayar doğrulama (K)
-- `frame-src` yalnız `superset.url`'in kökeni; ayar yoksa başlık bugünkü gibi. Test başlığı sabitler.
-- Üretimde `http://` Superset ile derinleşme kapalı.
+### [ ] A3.1 Kimlik: kişi Truejoin'e nasıl taşınır (B) 🛑
+- İki yol denenir, kanıtıyla sahibine gelinir: (a) aynı kimlik sağlayıcının jetonu Superset'ten Truejoin'e geçer; (b) güvenilen bir Superset hesabı, adı verilen kişi adına sorar.
+- (b) yeni bir yetkidir ("başkası adına sorma") ve anahtar kuralını (`domain/governance/keys.py`) etkiler: ADR ister. Denetim olayı hem kişiyi hem aracıyı söylemeli.
+- Ölçüt: anahtar tablosu olmadan §3b'nin tablosu aynı çıkar; Superset hesabı ele geçirilse bile kimsenin göremediği satır görülmez.
 
-### [ ] A3.3 Satır kuralından koşula (O)
-- Çağıranın satır kuralı, profilin dataset kolonları cinsinden bir koşula çevrilir; çevrilemeyen kuralda derinleşme o çağırana kapalıdır ve nedeni söylenir.
-- Maskesi olan çağırana her zaman kapalı.
+### [ ] A3.2 Gömülü panelde kimlik (O)
+- Misafir jetonundaki kullanıcı adı `DB_CONNECTION_MUTATOR`'a geliyor mu; jeton verebilen en dar rol (dashboards F1.9 yöntemi); Superset'in kendi çerçeve politikası; konsolun CSP'si yalnız `frame-src` eklenmiş haliyle.
+- Tıklanan aşama ve tarih aralığının dashboard filtresine geçişi: en az iki yol denenir.
+- Kanıt: iki kullanıcının konsolda açtığı aynı panelin görüntüleri.
 
-### [ ] A3.4 Panel (O)
-- Aşama kartında "Superset'te aç"; panel başında sınır satırı (grafikleri Superset kendi hesabıyla okur).
-- `drill` bağı `#admin/flows`'ta onaylı profiller arasından seçilir.
+### [ ] A3.3 Sürücü paketi (B)
+- Ayrı dağıtım (`integrations/superset/`): `truejoin`'i içe aktarmaz, SQLAlchemy 1.4 ile çalışır, Superset'in ortamına kurulur. Apache-2.0.
+- Denemedeki eksikler: tablo listesi ve kolonlar, parametreler, hata eşlemesi, Superset için motor tanımı (zaman dilimi, tarih işlevleri DuckDB lehçesinde).
+- Truejoin tarafı: `/olap/query` cevabında kolon tipleri (bugün yalnız adlar).
+- Test: Superset'in kendi ortamında, `-m integration`; Superset'in ürettiği SQL biçimlerinden bir küme Truejoin'in doğrulayıcısından geçer (zaman dilimli, filtreli, sıralı, sayfalı).
 
-### [ ] A3.5 Gerçek Superset testi (O)
-- `tests/dashboards/integration` düzeninde: jeton → gömme → koşullu toplam; yetkisiz hesap; süresi dolan jeton.
+### [ ] A3.4 Önbellek koruması (O)
+- Truejoin, Superset'e yayınlamadan ve paneli açmadan önce korumayı **sınar**: aynı soruyu iki kimlikle sorar; cevaplar aynı önbellekten geliyorsa yayınlamaz ve nedenini söyler. Ayarı okumak yetmez: denemede bayrak açık, bağlantı ayarı kapalıyken de sızdı.
+- Test: §3b'nin üç ayarı `tests/dashboards/fake_superset.py` üzerinde ve gerçek Superset'te.
 
-**🛑 Kontrol noktası 3.** Kurallı bir anahtarla açılan panelin toplamı, aynı kuralla Truejoin'in verdiği toplamla aynı.
+### [ ] A3.5 Yayın: profil Truejoin bağlantısına (O)
+- ADR 16'nın paketi bugün kaynağın lehçesinde ve kaynağa bağlı bir dataset yazar. `through` modunda dataset Truejoin bağlantısına bağlanır; ifadeler DuckDB lehçesine çevrilir, çevrilemeyen söylenir.
+- Doğrudan yol olduğu gibi kalır; hangisinin kullanıldığı yayın planında ve panelde yazar.
+
+### [ ] A3.6 Panel ve CSP (O)
+- Aşama kartında "Superset'te aç"; panelin başında okumanın yolu. `frame-src` yalnız `superset.url`'in kökeni; test başlığı sabitler. Üretimde `http://` Superset ile panel kapalı.
+
+### [ ] A3.7 Tek kurulum (O)
+- Compose'da ve Helm'de isteğe bağlı Superset: sürücü kurulu, bağlantı Truejoin'e, iki önbellek ayarı açık, kimlik A3.1'in seçtiği yolla. `scripts/dashboard-demo` bunun başlangıcı.
+- Superset ayrı bir süreçtir (ADR 10 değişmez); Truejoin onu kurar ve sınar, içine almaz.
+
+### [ ] A3.8 Gerçek Superset testi (O)
+- `tests/dashboards/integration` düzeninde: iki kimlik, aynı panel; önbellek açık; süresi dolan kimlik; Truejoin'in tanımadığı kullanıcı.
+
+**🛑 Kontrol noktası 3.** Kuralları farklı iki kişi aynı paneli açar: toplamlar Truejoin'in doğrudan verdikleriyle aynı, önbellek açıkken de; denetim kaydında iki okuma da kendi adlarıyla.
 
 ---
 

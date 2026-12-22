@@ -7,6 +7,21 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | Yerelde, gönderilmedi |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, deneme | PR açık |
 
+## 2026-12-22 — A3.0: Superset Truejoin üzerinden okuyor (deneme)
+
+Sahibin sorusu: Superset proje içine alınabilir mi, ve geçiş nasıl pürüzsüz olur. Kural 11 gereği önce denendi; ürün kodu değişmedi.
+
+**Koşan:** Apache Superset 6.1.0 (kendi sanal ortamı, Python 3.11), Truejoin kaynaktan (`main` @ `d84e1a0`), PostgreSQL 16, `docker/smoke/init.sql`. Sürücü ve yapılandırma `spike/superset/`.
+
+**Görülen** (kanıt `evidence/`, anlatım `ANALIZ.md` §3b): aynı kayıtlı grafik `ayse`'ye 350,00, `burak`'a 999,00 verdi; `tc_kimlik` maskeli geldi; anahtarı olmayan kullanıcı 401 aldı; Truejoin'in denetim kaydında her okuma soranın adıyla.
+
+**Bulunan açık:** Superset'in sonuç önbelleği açıkken varsayılan ayarla `burak`, `ayse`'nin 350'sini önbellekten aldı. Yalnız `CACHE_IMPERSONATION` yetmedi; bağlantıda `impersonate_user` ile birlikte açılınca 999 geldi.
+
+**Tek süreç olmaz:** Superset `sqlglot<29`, `pyarrow<19`; Truejoin `sqlglot>=30`, `pyarrow>=25`.
+
+**Denenmedi:** kimliğin anahtar tablosu olmadan taşınması, gömülü panel, zaman dilimi ve tarih filtreleri, SQL Lab, raporlar, yük.
+
+**Sonuç:** A3 bu yola göre yeniden yazıldı (A3.1–A3.8); G24–G27 eklendi; ADR taslağının 9. maddesi değişti. Platform yönü (Superset kurulumun parçası, her okuma Truejoin'den) sahibin kararı: `ANALIZ.md` §8.
 ## 2026-12-22 — A1.0: zincirli iki dünya (`feat/a1.0-flow-worlds`)
 
 Yalnız test ve plan belgesi; `truejoin/` değişmedi.

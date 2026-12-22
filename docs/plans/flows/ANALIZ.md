@@ -69,6 +69,69 @@ Konsolun CSP'si harfi harfine kopyalanmış bir sayfada, kütüphaneler `npm pac
 5. Cytoscape ve ECharts'ın HTML ipucu CSP'yi gevşetmeden giremez.
 6. Canlı değer için `fetch` ile okunan olay akışı çalışıyor; `EventSource` konsolun kimlik doğrulamasıyla çalışmıyor.
 
+## 3b. Superset Truejoin üzerinden okuyabiliyor mu (deneme, 2026-12-22)
+
+**Soru.** Bugün Superset veritabanını kendi hesabıyla okuyor; satır kuralları, maskeler ve denetim kaydı o okumaları kapsamıyor (ADR 16). Superset veritabanına değil Truejoin'e bağlanırsa ve her okuma grafiği açan kişinin adıyla giderse bu sınır kalkar mı?
+
+**Ne koştu.** Betikler `spike/superset/`, çıktılar `evidence/`. Ürün kodu `main` @ `d84e1a0`; Apache Superset 6.1.0 kendi sanal ortamında (Python 3.11); PostgreSQL 16; veri `docker/smoke/init.sql` (kiracı `a`: 3 satır, 350,00; kiracı `b`: 1 satır, 999,00). Üç örnek anahtar: `ayse` (kiracı `a`'nın satırları), `burak` (kiracı `b`'nin), `admin`.
+
+Önerilen yol (diyagram öneriyi gösterir; çalıştığının kanıtı aşağıdaki tablodur):
+
+```mermaid
+sequenceDiagram
+    participant K as Kişi (ayse)
+    participant S as Superset
+    participant T as Truejoin
+    participant D as Veritabanı
+    K->>S: grafiği aç
+    S->>S: bağlantıya soranın kimliği (DB_CONNECTION_MUTATOR)
+    S->>T: POST /olap/query, ayse olarak
+    T->>T: satır kuralları ve maskeler
+    T->>D: yalnız gereken dilim
+    D-->>T: satırlar
+    T->>T: denetim olayı (actor: ayse)
+    T-->>S: ayse'nin görebildiği
+    S-->>K: grafik
+```
+
+**Görülen.**
+
+| Deneme | Sonuç | Kanıt |
+|---|---|---|
+| Aynı dataset, aynı soru (duruma göre tutar), üç kullanıcı. Superset üçüne de aynı SQL'i üretti | `ayse` 350,00 · `burak` 999,00 · `admin` 1.349,00 | `evidence/same-question-three-users.json` |
+| Aynı kayıtlı grafik, iki kullanıcının oturumunda | 350,00 ve 999,00 | aşağıdaki görüntüler |
+| Kişisel kolon (`tc_kimlik`) | Maskeli geldi (`***0146`); satırlar yine kurala göre | `evidence/mask-and-unknown-user.json` |
+| Truejoin'in tanımadığı bir Superset kullanıcısı | Reddedildi: `Truejoin 401: API key required` | aynı dosya |
+| Truejoin'in denetim kaydı | Her okuma soranın adıyla: 33 olayın 11'i `ayse`, 9'u `burak`; ikisinin bütün okumalarında `row_filtered: true` | `evidence/truejoin-audit.jsonl` (son 14 olay) |
+
+| `ayse` olarak | `burak` olarak |
+|---|---|
+| ![Toplam tutar, ayse olarak: 350,00](evidence/superset-total-as-ayse.png) | ![Toplam tutar, burak olarak: 999,00](evidence/superset-total-as-burak.png) |
+| ![Duruma göre tutar, ayse olarak](evidence/superset-by-state-as-ayse.png) | ![Duruma göre tutar, burak olarak](evidence/superset-by-state-as-burak.png) |
+
+Görüntüler `spike/superset/shots.py` ile, çalışan Superset'ten, her kullanıcı için ayrı oturum açılarak alındı (headless Chrome, 2026-12-22).
+
+**Önbellek: denemenin bulduğu açık.** Superset'in sonuç önbelleği açıldığında, varsayılan ayarlarla ikinci kullanıcı birincinin satırlarını aldı. Sıra: `ayse`, `burak`, yine `ayse`; aynı soru. Kanıt: `evidence/cache.jsonl`.
+
+| Ayar | `ayse` | sonra `burak` |
+|---|---|---|
+| Önbellek açık, başka ayar yok | 350 | **350, önbellekten: yanlış** |
+| `CACHE_IMPERSONATION` bayrağı açık, bağlantıda `impersonate_user` kapalı | 350 | **350, önbellekten: yanlış** |
+| `CACHE_IMPERSONATION` açık **ve** bağlantıda `impersonate_user` açık | 350 | 999, kaynaktan; `ayse` yeniden sorunca 350 önbellekten |
+
+İki ayar birlikte şarttır (G25).
+
+**Neden tek süreç olamıyor.** İki ortamda kurulu sürümler: Superset'te SQLAlchemy 1.4.54, sqlglot 28.10.0, pyarrow 16.1.0; Truejoin'de sqlglot 30.29.0, pyarrow 25.0.1. Superset 6.1.0 `sqlglot<29` ve `pyarrow<19` ister, Truejoin `sqlglot>=30` ve `pyarrow>=25`. "Proje içine almak" aynı kurulumda ikinci bir süreç demektir.
+
+**Bu denemenin göstermedikleri.**
+
+- Kişinin kimliği bir anahtar tablosuyla taklit edildi (`superset_config.py`). Üründe bunun yerini neyin alacağı denenmedi (G24).
+- Superset'teki dört kullanıcı da Superset yöneticisiydi; Superset'in kendi rolleriyle birlikte davranış denenmedi.
+- Yalnız SQL'den yapılmış dataset denendi. Denenmedi: tablo listesinden dataset, SQL Lab, zaman dilimi ve tarih filtreleri, gömülü panel, zamanlanmış rapor ve uyarılar (kimin adıyla koşarlar), eşzamansız sorgular.
+- Veri dört satır; süre ve yük ölçülmedi.
+- Truejoin'in doğrulayıcısı Superset'in ürettiği SQL'i bu iki soru biçiminde kabul etti; her biçimde edeceği gösterilmedi.
+- Sürücü deneme kodudur: parametre almaz, tipleri değerlerden çıkarır (`/olap/query` cevabı kolon tiplerini taşımıyor).
+
 ## 4. Dışarıdan doğrulananlar
 
 - **Superset belgesi dashboard gömmeyi anlatıyor**; `@superset-ui/embedded-sdk` ile yapılır. Önkoşullar: `EMBEDDED_SUPERSET` özellik bayrağı açık; gömen alan adı ve izinli kökenler bir yönetici tarafından tanımlı. ([Superset belgesi](https://superset.apache.org/user-docs/using-superset/embedding))
@@ -189,13 +252,19 @@ Hepsi kaynakta, tek satır ya da kova başına tek satır dönen toplam sorgular
 
 ### 5.7 Superset'e derinleşme
 
-1. Aşamanın bağlı olduğu profil daha önce yayınlanmış bir dashboard'dur (`drill`).
-2. Truejoin sunucusu Superset'ten o dashboard için misafir jetonu ister; jetona çağıranın satır kuralları `rls` koşulu olarak, tıklanan aşama ve zaman aralığı da bağlam olarak konur.
-3. Konsol dashboard'u bir iframe'de açar. CSP'ye yalnız `superset.url` kökeni `frame-src` olarak eklenir; ayar yoksa eklenmez.
-4. Maskesi olan çağırana derinleşme kapalıdır: maske jetonla taşınamaz.
-5. Panelin başında sabit bir satır: bu grafikleri Superset kendi hesabıyla okur.
+Superset iki yoldan okuyabilir:
 
-Bağlamın (tıklanan aşama, tarih aralığı) dashboard filtresine nasıl geçeceği denenmedi; A3.1'in işi. Okuduğum belgeler tek grafiğin gömülmesinden söz etmiyor: panel dashboard gösterir.
+- **Doğrudan** (bugünkü, ADR 16): Superset veritabanını kendi hesabıyla okur; Truejoin'in kuralları o okumaları kapsamaz.
+- **Truejoin üzerinden** (§3b'deki denemeden sonra önerilen): Superset Truejoin'e bir sürücüyle bağlanır ve her okuma grafiği açan kişinin adıyla gider. Satır kuralları, maskeler ve denetim kaydı grafikte de geçerlidir; maskesi olan çağıran da paneli açabilir; veritabanları arası birleştirme Superset'te de çalışır. Misafir jetonuna satır koşulu çevirmek gerekmez.
+
+Akış ekranının paneli ikinci yolu kullanır:
+
+1. Aşamanın bağlı olduğu dashboard tanımda yazar (`drill`).
+2. Konsol dashboard'u bir iframe'de açar. CSP'ye yalnız `superset.url` kökeni `frame-src` olarak eklenir; ayar yoksa eklenmez.
+3. Tıklanan aşama ve zaman aralığı dashboard'a bağlam olarak geçer.
+4. Panelin başında okumanın hangi yoldan yapıldığı yazar.
+
+Denenmedi: gömülü panelde kişinin kimliğinin Superset'e ve oradan Truejoin'e taşınması (A3.2), bağlamın filtreye geçişi, ve kimliğin anahtar tablosu olmadan taşınması (A3.1). Önbellek koruması (G25) olmadan bu yol açılmaz.
 
 ### 5.8 Katmanlar
 
@@ -249,6 +318,10 @@ Bağımlılık kuralı aynı test tarafından denetlenir; `flows` ayrılmış ve
 | G21 | **Yazma yeri** | Çalışma zamanı yalnız `/app/{catalogs,data,logs}` ve `/tmp`'ye yazar | `flows.storage_path` bunların altında; Helm'de kalıcı birim |
 | G22 | **Yeniden başlatma** | Tek replika, `Recreate`: süreç ölünce akış kopar | İstemci yeniden bağlanır; `seq` süreçten bağımsız (yenileme anı) |
 | G23 | **Tarayıcı mantığının sınanması** | Konsolda JavaScript testi yok; testler Python | Hesap sunucuda (yerleşim, jeton sayısı, delta); tarayıcıda yalnız çizim. Çizim için `spike/`daki headless düzeni bir duman testi olur |
+| G24 | **Kişinin kimliğinin Superset'ten Truejoin'e taşınması** | Denemede bir anahtar tablosu vardı; üründe olamaz | İki yol, ikisi de denenmedi: aynı kimlik sağlayıcının jetonunu geçirmek, ya da güvenilen bir Superset hesabının adı verilen kişi adına sormasına izin vermek (yeni bir yetki; ADR ister). A3.1 |
+| G25 | **Superset'te önbellek koruması** | Varsayılan ayarla ikinci kullanıcı birincinin satırlarını aldı (§3b) | `CACHE_IMPERSONATION` ve bağlantıda `impersonate_user` birlikte. Truejoin yayından önce ikisini de sınar, tutmuyorsa yayınlamaz. A3.4 |
+| G26 | **Sürücü ayrı bir dağıtım** | İki ürün aynı Python ortamına kurulamıyor (§3b) | `truejoin`'i içe aktarmayan, SQLAlchemy 1.4 ile çalışan küçük paket; Superset'in ortamına kurulur; Apache-2.0. A3.3 |
+| G27 | **Superset için motor tanımı ve kolon tipleri** | Zaman dilimi ve tarih işlevleri motora özgü SQL ister; `/olap/query` cevabı tip taşımıyor. İkisi de denenmedi | Sürücüyle birlikte bir motor tanımı; cevapta kolon tipleri. A3.3 |
 
 ## 7. Riskler
 
@@ -274,12 +347,13 @@ Veriden ya da denemeden çözülemeyenler. Her birinde varsayılanla ilerlenir.
 | İzometrik görünüm | Yok | Tasarım; işlevi değiştirmez |
 | Ayrılmış dünyaları kim yazar | Geliştiricinin okumadığı bir ajan (dashboards `unseen/` düzeni) | Bağımsızlık |
 | Akışın adı (kod, komut, ekran) | `flows` / "Akışlar" | Ad |
+| Superset hangi yoldan okur | Akış panelinde Truejoin üzerinden; ADR 16'nın doğrudan yolu olduğu gibi kalır | README "BI aracı değildir" diyor. Superset'i kurulumun parçası yapmak ve her okumayı Truejoin'den geçirmek ürünün sözünü değiştirir |
 
 ## 9. Bu analizin sınırları
 
 - §3'teki süreler tek bir ortamdan; kare süresi yazılım çizimiyle ölçüldü. Yerleşim karşılaştırması altı rastgele çizgede yapıldı, gerçek bir akışta değil.
 - Akış tanımı hiçbir veride denenmedi: geliştirme dünyalarında zincirli bir şema yok. §5.2'deki dört tür tasarımdır, ölçüm değil.
-- Superset gömmesini çalıştırmadım; §4 belgelere dayanır. Jeton veren rolün adı, bağlamın filtreye geçişi ve gömülü sayfanın kendi çerçeve politikası A3'te ölçülecek.
+- Superset'te gömmeyi çalıştırmadım; §4'ün o kısmı belgelere dayanır. Çalıştırılan, Superset'in Truejoin üzerinden okuması (§3b); onun göstermedikleri orada yazılı.
 - Yük (G3) hiç ölçülmedi.
 - Süre tahminleri (`TODO.md`) tek kişi, tam zaman varsayımıyla tahmindir.
 - Dış araştırma raporu bu belgeden sonra geldi. Ondan §4'e iki not alındı. Üç yerde bu plan rapordan ayrılır ve nedeni ölçümdür: rapor konsolun ön yüzünü doğrulayamadan React Flow, yedek olarak Cytoscape önerdi (konsol build'siz ve Cytoscape CSP'yi ihlal ediyor, §3); ELK'yı tarayıcıda önerdi (yerleşim sunucuda, §3 madde 3); nesne başına olay kaydını takma kimlikle önerdi (varsayılan yalnız sayılar, §8). Rapor Truejoin'de bir PostgreSQL üst veri deposu varsaydı; yok, konsolun depoları dosya.
