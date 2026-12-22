@@ -4,8 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | model bitti, yerelde; PR yok |
-| `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | PR #15 `feat/a0.3-flows-plan`'a birleşti; `main`'e PR #16 |
+| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | PR #18 açık (`main`'e) |
+| `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
 ## 2026-12-22 — A1.1'in bulduklarından sonra: denemenin deliği ve üç kural
