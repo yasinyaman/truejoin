@@ -75,6 +75,8 @@ class PublishPlan:
     #: What publishing now would write differently from what the BI tool holds.
     changes: tuple[str, ...]
     checks: CheckReport | None
+    #: Where the published dashboard is; None while it is not published.
+    url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,6 +170,7 @@ class Publisher:
                 if state.held.get(key) != value
             ),
             checks=checks,
+            url=None if state is None else state.url,
         )
 
     async def publish(

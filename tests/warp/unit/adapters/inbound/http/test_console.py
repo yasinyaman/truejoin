@@ -95,7 +95,17 @@ def test_the_menu_offers_only_what_the_caller_may_open():
     assert 'id="disconnect"' in account and 'id="change-password"' in account
     assert 'id="view-gate"' in page and "users-self" not in page
     needs = {}
-    for name in ("console", "catalog", "docs", "audit", "keys", "users", "databases", "settings"):
+    for name in (
+        "console",
+        "catalog",
+        "docs",
+        "audit",
+        "keys",
+        "users",
+        "databases",
+        "dashboards",
+        "settings",
+    ):
         script = client.get(f"/ui/{name}.js").text
         for found in re.finditer(r'page\("(\w+)", \{\s*(?:needs: "(\w+)")?', script):
             needs[found.group(1)] = found.group(2)
@@ -106,6 +116,7 @@ def test_the_menu_offers_only_what_the_caller_may_open():
         "keys": "admin",
         "users": "admin",
         "databases": "admin",
+        "dashboards": "admin",
         "settings": "admin",
         "docs": None,
     }
@@ -118,7 +129,7 @@ def test_the_menu_offers_only_what_the_caller_may_open():
     assert asked == ["console"]
 
 
-ADMIN_PAGES = ("databases", "keys", "users", "audit", "settings")
+ADMIN_PAGES = ("databases", "dashboards", "keys", "users", "audit", "settings")
 
 
 def test_every_screen_has_a_head_and_no_form_in_its_side_panel():
@@ -136,12 +147,17 @@ def test_every_screen_has_a_head_and_no_form_in_its_side_panel():
     assert views["admin"].count("<nav") == 1 and "<form" not in views["admin"]
     for name, body in (
         ("catalog", views["catalog"]),
-        *((n, panes[n]) for n in ("keys", "users", "databases")),
+        *((n, panes[n]) for n in ("keys", "users", "databases", "dashboards")),
     ):
         assert f'id="{name}-actions"' in body, name
     assert "keys-preview" not in page  # the rules' preview is inside the form's panel
     # The create forms open in a panel, which says their answers itself.
-    for name, panel in (("keys", "keyPanel"), ("users", "userPanel"), ("databases", "dbPanel")):
+    for name, panel in (
+        ("keys", "keyPanel"),
+        ("users", "userPanel"),
+        ("databases", "dbPanel"),
+        ("dashboards", "dashPanel"),
+    ):
         script = client.get(f"/ui/{name}.js").text
         assert f"if ({panel}.isOpen) return {panel}.say(text, error);" in script, name
     assert "function sidePanel(" in client.get("/ui/carbon.js").text
@@ -194,9 +210,21 @@ def test_administration_is_one_screen_and_the_old_addresses_still_open():
         assert re.search(rf'page\("{name}", \{{\s*needs: "\w+",\s*area: "admin"', script), name
     console = client.get("/ui/console.js").text
     # #keys, #settings/masking and the rest, from before the area, are rewritten in place.
-    assert 'const ADMIN = ["databases", "keys", "users", "audit", "settings"];' in console
+    assert (
+        'const ADMIN = ["databases", "dashboards", "keys", "users", "audit", "settings"];'
+        in console
+    )
     assert "} else if (ADMIN.includes(name)) {" in console
     assert 'history.replaceState(null, "", hashOf(name, ...args));' in console
+
+
+def test_a_dashboard_is_written_over_or_removed_only_where_it_was_said():
+    script = _client().get("/ui/dashboards.js").text
+    # Writing over repeats the request that was refused, not what the form says by then.
+    assert "onclick: () => go(request, true)" in script
+    # One profile, several databases: which one's dashboard goes is picked, and named.
+    assert "databases.length > 1 ? openRemove(p, databases)" in script
+    assert "tr`Remove ${p.table} of ${database} from Superset?`" in script
 
 
 def test_the_console_is_not_in_the_openapi_spec():

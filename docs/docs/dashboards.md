@@ -70,7 +70,13 @@ truejoin dashboard auto -d erp
 ```
 
 This reads the database's catalog and asks it for counts and sums (no rows
-are copied), then:
+are copied). When Truejoin holds an **approved** catalog of the database (the
+console's Catalog screen), that is read too: a relationship it verified
+links two tables the database declares no key between, once the data here
+bears it out (every value of the column is a key of the other table), and the
+profile says that part rests on `catalog`; the reviewed tables' human names
+title the breakdowns ("Satış temsilcisi" for `personel`). A draft catalog is
+not read. Then:
 
 1. lists the tables a dashboard could be made from, with why: a table with
    amounts and a date, or the lines of one (`order lines, lines of orders
@@ -114,7 +120,15 @@ cannot tell which way a currency rate goes: it asks.
 Where no column keeps a line's amount, it offers what the amount may be made
 of: a price times a quantity, less a discount. Other shapes (a percentage off,
 a price per 100 units, a weight less tare) are tried against the documents'
-totals and offered, first, only when the totals bear one out.
+totals and offered, first, only when the totals bear one out. One that holds
+only for the lines of one kind (an invoice's goods, not its deposits) keeps to
+those lines when you pick it.
+
+A fixed-point column with nothing after the point (`NUMBER(8)`) is read as a
+whole number, as Oracle declares its keys. Where a table keeps no amount with
+decimals, such a column is an amount (yen as `NUMERIC(12,0)`) when its values
+go beyond every other table's keys. A table that also keeps a rate with
+decimals is not covered: its whole amounts are not found.
 
 **To see it on made-up data**, `scripts/dashboard-demo/` in the repository
 starts a PostgreSQL with a wholesaler's sales and a Superset beside it (`make
@@ -219,6 +233,35 @@ truejoin profile forget <name>
 that was certified somewhere else is a draft here: `dashboard publish` refuses
 it until `profile certify` is run here, which runs the checks on this
 database.
+
+## From the console
+
+The same walk is on the console's **Administration** screen, under
+**Dashboards** (`/ui#admin/dashboards`), for a key or user with the `admin`
+permission:
+
+1. **Find a dashboard**, pick the database, **Start**. The same questions are
+   asked, one at a time, each choice with what it comes to; **Change** goes
+   back to an answer.
+2. The profile is shown with what each part rests on, and its checks.
+   **Certify and keep** certifies it in the signed-in name and keeps it in
+   `settings.dashboards.storage_path`, where `dashboard auto` finds it too.
+3. Under **Certified profiles**, **Publish** says what Superset holds now,
+   publishes with the same trial and comparison as the command, and shows the
+   totals at the source and a link to the dashboard. A dashboard changed in
+   Superset is listed and written over only with **Write over it**.
+
+The server keeps no conversation: each step sends every answer so far, and
+each answer names its question, how many choices it had and what the picked
+ones said, so an answer is never applied to another question or choice when
+the data changed between two steps (the step answers 409 and the walk starts
+again). Certifying names the digest of the profile that was shown. Every step reads the
+database again, as `dashboard auto` does once. The routes are under
+`{api_prefix}/dashboards` (`dashboards` is a reserved database name), all
+need `admin` and refuse a caller with row rules or masked columns (the walk
+reads every row), and outside development they refuse to write while
+authentication is off. Which Superset, and as whom, stays in the
+configuration file.
 
 ## A profile
 

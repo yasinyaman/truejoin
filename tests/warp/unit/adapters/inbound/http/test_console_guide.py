@@ -31,7 +31,7 @@ LINK = re.compile(r"\[[^\]]+\]\((#[^)\s]+)\)")
 SAME_IN_BOTH = {"SQL"}
 #: What /ui/access answers with, and "manage": any page of Administration.
 NEEDS = {"read", "query", "update", "create", "audit", "admin", "manage", "assistant"}
-ADMIN_PAGES = ("databases", "keys", "users", "audit", "settings")
+ADMIN_PAGES = ("databases", "dashboards", "keys", "users", "audit", "settings")
 
 
 def _labels() -> dict[str, str]:

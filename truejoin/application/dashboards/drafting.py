@@ -14,7 +14,7 @@ import dataclasses
 import datetime as dt
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -111,9 +111,11 @@ class Draft:
 
 
 class _Builder:
-    def __init__(self, dialect: str, found: Survey) -> None:
+    def __init__(self, dialect: str, found: Survey, names: Mapping[str, str] | None = None) -> None:
         self.dialect = dialect
         self.found = found
+        #: An approved catalog's names for tables, in the profile's language.
+        self.names: Mapping[str, str] = names or {}
         self.housekeeping = frozenset(found.housekeeping)
         self.profiles = dict(found.profiles)
         self._aliases = 0
@@ -146,25 +148,38 @@ class _Builder:
                 if profile is None or name in looked or len(looked) >= SUPPOSED_TABLES:
                     continue
                 looked.add(name)
-                if not profile.references and name not in self.found.asked:
-                    supposed = await supposed_references(
-                        profiler, self.profiles, self.housekeeping, name
+                if not profile.declares_keys and name not in self.found.asked:
+                    # A column an approved catalog links is left as the catalog says.
+                    linked = {reference.column for reference in profile.references}
+                    supposed = tuple(
+                        reference
+                        for reference in await supposed_references(
+                            profiler, self.profiles, self.housekeeping, name
+                        )
+                        if reference.column not in linked
                     )
                     if supposed:
-                        profile = dataclasses.replace(profile, references=supposed)
+                        profile = dataclasses.replace(
+                            profile, references=(*profile.references, *supposed)
+                        )
                         self.profiles[name] = profile
                 onward += [reference.table for reference in profile.references]
             level = onward
 
 
-def _titled(reference: Reference) -> str:
+def _titled(reference: Reference, names: Mapping[str, str] | None = None) -> str:
     """What to call the thing a column points at.
+
+    An approved catalog's name for the table comes first (``names``): a reviewer
+    wrote it for people to read.
 
     The column says it better than the table does: ``partner_id`` of a table
     ``res_partner`` is a partner, ``categ_id`` a category (the table spells the
     word out), and ``salesman_id`` of a table of users is a salesman. A column
     that is not named "something, then the key" leaves only the table's name.
     """
+    if names and names.get(reference.table):
+        return names[reference.table]
     mine, key = _words(reference.column), _words(reference.to_column)
     if not key or len(mine) <= len(key) or mine[-len(key) :] != key:
         return _title(reference.table)
@@ -191,6 +206,11 @@ def _in_order(short: str, long: str) -> bool:
 def _how(reference: Reference) -> dict[str, str]:
     if reference.declared:
         return {"source": "schema", "note": "declared foreign key"}
+    if reference.catalogued:
+        return {
+            "source": "catalog",
+            "note": "not declared: approved catalog, borne out by the data",
+        }
     if reference.confirmed:
         return {"source": "human", "note": "not declared: confirmed when asked"}
     return {"source": "data", "note": "not declared: named after that key, every value found"}
@@ -212,13 +232,14 @@ async def draft(
     today: dt.date | None = None,
     compiler: DatasetSqlCompiler | None = None,
     source: SqlReader | None = None,
+    names: Mapping[str, str] | None = None,
 ) -> Draft:
     """A profile for ``candidate``, with what it is unsure of.
 
     Raises:
         DraftError: When the table has no key to tell its rows apart.
     """
-    build = _Builder(dialect, found)
+    build = _Builder(dialect, found, names)
     fact = found.profiles[candidate.table]
     today = today or dt.datetime.now(dt.UTC).date()
     unsure: set[str] = set()
@@ -485,7 +506,7 @@ async def _dimensions(
                 found.append(
                     Breakdown(
                         expr,
-                        _titled(reference),
+                        _titled(reference, build.names),
                         column.distinct or 0,
                         near * _trust(reference) * (column.filled_share(rows) or 0),
                         (join, *more),
@@ -511,7 +532,7 @@ async def _dimensions(
                 found.append(
                     Breakdown(
                         build.column(first, other.name),
-                        f"{_titled(reference)} {_title(other.name).lower()}",
+                        f"{_titled(reference, build.names)} {_title(other.name).lower()}",
                         min(other.distinct or 0, column.distinct or 0),
                         near * ATTRIBUTE * _trust(reference) * (column.filled_share(rows) or 0),
                         (join,),
@@ -546,7 +567,7 @@ async def _dimensions(
                     found.append(
                         Breakdown(
                             expr,
-                            _titled(onward),
+                            _titled(onward, build.names),
                             min(onward_column.distinct or 0, column.distinct or 0),
                             near
                             * HOP
@@ -575,7 +596,7 @@ async def _dimensions(
                     found.append(
                         Breakdown(
                             build.column(second, other.name),
-                            f"{_titled(onward)} {_title(other.name).lower()}",
+                            f"{_titled(onward, build.names)} {_title(other.name).lower()}",
                             min(other.distinct or 0, onward_column.distinct or 0),
                             near
                             * HOP
@@ -614,7 +635,7 @@ async def _dimensions(
                         found.append(
                             Breakdown(
                                 expr,
-                                _titled(third),
+                                _titled(third, build.names),
                                 min(
                                     third_column.distinct or 0,
                                     onward_column.distinct or 0,
@@ -640,13 +661,15 @@ def _source(*references: Reference) -> str:
     """What a breakdown reached through ``references`` rests on."""
     if all(reference.declared for reference in references):
         return "schema"
-    if all(reference.declared or reference.confirmed for reference in references):
+    if all(reference.declared or reference.catalogued for reference in references):
+        return "catalog"
+    if all(r.declared or r.confirmed or r.catalogued for r in references):
         return "human"
     return "data"
 
 
 def _trust(reference: Reference) -> float:
-    return 1.0 if reference.declared or reference.confirmed else SUPPOSED
+    return 1.0 if reference.declared or reference.confirmed or reference.catalogued else SUPPOSED
 
 
 def _delegate(
@@ -1000,7 +1023,7 @@ def with_breakdowns(profile: Profile, picked: Sequence[Breakdown]) -> Profile:
 
     # Drop joins nothing reads, until none is left to drop (one may read another).
     while True:
-        texts = [str(role.get("expr", "")) for role in roles.values()]
+        texts = [str(role.get(part, "")) for role in roles.values() for part in ("expr", "unit")]
         texts += [str(f.get("expr", "")) for f in data.get("filters", [])]
         header = data.get("header") or {}
         texts += [str(v) for v in header.values()]

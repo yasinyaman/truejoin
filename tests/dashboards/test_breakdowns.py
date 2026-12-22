@@ -51,6 +51,16 @@ def test_picked_breakdowns_replace_the_four_and_idle_joins_go() -> None:
         with_breakdowns(profile, [group, clash])
 
 
+def test_a_join_only_the_currency_is_read_from_stays() -> None:
+    from truejoin.domain.dashboards.profile import Profile
+
+    data = load_world("odoo").profile.model_dump(mode="json", exclude_none=True)
+    data["joins"].append(_join("cur", "res_currency", "s.currency_id"))
+    data["roles"]["measure_1"]["unit"] = "cur.name"
+    changed = with_breakdowns(Profile.model_validate(data), [])
+    assert {join.alias for join in changed.joins} == {"s", "cur"}
+
+
 async def test_a_row_is_named_by_the_column_people_read_not_its_code() -> None:
     from truejoin.application.dashboards.drafting import _readable
     from truejoin.domain.dashboards.table_profile import ColumnProfile, TableProfile, ValueCount

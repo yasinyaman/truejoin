@@ -101,7 +101,9 @@ CREATE TABLE siparis (
     siparis_no VARCHAR(16) NOT NULL UNIQUE,
     siparis_tarihi DATE NOT NULL,
     musteri_id INTEGER NOT NULL REFERENCES musteri (id),
-    personel_id INTEGER NOT NULL REFERENCES personel (id),
+    -- The sales rep. Not declared, as in many a database that grew by hand: Truejoin's
+    -- approved catalog (catalogs/, make_catalog.py) says what it points at.
+    personel_id INTEGER NOT NULL,
     durum VARCHAR(12) NOT NULL,
     toplam_tutar NUMERIC(14, 2) NOT NULL DEFAULT 0,
     olusturma_zamani TIMESTAMP NOT NULL
