@@ -4,8 +4,21 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | PR #15 açık (#14 üstüne) |
-| `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | PR #14 açık |
+| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | yerelde |
+| `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | PR #15 `feat/a0.3-flows-plan`'a birleşti; `main`'e PR #16 |
+| `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.1 öncesi: taslak biçimin beş açığı kapatıldı (deneme)
+
+A1.0'ın bıraktığı beş soru (izlenen nesne, aşama sırası, günlüğün kolonları, satır tablosundan geçen bağ, `late.after`) kural 11'e göre önce denendi: iki dünyanın üç akışı düzeltilmiş biçimde yazıldı (`spike/format/`) ve ürün kodu olmayan bir denetimden geçti. Çıktı `evidence/format-check.txt`: üçünde de "nothing left to guess".
+
+**Denemenin gösterdiği:** bir nesnenin izlenen nesneye yolu tahmin edilemiyor. Tedarikte üretimden siparişe en kısa yol sevkiyat üzerinden (2 bağ), doğrusu hammadde hareketi ve mal kabul üzerinden (3 bağ); sevkiyatın ise iki yolu da geçerli. Bu yüzden yol tanımda yazılır (`via`).
+
+**Kararlar** `ANALIZ.md` §5.3'teki tabloda; sahibin onayına açık. Yollar hakem sorgularının join'leriyle elle karşılaştırıldı, aynı.
+
+**Denenmedi:** biçim henüz hiçbir sayı üretmedi (A1.2). A1.0'ın veride olmayan durumları burada da yok.
+
+PR #15 `main`'e değil `feat/a0.3-flows-plan`'a birleşti (PR #14'ten 13 saniye sonra); A1.0'ı `main`'e PR #16 taşıyor. Konsoldan dashboard işini PR #17. Bu dal `main`'i hedefler.
 
 ## 2026-12-22 — A3.0: Superset Truejoin üzerinden okuyor (deneme)
 

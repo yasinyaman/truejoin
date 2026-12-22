@@ -74,9 +74,11 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - Biçimin söylemedikleri `GUNLUK.md`'de; A1.1 onlara karar vermeden başlamamalı.
 
 ### [ ] A1.1 Akış tanımı modeli (O)
-- `domain/flows/flow.py`, `adapters/outbound/flows/flow_files.py`; biçim `truejoin-flow/0` (`ANALIZ.md` §5.3).
-- Onay tanımın özetine bağlıdır: `objects`, `links`, `stages`, `measures`, `late` değişince taslak; `layout`, `drill`, başlıklar değişince değil. Profilin testleri kalıp alınır.
-- Reddedilenler testli: olmayan nesneye bağ, kendine bağ, aşamasız nesne, iki aşamaya aynı kimlik, bilinmeyen tür, `snapshots` aşamasında süre ölçüsü.
+- `domain/flows/flow.py`, `adapters/outbound/flows/flow_files.py`; biçim `truejoin-flow/0`, `ANALIZ.md` §5.3'ün A1.0'dan sonra düzeltilmiş hâli. Denemesi yapıldı: `spike/format/`, `evidence/format-check.txt`.
+- `tests/flows/fixtures` altındaki tanımlar `spike/format/`taki üç dosyayla değişir (tedarik iki akış olur: siparişler ve iş emirleri).
+- Onay tanımın özetine bağlıdır: `follows`, `objects`, `links`, `logs`, `stages` (sırasıyla), `measures`, `late` değişince taslak; `layout`, `drill`, başlıklar değişince değil. Profilin testleri kalıp alınır.
+- Reddedilenler testli: olmayan izlenen nesne; olmayan nesneye ya da kendine bağ; izlenen nesneye varmayan ya da bağları birbirine değmeyen yol; yolu olmayan nesne; hiçbir yolun uğramadığı nesne; iki aşamaya aynı kimlik; türü alanlarıyla tutmayan aşama (`snapshots` izlenen nesnede değil, `history` günlüksüz, günlük başka nesnenin); bilinmeyen tür ya da biçim.
+- Model ifadeleri ayrıştırmaz (domain sqlglot kullanamaz); onu A1.2'nin üreticisi reddeder.
 
 ### [ ] A1.2 Ölçü SQL üretici (B)
 - `ports/flow_sql.py`, `adapters/outbound/sqlglot_flow.py`. Her ölçü (`ANALIZ.md` §5.4) kaynağın lehçesinde bir toplam SELECT; kova başına bir satır.
@@ -85,7 +87,8 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - Bölünen ve birleşen bağlarda çift sayma: bir nesne bir aşamada bir kez sayılır (testi A1.0'ın tuzaklarından).
 
 ### [ ] A1.3 Kontroller (O)
-- `domain/flows/checks.py`, `application/flows/checker.py`: `has_objects`, `stages_cover`, `conserved`, `order_holds`, `link_fans`, `small_groups`. Her biri tek satır dönen toplam sorgusu; sonuç `pass / info / warn / stop`.
+- `domain/flows/checks.py`, `application/flows/checker.py`: `has_objects`, `stages_cover`, `conserved`, `order_holds`, `link_fans`, `small_groups`, `clock_shift` (tek kaynakta da olur: yerel günü değişen an), `excluded_share` (her `counts` koşulunun dışarıda bıraktığı pay).
+- A1.0'ın bulgusu: yanlış bir satır koşulu nesneyi bütünüyle başka aşamaya geçirir ve toplamlar yine tutar. Bunu hiçbir kontrol yakalayamaz; `excluded_share` onu kişinin gözüne koyar. O iki tuzak adıyla raporlanır. Her biri tek satır dönen toplam sorgusu; sonuç `pass / info / warn / stop`.
 - `stop` varken onaylanmaz (adıyla kabul edilmedikçe).
 - Her tuzak en az bir kontrolle yakalanmalı; yakalanmayan tuzak adıyla raporlanır.
 
