@@ -1,0 +1,284 @@
+# Veriden akış ekranı: geliştirme analizi (v1)
+
+Tedarik zinciri ve müşteri akışı gibi süreçleri, Truejoin'in çıkardığı ontoloji ve ilişkilerden çizen, durumu canlı gösteren ve Apache Superset grafiklerine inen ekran. Bu belge gerekçeyi, ölçümleri ve gereklilikleri taşır; iş listesi `TODO.md`'de, karar taslağı `0018-flows-from-a-certified-definition.md`'de.
+
+Depo durumu (2026-12-22): `main` @ `d84e1a0`. Konsoldan dashboard işi (PR #13) `main`'de **değil**: PR #13, `feat/f5.7-unseen-result` dalına, o dal PR #12 ile `main`'e girdikten dört dakika sonra birleşti. O sekiz commit `feat/f5.7-unseen-result` @ `86d39dc`'de duruyor. Aşağıda okunanlar o daldandır; `main`'de olmayanlar ayrıca işaretli.
+
+## 1. Amaç ve ölçüt
+
+Bir kişi konsolda bir akışı açar: aşamalar düğüm, aşamalar arası geçişler kenar. Her aşamada şu an kaç şey beklediğini, kenarlarda ne kadarının ne hızla geçtiğini görür; değerler yenilendikçe ekran değişir. Bir aşamaya tıklayınca o aşamanın dashboard'u Superset'ten açılır.
+
+Başarı iki sayıyla birlikte raporlanır (ADR 16'daki gibi): **akışın sayıları hakemle tutuyor mu** ve **kişiye kaç karar soruldu**. Üçüncü ölçü ekrana aittir: gecikme ve kare süresi (§3, eşikler `TODO.md` A2.0 ve A4.0'da, ölçümden önce yazılır).
+
+### Kapsam dışı (şimdilik)
+
+- **Veritabanına yazan aksiyonlar.** Referans görseldeki "workflow" okları (pompa frekansını artır) Truejoin'in sözüne aykırı: tek, salt-okunur ifade. Ayrı bir ADR ister.
+- Tahmin ve optimizasyon modelleri (görseldeki MODELS katmanı).
+- Coğrafi harita görünümü.
+- Simülasyon: yalnız ekranda "bu aşamanın hızı şu olsaydı" hesabı olarak, en sonda (A7).
+
+## 2. Depoda bulunanlar
+
+| Bulgu | Nerede | Plana etkisi |
+|---|---|---|
+| Konsol build'siz düz JS; Carbon web components vendor edilmiş | `adapters/inbound/http/console/`, `vendor/README.md` | React tabanlı kütüphane giremez; her kütüphane `vendor/` altına tek dosya olarak, sürümü ve lisansıyla girer |
+| CSP: `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'` | `console/__init__.py` | Satır içi stil ekleyen kütüphane ihlal üretir; başka kökenden iframe açılmaz (§3'te ölçüldü) |
+| Konsol başlıkla kimlik doğruluyor (`X-API-Key` ya da `Authorization: Bearer`), `sessionStorage`'da | `console.js` `api()`, `withAuth()` | `EventSource` başlık gönderemez; akış `fetch` ile okunur (§3) |
+| Ontoloji ekranı var: elle SVG, dairesel yerleşim, 80 tablo sınırı, kenar sınıfları `declared / ok / bad / unchecked` | `console/ontology.js` `diagram()` | Çizim dili ve erişilebilirlik kalıbı (`tabindex`, `role`) buradan alınır |
+| Ontoloji veritabanı başına: `GET …/{db}/ontology`; `JoinGraph` kenarının iki ucu da aynı kaynakta | `routes/catalog.py`, `domain/catalog/join_graph.py` | **Veritabanları arası bağ diye bir kavram yok.** Çok kaynaklı akış için yeni bir bağ türü gerekir (G4) |
+| Keşif durum kolonunu, sayılan değerleri, iş tarihini, belge–satır bağını buluyor; kanıtlayamadığını soruyor | `application/dashboards/{discovery,reconciliation,linking,asking}.py`, ADR 17 | Akışın yapı taşları hazır; soru modeli (`domain/dashboards/questions.py`) yeniden kullanılır |
+| Tek kalıp `transactions`; bir seferde tek olgu tablosu | `patterns/transactions.yaml`, TODO "Aynı anda kaç işlem tablosu: 1" | Belgeler arası zincir (sipariş → sevkiyat → fatura) keşfedilmiyor (G2) |
+| Geliştirme dünyalarında tek belge, tek durum kolonu, tek tarih var | `tests/dashboards/fixtures/{odoo,erpnext}/schema.sql`, `scripts/dashboard-demo/satis.sql` | Akış bu dünyalarda **sınanamaz**; zincirli yeni dünyalar gerekir (G12) |
+| Tezgâhın harcanmış dünyalarından `northwind`'de siparişin üç tarihi var (sipariş, istenen, sevk); `dolibarr`'da sipariş ve fatura ayrı tablolar ama aralarında bağ kolonu yok | `bench/discovery/heldout/*/schema.sql` | `milestones` için küçük bir örnek var; `chain` için yok. Bu klasörü keşif kodu ve testleri okuyamaz (bir test denetliyor) |
+| Dashboard rotaları `admin` ister ve satır kuralı ya da maskesi olan çağıranı reddeder | `routes/dashboards.py` `unrestricted()` (`main`'de yok) | Akış rotaları için aynı soru açık (G6) |
+| Superset tarafı yalnız yayın: `assets/import`, okuma, `chart/data`. Embed, misafir jetonu yok | `adapters/outbound/superset/client.py`, `ports/dashboard_host.py` | Derinleşme yeni kod; port genişler |
+| Superset veritabanını kendi hesabıyla okur; satır kuralları, maskeler, denetim kaydı kapsamaz | ADR 16 | Derinleşme bir sınır geçişidir; ekranda söylenir, jetona satır koşulu konur (G8) |
+| WebSocket ve olay akışı yok; yalnız dışa aktarmada `StreamingResponse` | `routes/export.py` | Canlı değer yeni bir uç |
+| Tek süreç, tek replika; `API_WORKERS=1` zorunlu (OLAP açıkken) | `cli/main.py`, `helm/truejoin`, ADR 10 | Süreç içi yayın yeter; aracı (Redis, Kafka) gerekmez. Bağımlılıklarda da yok |
+| `Scheduler` portu ve `ThreadingScheduler`; `mv_*` görünümleri `every N seconds` ile yenilenir | `ports/scheduler.py`, `domain/olap/views.py` | Zamanlanmış hesap için yer var |
+| nginx örneğinde `proxy_buffering on`, `proxy_read_timeout 60s` | `docker/nginx/nginx.conf` | Akış ucu için ayrı `location` gerekir (G10) |
+| Kural: dashboard kodu DuckDB'ye tablo yüklemez; toplam kaynakta hesaplanır | `docs/plans/dashboards/ANALIZ.md` 5.8, TODO kural 9 | Akış ölçüleri de kaynakta toplanır; DuckDB yalnız kaynaklar arası birleştirmede |
+| Planlayıcı filtre varken önce tam tabloyu yüklüyor (500.000 satıra kadar) | dashboards `TODO.md` "Çekirdek notları" | Çok kaynaklı akıştan önce düzelmeli (A6.0) |
+
+## 3. Ölçülenler
+
+Konsolun CSP'si harfi harfine kopyalanmış bir sayfada, kütüphaneler `npm pack` ile indirilip aynı kökenden sunularak denendi. Betikler `spike/` altında; sonuçlar `spike/results.jsonl`.
+
+**Koşul:** Chrome for Testing 159 (headless), 2 çekirdekli bulut konteyneri, GPU yok, 1200×800. Depoya hiçbir şey eklenmedi. Yerleşim karşılaştırması dışında her deneme iki kez koştu; aşağıdaki sayı kaydedilen koşudan, aralık iki koşunun farkıdır. Bu sayılar seçenekleri ayırmak içindir, eşik değildir: kare süreleri sahibin makinesinde yeniden ölçülmeli.
+
+| Deneme | Sonuç |
+|---|---|
+| Cytoscape 3.35.1 (ESM), 300 düğüm / 540 kenar | Çiziyor (150 ms), ama sayfaya satır içi `<style>` ekliyor: **`style-src-elem` ihlali** |
+| ELK 0.12.2 (`elk.bundled.js`), katmanlı yerleşim | 300 / 540: 630 ms; 1.000 / 1.800: 2,8 sn (2,5–2,8). İhlal yok |
+| dagre 3.1.5 (ESM) | 300 / 540: 422 ms; 1.000 / 1.800: 4,5 sn (3,7–4,5). İhlal yok |
+| ECharts 6.1.0, sankey, canvas | İhlal yok. HTML ipucu açılınca **5 `style-src-attr` ihlali**; `renderMode: richText` ile ihlal yok |
+| d3 7.9.2, yalnız yol üretimi | İhlal yok |
+| SVG'de hareket eden jeton: 200 / 1.000 / 5.000 | 60 / 60 / 43 fps (37–43); p95 kare 16,8 / 16,7 / 33 ms |
+| Canvas 2D'de jeton: 200 / 1.000 / 5.000 / 20.000 | 60 / 60 / 42 (42–49) / 18 fps |
+| Düz bir katmanlı yerleşim (en uzun yol + ağırlık merkezi, ~80 satır Python) ile ELK, aynı altı rastgele katmanlı çizgede (22–118 düğüm) | Kenar kesişmesi: 6 / 74 / 252 / 165 / 496 / 32'ye karşı ELK 6 / 68 / 239 / 162 / 477 / 26 (ELK'dan %0–23 fazla). Süre: ≤ 4 ms'ye karşı 32–207 ms |
+| ELK ile yeniden yerleşim: 48 düğüme 1 düğüm eklendi | Ortak kayma çıkarıldıktan sonra eski 48 düğümün **43'ü yer değiştirdi**; ELK'ya eski konumlar ve `INTERACTIVE` seçenekleri verilince 35'i |
+| `fetch` ile olay akışı, `X-API-Key` başlığıyla | 5 olayın 5'i okundu, ihlal yok. `EventSource`: 401, başlık gönderemiyor |
+| Başka kökenden iframe | Engellendi: `frame-src` ihlali (`default-src 'none'`) |
+
+**Bunlardan çıkan:**
+
+1. ELK ve dagre CSP'ye uyuyor, ama 1.000 düğümde ikisi de saniyeler sürüyor: yerleşim her veri gelişinde yeniden hesaplanamaz.
+2. Yeniden yerleşim düğümleri yerinden oynatıyor. "Şema veriye göre şekillensin" isteği yerleşimi baştan hesaplayarak karşılanamaz: konumlar saklanır, yeni düğüm var olanların arasına yerleştirilir (G11). `INTERACTIVE` seçeneklerini yalnız bir kez, bir biçimde denedim; daha iyi ayarı olabilir.
+3. **Yerleşim sunucuda hesaplanabilir.** Düz bir katmanlı yerleşim ELK'nın kesişme sayısına %0–23 yaklaşıyor, milisaniyeler sürüyor, Python'da sınanıyor ve vendor dosyası gerektirmiyor. Sınırı: denediğim çizgelerde kenarlar yalnız komşu katmanlar arasındaydı; geri dönen kenar (iade, yeniden açılma) ve katman atlayan kenar denenmedi. Öneri: yerleşim `domain/flows/layout.py`'de; gerçek akışlarda yetmezse ELK yedek (A2.1 bunu ölçer).
+4. 1.000 jetona kadar SVG de Canvas da 60 fps veriyor; 5.000'de ikisi de düşüyor ve bu ortamda aralarında fark yok. Canvas'a geçmek için elimde kanıt yok: ilk sürüm SVG (ontoloji ekranıyla aynı dil), jeton sayısı sınırlı.
+5. Cytoscape ve ECharts'ın HTML ipucu CSP'yi gevşetmeden giremez.
+6. Canlı değer için `fetch` ile okunan olay akışı çalışıyor; `EventSource` konsolun kimlik doğrulamasıyla çalışmıyor.
+
+## 4. Dışarıdan doğrulananlar
+
+- **Superset belgesi dashboard gömmeyi anlatıyor**; `@superset-ui/embedded-sdk` ile yapılır. Önkoşullar: `EMBEDDED_SUPERSET` özellik bayrağı açık; gömen alan adı ve izinli kökenler bir yönetici tarafından tanımlı. ([Superset belgesi](https://superset.apache.org/user-docs/using-superset/embedding))
+- **Misafir jetonu:** gömen uygulamanın sunucusu `POST /security/guest_token` ile ister, tarayıcıya verir; jeton hangi dashboard'a erişim verdiğini ve satır koşullarını (`rls: [{clause}]`) taşır. SDK sayfaya bir iframe ekler. ([SDK README](https://apache.googlesource.com/superset/+show/HEAD/superset-embedded-sdk/README.md))
+- **Sürüm:** depo Superset 6.1.0 ile sınandı; Apache'nin yayın kataloğunda tarihi 2026-05-13. Dış araştırma raporuna göre 7.0.0 üçüncü sürüm adayında ([etiket](https://github.com/apache/superset/releases/tag/7.0.0rc3)) ve tek grafiğin misafir jetonuyla gömülmesi henüz açık bir PR ([apache/superset#43769](https://github.com/apache/superset/pull/43769)). Bu ikisini kendim doğrulamadım; plan 6.1.0'a ve dashboard gömmeye dayanır.
+- **Değişiklik günlüğü tutan ürünler** (`history` türü için, aynı rapordan): Odoo izlenen alanların eski ve yeni değerini `mail_tracking_value`'da, ERPNext "Track Changes" açık belgelerin farkını `tabVersion`'da tutuyor. İkisi de her kurulumda açık değil ve Odoo'da silinen kaydın günlüğü de siliniyor: varlığı varsayılmaz, veriden bakılır ve sorulur.
+- **OCEL 2.0** (nesne merkezli olay günlüğü, RWTH Aachen, 2023): olay–nesne ve nesne–nesne ilişkilerini ve nesne özniteliklerinin zamanla değişimini taşır; ilişkisel, XML ve JSON biçimleri var. ([belirtim](https://arxiv.org/abs/2403.01975)) Akış tanımının kavramları bununla örtüşecek biçimde seçildi (§5.1); OCEL dışa aktarımı kapsamda değil.
+- Kütüphane sürüm ve lisansları npm kaydından (2026-12-22): ELK `elkjs` 0.12.2 **EPL-2.0 OR GPL-3.0-or-later**; dagre `@dagrejs/dagre` 3.1.5 MIT; Cytoscape 3.35.1 MIT; ECharts 6.1.0 Apache-2.0; d3 7.9.2 ISC; `@xyflow/react` 13.1.0 MIT (React ister).
+
+## 5. Tasarım
+
+### 5.1 Kavramlar
+
+| Kavram | Anlamı | OCEL karşılığı |
+|---|---|---|
+| **Nesne** | Akıştan geçen şey: sipariş, sevkiyat, fatura, fırsat | object |
+| **Aşama** | Bir nesnenin bulunabileceği yer; düğüm | (olaydan türeyen durum) |
+| **Olay** | Bir nesnenin bir aşamaya girdiği an | event |
+| **Geçiş** | İki aşama arasında gözlenen hareket; kenar | directly-follows |
+| **Bağ** | Bir nesnenin başka bir nesneyle ilişkisi (siparişin sevkiyatı) | object-to-object |
+| **Akış tanımı** | Bunları bir veritabanının tablolarına bağlayan, onaylanan dosya | – |
+
+Akış tanımı profilin kardeşidir: keşif önerir, kişi onaylar, onay tanımın özetine bağlıdır, parmak iziyle saklanır ve yeniden tanınır. Geçişler tanımda **yazılmaz**, veriden hesaplanır; tanım yalnız aşamaların nereden okunacağını söyler.
+
+### 5.2 Bir aşamaya giriş anı dört yerden gelebilir
+
+Sıra kanıtın gücüne göredir; her aşama hangisinden geldiğini söyler.
+
+| Tür | Veride ne var | Ne hesaplanabilir | Ne sorulur |
+|---|---|---|---|
+| `milestones` | Tek tabloda birden çok tarih kolonu (sipariş, sevk, fatura tarihi) | Stok, geçiş, aşamada geçen süre | Hangi tarih hangi aşama (sıra veriden: bir tarihin ötekinden önce geldiği satır payı) |
+| `chain` | Birbirine bağlı belgeler, her birinin kendi tarihi | Stok, geçiş, süre; bölünme ve birleşme | Belgeler arası bağ (ADR 17 listesi), her belgede hangi satırlar sayılır |
+| `history` | Değişiklik günlüğü tablosu (nesne, eski, yeni, an) | Hepsi, geri dönüşler dahil | Hangi tablo günlük, hangi kolon nesneyi gösterir |
+| `snapshots` | Yalnız bugünkü durumu tutan kolon | Stok; geçiş yalnız iki okuma arasındaki **net** fark; süre yok | Hangi değerler hangi aşama |
+
+Son satır bir gerekliliktir, tercih değil: geçmişi tutmayan bir tablodan geçmiş çıkmaz (G1). O durumda Truejoin her yenilemede aşama sayılarını kendisi kaydeder; grafik ilk kayıttan itibaren dolar.
+
+### 5.3 Akış tanımı (taslak)
+
+```yaml
+format: truejoin-flow/0
+name: order-to-cash
+dialect: postgres
+objects:
+  order:
+    table: sale_order
+    key: id
+    counts: [{expr: "state <> 'cancel'", evidence: human}]
+  delivery:
+    table: stock_picking
+    key: id
+links:
+  - {from: delivery, to: order, match: {sale_id: id}, evidence: human}
+stages:
+  - {id: ordered,   object: order,    kind: milestones, at: date_order,  evidence: schema}
+  - {id: shipped,   object: delivery, kind: chain,      at: date_done,   evidence: data}
+  - {id: waiting,   object: order,    kind: snapshots,  where: "state = 'sent'", evidence: human}
+measures:
+  amount: {object: order, expr: amount_untaxed, unit: currency_id}
+late:
+  - {stage: shipped, after: commitment_date, evidence: human}   # veri "geç"in ne olduğunu söylemez
+layout:
+  positions: {ordered: [0, 0], shipped: [240, 0], waiting: [0, 120]}
+drill:
+  shipped: {profile: postgres-stock-move-1a2b3c4d5e6f}
+certification: {by: ayse, at: 2026-12-22, digest: …, questions_asked: 4}
+```
+
+- İfadeler profildekiyle aynı izinli listeden geçer (`adapters/outbound/sqlglot_dataset.py`); yeni bir ifade dili yok.
+- Tablo ve kolon adları örnektir. Keşif kodunda ürün kelimesi geçmez; yasak kelime testi akış koduna genişler.
+- `layout` ve `drill` anlatımdır: değişince onay düşmez. `objects`, `links`, `stages`, `measures`, `late` tanımdır: değişince taslak olur.
+
+### 5.4 Ölçüler
+
+Hepsi kaynakta, tek satır ya da kova başına tek satır dönen toplam sorgularıdır; satır taşınmaz.
+
+| Ölçü | Tanım | Hangi türde |
+|---|---|---|
+| Stok | Şu an aşamada bekleyen nesne sayısı (ve tutarı) | hepsi |
+| Giriş, çıkış | Bir zaman kovasında aşamaya giren, aşamadan çıkan | `snapshots` hariç (orada yalnız net fark) |
+| Geçiş hacmi | Kovada A'dan B'ye geçen | `milestones`, `chain`, `history` |
+| Aşamada süre | Ortanca ve yüzde 90 | `milestones`, `chain`, `history` |
+| Geç payı | `late` koşulunu sağlayan pay | `late` tanımlıysa |
+
+**Hakem:** akışın kendi mutabakatı. Bir pencerede `giriş − çıkış = stok farkı` her aşamada tutmalı; aşamaların stok toplamı sayılan nesne sayısına eşit olmalı. Tutmuyorsa eksik bir aşama ya da yanlış bir koşul vardır; kontrol `stop` der (§5.9).
+
+### 5.5 Canlı değerler
+
+- **Kaynak:** zamanlanmış toplama. `Scheduler` her `flows.refresh_interval` saniyede ölçü sorgularını kaynakta koşturur. CDC varsayılan değil (G3).
+- **Yayın:** süreç içi; yeni port `FlowFeed` (yayınla, abone ol). Bugün tek uygulama; aracı gerekirse aynı portun arkasına gelir.
+- **Uç:** `GET {api_prefix}/flows/{name}/feed`, `text/event-stream`, `fetch` ile okunur.
+- **İletiler:**
+
+| Olay | İçerik | Ne zaman |
+|---|---|---|
+| `snapshot` | `seq`, tanımın özeti, her aşamanın ve geçişin ölçüleri, verinin anı | Bağlanınca; `seq` boşluğunda |
+| `delta` | `seq`, yalnız değişen ölçüler | Her yenilemede, değişen varsa |
+| `unknown` | Tanımın bilmediği bir durum değeri ya da bağ, sayısıyla | Görülünce |
+| `stale` | Kaynak okunamadı; son iyi anın zamanı | Hata olunca |
+| `retired` | Tanımın özeti değişti; istemci tanımı yeniden okur | Yeniden onayda |
+| (yorum satırı) | Kalp atışı | 15 sn'de bir |
+
+- Sunucu konuşma tutmaz (dashboard yürüyüşündeki gibi): yeniden bağlanan istemci son `seq`'i söyler, sunucu ya eksik deltaları ya da tam `snapshot` gönderir.
+- **"Veriye göre şekillenme":** onaylı tanımın bilmediği bir değer geldiğinde akış kendiliğinden değişmez. Değer ekranda **onaysız** diye, kesik çizgiyle ve sayısıyla görünür; onaylayana soru olur. Sessizce eklenen bir aşama ADR 13'ün önlediği şeydir.
+
+### 5.6 Ekran
+
+- Konsolda yeni görünüm: **Flows / Akışlar** (`#flows/<ad>`); tanımlama ve onay **Administration** altında (`#admin/flows`), dashboard yürüyüşünün kalıbıyla.
+- Çizim: elle SVG. Düğüm = aşama (ad, stok, kendi ortalamasına göre doluluk); kenar = geçiş (kalınlık = hacim); jeton = kenarda hareket eden nokta.
+- **Jeton bir satır değildir.** Bir jeton `k` nesneyi temsil eder; `k` lejantta yazar. Hız, geçişin ortanca süresinden gelir. Böylece kişi tek tek izlenmez ve jeton sayısı sınırlı kalır (en çok 1.000; §3).
+- Zaman: **canlı** (son pencere) ve **yeniden oynat** (önceden hesaplanmış kovalar üzerinde kaydırıcı).
+- Yerleşim: sunucuda hesaplanır (§3, madde 3), tanıma yazılır; kişi sürükleyip saklayabilir. Yeni düğüm komşularının yanına konur, var olanlar oynamaz.
+- Mantık sunucuda kalır: konumlar, bir jetonun kaç nesne ettiği ve deltalar sunucudan gelir; tarayıcı çizer. Konsolun JavaScript'i için bir test düzeni yok (G23).
+- Aşama kartı: ölçüler, kanıt (`schema / data / reconciliation / human`), okunma anı, "Superset'te aç".
+- Erişilebilirlik: `prefers-reduced-motion` açıksa jeton yok, sayılar var; her düğüm klavyeyle seçilir; gecikme yalnız renkle değil etiketle de söylenir; grafiğin altında aynı verinin tablosu.
+- Referans görseldeki izometrik çizim işlev için gerekmez ve ikon seti ister; ilk sürüm Carbon'un düz dili. Tasarım onayı (🛑) ekran kodundan önce.
+
+### 5.7 Superset'e derinleşme
+
+1. Aşamanın bağlı olduğu profil daha önce yayınlanmış bir dashboard'dur (`drill`).
+2. Truejoin sunucusu Superset'ten o dashboard için misafir jetonu ister; jetona çağıranın satır kuralları `rls` koşulu olarak, tıklanan aşama ve zaman aralığı da bağlam olarak konur.
+3. Konsol dashboard'u bir iframe'de açar. CSP'ye yalnız `superset.url` kökeni `frame-src` olarak eklenir; ayar yoksa eklenmez.
+4. Maskesi olan çağırana derinleşme kapalıdır: maske jetonla taşınamaz.
+5. Panelin başında sabit bir satır: bu grafikleri Superset kendi hesabıyla okur.
+
+Bağlamın (tıklanan aşama, tarih aralığı) dashboard filtresine nasıl geçeceği denenmedi; A3.1'in işi. Okuduğum belgeler tek grafiğin gömülmesinden söz etmiyor: panel dashboard gösterir.
+
+### 5.8 Katmanlar
+
+| Katman | Yeni | Yeniden kullanılan |
+|---|---|---|
+| `domain/flows/` | `flow.py` (tanım, onay özeti), `metrics.py`, `checks.py`, `messages.py`, `layout.py` | `dashboards/fingerprint.py`, `questions.py`, `seal.py` |
+| `ports/` | `flow_store.py`, `flow_feed.py`, `flow_sql.py`; `dashboard_host.py`'ye `guest_token` | `table_profiler.py`, `scheduler.py`, `audit.py` |
+| `application/flows/` | `service.py`, `metrics.py`, `feed.py`, `discovery.py`, `checker.py` | `dashboards/asking.py`, `linking.py`, `reconciliation.py` |
+| `adapters/outbound/` | `flows/flow_files.py`, `flows/flow_store.py`, `flows/inproc_feed.py`, `sqlglot_flow.py` | `superset/client.py` (genişler), `db/profiler.py` |
+| `adapters/inbound/` | `http/routes/flows.py`, `console/flows.js`, `cli/flows.py` | `console/ontology.js`'in çizim yardımcıları |
+
+Bağımlılık kuralı aynı test tarafından denetlenir; `flows` ayrılmış veritabanı adı olur (`dashboards` gibi).
+
+### 5.9 Kontroller
+
+`has_objects`, `stages_cover` (aşama stokları toplamı = sayılan nesne), `conserved` (giriş − çıkış = stok farkı), `order_holds` (bir aşama tarihinin öncekinden önce geldiği satır payı), `link_fans` (bir bağın satır çoğaltıp çoğaltmadığı), `clock_shift` (kaynaklar arası saat farkı), `small_groups` (eşiğin altında kalan aşama). Sonuç dili aynı: `pass / info / warn / stop`.
+
+### 5.10 Güvenlik
+
+- İfadeler izinli listeden geçer; değer SQL metnine yazılmaz.
+- Her akış okuması ve her abonelik bir denetim olayıdır: kim, hangi akış, hangi tablolar, kaç nesne; SQL asla.
+- Kişisel etiketli kolon aşama, kırılım ya da kart alanı olamaz (ADR 16 madde 7'nin uzantısı).
+- Üretimde: `flows` açıkken kimlik doğrulama kapalıysa sunucu açılmaz; `superset.url` `https` değilse derinleşme kapalıdır.
+
+## 6. Gereklilikler (varsayımların dışında)
+
+İsteğin kendisinde olmayan ama onsuz çalışmayacak olanlar. "Kanıt" sütunu §2 ya da §3'e işaret eder.
+
+| # | Gereklilik | Neden | Ne yapılır |
+|---|---|---|---|
+| G1 | **Geçişin kaydı.** Geçmişi olmayan veriden akış çıkmaz | Üç geliştirme şeması da (iki dünya ve demo) yalnız bugünkü durumu ve tek tarihi tutuyor | Dört tür (§5.2); `snapshots` için Truejoin'in kendi kaydı, saklama süresi ayarıyla |
+| G2 | **Belgeler arası bağ keşfi** | Keşif bugün tek olgu tablosu ve onun satırlarını buluyor | Yeni soru türü; bölünen ve birleşen belgeler (kısmi sevkiyat, toplu fatura) için çoka çok bağ |
+| G3 | **Kaynağa yük sınırı.** Canlı değer, üretim veritabanında tekrarlanan sorgu demek | Kural 9: toplam kaynakta | Aralık alt sınırı, sorgu süre sınırı, eşzamanlılık sınırı; izlenen tarih kolonunda dizin yoksa uyarı. CDC (`wal_level=logical`, çoğaltma yetkisi) "DBA adımı yok" kararına aykırı: yalnız portun arkasında, sonra |
+| G4 | **Veritabanları arası bağ ve kimlik eşlemesi** | `JoinEdge` tek kaynaklı | Tanımda `source` alanı; iki kaynağın aynı nesneyi nasıl adlandırdığı sorulur; birleştirme DuckDB'de dilimle (A6) |
+| G5 | **Saat ve saat dilimi** | Kaynakların saatleri farklı olabilir; profilde saat dilimi alanı yok (dashboards F1.5b açık) | Kaynak başına saat dilimi; `clock_shift` kontrolü; ekranda verinin anı |
+| G6 | **Satır kuralı olan çağıran.** Önceden hesaplanmış ortak toplam, kuralı olan birine gösterilemez | `unrestricted()` bugün reddediyor | Varsayılan: reddet. Sonrası sahibin kararı (§9) |
+| G7 | **Küçük grup eşiği** | Tek nesnelik bir aşama ya da jeton bir kişiyi gösterebilir | `flows.min_group`; altındaki sayı "eşiğin altında" diye gösterilir |
+| G8 | **Superset tarafında kurulum** | Gömme varsayılan olarak kapalı (§4) | `EMBEDDED_SUPERSET`, izinli köken, jeton sırrı, jeton verebilen en dar rol (F1.9'daki gibi tek tek çıkarılarak ölçülür), `https` |
+| G9 | **Konsol CSP'sine `frame-src`** | iframe engelleniyor (§3) | Yalnız yapılandırılmış Superset kökeni; test bunu sabitler |
+| G10 | **Ters vekilde akış ucu** | `proxy_buffering on`, okuma zaman aşımı 60 sn | nginx örneğine ve Helm'e akış `location`'ı; 15 sn kalp atışı |
+| G11 | **Kararlı yerleşim** | Yeniden yerleşim 48 düğümün 43'ünü oynattı | Konum tanımda saklanır; artımlı yerleştirme; yerleşim sunucuda |
+| G12 | **Zincirli test dünyaları ve ayrılmış dünyalar** | Var olanlarda akış yok; görülmüş şemalar yanıltmıştı (ADR 17) | En az iki geliştirme dünyası (tedarik, müşteri), elle hesaplanmış sayılar ve tuzaklarla; en az üç ayrılmış dünya, geliştiricinin okumadığı |
+| G13 | **Uzun bağlantıda kimlik** | OIDC jetonu akış açıkken biter | Bitmeden önce yeniden bağlan (`freshToken()`); sunucu süresi dolan jetonda akışı kapatır |
+| G14 | **Eşzamanlılık köprüsü** | DuckDB tek kilit arkasında eşzamansız değil (ADR 11) | Toplama zamanlayıcı iş parçacığında; akış ucu kilidi hiç tutmaz |
+| G15 | **Geç ve SLA tanımı** | Veri neyin "geç" olduğunu söylemez | `late` kişiden gelir (`evidence: human`); yoksa renk yok |
+| G16 | **Silinen ve geriye dönük değişen kayıtlar** | Tarih filigranıyla okuma bunları görmez | Her N yenilemede tam yeniden hesap; fark çıkarsa `snapshot` |
+| G17 | **Paketleme** | Konsolun yeni dosyaları tekerleğe ve çevrimdışı imaja girmeli | `test_packaging`; bir kütüphane vendor edilirse `vendor/README.md` satırı, yenileme betiği, lisans dosyası |
+| G18 | **Yedek kütüphanenin lisansı** (yalnız ELK'ya dönülürse) | `elkjs` EPL-2.0 OR GPL-3.0-or-later; proje Apache-2.0 | Değiştirilmeden, lisans dosyasıyla vendor edilir; dagre (MIT) öteki yedek. Hukuki görüş değildir |
+| G19 | **İki dil ve kılavuz** | Depo kuralı | `tr.js`, `guide.js`, `docs/docs/flows.md`, README satırı ("deneysel"), `llms.txt`, CHANGELOG aynı PR'da |
+| G20 | **Hareketi azalt ve klavye** | Animasyon tek anlatım yolu olamaz | §5.6 |
+| G21 | **Yazma yeri** | Çalışma zamanı yalnız `/app/{catalogs,data,logs}` ve `/tmp`'ye yazar | `flows.storage_path` bunların altında; Helm'de kalıcı birim |
+| G22 | **Yeniden başlatma** | Tek replika, `Recreate`: süreç ölünce akış kopar | İstemci yeniden bağlanır; `seq` süreçten bağımsız (yenileme anı) |
+| G23 | **Tarayıcı mantığının sınanması** | Konsolda JavaScript testi yok; testler Python | Hesap sunucuda (yerleşim, jeton sayısı, delta); tarayıcıda yalnız çizim. Çizim için `spike/`daki headless düzeni bir duman testi olur |
+
+## 7. Riskler
+
+| Risk | Etki | Önlem |
+|---|---|---|
+| Zincir keşfi görülmemiş şemada tutmaz (dashboard keşfinde tutmadı) | Çok soru, yanlış akış | Önce elle yazılmış tanımla hat (A1); eşik önce; ayrılmış dünyalar; kanıtlanamayan sorulur |
+| Canlı sorgular üretim veritabanını yorar | Kaynakta yavaşlama | G3; varsayılan aralık uzun; ölçüm A4.0'da |
+| Animasyon yanlış anlam taşır (jeton = sipariş sanılır) | Yanlış karar | Lejantta `k`; sayı her zaman yanında |
+| Derinleşmede yönetişim farkı gözden kaçar | Kuralın dışında okuma | G8; maskeli çağırana kapalı; ekranda yazılı |
+| Kapsam büyür (aksiyon, simülasyon, harita) | Bitmeyen iş | §1 kapsam dışı; her biri ayrı ADR |
+| Superset'in gömme davranışı sürümle değişir | Derinleşme bozulur | Gerçek Superset testi (dashboards F1.9 düzeni); sürüm sabit |
+
+## 8. Sahibin kararını bekleyenler
+
+Veriden ya da denemeden çözülemeyenler. Her birinde varsayılanla ilerlenir.
+
+| Karar | Varsayılan | Neden karar |
+|---|---|---|
+| Satır kuralı olan çağıran akışı görebilir mi | Hayır (dashboard rotalarıyla aynı) | Görebilmesi kural kümesi başına ayrı hesap ister; bedeli ölçülmedi |
+| `snapshots` kaydı neyi tutar | Yalnız sayıları | Nesne kimliklerini tutmak geçişi tam verir ama Truejoin'i veri saklayan yapar |
+| `flows.min_group` | 5 | Ölçüm değil, politika |
+| Kare eşiği hangi makinede ölçülür | Sahibin dizüstü bilgisayarı | Buradaki sayılar GPU'suz konteynerden |
+| İzometrik görünüm | Yok | Tasarım; işlevi değiştirmez |
+| Ayrılmış dünyaları kim yazar | Geliştiricinin okumadığı bir ajan (dashboards `unseen/` düzeni) | Bağımsızlık |
+| Akışın adı (kod, komut, ekran) | `flows` / "Akışlar" | Ad |
+
+## 9. Bu analizin sınırları
+
+- §3'teki süreler tek bir ortamdan; kare süresi yazılım çizimiyle ölçüldü. Yerleşim karşılaştırması altı rastgele çizgede yapıldı, gerçek bir akışta değil.
+- Akış tanımı hiçbir veride denenmedi: geliştirme dünyalarında zincirli bir şema yok. §5.2'deki dört tür tasarımdır, ölçüm değil.
+- Superset gömmesini çalıştırmadım; §4 belgelere dayanır. Jeton veren rolün adı, bağlamın filtreye geçişi ve gömülü sayfanın kendi çerçeve politikası A3'te ölçülecek.
+- Yük (G3) hiç ölçülmedi.
+- Süre tahminleri (`TODO.md`) tek kişi, tam zaman varsayımıyla tahmindir.
+- Dış araştırma raporu bu belgeden sonra geldi. Ondan §4'e iki not alındı. Üç yerde bu plan rapordan ayrılır ve nedeni ölçümdür: rapor konsolun ön yüzünü doğrulayamadan React Flow, yedek olarak Cytoscape önerdi (konsol build'siz ve Cytoscape CSP'yi ihlal ediyor, §3); ELK'yı tarayıcıda önerdi (yerleşim sunucuda, §3 madde 3); nesne başına olay kaydını takma kimlikle önerdi (varsayılan yalnız sayılar, §8). Rapor Truejoin'de bir PostgreSQL üst veri deposu varsaydı; yok, konsolun depoları dosya.

@@ -1,0 +1,318 @@
+# TODO (v1): veriden akış ekranı
+
+Claude Code için iş listesi. Gerekçe, ölçümler ve gereklilikler (G1–G23) `ANALIZ.md`'de; önce onu okuyun. `spike/` çalışan referanstır, üretim kodu değildir.
+
+**Hedef:** onaylı bir akış tanımından aşamaları, geçişleri ve canlı değerleri gösteren konsol ekranı; aşamadan Superset dashboard'una iniş. Herhangi bir ilişkisel şema, en az elle müdahale.
+
+## Çalışma kuralları
+
+1. Depodaki `CLAUDE.md` geçerlidir ve buradakinden önce gelir. `docs/plans/dashboards/TODO.md`'nin kuralları (1–9) aynen geçerlidir; aşağıdakiler ek.
+2. Her görev bir dal ve bir PR. Sıra: düşen testi yaz → doğru nedenle düştüğünü gör → düzelt → tüm kontroller.
+3. **Ürüne özgü kelime yok.** Yasak kelime testi `flows` kodunu da kapsar (A1.0).
+4. Eşikler ölçümden önce yazılır ve commit'lenir (A2.0, A4.0, A5.0). Test geçsin diye eşik gevşetilmez.
+5. **Akış kodu DuckDB'ye tablo yüklemez.** Ölçü kaynakta toplanır; DuckDB yalnız kaynaklar arası birleştirmede, dilimle (A6).
+6. **Onaysız tanım gösterilmez**, veriden gelen bilinmeyen bir değer onaylı akışı kendiliğinden değiştirmez.
+7. **Hesap sunucuda, çizim tarayıcıda.** Yerleşim, bir jetonun kaç nesne ettiği ve deltalar Python'da hesaplanır ve sınanır.
+8. Konsola kütüphane ancak `vendor/` altına, sürümü ve lisansıyla girer; önce sorulur.
+9. Kullanıcıya görünen her metin `tr(...)` ile ve Türkçesiyle aynı PR'da (`scripts/console_tr/`, `build_console_tr.py`, `console_i18n.py check`).
+10. **🛑 DUR** olan yerde kod yazmadan sahibine sorulur; sormadan önce seçenekler denenir ve kanıtıyla gelinir.
+
+Her görevin sonunda dashboards `TODO.md`'deki beş komut.
+
+Boyut: **K** yarım gün, **O** 1–2 gün, **B** 3–5 gün. Tahmindir.
+
+## Özet
+
+| Faz | Sonuç | Kaba süre | Sonunda |
+|---|---|---|---|
+| A0 | Önkoşullar ve karar | ~0,5 hafta | ADR 18 kabul |
+| A1 | Elle yazılmış tanımdan doğru sayılar (hat) | ~2,5 hafta | Sayılar elle hesaplananla tutuyor mu |
+| A2 | Ekran: aşamalar, geçişler, yeniden oynatma | ~2 hafta | **İlk gösterilebilir sürüm** |
+| A3 | Aşamadan Superset dashboard'una iniş | ~1,5 hafta | Sınır doğru çizildi mi |
+| A4 | Canlı değerler ve jetonlar | ~2 hafta | Gecikme ve yük eşikleri |
+| A5 | Akışın otomatik keşfi | ~3 hafta | Ayrılmış dünyalarda ölçüm |
+| A6 | Birden çok veritabanı | ~2 hafta | İki motorlu demo |
+| A7 | Sonrası | açık | – |
+
+Süreler tek kişi, tam zaman varsayımıyla tahmindir. A1 bitmeden başka faza geçilmez: hat çalışmadan ekranın da keşfin de çıktısı sınanamaz. A3 ve A4 birbirinden bağımsızdır; A5, A1'den sonra her an başlayabilir.
+
+---
+
+## Faz A0: Önkoşullar
+
+### [ ] A0.1 Konsoldan dashboard işi `main`'e (K) 🛑
+- PR #13 `main`'e değil `feat/f5.7-unseen-result`'a birleşti (2026-12-20, PR #12'den dört dakika sonra): sekiz commit o dalda (`86d39dc`), `main`'de yok. `feat/f5.7-unseen-result` → `main` için yeni bir PR gerekir; sahibin işi.
+- Akış yürüyüşü (A5.5) ve Superset'e iniş (A3) onun rotalarını ve ekranını kalıp alır. A1 ona bağlı değil.
+
+### [ ] A0.2 ADR 18 (K) 🛑
+- `0018-flows-from-a-certified-definition.md` taslağı `docs/docs/adr/`'ye (ve `adr/README.md` listesine); `ANALIZ.md` §8'deki yedi kararın varsayılanları onaylanır ya da değişir.
+
+### [x] A0.3 Plan ve deneme depoya (K) — 2026-12-22 (`feat/a0.3-flows-plan`)
+- `docs/plans/flows/{ANALIZ,TODO,GUNLUK}.md`, ADR 18 taslağı ve `spike/`. Yayımlanan siteye girmez (`docs_dir: docs/docs`).
+- ADR taslağı kabul edilene kadar burada durur; `docs/docs/adr/`'ye A0.2 ile geçer.
+
+### [ ] A0.4 Saat dilimi alanı (O)
+- dashboards F1.5b'nin açık işi: profilde saat dilimi yok. Kaynak başına saat dilimi (`databases[].options.timezone`) ve `date_shift` kontrolü. Akışın `clock_shift` kontrolü buna dayanır (G5).
+
+---
+
+## Faz A1: Hat — elle yazılmış tanımdan sayılar
+
+Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz yazarız; A5'te keşfin karşılaştırılacağı beklenen cevaplar olurlar.
+
+### [ ] A1.0 Zincirli iki dünya ve yasak kelime testi (B)
+- `tests/flows/fixtures/{tedarik,musteri}/`: elle yazılmış şema + veri, akış tanımı, **elle hesaplanmış** beklenen sayılar ve tuzaklar (`expected.yaml`). Düzen `tests/dashboards/fixtures` ile aynı; `support.py`'deki `DuckDbSpeaking` kullanılır.
+- **Tedarik:** satınalma siparişi → mal kabul → stok hareketi → üretim → sevkiyat. **Müşteri:** aday → fırsat → teklif → sipariş → fatura → tahsilat, kayıp ve iptal dallarıyla.
+- Dört türün (`milestones`, `chain`, `history`, `snapshots`) her biri en az bir dünyada bulunur.
+- Tuzaklar (her biri bir beklenen sayıyı bozar): kısmi sevkiyat (bir sipariş, iki sevkiyat); toplu fatura (iki sipariş, bir fatura); sevkten sonra iptal; yeniden açılan fırsat; aşama atlayan nesne; geriye tarihli kayıt; boş tarih; iade; gün kayması; silinen kayıt.
+- Yasak kelime testi `truejoin/**/flows` yollarını kapsayacak biçimde genişler.
+- Ürün kodu ya da SQL'i kopyalanmaz.
+
+### [ ] A1.1 Akış tanımı modeli (O)
+- `domain/flows/flow.py`, `adapters/outbound/flows/flow_files.py`; biçim `truejoin-flow/0` (`ANALIZ.md` §5.3).
+- Onay tanımın özetine bağlıdır: `objects`, `links`, `stages`, `measures`, `late` değişince taslak; `layout`, `drill`, başlıklar değişince değil. Profilin testleri kalıp alınır.
+- Reddedilenler testli: olmayan nesneye bağ, kendine bağ, aşamasız nesne, iki aşamaya aynı kimlik, bilinmeyen tür, `snapshots` aşamasında süre ölçüsü.
+
+### [ ] A1.2 Ölçü SQL üretici (B)
+- `ports/flow_sql.py`, `adapters/outbound/sqlglot_flow.py`. Her ölçü (`ANALIZ.md` §5.4) kaynağın lehçesinde bir toplam SELECT; kova başına bir satır.
+- İfadeler `sqlglot_dataset.py`'nin izinli listesinden geçer; onun saldırı girdileri bu üreticiye de verilir.
+- Dört lehçe için metin; PostgreSQL ve MariaDB'de gerçek çalıştırma. SQL Server ve Oracle yalnız metin (dashboards Faz 4 ile aynı sınır).
+- Bölünen ve birleşen bağlarda çift sayma: bir nesne bir aşamada bir kez sayılır (testi A1.0'ın tuzaklarından).
+
+### [ ] A1.3 Kontroller (O)
+- `domain/flows/checks.py`, `application/flows/checker.py`: `has_objects`, `stages_cover`, `conserved`, `order_holds`, `link_fans`, `small_groups`. Her biri tek satır dönen toplam sorgusu; sonuç `pass / info / warn / stop`.
+- `stop` varken onaylanmaz (adıyla kabul edilmedikçe).
+- Her tuzak en az bir kontrolle yakalanmalı; yakalanmayan tuzak adıyla raporlanır.
+
+### [ ] A1.4 Depo, parmak izi, yerleşim (O)
+- `ports/flow_store.py`, `adapters/outbound/flows/flow_store.py`; `settings.flows.storage_path` (yalnız dosyadan). Parmak izi `domain/dashboards/fingerprint.py` ile.
+- `domain/flows/layout.py`: katmanlı yerleşim (en uzun yol + ağırlık merkezi); geri dönen ve katman atlayan kenarlar için kural ve test. Var olan konumlar verilince yalnız yeni düğümler yerleşir: eski düğümlerden yer değiştiren 0 (test).
+
+### [ ] A1.5 Servis, rotalar, komutlar (O)
+```
+truejoin flow check   -d <db> -f akis.yaml
+truejoin flow certify -d <db> -f akis.yaml [--by] [--accept KONTROL]
+truejoin flow show    <ad>
+GET  {api_prefix}/flows                      # onaylı akışlar
+GET  {api_prefix}/flows/{ad}                 # tanım, konumlar, kanıt
+GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
+```
+- `flows` ayrılmış veritabanı adı olur.
+- Yetki: `read`; satır kuralı ya da maskesi olan çağıran reddedilir (varsayılan, G6). Üretimde kimlik doğrulama kapalıysa açılmaz.
+- Her okuma bir denetim olayı (yalnız adlar ve sayılar).
+- `small_groups`: eşiğin altındaki sayı rotadan "eşiğin altında" diye çıkar, sayı olarak değil (G7).
+
+**🛑 Kontrol noktası 1.** İki dünyada bütün ölçüler elle hesaplananla aynı, DuckDB çiftinde ve gerçek PostgreSQL + MariaDB'de. DuckDB'ye yüklenen tablo: 0.
+
+---
+
+## Faz A2: Ekran
+
+### [ ] A2.0 Ekran eşikleri ve tasarım onayı (K) 🛑
+- Eşikler `bench/flows/thresholds.yaml`'a, ölçümden önce:
+
+| Ölçü | Eşik |
+|---|---|
+| CSP ihlali | 0 |
+| Tanım + ilk ölçüler ekranda (50 aşama) | ≤ 2 sn |
+| p95 kare süresi, 1.000 jeton, sahibin makinesi | ≤ 33 ms |
+| `prefers-reduced-motion` açıkken hareket eden öğe | 0 |
+| Klavyeyle ulaşılamayan aşama | 0 |
+
+- Tasarım: düğüm, kenar, kart ve lejantın çizimi sahibine gösterilir; onaydan önce ekran kodu yazılmaz. İzometrik görünüm kapsam dışı (varsayılan).
+
+### [ ] A2.1 Yerleşim gerçek akışlarda (K)
+- A1.0'ın iki dünyasında `layout.py`'nin çıktısı ile ELK'nınki (`spike/`) yan yana: kesişme sayısı ve geri dönen kenarların okunurluğu. ELK belirgin iyiyse (kesişme ≥ 1,5 kat az) vendor kararı sahibine gelir; değilse sunucudaki yerleşim kalır.
+
+### [ ] A2.2 Çizim (B)
+- `console/flows.js`; görünüm `page("flows", …)` ile kaydolur, adresi `#flows/<ad>`. `ontology.js`'in `svg()` yardımcısı ve kenar sınıfları ortak dosyaya alınır.
+- Kılavuz bölümü (`guide.js`) ve Türkçesi **bu PR'da**: `test_console_guide.py` her `page()` için onu kapsayan bir bölüm ister.
+- Düğüm: ad, stok, doluluk; kenar: kalınlık = hacim; kart: ölçüler, kanıt, verinin anı.
+- Grafiğin altında aynı verinin tablosu.
+- Satır içi stil yok (CSP); renkler Carbon tema değişkenlerinden, açık ve koyu.
+
+### [ ] A2.3 Konumu saklama (O)
+- Sürükle ve "konumu sakla": `PUT {api_prefix}/flows/{ad}/layout` (`admin`). Onayı düşürmez; denetim kaydına yazılır.
+
+### [ ] A2.4 Zaman (O)
+- Pencere seçimi ve yeniden oynatma kaydırıcısı; kovalar A1.5'in `metrics` rotasından. Oynatma tarayıcıda yalnız kovalar arasında geçiştir.
+
+### [ ] A2.5 Belgeler (O)
+- `docs/docs/flows.md`, README yetenek satırı ("deneysel"), iki `llms.txt`, CHANGELOG. `mkdocs build --strict`. Kılavuz bölümü ekranı değiştiren her PR'da güncellenir (A2.2–A2.4).
+
+### [ ] A2.6 Duman testi (O)
+- `spike/run.py` düzeniyle: konsol gerçek CSP'siyle açılır, akış çizilir, ihlal sayısı ve kare süresi okunur. `-m integration` altında; CI'da tarayıcı yoksa atlanır.
+
+**🛑 Kontrol noktası 2, ilk gösterilebilir sürüm.** Sahibi ekranı iki dünyada görür; A2.0 eşikleri raporlanır.
+
+---
+
+## Faz A3: Superset'e iniş
+
+### [ ] A3.0 Deneme, koddan önce (O)
+Gerçek Superset 6.1'de (`scripts/dashboard-demo`), sonuç `GUNLUK.md`'ye:
+- Misafir jetonu verebilen **en dar rol** (dashboards F1.9 yöntemi: yetkiler tek tek çıkarılır).
+- Gömülü dashboard konsolun CSP'siyle (yalnız `frame-src` eklenmiş) açılıyor mu; Superset'in kendi çerçeve politikası ne istiyor.
+- Tıklanan aşama ve tarih aralığı dashboard filtresine nasıl geçiyor: en az iki yol denenir, çalışan seçilir.
+- Jetondaki `rls` koşulu grafik sorgularına giriyor mu (toplam, koşullu ve koşulsuz karşılaştırılır).
+- SDK vendor edilmeli mi, yoksa aynı işi yapan küçük bir modül yeter mi.
+
+### [ ] A3.1 Port ve istemci (O)
+- `ports/dashboard_host.py`: `guest_token(publication, clauses, ttl)`. `adapters/outbound/superset/client.py` uygular; `tests/dashboards/fake_superset.py` genişler.
+- Jeton kısa ömürlü; sunucuda saklanmaz; denetim kaydına "kim, hangi dashboard" yazılır.
+
+### [ ] A3.2 CSP ve ayar doğrulama (K)
+- `frame-src` yalnız `superset.url`'in kökeni; ayar yoksa başlık bugünkü gibi. Test başlığı sabitler.
+- Üretimde `http://` Superset ile derinleşme kapalı.
+
+### [ ] A3.3 Satır kuralından koşula (O)
+- Çağıranın satır kuralı, profilin dataset kolonları cinsinden bir koşula çevrilir; çevrilemeyen kuralda derinleşme o çağırana kapalıdır ve nedeni söylenir.
+- Maskesi olan çağırana her zaman kapalı.
+
+### [ ] A3.4 Panel (O)
+- Aşama kartında "Superset'te aç"; panel başında sınır satırı (grafikleri Superset kendi hesabıyla okur).
+- `drill` bağı `#admin/flows`'ta onaylı profiller arasından seçilir.
+
+### [ ] A3.5 Gerçek Superset testi (O)
+- `tests/dashboards/integration` düzeninde: jeton → gömme → koşullu toplam; yetkisiz hesap; süresi dolan jeton.
+
+**🛑 Kontrol noktası 3.** Kurallı bir anahtarla açılan panelin toplamı, aynı kuralla Truejoin'in verdiği toplamla aynı.
+
+---
+
+## Faz A4: Canlı değerler
+
+### [ ] A4.0 Eşikler ve yük ölçüm düzeni (K)
+`bench/flows/thresholds.yaml`'a, ölçümden önce:
+
+| Ölçü | Eşik |
+|---|---|
+| Kaynaktaki değişikliğin ekrana gelmesi | ≤ yenileme aralığı + 2 sn |
+| Bir yenilemenin kaynaktaki toplam sorgu süresi | ≤ aralığın %10'u |
+| Yeniden bağlanmada kaybolan ya da iki kez uygulanan delta | 0 |
+| 50 abone açıkken bir yenilemenin yayın süresi | ≤ 1 sn |
+| Kilit tutan akış bağlantısı | 0 |
+
+### [ ] A4.1 `FlowFeed` portu (O)
+- `ports/flow_feed.py` (yayınla, abone ol, son `seq`); `adapters/outbound/flows/inproc_feed.py`. Yavaş abone yayını bekletmez: kuyruğu dolan abone düşürülür ve yeniden bağlanınca `snapshot` alır.
+
+### [ ] A4.2 Zamanlanmış toplama (B)
+- `application/flows/feed.py`: `Scheduler` ile her `flows.refresh_interval`'da ölçü sorguları; öncekiyle fark → `delta`. Alt sınır ve eşzamanlılık sınırı ayarda (G3); izlenen tarih kolonunda dizin yoksa `check` uyarır.
+- Her N yenilemede tam yeniden hesap (G16).
+- `snapshots` türü için sayıların kaydı: `flows.storage_path` altında, `flows.keep_days` ile. Yalnız sayılar (varsayılan).
+- Tanımın bilmediği durum değeri ya da bağ → `unknown`.
+- Kaynak okunamazsa `stale`; sunucu düşmez.
+
+### [ ] A4.3 Akış ucu (O)
+- `GET {api_prefix}/flows/{ad}/feed`, `text/event-stream`; iletiler `domain/flows/messages.py` (`ANALIZ.md` §5.5). 15 sn kalp atışı.
+- `Last-Event-ID` ya da `?after=seq` ile yeniden bağlanma; `seq` yenileme anından türer, süreçten bağımsız (G22).
+- Kimlik süresi dolunca bağlantı kapanır (G13). Abonelik açılışı ve kapanışı denetim kaydına.
+- Akış ucu DuckDB kilidini tutmaz (G14); testi `tests/e2e/test_one_process.py` yanında.
+
+### [ ] A4.4 Konsol (B)
+- `fetch` + akış okuyucu (`EventSource` değil); jeton bitmeden `freshToken()` ile yeniden bağlanma.
+- Jetonlar: sayısı ve hızı sunucudan; en çok 1.000; lejantta bir jetonun kaç nesne ettiği.
+- `unknown` kesik çizgiyle ve "onaysız" etiketiyle; `stale` ekranda son iyi anın zamanıyla.
+- `prefers-reduced-motion`: jeton yok, sayılar güncellenir.
+
+### [ ] A4.5 Vekil ve Helm (K)
+- `docker/nginx/nginx.conf`: akış ucu için `proxy_buffering off` ve uzun okuma süresi olan `location`. Helm değerleri ve `helm/snapshots`.
+
+### [ ] A4.6 Ölçüm (O)
+- A4.0 eşikleri; yük gerçek PostgreSQL'de 1 ve 5 milyon satırla (dashboards F4.3'ün üreteci gelince onunla). Sonuç `bench/flows/README.md` ve `GUNLUK.md`.
+
+**🛑 Kontrol noktası 4.** Eşikler tutmuyorsa: aralık mı uzar, ölçü mü sadeleşir, CDC mi gerekir? Sahibiyle karar.
+
+---
+
+## Faz A5: Otomatik keşif
+
+### [ ] A5.0 Ölçüm düzeni ve eşikler, koddan önce (O)
+- `bench/flows/score.py`: öneriyi elle yazılmış tanımla **verdikleri sayılar üzerinden** karşılaştırır.
+- En az üç **ayrılmış dünya**, geliştiricinin okumadığı (dashboards `unseen/` düzeni); keşif kodu ve testleri o klasörü okuyamaz (test).
+- Eşikler:
+
+| Ölçü | Eşik |
+|---|---|
+| Beklenen nesne tabloları ilk 5 adayda | her şemada |
+| Belgeler arası bağ doğru | ≥ %90 |
+| Aşama doğru (hangi tarih ya da değer hangi aşama) | ≥ %80 |
+| Yanlış ama işaretlenmemiş | 0 |
+| Soru, nesne başına | ≤ 3 (anahtar bildiren), ≤ 6 (bildirmeyen) |
+| `conserved` ve `stages_cover` tutan öneri | hepsi |
+| Onaysız gösterim | **yasak** |
+
+### [ ] A5.1 Nesne adayları (O)
+- `application/flows/discovery.py`: `dashboards/discovery.py`'nin `survey()`'i bir akışta birden çok belge sunacak biçimde kullanılır. Aday: tarihi olan ve başka bir belgeye bağlanan ya da durum taşıyan tablo.
+
+### [ ] A5.2 Aşama adayları (O)
+- `milestones`: bir tablonun iş tarihleri; sıra veriden (bir tarihin ötekinden önce geldiği satır payı). Geleceğe uzanan tarih aşama değil, söz verilen tarihtir (`late` adayı).
+- `snapshots`: durum kolonu `reconciliation._states` ile; hangi değerin hangi aşama olduğu sorulur.
+
+### [ ] A5.3 Belgeler arası bağ (B)
+- Kanıt sırası: bildirilmiş anahtar; iki belgeyi bağlayan ara tablo; onaylı kataloğun doğrulanmış ilişkisi; kalanı ADR 17 listesiyle sorulur (`linking.py`).
+- Bölünme ve birleşme: bağın iki yöndeki çokluğu veriden ölçülür ve tanıma yazılır.
+
+### [ ] A5.4 Günlük tablosu adayları (O)
+- `history`: bir nesnenin anahtarını, bir an ve iki değer taşıyan tablo. Aday listesi veriden; hangisinin günlük olduğu sorulur.
+
+### [ ] A5.5 Sorular ve tek onay (B)
+```
+truejoin flow auto -d <db> [-o dosya] [--lang] [--by] [--no-input]
+```
+- Sorular seçenekli ve etkisiyle ("bu bağla 412 siparişin 398'i bir sevkiyata ulaşıyor").
+- Tek ekran: nesneler, bağlar, aşamalar, her birinin kanıtı; kontroller. Konsolda `#admin/flows`, dashboard yürüyüşünün kuralıyla (sunucu konuşma tutmaz, uymayan adım 409).
+
+### [ ] A5.6 Yeniden tanıma (K)
+- Parmak izi tutan onaylı tanım taslak olarak uygulanır, kontroller bu veride koşar, tek onay.
+
+### [ ] A5.7 Ayrılmış dünyalarda tek çalıştırma (O)
+- Keşif dondurulur, bir kez koşulur, sonuç olduğu gibi yazılır.
+
+**🛑 Kontrol noktası 5.** Eşikler tutmuyorsa hangi basamağın yetmediği yazılır ve durulur.
+
+---
+
+## Faz A6: Birden çok veritabanı
+
+### [ ] A6.0 Planlayıcı: filtre varken önce dilim (B)
+- dashboards `TODO.md` "Çekirdek notları"ndaki iş. Bugün 500.000 satıra kadar tam yükleme; çok kaynaklı akıştan önce düzelmeli.
+
+### [ ] A6.1 Tanımda kaynak ve kaynaklar arası bağ (O)
+- Nesnede `source`; iki kaynağın aynı nesneyi nasıl adlandırdığı sorulur (G4). `JoinEdge` değişmez: bu bağ katalogda değil, akış tanımında yaşar.
+
+### [ ] A6.2 Kaynaklar arası ölçü (B)
+- Her kaynak kendi toplamını verir; DuckDB'de yalnız anahtar dilimleri birleştirilir. Tablo yüklenmez (test sayar).
+- Bu yol çağıranın görünümünden geçer (ADR 12): satır kuralı kararı (G6) burada yeniden ele alınır.
+
+### [ ] A6.3 `clock_shift` (K)
+- İki kaynağın saat farkı; aşama sırasını bozan pay.
+
+### [ ] A6.4 İki motorlu dünya ve demo (O)
+- PostgreSQL + MySQL; `scripts/demo` düzeninde.
+
+---
+
+## Faz A7: Sonrası (sırasız)
+
+- [ ] Ekranda "bu aşamanın hızı şu olsaydı" hesabı; veritabanına yazmaz
+- [ ] Listeden seçimi yerel modele yaptırma (dashboards ölçümünde isabet %60'tı; kazanç ölçülmeden bağlanmaz)
+- [ ] CDC uyarlayıcısı, ölçü kaynağının arkasında
+- [ ] Aracı uyarlayıcısı, `FlowFeed`'in arkasında (birden çok replika gerekirse)
+- [ ] Satır kuralı başına ayrı hesap (G6)
+- [ ] OCEL 2.0 dışa aktarım
+- [ ] İzometrik görünüm; harita görünümü
+- [ ] Aksiyonlar (🛑 ayrı ADR; salt-okunur sözü değişir)
+
+## Açık sorular (varsayılanla ilerlenir)
+
+`ANALIZ.md` §8'deki tablo. Kesinleşme: A0.2.
+
+## Başlatma
+
+```
+docs/plans/flows/ANALIZ.md ve TODO.md dosyalarını oku. CLAUDE.md kuralları önceliklidir.
+Yalnız A1.0'ı yap: tests/flows/fixtures altında iki dünyayı, elle hesaplanmış beklenen
+sayıları ve tuzakları yaz; yasak kelime testini flows yollarına genişlet. Tüm kontrolleri
+çalıştır, TODO'daki kutuyu işaretle, CHANGELOG'u güncelle ve dur. Push etme.
+```

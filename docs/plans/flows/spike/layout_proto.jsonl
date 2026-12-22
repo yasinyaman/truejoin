@@ -1,0 +1,6 @@
+{"seed": 1, "nodes": 22, "edges": 30, "unordered": 21, "barycentre": 6, "ms": 0.3}
+{"seed": 2, "nodes": 43, "edges": 78, "unordered": 192, "barycentre": 74, "ms": 0.8}
+{"seed": 3, "nodes": 55, "edges": 135, "unordered": 462, "barycentre": 252, "ms": 1.5}
+{"seed": 4, "nodes": 73, "edges": 137, "unordered": 409, "barycentre": 165, "ms": 1.6}
+{"seed": 5, "nodes": 118, "edges": 246, "unordered": 1260, "barycentre": 496, "ms": 3.4}
+{"seed": 6, "nodes": 31, "edges": 53, "unordered": 68, "barycentre": 32, "ms": 0.5}
