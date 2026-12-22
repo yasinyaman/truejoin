@@ -374,6 +374,30 @@ async def test_a_source_that_stalls_beside_a_statement_is_given_up_and_gives_its
     assert (await june(supply)).counted.value == 11
 
 
+@pytest.mark.parametrize(
+    "step", ["connect", "get_tables", "get_table_schema", "statement", "disconnect"]
+)
+async def test_a_driver_that_will_not_be_given_up_holds_nothing_up(
+    supply: Served, step: str
+) -> None:
+    # asyncpg, cancelled on a connection that went silent, waits on that connection.
+    await certified(supply)
+
+    async def statement(sql: str) -> None:
+        await supply.factory.reached("statement")
+
+    supply.factory.before = statement
+    supply.factory.stalled, supply.factory.stubborn = {step}, True
+    flows = replace(supply.flows, query_seconds=0.05, wait_seconds=0.05)
+    for _ in range(READS_AT_ONCE + 1):
+        with pytest.raises(FlowSourceError, match="TimeoutError"):
+            await asyncio.wait_for(
+                flows.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"]), 5
+            )
+    supply.factory.stalled = set()
+    assert (await june(supply)).counted.value == 11
+
+
 async def test_a_connection_that_was_not_made_in_time_is_let_go(supply: Served) -> None:
     await certified(supply)
 

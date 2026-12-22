@@ -389,12 +389,20 @@ class WorldsFactory:
         self.before: Callable[[str], Awaitable[None]] | None = None
         #: The steps beside a statement at which the source stops answering for good.
         self.stalled: set[str] = set()
+        #: Whether such a step does not end at once when it is given up.
+        self.stubborn = False
         #: The account each connection was made with, in turn.
         self.accounts: list[str] = []
 
     async def reached(self, step: str) -> None:
         if step in self.stalled:
-            await asyncio.Event().wait()
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                if not self.stubborn:
+                    raise
+                # As a driver that tells the server it gives up, and waits to be heard.
+                await asyncio.Event().wait()
 
     def create(self, config: Any) -> Connection:
         self.accounts.append(config["username"] if isinstance(config, dict) else config.username)

@@ -18,7 +18,7 @@ import asyncio
 import logging
 import math
 import re
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Coroutine, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
@@ -27,6 +27,7 @@ from typing import Any, Literal
 
 from truejoin.application.dashboards.service import DIALECT_OF, facts_of
 from truejoin.application.flows.checker import FlowChecker
+from truejoin.application.flows.patience import in_time
 from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusable_here
 from truejoin.application.flows.statements import Statements
 from truejoin.application.settings import DatabaseConfig, Settings
@@ -237,9 +238,9 @@ class Flows:
             finally:
                 await self._in_time(gateway.disconnect())
 
-    async def _in_time[T](self, asked: Awaitable[T]) -> T:
+    async def _in_time[T](self, asked: Coroutine[Any, Any, T]) -> T:
         """What a source answers, given up when it takes too long."""
-        return await asyncio.wait_for(asked, self.query_seconds)
+        return await in_time(asked, self.query_seconds)
 
     def _refuse_withheld(self, flow: Flow, config: DatabaseConfig) -> None:
         """Refuse a flow over a table this server serves to nobody: its figures would."""
@@ -488,7 +489,7 @@ class _Asking:
         query = self.compiled.query(figure, of)
         moments = {"at": self.end, "from": self.start, "to": self.end}
         values = query.bind({name: moments[name] for name in query.moments})
-        rows = await asyncio.wait_for(self.gateway.execute_query(query.sql, values), self.seconds)
+        rows = await in_time(self.gateway.execute_query(query.sql, values), self.seconds)
         # Oracle and others hand column names back in their own case.
         return [{str(name).lower(): value for name, value in row.items()} for row in rows]
 
