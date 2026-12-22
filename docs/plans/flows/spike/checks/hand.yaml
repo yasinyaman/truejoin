@@ -1,0 +1,142 @@
+# Worked out by hand from the two worlds' data.sql before trial.py was run; nothing here was
+# copied from a run. For A1.3: what each check should say of the definitions as they are,
+# and of a definition with one mistake planted in it. The thresholds are at the end.
+#
+# Since A1.0 named a check for each trap, the definition format changed (one followed
+# object, routes, four counting rules, division). So the first question is which traps a
+# definition can still fall into at all.
+
+# ---- the definitions as they are ---------------------------------------------------------
+supply-chain:
+  has_objects: {objects: 11, stages_never_entered: 0}            # 12 orders, P009 cancelled
+  stages_cover: {in_no_stage: 0}
+  # A dated entry is dropped when a later stage was entered at or before it (rule 3).
+  # Entries before dropping: requested 11, approved 8, received 7, stored 7, produced 5,
+  # delivered 5, returned 1. Dropped: P008's approval (06-05, received 05-29).
+  order_holds: {approved: {entries: 8, dropped: 1}}              # every other stage: 0 dropped
+  link_fans: {material_of_production: 2}                         # productions 2 and 3 used two moves each
+  # Documents that count, those that leave by no route, those that only lead to a record
+  # that does not count (receipt 9, move 9, production 5, delivery 26: all P009's).
+  routes_reach:
+    receipt:    {documents: 8, no_route: 0, not_counting: 1}
+    move:       {documents: 9, no_route: 0, not_counting: 1}
+    production: {documents: 5, no_route: 0, not_counting: 1}
+    delivery:   {documents: 7, no_route: 0, not_counting: 1}
+    return:     {documents: 1, no_route: 0, not_counting: 0}
+  excluded:                                                      # rows a condition leaves out, of the table's
+    "order: state <> 'cancel'": [1, 12]
+    "move: state = 'done'": [1, 10]
+    "production: state = 'done'": [2, 7]
+  unclaimed: {stock_picking: [1, 17]}                            # picking 10, not done: nobody's object
+  undated: {received: 0}
+  units: {amount: 1}                                             # TRY only
+  small_groups: 6                                                # as_of: 2, 1, 0, 2, 1, 4, 1; the empty one is not small
+  clock_shift: {offset_minutes: 180, shifted: 2, entries: 43}    # P006: 05-31 22:30 and 06-05 22:30
+work-orders:
+  has_objects: {objects: 10, stages_never_entered: 0}
+  stages_cover: {in_no_stage: 0, in_several: 0}
+lead-to-payment:
+  has_objects: {objects: 12, stages_never_entered: 0}
+  stages_cover: {in_no_stage: 0}
+  order_holds: {}                                                # nothing dropped
+  link_fans: {invoice_of_order: 2}                               # INV-01 bills two orders
+  routes_reach:
+    opportunity: {documents: 10, no_route: 0, not_counting: 0}
+    quotation:   {documents: 8, no_route: 0, not_counting: 0}
+    order:       {documents: 6, no_route: 0, not_counting: 0}
+    invoice:     {documents: 3, no_route: 0, not_counting: 0}
+    payment:     {documents: 2, no_route: 0, not_counting: 0}
+  log_orphans: {opportunity_log: [2, 16], order_log: [0, 1]}     # v07 and v10 are OPP-13's, deleted
+  nobodys: {billed: ["0.00", "5400.00"]}
+  excluded:
+    "quotation: docstatus = 1": [1, 9]
+    "order: docstatus IN (1, 2)": [0, 6]
+    "payment: docstatus = 1": [1, 3]
+  undated: {paid: 0, billed: 0}
+  units: {amount: 1}
+  small_groups: 8
+  clock_shift: {offset_minutes: 0, shifted: 0}
+
+# ---- one mistake planted, and what must say so ---------------------------------------------
+planted:
+  # The trap `skipped_stage`: the delivery's straight route to its order left out.
+  no_straight_route:
+    figure: {inflow_june_delivered: 3}                           # the trap's wrong figure; right is 4
+    routes_reach: {delivery: {documents: 7, no_route: 1, not_counting: 1}}
+    says: warn
+  # The trap `consolidated_invoice` as it can still happen: the lines' share left out.
+  no_share:
+    link_fans: {invoice_of_order: 2}
+    says: warn                                                   # a measure is divided by counting lines
+  # Stages written in the wrong order: received before approved.
+  stages_swapped:
+    order_holds: {received: {entries: 7, dropped: 5}}            # P001, P002, P003, P004, P006
+    says: stop
+  # An object that counts and stands nowhere: P011 with no date_order.
+  no_first_date:
+    stages_cover: {in_no_stage: 1}
+    says: warn
+  # A state no stage of a present-state flow covers: waiting written as state = 'ready'.
+  state_not_covered:
+    stages_cover: {in_no_stage: 1, in_several: 0}                # work order 11, pending
+    says: warn
+  # A stage nothing ever enters: the log's value written wrong (Closed for Lost).
+  wrong_log_value:
+    has_objects: {objects: 12, stages_never_entered: 1}
+    says: warn
+  # A condition nothing meets.
+  nothing_counts:
+    has_objects: {objects: 0}
+    says: stop
+  # Part of a document that is nobody's: SO-02 made a draft.
+  part_to_nobody:
+    nobodys: {billed: ["2000.00", "5400.00"]}
+    says: warn
+  # A due date taken away (INV-01).
+  no_due_date:
+    undated: {paid: 2, of: 3}
+    says: warn
+  # Two currencies added up: P010 in USD.
+  two_currencies:
+    units: {amount: 2}
+    says: stop
+
+# ---- what no arithmetic can say --------------------------------------------------------------
+# A wrong or missing row condition moves an object whole: everything still adds up.
+unseen:
+  # `cancelled_order_forgotten`: docstatus = 1 on the order. The only sign is what the
+  # condition leaves out.
+  narrow_condition:
+    figure: {inflow_may_ordered: 1}                              # the trap's wrong figure; right is 2
+    excluded: {"order: docstatus = 1": [1, 6]}
+    says: info
+  # `return`: no returned stage and no return object. The only sign is a row nobody claims.
+  missing_stage:
+    figure: {stock_as_of_delivered: 5}                           # the trap's wrong figure; right is 4
+    unclaimed: {stock_picking: [2, 17]}                          # picking 10 and RET31
+    says: info
+  # `cancelled_after_shipping`, `draft_payment`: a condition that is not there at all.
+  # No check has anything to show. Both must be reported by name as unseen.
+  missing_condition:
+    cancelled_after_shipping: {figure: {inflow_june_delivered: 5}}   # right is 4
+    draft_payment: {figure: {inflow_june_paid: 2}}                   # right is 1
+    says: nothing
+
+# ---- thresholds, written before the run ------------------------------------------------------
+# 1. Every figure above comes out exactly.
+# 2. On the definitions as they are, no check says stop and none says warn.
+# 3. Each planted mistake makes the check named beside it say at least what `says` says.
+# 4. The four under `unseen` are reported for what they are: two by an info, two by nothing.
+# What says what (policy, mine, for the owner to change):
+#   has_objects   no object counts: stop.  a stage nothing ever entered: warn
+#   stages_cover  an object that counts and stands in no stage: warn.  in several: stop
+#   order_holds   any dropped entry: info.  a fifth of a stage's entries: warn.  half: stop
+#   link_fans     a link that fans: info.  on a measure's route with no share column: warn
+#   routes_reach  a document that leaves by no route: warn.  that leads only to what does
+#                 not count, or a log row whose object is gone: info
+#   nobodys       any part of a measure that is nobody's: info.  a fifth: warn
+#   excluded, unclaimed   always info
+#   undated       any: info.  a fifth: warn
+#   units         more than one unit under one measure: stop
+#   small_groups  info
+#   clock_shift   any: info.  a fifth of the entries: warn
