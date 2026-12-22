@@ -105,7 +105,7 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 
 ### [ ] A1.3 Kontroller (O)
 - Dayandığı deneme: `spike/checks/` (`hand.yaml` denemeden önce commit edildi), `evidence/checks-trial.txt` ve `checks-trial-first-run.txt`; kontroller, eşikler ve tuzakların bugünkü yeri `ANALIZ.md` §5.9.
-- `domain/flows/checks.py`, `application/flows/checker.py`; sorgular üreticide (`sqlglot_flow.py`), dört lehçede, değerler parametre. On iki kontrol: `has_objects`, `stages_cover`, `order_holds`, `link_fans`, `routes_reach`, `log_orphans`, `nobodys`, `excluded`, `unclaimed`, `undated`, `units`, `small_groups`, `clock_shift` (sabit dakika farkı; yaz saati A0.4 ile).
+- `domain/flows/checks.py`, `application/flows/checker.py`; sorgular üreticide (`sqlglot_flow.py`), dört lehçede, değerler parametre. On üç kontrol: `has_objects`, `stages_cover`, `order_holds`, `link_fans`, `routes_reach`, `log_orphans`, `nobodys`, `excluded`, `unclaimed`, `undated`, `units`, `small_groups`, `clock_shift` (sabit dakika farkı; yaz saati A0.4 ile).
 - `conserved` kontrol değildir (kendiliğinden tutar); üreticinin özellik testi olur.
 - `stop` varken onaylanmaz (adıyla kabul edilmedikçe). Rapor dili dashboards'ınkiyle aynı.
 - Dünyaların `expected.yaml`'ındaki `caught_by` bugünkü yere çekilir: bir kontrol, "üreticide olamaz", "yalnız info", "hiçbir şey". Sayılar değişmez.
