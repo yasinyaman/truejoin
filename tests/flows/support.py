@@ -1,7 +1,7 @@
 """The worlds the flow tests run on: chains of documents, and their flows worked out by hand.
 
-As the dashboards' worlds (``bench.discovery.worlds``), with a flow definition where
-those have a profile. Nothing parses the definition yet beyond its YAML.
+As the dashboards' worlds (``bench.discovery.worlds``), with flow definitions where those
+have a profile: ``<world>/flows/<name>.yaml``, one file for each object a flow follows.
 """
 
 from __future__ import annotations
@@ -14,6 +14,9 @@ import sqlglot
 import yaml
 from sqlglot import exp
 
+from truejoin.adapters.outbound.flows.flow_files import read_flow
+from truejoin.domain.flows.flow import Flow
+
 FIXTURES = Path(__file__).parent / "fixtures"
 WORLDS = ("tedarik", "musteri")
 
@@ -25,8 +28,18 @@ class FlowWorld:
     statements: tuple[str, ...]
     #: Each table's columns, as the schema writes them.
     columns: dict[str, frozenset[str]]
-    flow: dict[str, Any]
+    #: Its definitions, by name.
+    flows: dict[str, Flow]
     expected: dict[str, Any]
+
+    @property
+    def flow(self) -> Flow:
+        """The flow most of the figures are of: the one that follows what they count."""
+        return self.following(self.expected["follows"])
+
+    def following(self, name: str) -> Flow:
+        (flow,) = (flow for flow in self.flows.values() if flow.follows == name)
+        return flow
 
     def reference(self, sql: str, **moments: str) -> str:
         """A reference query as it runs: ``visits`` before it, its moments filled in."""
@@ -37,10 +50,13 @@ class FlowWorld:
 
 def load_world(name: str) -> FlowWorld:
     folder = FIXTURES / name
-    flow = yaml.safe_load((folder / "flow.yaml").read_text(encoding="utf-8"))
+    flows = {
+        file.stem: read_flow(file.read_text(encoding="utf-8"), file.name)
+        for file in sorted((folder / "flows").glob("*.yaml"))
+    }
     expected = yaml.safe_load((folder / "expected.yaml").read_text(encoding="utf-8"))
     dialect = expected["dialect"]
-    assert flow["dialect"] == dialect, name
+    assert flows and all(flow.dialect == dialect for flow in flows.values()), name
     statements: list[str] = []
     columns: dict[str, frozenset[str]] = {}
     for file in ("schema.sql", "data.sql"):
@@ -52,4 +68,4 @@ def load_world(name: str) -> FlowWorld:
                 columns[tree.find(exp.Table).name] = frozenset(
                     column.name for column in tree.find_all(exp.ColumnDef)
                 )
-    return FlowWorld(name, dialect, tuple(statements), columns, flow, expected)
+    return FlowWorld(name, dialect, tuple(statements), columns, flows, expected)

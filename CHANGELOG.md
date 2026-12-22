@@ -8,6 +8,16 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
+- **Flow definitions (the first part of the flow screen; nothing reads one yet).**
+  A flow says where the objects of one database stand: the one object it
+  follows, the others and how each reaches it, and the stages in their order,
+  each read from a date, another object's date, a log of changes or today's
+  state. A definition that does not hold together is refused when it is
+  loaded, with the place. Its certification is of its definition (a digest of
+  what it reads): change a condition, a link or the order of the stages and it
+  is a draft again; reword a title or move a stage on the screen and it is
+  not. Definitions are read from and written to YAML a person can review. No
+  figure is worked out from one, and there is no command or screen for it.
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**
   A pattern says what a dashboard over one kind of table is made of, before
   any table is known: roles, metrics over them, charts, filters and a layout,

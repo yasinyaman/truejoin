@@ -4,8 +4,64 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | PR #15 açık (#14 üstüne) |
-| `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | PR #14 açık |
+| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | PR #18 açık (`main`'e) |
+| `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
+| `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.1'in bulduklarından sonra: denemenin deliği ve üç kural
+
+Model yazılırken görülenler üzerine (aşağıdaki girdi), ürün koduna dokunmadan:
+
+- **Denemenin denetiminde delik vardı.** `spike/format/check.py`'de "nothing reaches it" hiç tetiklenemiyordu: bir nesnenin kendi yolunu da sayıyordu. Düzeltildi (kendi yolu sayılmaz; ölçünün ya da `late.after`'ın okuduğu nesne işe yarar sayılır). Üç tanım yine geçti, `evidence/format-check.txt` aynı çıktı; fazladan bir nesne eklenince denetim artık `exit 1` ile onu adıyla söylüyor.
+- **§5.3'e üç kural eklendi** (sahibin onayına açık): `snapshots` aşamaları başka türlerle aynı akışta olmaz; `late`, `snapshots` aşamasına yazılamaz; bir ölçünün ya da `late.after`'ın okuduğu nesne reddedilmez. Örnek düzeltildi (geçerli bir tanım olmadığı yazıldı; onay alanının adı `definition`).
+- `main` bu dala alındı (PR #16 ve #17 `main`'de).
+
+## 2026-12-22 — A1.1: akış tanımı modeli (`feat/a1.1-flow-model`)
+
+`ANALIZ.md` §5.3'ün biçimi model oldu (`domain/flows/flow.py`), YAML okuyup yazan adaptörüyle (`adapters/outbound/flows/flow_files.py`). Dayandığı deneme `spike/format/`, çıktısı `evidence/format-check.txt`. Tanımı henüz hiçbir şey okumuyor.
+
+**Onay** profildeki gibi tanımın özetine (sha256) bağlı, durum hesaplanıyor. Boşluk kuralı profilin kendi fonksiyonu: tırnak dışındaki boşluk farkı değişiklik sayılmaz, tırnak içindeki sayılır.
+
+**Sıra:** testler önce yazıldı; önce modül olmadığı için, sonra kuralsız ve özeti sabit bir iskeletle çalıştırılıp düştükleri görüldü (retler ve taslağa dönüş), sonra kurallar yazıldı.
+
+**Dünyalar:** her dünyada `flows/<ad>.yaml`; tedarikte `supply-chain` ve `work-orders`, müşteride `lead-to-payment`. `expected.yaml`'da sayılar aynı; iş emri aşamalarının adı (`work_waiting` → `waiting` gibi) hem anahtarlarda hem o adları üreten hakem sorgusunun metninde değişti, yoksa sorgu eski adı döndürürdü.
+
+**YAML tuzağı:** biçimin kendi anahtarlarının hiçbiri başka şey okunmuyor (testli). Kişinin yazdığı adlar okunabilir: tırnaksız `no` adlı bir kolon ya da `becomes: Yes` mantıksal değer olur. Model bunu yeriyle söyleyip reddeder, tahmin etmez; yazıcı tırnak koyar.
+
+**Seçilen varsayılanlar** (§5.3'te yazmıyor):
+
+- Bir yol aynı nesneye geri dönemez; izlenen nesneye yazılan `via` da bu yüzden reddedilir.
+- Türüne ait olmayan alan reddedilir, yok sayılmaz (`chain` aşamasında `where` gibi).
+- Nesne, bağ, günlük, aşama ve ölçü adları profildeki takma adlar gibi küçük harf, rakam ve `_`. Akışın adı serbest.
+- Özette olmayanlar: akışın adı, koşulların kendi aralarındaki sırası, bir nesnenin yollarının kendi aralarındaki sırası.
+- `layout` ve `drill` var olmayan bir aşamayı adlandırabilir: anlatımdır, aşama silinince tanım okunamaz olmasın.
+
+### §5.3'te belirsiz ya da yanlış çıkanlar
+
+1. **Denemenin "hiçbir şey uğramıyor" denetimi hiç düşemezdi:** `check.py` nesnenin kendi yolunu da "uğrayan yol" sayıyor, yolu olmayan nesne ise zaten reddediliyor. Model yalnız başka nesnelerin yollarını sayar. Üç tanım bu hâliyle de geçiyor.
+2. Aynı kural, yalnız bir ölçünün ya da `late.after`'ın okuduğu nesneyi de reddeder (aşaması ve ondan geçen yol yoksa). Metne uyuldu; ama aşaması olmayan bir belgenin vade tarihi böyle yazılamaz.
+3. Örnekte onayın alanı `digest`; profilde ve burada `definition`. Örnek bir arada geçerli de değil: `workorder`, `receipt`, `invoice` nesneleri yok, `snapshots` izlenmeyen nesnede.
+4. Aynı akışta `snapshots` ile öbür türlerin birlikte olması yasak değil. İkisi de izlenen nesneyi sayarsa bir nesne iki aşamada görünür; A1.2'den önce karar ister.
+5. Giriş anı olmayan bir `snapshots` aşamasına `late` yazılabiliyor; hesaplanacak bir şey yok. Bu da A1.2'den önce.
+6. Hiçbir yolun kullanmadığı bağ ve hiçbir aşamanın kullanmadığı günlük kabul ediliyor, ama özete giriyor.
+7. Aynı anahtar bir YAML dosyasında iki kez yazılırsa okuyucu sonuncuyu alır, öncekini söylemeden bırakır. Profil dosyalarında da böyle.
+
+**Sonradan (aynı gün, §5.3'e eklenen üç kural üzerine):** model artık 2, 4 ve 5'i de kurala göre tutuyor: `snapshots` aşaması başka türle aynı akışta reddedilir, `snapshots` aşamasına `late` reddedilir, bir ölçünün ya da `late.after`'ın okuduğu nesne kabul edilir (yolu yine gerekir). Her biri testli; üç dünya tanımı yine yükleniyor.
+Boşluk kuralı profilden artık açık adıyla alınıyor (`even_spacing`, eskiden `_normal`); davranış ve özetler aynı.
+
+**Sıradaki:** A1.2.
+
+## 2026-12-22 — A1.1 öncesi: taslak biçimin beş açığı kapatıldı (deneme)
+
+A1.0'ın bıraktığı beş soru (izlenen nesne, aşama sırası, günlüğün kolonları, satır tablosundan geçen bağ, `late.after`) kural 11'e göre önce denendi: iki dünyanın üç akışı düzeltilmiş biçimde yazıldı (`spike/format/`) ve ürün kodu olmayan bir denetimden geçti. Çıktı `evidence/format-check.txt`: üçünde de "nothing left to guess".
+
+**Denemenin gösterdiği:** bir nesnenin izlenen nesneye yolu tahmin edilemiyor. Tedarikte üretimden siparişe en kısa yol sevkiyat üzerinden (2 bağ), doğrusu hammadde hareketi ve mal kabul üzerinden (3 bağ); sevkiyatın ise iki yolu da geçerli. Bu yüzden yol tanımda yazılır (`via`).
+
+**Kararlar** `ANALIZ.md` §5.3'teki tabloda; sahibin onayına açık. Yollar hakem sorgularının join'leriyle elle karşılaştırıldı, aynı.
+
+**Denenmedi:** biçim henüz hiçbir sayı üretmedi (A1.2). A1.0'ın veride olmayan durumları burada da yok.
+
+PR #15 `main`'e değil `feat/a0.3-flows-plan`'a birleşti (PR #14'ten 13 saniye sonra); A1.0'ı `main`'e PR #16 taşıyor. Konsoldan dashboard işini PR #17. Bu dal `main`'i hedefler.
 
 ## 2026-12-22 — A3.0: Superset Truejoin üzerinden okuyor (deneme)
 

@@ -1,9 +1,8 @@
-# Written by hand, in the draft format of docs/plans/flows/ANALIZ.md 5.3. Not certified.
-# What the flow follows is the purchase order: a stage on another document is where an
-# order stands once that document is done. Work orders are counted by themselves.
+# The supply world's flow in the revised draft format (ANALIZ 5.3). Not certified.
 format: truejoin-flow/0
 name: supply-chain
 dialect: postgres
+follows: order                      # what is counted, once, wherever it stands
 objects:
   order:
     table: purchase_order
@@ -16,37 +15,45 @@ objects:
       - {expr: "picking_type_code = 'incoming'", evidence: human}
       - {expr: "return_id IS NULL", evidence: human}
       - {expr: "state = 'done'", evidence: human}
+    via: [[receipt_of_order]]
   move:
     table: stock_move
     key: id
     counts: [{expr: "state = 'done'", evidence: human}]
+    via: [[move_of_receipt, receipt_of_order]]
   production:
     table: mrp_production
     key: id
     counts: [{expr: "state = 'done'", evidence: human}]
+    via: [[material_of_production, move_of_receipt, receipt_of_order]]
   delivery:
     table: stock_picking
     key: id
     counts:
       - {expr: "picking_type_code = 'outgoing'", evidence: human}
       - {expr: "state = 'done'", evidence: human}
+    # Two ways to its order: through the production it came out of, or straight.
+    via:
+      - [delivery_of_production, material_of_production, move_of_receipt, receipt_of_order]
+      - [delivery_of_order]
   return:
     table: stock_picking
     key: id
     counts:
       - {expr: "return_id IS NOT NULL", evidence: human}
       - {expr: "state = 'done'", evidence: human}
-  workorder:
-    table: mrp_workorder
-    key: id
-    counts: [{expr: "state <> 'cancel'", evidence: human}]
+    via:
+      - [return_of_delivery, delivery_of_production, material_of_production, move_of_receipt, receipt_of_order]
+      - [return_of_delivery, delivery_of_order]
 links:
-  - {from: receipt, to: order, match: {purchase_id: id}, evidence: schema}
-  - {from: move, to: receipt, match: {picking_id: id}, evidence: schema}
-  - {from: move, to: production, match: {raw_material_production_id: id}, evidence: schema}
-  - {from: delivery, to: production, match: {production_id: id}, evidence: schema}
-  - {from: delivery, to: order, match: {purchase_id: id}, evidence: schema}
-  - {from: return, to: delivery, match: {return_id: id}, evidence: schema}
+  receipt_of_order: {from: receipt, to: order, match: {purchase_id: id}, evidence: schema}
+  move_of_receipt: {from: move, to: receipt, match: {picking_id: id}, evidence: schema}
+  material_of_production: {from: move, to: production, match: {raw_material_production_id: id}, evidence: schema}
+  delivery_of_production: {from: delivery, to: production, match: {production_id: id}, evidence: schema}
+  delivery_of_order: {from: delivery, to: order, match: {purchase_id: id}, evidence: schema}
+  return_of_delivery: {from: return, to: delivery, match: {return_id: id}, evidence: schema}
+# In the order an object passes through them. A date or a linked document only moves an
+# object forward in this order; only a log can move it back.
 stages:
   - {id: requested, object: order, kind: milestones, at: date_order, evidence: human}
   - {id: approved, object: order, kind: milestones, at: date_approve, evidence: human}
@@ -55,10 +62,7 @@ stages:
   - {id: produced, object: production, kind: chain, at: date_finished, evidence: human}
   - {id: delivered, object: delivery, kind: chain, at: date_done, evidence: human}
   - {id: returned, object: return, kind: chain, at: date_done, evidence: human}
-  - {id: work_waiting, object: workorder, kind: snapshots, where: "state IN ('pending', 'ready')", evidence: human}
-  - {id: work_running, object: workorder, kind: snapshots, where: "state = 'progress'", evidence: human}
-  - {id: work_finished, object: workorder, kind: snapshots, where: "state = 'done'", evidence: human}
 measures:
   amount: {object: order, expr: amount_total, unit: currency}
 late:
-  - {stage: received, after: date_planned, evidence: human}
+  - {stage: received, after: {object: order, column: date_planned}, evidence: human}

@@ -175,10 +175,10 @@ snapshots:
     gives: 10
   stock:
     sql: >
-      SELECT CASE WHEN state IN ('pending', 'ready') THEN 'work_waiting'
-                  WHEN state = 'progress' THEN 'work_running' ELSE 'work_finished' END, COUNT(*)
+      SELECT CASE WHEN state IN ('pending', 'ready') THEN 'waiting'
+                  WHEN state = 'progress' THEN 'running' ELSE 'finished' END, COUNT(*)
       FROM mrp_workorder WHERE state <> 'cancel' GROUP BY 1
-    gives: {work_waiting: 3, work_running: 1, work_finished: 6}
+    gives: {waiting: 3, running: 1, finished: 6}
 # Each trap is a way to get a figure wrong that looks reasonable. The query is the naive one;
 # `gives` is the wrong figure it returns; `corrupts` is the right one above; `caught_by` is
 # the check of ANALIZ 5.9 that must stop it.

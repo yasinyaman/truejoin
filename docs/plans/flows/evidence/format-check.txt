@@ -1,0 +1,54 @@
+supply-chain: follows order
+  1. requested  milestones purchase_order.date_order
+       (the followed object itself)
+  2. approved   milestones purchase_order.date_approve
+       (the followed object itself)
+  3. received   chain      stock_picking.date_done
+       receipt -> order
+  4. stored     chain      stock_move.date
+       move -> receipt -> order
+  5. produced   chain      mrp_production.date_finished
+       production -> move -> receipt -> order
+  6. delivered  chain      stock_picking.date_done
+       delivery -> production -> move -> receipt -> order
+       delivery -> order
+  7. returned   chain      stock_picking.date_done
+       return -> delivery -> production -> move -> receipt -> order
+       return -> delivery -> order
+  measure amount: order.amount_total; (the followed object itself)
+  late received: after order.date_planned; (the followed object itself)
+  nothing left to guess
+exit 0
+
+work-orders: follows workorder
+  1. waiting    snapshots  mrp_workorder where state IN ('pending', 'ready')
+       (the followed object itself)
+  2. running    snapshots  mrp_workorder where state = 'progress'
+       (the followed object itself)
+  3. finished   snapshots  mrp_workorder where state = 'done'
+       (the followed object itself)
+  nothing left to guess
+exit 0
+
+lead-to-payment: follows lead
+  1. new        milestones tabLead.creation
+       (the followed object itself)
+  2. open       history    tabVersion.new_value becomes 'Open' at tabVersion.creation
+       opportunity -> lead
+  3. quoted     chain      tabQuotation.transaction_date
+       quotation -> opportunity -> lead
+  4. ordered    chain      tabSales Order.transaction_date
+       order -> quotation -> opportunity -> lead
+  5. invoiced   chain      tabSales Invoice.posting_date
+       invoice -> order -> quotation -> opportunity -> lead
+  6. paid       chain      tabPayment Entry.posting_date
+       payment -> invoice -> order -> quotation -> opportunity -> lead
+  7. lost       history    tabVersion.new_value becomes 'Lost' at tabVersion.creation
+       opportunity -> lead
+  8. cancelled  history    tabVersion.new_value becomes 'Cancelled' at tabVersion.creation
+       order -> quotation -> opportunity -> lead
+  measure amount: opportunity.opportunity_amount; opportunity -> lead
+  late paid: after invoice.due_date; invoice -> order -> quotation -> opportunity -> lead
+  nothing left to guess
+exit 0
+

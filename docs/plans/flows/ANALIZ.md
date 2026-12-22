@@ -170,40 +170,87 @@ Sıra kanıtın gücüne göredir; her aşama hangisinden geldiğini söyler.
 
 Son satır bir gerekliliktir, tercih değil: geçmişi tutmayan bir tablodan geçmiş çıkmaz (G1). O durumda Truejoin her yenilemede aşama sayılarını kendisi kaydeder; grafik ilk kayıttan itibaren dolar.
 
-### 5.3 Akış tanımı (taslak)
+### 5.3 Akış tanımı (taslak, A1.0'dan sonra düzeltildi)
+
+A1.0'ın iki dünyası ilk taslakla yazılırken beş şey açıkta kaldı (`GUNLUK.md`, A1.0). Aşağıdaki biçim onları kapatır. Denemesi: iki dünyanın üç akışı bu biçimde yazıldı (`spike/format/*.yaml`) ve ürün kodu olmayan bir denetimden geçti (`spike/format/check.py`): adı geçen her tablo ve kolon şemada var, her nesnenin yolu bağ bağ izlenen nesneye varıyor, her aşamanın türü alanlarıyla tutarlı. Çıktı `evidence/format-check.txt`; yollar elle yazılmış hakem sorgularının join'leriyle aynı.
 
 ```yaml
 format: truejoin-flow/0
-name: order-to-cash
+name: supply-chain
 dialect: postgres
+follows: order                       # sayılan şey; nerede durursa dursun bir kez
 objects:
   order:
-    table: sale_order
+    table: purchase_order
     key: id
     counts: [{expr: "state <> 'cancel'", evidence: human}]
+  production:
+    table: mrp_production
+    key: id
+    counts: [{expr: "state = 'done'", evidence: human}]
+    via: [[material_of_production, move_of_receipt, receipt_of_order]]
   delivery:
     table: stock_picking
     key: id
+    counts: [{expr: "picking_type_code = 'outgoing'", evidence: human}]
+    via:                             # siparişine iki yoldan varır
+      - [delivery_of_production, material_of_production, move_of_receipt, receipt_of_order]
+      - [delivery_of_order]
 links:
-  - {from: delivery, to: order, match: {sale_id: id}, evidence: human}
-stages:
-  - {id: ordered,   object: order,    kind: milestones, at: date_order,  evidence: schema}
-  - {id: shipped,   object: delivery, kind: chain,      at: date_done,   evidence: data}
-  - {id: waiting,   object: order,    kind: snapshots,  where: "state = 'sent'", evidence: human}
+  receipt_of_order: {from: receipt, to: order, match: {purchase_id: id}, evidence: schema}
+  invoice_of_order:                  # satır tablosundan geçen bağ (müşteri dünyasından)
+    from: invoice
+    to: order
+    through: {table: tabSales Invoice Item, from: {parent: name}, to: {sales_order: name}}
+logs:                                # değişiklik günlüğü (müşteri dünyasından)
+  order_log:
+    table: tabVersion
+    of: order
+    match: {docname: name}
+    at: creation
+    old: old_value
+    new: new_value
+stages:                              # nesnenin geçtiği sırayla
+  - {id: requested, object: order,      kind: milestones, at: date_order,    evidence: human}
+  - {id: produced,  object: production, kind: chain,      at: date_finished, evidence: human}
+  - {id: cancelled, object: order,      kind: history,    log: order_log, becomes: Cancelled}
+  # yalnız bugünkü durumu tutan nesne ayrı bir akıştır (work-orders):
+  # - {id: waiting, object: workorder, kind: snapshots, where: "state = 'ready'"}
 measures:
-  amount: {object: order, expr: amount_untaxed, unit: currency_id}
+  amount: {object: order, expr: amount_total, unit: currency}
 late:
-  - {stage: shipped, after: commitment_date, evidence: human}   # veri "geç"in ne olduğunu söylemez
+  - {stage: received, after: {object: order, column: date_planned}, evidence: human}
 layout:
-  positions: {ordered: [0, 0], shipped: [240, 0], waiting: [0, 120]}
+  positions: {requested: [0, 0], produced: [240, 0]}
 drill:
-  shipped: {profile: postgres-stock-move-1a2b3c4d5e6f}
-certification: {by: ayse, at: 2026-12-22, digest: …, questions_asked: 4}
+  produced: {profile: postgres-stock-move-1a2b3c4d5e6f}
+certification: {by: ayse, at: 2026-12-22, definition: …, questions_asked: 4}
 ```
 
+Bu örnek iki dünyadan parçaları yan yana gösterir ve bu hâliyle geçerli bir tanım değildir (nesneleri eksik). Geçerli üç tanım `spike/format/` altındadır.
+
+| Açık kalan | Karar | Neden |
+|---|---|---|
+| Hangi nesne izlenir ve sayılır | `follows`: bir akış tek bir nesneyi izler. Başka bir nesneyi saymak ayrı bir tanımdır (tedarikte iş emirleri) | "Aşama stokları toplamı = sayılan nesne" ancak böyle tutuyor |
+| Aşama sırasının anlamı | Liste sırası tanımın parçasıdır: tarih ve belge aşamaları nesneyi yalnız ileri götürür, geri yalnız günlük götürür | A1.0'ın geriye tarihli kayıt tuzağı bu kuralla doğru sayılıyor |
+| Bir nesne izlenen nesneye nasıl varır | Nesne yolunu kendisi söyler (`via`), bağ bağ; birden çok yol olabilir | En kısa yol tahmini yanlış çıkıyor: üretimden siparişe en kısa yol sevkiyat üzerinden (2 bağ), doğrusu hammadde hareketi ve mal kabul üzerinden (3 bağ). Sevkiyatın iki yolu da geçerli |
+| Günlüğün kolonları | `logs`: tablo, hangi nesne, an, eski ve yeni değer. Aşama `log` ve `becomes` ile bağlanır | İlk taslakta günlük bir nesne gibi yazılmıştı; eski değer hiç geçmiyordu |
+| Satır tablosundan geçen bağ | Bağda `through`: ara tablo ve iki ucu | Satır tablosunu nesne yapmak aşamasız nesne doğuruyordu |
+| `late.after` kimin kolonu | Nesnesiyle yazılır: `{object, column}` | Tedarikte siparişin, müşteride faturanın |
+
+Kurallar (A1.1 bunları denetler, A1.2 bunlara göre sayar):
+
+- İzlenen nesnenin kendi tarihi `milestones`, başka bir nesnenin tarihi `chain`, günlükten gelen `history`, yalnız bugünkü durum `snapshots`'tır; `snapshots` yalnız izlenen nesnede olur.
+- Aşamaya giriş, orada sayılan **ilk** belgenin anıdır (kısmi sevkiyatta ilk sevkiyat).
+- Yoldaki her nesnenin `counts` koşulu geçerlidir: sayılmayan bir belge nesneyi taşımaz.
+- İşe yaramayan nesne reddedilir: izlenmeyen, aşaması olmayan, başka bir nesnenin yolunun uğramadığı ve bir ölçünün ya da `late.after`'ın okumadığı nesne.
+- `snapshots` aşamaları başka türlerle aynı akışta olmaz: anı olmayan bir aşama ile anı olan bir aşama yan yana durursa nesne aynı anda iki aşamada görünür.
+- `late`, `snapshots` aşamasına yazılamaz: karşılaştırılacak bir giriş anı yoktur.
 - İfadeler profildekiyle aynı izinli listeden geçer (`adapters/outbound/sqlglot_dataset.py`); yeni bir ifade dili yok.
-- Tablo ve kolon adları örnektir. Keşif kodunda ürün kelimesi geçmez; yasak kelime testi akış koduna genişler.
-- `layout` ve `drill` anlatımdır: değişince onay düşmez. `objects`, `links`, `stages`, `measures`, `late` tanımdır: değişince taslak olur.
+- Tablo ve kolon adları örnektir. Keşif kodunda ürün kelimesi geçmez.
+- `layout` ve `drill` anlatımdır: değişince onay düşmez. `follows`, `objects`, `links`, `logs`, `stages` (sırasıyla), `measures`, `late` tanımdır: değişince taslak olur.
+
+A1.0'ın veride olmayan durumları burada da denenmedi: aynı gün iki aşama, kısmi iade, parça parça ödeme, bir adaydan iki fırsat.
 
 ### 5.4 Ölçüler
 

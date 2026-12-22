@@ -13,7 +13,8 @@ import sqlglot
 from sqlglot import exp
 
 from bench.discovery.worlds import DuckDbSpeaking, money
-from tests.flows.support import WORLDS, load_world
+from tests.flows.support import WORLDS, FlowWorld, load_world
+from truejoin.domain.flows.flow import Flow
 
 KINDS = {"milestones", "chain", "history", "snapshots"}
 CHECKS = {
@@ -135,7 +136,7 @@ def test_the_stocks_add_up_to_the_objects_that_count(world) -> None:
 
 
 def test_the_transitions_are_the_same_moves_as_the_flows(world) -> None:
-    first = world.flow["stages"][0]["id"]
+    first = world.flow.stages[0].id
     for window, moves in world.expected["transitions"]["gives"].items():
         left = dict.fromkeys(world.expected["outflow"]["gives"][window], 0)
         entered = dict.fromkeys(left, 0)
@@ -170,40 +171,69 @@ def test_the_worlds_hold_every_trap_the_plan_names() -> None:
 # -- the definitions -------------------------------------------------------------------
 
 
+def test_every_definition_loads_as_a_draft_and_says_what_it_follows() -> None:
+    flows = {name: flow for world in WORLDS for name, flow in load_world(world).flows.items()}
+    assert {name: flow.follows for name, flow in flows.items()} == {
+        "supply-chain": "order",
+        "work-orders": "workorder",
+        "lead-to-payment": "lead",
+    }
+    assert all(flow.name == name and flow.status == "draft" for name, flow in flows.items())
+
+
 def test_every_kind_of_stage_is_in_some_world() -> None:
-    assert {s["kind"] for name in WORLDS for s in load_world(name).flow["stages"]} == KINDS
+    flows = [flow for name in WORLDS for flow in load_world(name).flows.values()]
+    assert {stage.kind for flow in flows for stage in flow.stages} == KINDS
 
 
 def test_the_figures_are_of_the_stages_the_definition_names(world) -> None:
-    stages = {stage["id"]: stage["kind"] for stage in world.flow["stages"]}
-    assert len(stages) == len(world.flow["stages"])
-    kept = world.expected.get("snapshots", {}).get("stock", {}).get("gives", {})
-    assert {s for s, kind in stages.items() if kind == "snapshots"} == set(kept)
-    assert stages.keys() - kept.keys() == world.expected["stock"]["gives"]["as_of"].keys()
-    assert {late["stage"] for late in world.flow["late"]} == set(world.expected["late"])
-    assert world.expected["follows"] in world.flow["objects"]
+    stages = {stage.id for stage in world.flow.stages}
+    assert "snapshots" not in {stage.kind for stage in world.flow.stages}
+    assert stages == world.expected["stock"]["gives"]["as_of"].keys()
+    assert {late.stage for late in world.flow.late} == set(world.expected["late"])
 
 
-def test_the_definition_names_only_what_the_schema_has(world) -> None:
-    flow = world.flow
-    assert flow["format"] == "truejoin-flow/0"
-    has = {name: world.columns[o["table"]] for name, o in flow["objects"].items()}
+def test_the_figures_of_today_are_of_the_stages_their_definition_names() -> None:
+    world = load_world("tedarik")
+    snapshots = world.expected["snapshots"]
+    flow = world.following(snapshots["object"])
+    assert {stage.kind for stage in flow.stages} == {"snapshots"}
+    assert {stage.id for stage in flow.stages} == snapshots["stock"]["gives"].keys()
 
-    def read(name: str, *expressions: str) -> None:
+
+def test_every_definition_names_only_what_the_schema_has(world) -> None:
+    for flow in world.flows.values():
+        names_only_what_the_schema_has(flow, world)
+
+
+def names_only_what_the_schema_has(flow: Flow, world: FlowWorld) -> None:
+    table_of = {name: one.table for name, one in flow.objects.items()}
+    assert set(flow.tables) <= world.columns.keys()
+
+    def read(table: str, *expressions: str | None) -> None:
         for text in expressions:
             tree = sqlglot.parse_one(text, dialect=world.dialect)
             columns = {column.name for column in tree.find_all(exp.Column)}
-            assert columns and columns <= has[name], (name, text)
+            assert columns and columns <= world.columns[table], (flow.name, table, text)
 
-    for name, one in flow["objects"].items():
-        read(name, one["key"], *(condition["expr"] for condition in one.get("counts", ())))
-    for link in flow["links"]:
-        read(link["from"], *link["match"].keys())
-        read(link["to"], *link["match"].values())
-    for stage in flow["stages"]:
-        read(stage["object"], *(stage[part] for part in ("at", "where") if part in stage))
-    for measure in flow["measures"].values():
-        read(measure["object"], measure["expr"], measure["unit"])
-    for late in flow["late"]:
-        # The draft format does not say whose column it is; here only one table has it.
-        assert sum(late["after"] in columns for columns in world.columns.values()) == 1
+    for one in flow.objects.values():
+        read(one.table, one.key, *(condition.expr for condition in one.counts))
+    for link in flow.links.values():
+        start, end = table_of[link.from_], table_of[link.to]
+        if link.through is None:
+            read(start, *link.match.keys())
+            read(end, *link.match.values())
+        else:
+            read(link.through.table, *link.through.from_.keys(), *link.through.to.keys())
+            read(start, *link.through.from_.values())
+            read(end, *link.through.to.values())
+    for log in flow.logs.values():
+        read(log.table, log.at, log.old, log.new, *log.match.keys())
+        read(log.table, *(condition.expr for condition in log.counts))
+        read(table_of[log.of], *log.match.values())
+    for stage in flow.stages:
+        read(table_of[stage.object], *(text for text in (stage.at, stage.where) if text))
+    for measure in flow.measures.values():
+        read(table_of[measure.object], measure.expr, measure.unit)
+    for late in flow.late:
+        read(table_of[late.after.object], late.after.column)

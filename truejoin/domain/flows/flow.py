@@ -1,0 +1,448 @@
+"""A flow: where the objects of one database stand, stage by stage.
+
+Discovery proposes one, a person certifies it, and figures are shown only from
+a certified one. It names the one object it follows (what is counted, once,
+wherever it stands), the other objects and how each reaches the followed one,
+and the stages in the order an object passes through them, each with the place
+the moment of entering it is read from. The moves between stages are not
+written: they are worked out from the data.
+
+Its conditions and measures are SQL of the source database's dialect. This
+module does not parse them (the domain may not import a parser): an expression
+that is no scalar over its own table is refused by what writes the SQL. What
+is held here is the flow's shape, and what in it is the **definition** (what
+the figures are read from) as against its narration (titles, reasons,
+evidence, where a stage is drawn, which dashboard it opens). As with a
+profile, a certification is of a definition: change what is read and the flow
+is a draft again; move a stage on the screen and it is not.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
+from truejoin.domain.catalog.localized import LocalizedText
+
+# The profile's own rule for spacing, so the two kinds of certification agree on it.
+from truejoin.domain.dashboards.profile import (
+    Certification,
+    Dialect,
+    Evidence,
+    Status,
+    even_spacing,
+)
+
+FLOW_FORMAT = "truejoin-flow/0"
+
+#: Where the moment of entering a stage is read from: a date of the followed
+#: object, a date of another object, a log of changes, or nowhere (only
+#: today's state is kept).
+StageKind = Literal["milestones", "chain", "history", "snapshots"]
+
+#: The fields each kind of stage is read from; it takes no others.
+_FIELDS: dict[StageKind, tuple[str, ...]] = {
+    "milestones": ("at",),
+    "chain": ("at",),
+    "history": ("log", "becomes"),
+    "snapshots": ("where",),
+}
+_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+class FlowError(ValueError):
+    """A flow that does not hold together."""
+
+
+def _short_evidence(value: Any) -> Any:
+    """Let a file write ``evidence: human`` for ``evidence: {source: human}``."""
+    return {"source": value} if isinstance(value, str) else value
+
+
+def _short_text(value: Any) -> Any:
+    """Let a file write ``title: {en: ...}`` for a ``LocalizedText``."""
+    return {"texts": value} if isinstance(value, dict) and "texts" not in value else value
+
+
+Vouched = Annotated[Evidence, BeforeValidator(_short_evidence)]
+Text = Annotated[LocalizedText, BeforeValidator(_short_text)]
+#: Columns of one table by the columns of another they equal.
+Match = Annotated[dict[str, str], Field(min_length=1)]
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+class Condition(_Strict):
+    """A condition on which rows of a table count, and the reason for it."""
+
+    expr: str
+    reason: Text = Field(default_factory=LocalizedText)
+    evidence: Vouched = Field(default_factory=Evidence)
+
+
+class FlowObject(_Strict):
+    """Something that passes through the flow, or that moves what does: a table's rows that count.
+
+    ``via`` holds its routes to the followed object, each a list of links
+    walked one after another. A route is written and never guessed: the
+    shortest one can be the wrong one, and two can both be right.
+    """
+
+    table: str = Field(min_length=1)
+    key: str = Field(min_length=1)
+    title: Text = Field(default_factory=LocalizedText)
+    counts: list[Condition] = Field(default_factory=list)
+    via: list[list[str]] = Field(default_factory=list)
+
+
+class Through(_Strict):
+    """A table between two objects: its columns that name the one, and the other."""
+
+    table: str = Field(min_length=1)
+    from_: Match = Field(alias="from")
+    to: Match
+
+
+class Link(_Strict):
+    """How two objects are tied: ``match`` maps a column of ``from`` to one of ``to``.
+
+    Where a table of lines stands between them, ``through`` names it instead.
+    """
+
+    from_: str = Field(alias="from")
+    to: str
+    match: Match | None = None
+    through: Through | None = None
+    evidence: Vouched = Field(default_factory=Evidence)
+
+
+class Log(_Strict):
+    """A table of changes: which object a row is about, when, and what a value was and became."""
+
+    table: str = Field(min_length=1)
+    of: str
+    match: Match
+    at: str = Field(min_length=1)
+    old: str = Field(min_length=1)
+    new: str = Field(min_length=1)
+    counts: list[Condition] = Field(default_factory=list)
+
+
+class Stage(_Strict):
+    """A place an object can stand in, and where the moment of entering it is read from."""
+
+    id: str
+    object: str
+    kind: StageKind
+    title: Text = Field(default_factory=LocalizedText)
+    #: ``milestones`` and ``chain``: the column of the object's table that holds the moment.
+    at: str | None = Field(default=None, min_length=1)
+    #: ``history``: the log, and the new value that means this stage.
+    log: str | None = None
+    becomes: str | None = None
+    #: ``snapshots``: the condition that holds for an object standing here now.
+    where: str | None = None
+    evidence: Vouched = Field(default_factory=Evidence)
+
+
+class FlowMeasure(_Strict):
+    """What is added up over the objects in a stage, and the expression of its unit."""
+
+    object: str
+    expr: str
+    unit: str | None = None
+    title: Text = Field(default_factory=LocalizedText)
+
+
+class ObjectColumn(_Strict):
+    """A column, and the object it belongs to."""
+
+    object: str
+    column: str = Field(min_length=1)
+
+
+class Late(_Strict):
+    """A stage entered after this date was entered late."""
+
+    stage: str
+    after: ObjectColumn
+    evidence: Vouched = Field(default_factory=Evidence)
+
+
+class Layout(_Strict):
+    """Where each stage is drawn."""
+
+    positions: dict[str, tuple[float, float]] = Field(default_factory=dict)
+
+
+class Drill(_Strict):
+    """The profile whose dashboard a stage opens."""
+
+    profile: str = Field(min_length=1)
+
+
+class Flow(_Strict):
+    """Where the objects of one schema stand, and how each stage is read."""
+
+    format: str
+    name: str = Field(min_length=1)
+    dialect: Dialect
+    title: Text = Field(default_factory=LocalizedText)
+    follows: str
+    objects: dict[str, FlowObject]
+    links: dict[str, Link] = Field(default_factory=dict)
+    logs: dict[str, Log] = Field(default_factory=dict)
+    #: In the order an object passes through them: a date or another object's
+    #: row only moves it forward in this order, and only a log moves it back.
+    stages: list[Stage]
+    measures: dict[str, FlowMeasure] = Field(default_factory=dict)
+    late: list[Late] = Field(default_factory=list)
+    layout: Layout = Field(default_factory=Layout)
+    drill: dict[str, Drill] = Field(default_factory=dict)
+    certification: Certification | None = None
+
+    @model_validator(mode="after")
+    def _holds_together(self) -> Flow:
+        if self.format != FLOW_FORMAT:
+            raise FlowError(f"format: this reads {FLOW_FORMAT}, not '{self.format}'")
+        ids = [stage.id for stage in self.stages]
+        named: dict[str, list[str]] = {
+            "objects": list(self.objects),
+            "links": list(self.links),
+            "logs": list(self.logs),
+            "stages": ids,
+            "measures": list(self.measures),
+        }
+        for place, names in named.items():
+            for name in names:
+                if not _NAME.match(name):
+                    raise FlowError(f"{place}: '{name}' must be lower-case letters, digits and _")
+        self._object(self.follows, "follows")
+        for name, one in self.objects.items():
+            _written(f"objects.{name}.counts", *(condition.expr for condition in one.counts))
+        self._check_links()
+        for name, log in self.logs.items():
+            self._object(log.of, f"logs.{name}")
+            _written(f"logs.{name}.counts", *(condition.expr for condition in log.counts))
+        if not self.stages:
+            raise FlowError("a flow with no stages shows nothing")
+        for stage in self.stages:
+            if ids.count(stage.id) > 1:
+                raise FlowError(f"stages: '{stage.id}' is used twice")
+            self._check_stage(stage)
+        self._check_kinds()
+        self._check_routes()
+        for name, measure in self.measures.items():
+            self._object(measure.object, f"measures.{name}")
+            _written(f"measures.{name}", measure.expr, measure.unit)
+        for late in self.late:
+            if late.stage not in ids:
+                raise FlowError(f"late: no stage '{late.stage}'")
+            self._object(late.after.object, f"late.{late.stage}")
+            if any(stage.id == late.stage and stage.kind == "snapshots" for stage in self.stages):
+                raise FlowError(f"late.{late.stage}: snapshots have no moment to be late at")
+        return self
+
+    def _object(self, name: str, place: str) -> None:
+        if name not in self.objects:
+            raise FlowError(f"{place}: no object '{name}'")
+
+    def _check_links(self) -> None:
+        for name, link in self.links.items():
+            place = f"links.{name}"
+            self._object(link.from_, place)
+            self._object(link.to, place)
+            if link.from_ == link.to:
+                raise FlowError(f"{place}: ties '{link.to}' to itself")
+            if (link.match is None) == (link.through is None):
+                raise FlowError(f"{place}: needs either match or through")
+
+    def _check_stage(self, stage: Stage) -> None:
+        place = f"stages.{stage.id}"
+        self._object(stage.object, place)
+        for field in ("at", "log", "becomes", "where"):
+            given = getattr(stage, field) is not None
+            if field in _FIELDS[stage.kind] and not given:
+                raise FlowError(f"{place}: {stage.kind} needs {field}")
+            if field not in _FIELDS[stage.kind] and given:
+                raise FlowError(f"{place}: {stage.kind} takes no {field}")
+        if stage.kind == "chain":
+            if stage.object == self.follows:
+                raise FlowError(
+                    f"{place}: chain is a date of another object than '{self.follows}', "
+                    "whose own dates are milestones"
+                )
+        elif stage.kind == "history":
+            log = self.logs.get(stage.log or "")
+            if log is None:
+                raise FlowError(f"{place}: no log '{stage.log}'")
+            if log.of != stage.object:
+                raise FlowError(
+                    f"{place}: log '{stage.log}' is about '{log.of}', not '{stage.object}'"
+                )
+        elif stage.object != self.follows:
+            raise FlowError(
+                f"{place}: {stage.kind} are read from the followed object, '{self.follows}', only"
+            )
+        _written(place, stage.where)
+
+    def _check_kinds(self) -> None:
+        """A stage with no moment stands in a flow of its own.
+
+        Beside one that has a moment, an object would stand in both at once.
+        """
+        today = [stage.id for stage in self.stages if stage.kind == "snapshots"]
+        dated = [stage.id for stage in self.stages if stage.kind != "snapshots"]
+        if today and dated:
+            raise FlowError(
+                f"stages.{today[0]}: snapshots stand in a flow of their own, not beside '{dated[0]}'"
+            )
+
+    def _check_routes(self) -> None:
+        needed = {
+            self.follows,
+            *(stage.object for stage in self.stages),
+            *(measure.object for measure in self.measures.values()),
+            *(late.after.object for late in self.late),
+        }
+        for name, one in self.objects.items():
+            if name != self.follows and not one.via:
+                raise FlowError(f"objects.{name}: no route to '{self.follows}'")
+            for route in one.via:
+                needed.update(self._walk(name, route)[1:])
+        for name in self.objects:
+            if name not in needed:
+                raise FlowError(
+                    f"objects.{name}: of no use: no stage, no route through it, "
+                    "and no measure or late date reads it"
+                )
+
+    def _walk(self, name: str, route: list[str]) -> list[str]:
+        """The objects a route passes, from ``name`` to the followed one."""
+        place = f"objects.{name}.via"
+        passed = [name]
+        for step in route:
+            link = self.links.get(step)
+            if link is None:
+                raise FlowError(f"{place}: no link '{step}'")
+            if passed[-1] not in (link.from_, link.to):
+                raise FlowError(f"{place}: '{step}' does not touch '{passed[-1]}'")
+            reached = link.to if passed[-1] == link.from_ else link.from_
+            if reached in passed:
+                raise FlowError(f"{place}: a route comes back to '{reached}'")
+            passed.append(reached)
+        if passed[-1] != self.follows:
+            raise FlowError(f"{place}: a route ends at '{passed[-1]}', not at '{self.follows}'")
+        return passed
+
+    @property
+    def tables(self) -> tuple[str, ...]:
+        """The tables it reads, the followed object's first, each once."""
+        return tuple(
+            dict.fromkeys(
+                (
+                    self.objects[self.follows].table,
+                    *(one.table for one in self.objects.values()),
+                    *(link.through.table for link in self.links.values() if link.through),
+                    *(log.table for log in self.logs.values()),
+                )
+            )
+        )
+
+    @property
+    def definition(self) -> str:
+        """A digest of what the flow's figures are read from.
+
+        The stages are in it in their order, which is part of what they mean.
+        The order a file happens to list the rest in is not, nor spacing
+        outside a quoted value, nor the flow's name, titles, reasons,
+        evidence, layout and drill.
+        """
+        canonical: dict[str, Any] = {
+            "dialect": self.dialect,
+            "follows": self.follows,
+            "objects": {
+                name: [one.table, one.key, _conditions(one.counts), sorted(one.via)]
+                for name, one in self.objects.items()
+            },
+            "links": {
+                name: [link.from_, link.to, link.match, _through(link.through)]
+                for name, link in self.links.items()
+            },
+            "logs": {
+                name: [
+                    log.table, log.of, log.match, log.at, log.old, log.new,
+                    _conditions(log.counts),
+                ]
+                for name, log in self.logs.items()
+            },
+            "stages": [
+                [
+                    stage.id, stage.object, stage.kind, stage.at, stage.log, stage.becomes,
+                    None if stage.where is None else even_spacing(stage.where),
+                ]
+                for stage in self.stages
+            ],
+            "measures": {
+                name: [
+                    measure.object, even_spacing(measure.expr),
+                    None if measure.unit is None else even_spacing(measure.unit),
+                ]
+                for name, measure in self.measures.items()
+            },
+            "late": sorted([late.stage, late.after.object, late.after.column] for late in self.late),
+        }  # fmt: skip
+        text = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    @property
+    def digest(self) -> str:
+        """Twelve characters of the definition, to show and to tell two apart."""
+        return self.definition.rsplit(":", 1)[-1][:12]
+
+    @property
+    def status(self) -> Status:
+        """``certified`` only while the certified definition is still this one."""
+        certified = self.certification is not None and (
+            self.certification.definition == self.definition
+        )
+        return "certified" if certified else "draft"
+
+    def certify(
+        self, *, by: str, at: datetime, questions_asked: int = 0, accepted: tuple[str, ...] = ()
+    ) -> Flow:
+        """This flow, certified by ``by`` as it reads now."""
+        certification = Certification(
+            by=by,
+            at=at,
+            definition=self.definition,
+            questions_asked=questions_asked,
+            accepted=tuple(sorted(set(accepted))),
+        )
+        return self.model_copy(update={"certification": certification})
+
+    def as_draft(self) -> Flow:
+        """This flow with no certification: how one from outside is taken in."""
+        return self.model_copy(update={"certification": None})
+
+
+def _written(place: str, *expressions: str | None) -> None:
+    """Refuse an expression that is given and says nothing."""
+    if any(expression is not None and not expression.strip() for expression in expressions):
+        raise FlowError(f"{place}: an empty expression")
+
+
+def _conditions(counts: list[Condition]) -> list[str]:
+    """Conditions that all have to hold: their order says nothing."""
+    return sorted(even_spacing(condition.expr) for condition in counts)
+
+
+def _through(through: Through | None) -> list[Any] | None:
+    return None if through is None else [through.table, through.from_, through.to]
