@@ -10,8 +10,8 @@
 #        requested approved received stored produced delivered returned
 #   P001   04-06    04-08    04-20    04-22   05-06    05-12             pickings 1, 21, 22; move 1
 #   P002   04-14    04-16    05-07    05-11   05-25    06-04    06-18    pickings 2, 23, 31; moves 2, 3
-#   P003   04-20    04-22    05-14    05-18   06-09    06-16             pickings 3, 24; move 4
-#   P004   05-04    05-06    05-28    06-02   06-09    06-16             pickings 4, 24; move 5
+#   P003   04-20    04-22    05-14    05-18   06-09    06-16             pickings 3, 24 (and 27 on 07-06, later); move 4
+#   P004   05-04    05-06    05-28    06-02   06-09    06-16             pickings 4, 24 (and 27 on 07-06, later); move 5
 #   P005   05-11    05-13      -        -       -      06-08             picking 25
 #   P006   05-18    05-20    06-01    06-06                              picking 6 (01:30 on June 1); move 6
 #   P007   05-19      -      06-03    06-10   06-24                      picking 7; move 7

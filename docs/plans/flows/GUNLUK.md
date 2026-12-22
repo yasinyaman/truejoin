@@ -4,9 +4,58 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | PR #18 açık (`main`'e) |
+| `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | bitti, yerelde; gerçek MySQL testi koşmadı |
+| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.2: ölçü SQL üretici (`feat/a1.2-flow-sql`)
+
+Bir akış tanımı, kaynağın lehçesinde ölçü başına bir toplam SELECT oluyor (`ports/flow_sql.py`, `adapters/outbound/sqlglot_flow.py`). Dayandığı deneme `spike/measures/`, çıktıları `evidence/measures-trial.txt` ve `measures-trial-without-a-rule.txt`; denemenin kodu alınmadı. Sayıları henüz hiçbir şey sunmuyor.
+
+| Koşu | Sonuç |
+|---|---|
+| DuckDB, üç akış | 34 sayı kümesinin 34'ü `expected.yaml` ile ve yanındaki hakem sorgusuyla aynı |
+| Gerçek PostgreSQL 16, tedarik | 18'in 18'i (siparişler 16, iş emirleri 2) |
+| Gerçek PostgreSQL 16, müşteri (tanım ve veri PostgreSQL'e çevrilerek, elle, test değil) | 16'nın 16'sı; günlük değerleri de gerçek sürücüyle bağlandı |
+| Gerçek MySQL/MariaDB, müşteri | **koşmadı**: bu ortamda yok; test yazıldı, CI'da koşar |
+| T-SQL, Oracle | metin; kendi lehçesinin ayrıştırıcısı geri okuyor, DuckDB'ye çevrilince sınanan sayıları veriyor. Motorda **denenmedi** |
+
+**Sıra:** testler önce yazıldı, boş bir üreticiyle koşuldu (175 test `NotImplementedError` ile düştü), sonra üretici yazıldı. Kurallar sonra tek tek koddan çıkarıldı; her seferinde o kuralın testi düştü (yoldaki koşullar 1, ilk belge 5, yalnız ileri 4, "aynı anda" 1, eşit anlarda sıra 1 test).
+
+**Seçilen varsayılanlar:**
+
+- Günlük değeri (`becomes`) metne yazılmaz, bağlanır (`:becomes_<aşama>`). `sql_literal` ters bölü içeren değeri reddediyor; bağlanan değerde böyle bir sınır yok.
+- Bir akışın ifadesinde kolon yalındır (`state = 'done'`); üretici tablosunun takma adını önüne koyar. Böylece Oracle'ın `USER`'ı da hesabın adı değil, tablonun kolonu olur.
+- Süre geçen zamandır (yarım gün 0,5), dört lehçede de. Ortanca tek sorguda, geçiş başına bir satır.
+- İçinde tek tırnak ya da `:ad` geçen tablo ve kolon adı reddedilir: `db/params.py` onu bağlanacak bir değer sanıyor.
+- `touched`, tanımın adını andığı her kolondur (`old`, `unit` ve nesnelerin anahtarları dahil), yalnız sorguların okudukları değil.
+
+### §5.3 ve §5.4'te belirsiz ya da yanlış çıkanlar
+
+1. **Kural 3'ün metni fazla geniş.** "Daha ilerideki bir aşamaya" diyor; doğrusu "daha ilerideki **tarihli** bir aşamaya". Metne uyulsaydı LEAD-05'in kaybedildikten sonraki teklifi ve siparişi düşerdi (`lost` tanımda daha ileride). Deneme de yalnız tarihlilere bakıyordu.
+2. **"Yol boyunca toplanır" satırlarda şişer.** Denemenin sorgusu bir belgeyi ona varan satır sayısı kadar topluyordu; dünyaların tek ölçüsü bunu göstermiyor. Üretici her belgeyi izlenen nesne başına bir kez toplar (INV-02: 1500, 3000 değil). İki nesnenin paylaştığı belge ise ikisine de bütünüyle yazılır (INV-01); bölüştürme tanımda yok, karar ister.
+3. **Tutarın anı yok.** 1 Haziran stokunun tutarı, 22 Haziran'da kesilen faturayı da sayar (LEAD-07). Yalnız sonradan doğan belgelerin ölçüsünde görünür.
+4. **Geç payının paydası.** Metin "aşamaya girenler" diyor; deneme, karşılaştırılacak belgesi olmayanı dışarıda bırakıyordu. Üretici metne uyar: tarihi olmayan giriş sayılır ve geç sayılmaz. Ayrıca yalnız gün tutan bir vade o günün başıdır: aynı gün saat 10'daki giriş geç çıkar.
+5. **Sayılan nesne ile stokların toplamı** tarihli akışta aynı girişlerden okunuyor, eşitlik kendiliğinden tutar. Hiçbir aşamaya girmemiş sayılan nesneyi göremez; A1.3 onu ayrı saymalı.
+6. **Günlükte aynı an.** Aynı nesneyi aynı anda aynı aşamaya sokan iki satır tek giriştir: bir satıra iki belge satırından varılması bundan ayırt edilemiyor (günlüğün anahtarı tanımda yok).
+7. `old` hiçbir ölçüde okunmuyor; `unit` de: karışık para birimini toplamadan önce A1.3 bakmalı.
+8. **`late` aynı aşamaya iki kez yazılabiliyor;** model kabul ediyor, üretici reddediyor. Yeri model.
+9. Süre ve geç payı bütün geçmiş üzerinden; pencere almıyorlar. Rotanın `from` ve `to`'su (A1.5) onlara ne diyecek, yazmıyor.
+10. §5.4'ün tablosu stokun tutarını `snapshots` için de veriyor, görev tanımı vermiyor. Göreve uyuldu: reddedilir, nedeni söylenir.
+11. Müşterinin hakem sorgusu takvim günü sayıyor (`DATEDIFF`), tedarikinki geçen zamanı. Sınanan geçişler gün tuttuğu için aynı; saatli bir geçişte ayrılırlar.
+
+**Denenmedi:** gerçek MySQL, SQL Server ve Oracle; büyük veri; yüzde 90.
+
+**Sıradaki:** A1.3.
+
+## 2026-12-22 — A1.2 öncesi: sayılar tanımdan çıkıyor mu (deneme)
+
+Kural 11. Hakem sorguları elle ve dünya dünya yazılmıştı; üretici tek kural kümesiyle çalışmak zorunda. `spike/measures/trial.py` her sorguyu tanımdan kurdu (yalnız DuckDB) ve `expected.yaml` ile karşılaştırdı: 34 sayı kümesinin 34'ü aynı (`evidence/measures-trial.txt`).
+
+**Kurallar tek tek çıkarıldı** (`spike/measures/without_a_rule.py`): tarihin yalnız ileri götürmesi olmadan 4, yoldaki nesnelerin koşulları olmadan 19 küme bozuluyor. "İlk belge" kuralı ise ilk koşuda hiçbir sayıyı değiştirmedi: A1.0'ın verisi ilk ile son belgeyi ayırmıyordu. Tedarik dünyasına okuma anından sonraya düşen bir teslim eklendi (`OUT27`); elle çıkarılmış sayılar değişmedi (162 test geçti), kural artık 5 kümeyi taşıyor.
+
+**Denenmedi:** öteki lehçeler, parametreler, izinli liste, aynı ana düşen iki giriş, yüzde 90, büyük veri. Hepsi `ANALIZ.md` §5.4'ün sonunda.
 
 ## 2026-12-22 — A1.1'in bulduklarından sonra: denemenin deliği ve üç kural
 
