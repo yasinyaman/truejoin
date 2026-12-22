@@ -13,7 +13,7 @@ Claude Code için iş listesi. Gerekçe, ölçümler ve gereklilikler (G1–G23)
 5. **Akış kodu DuckDB'ye tablo yüklemez.** Ölçü kaynakta toplanır; DuckDB yalnız kaynaklar arası birleştirmede, dilimle (A6).
 6. **Onaysız tanım gösterilmez**, veriden gelen bilinmeyen bir değer onaylı akışı kendiliğinden değiştirmez.
 7. **Hesap sunucuda, çizim tarayıcıda.** Yerleşim, bir jetonun kaç nesne ettiği ve deltalar Python'da hesaplanır ve sınanır.
-8. Konsola kütüphane ancak `vendor/` altına, sürümü ve lisansıyla girer; önce sorulur.
+8. **Yalnız izin verici açık kaynak lisans** (Apache-2.0, MIT, BSD, ISC; yazı tipinde OFL). Copyleft (GPL, AGPL, EPL, MPL) ya da kaynağı açık ama kısıtlı (BSL, SSPL) bir bileşen pakete, `vendor/` altına ya da bağımlılıklara girmez. Konsola kütüphane ancak `vendor/` altına, sürümü ve lisansıyla girer; önce sorulur.
 9. Kullanıcıya görünen her metin `tr(...)` ile ve Türkçesiyle aynı PR'da (`scripts/console_tr/`, `build_console_tr.py`, `console_i18n.py check`).
 10. **🛑 DUR** olan yerde kod yazmadan sahibine sorulur; sormadan önce seçenekler denenir ve kanıtıyla gelinir.
 
@@ -122,7 +122,7 @@ GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
 - Tasarım: düğüm, kenar, kart ve lejantın çizimi sahibine gösterilir; onaydan önce ekran kodu yazılmaz. İzometrik görünüm kapsam dışı (varsayılan).
 
 ### [ ] A2.1 Yerleşim gerçek akışlarda (K)
-- A1.0'ın iki dünyasında `layout.py`'nin çıktısı ile ELK'nınki (`spike/`) yan yana: kesişme sayısı ve geri dönen kenarların okunurluğu. ELK belirgin iyiyse (kesişme ≥ 1,5 kat az) vendor kararı sahibine gelir; değilse sunucudaki yerleşim kalır.
+- A1.0'ın iki dünyasında `layout.py`'nin çıktısı ile dagre'ninki (MIT; `spike/` düzeniyle) yan yana: kesişme sayısı ve geri dönen kenarların okunurluğu. dagre belirgin iyiyse (kesişme ≥ 1,5 kat az) vendor kararı sahibine gelir; değilse sunucudaki yerleşim kalır. ELK aday değildir (kural 8).
 
 ### [ ] A2.2 Çizim (B)
 - `console/flows.js`; görünüm `page("flows", …)` ile kaydolur, adresi `#flows/<ad>`. `ontology.js`'in `svg()` yardımcısı ve kenar sınıfları ortak dosyaya alınır.

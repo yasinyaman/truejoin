@@ -16,6 +16,8 @@ Yalnız belge ve `spike/`; ürün kodu değişmedi.
 
 **Yolda bulunan:** PR #13 (`claude/nice-brown-ona86s`) `main`'e değil `feat/f5.7-unseen-result`'a birleşmiş, o dal PR #12 ile `main`'e girdikten dört dakika sonra. Konsoldan dashboard işi (sekiz commit, `86d39dc`) `main`'de yok. Bu dal `main`'den açıldı ve o işe dokunmuyor.
 
+**Sahibin kararı (2026-12-22):** yalnız izin verici açık kaynak lisanslı bileşen. ELK (EPL-2.0 OR GPL-3.0-or-later) ürüne girmez; yerleşim kendi kodumuz, yedek dagre (MIT). `TODO.md` kural 8, `ANALIZ.md` G18, ADR taslağı madde 8.
+
 **Denenmedi:** akış tanımı herhangi bir veride (geliştirme dünyalarında zincir yok: A1.0), Superset'te gömme (A3.0), kaynağa yük (A4.6).
 
 **Sıradaki:** A1.0, zincirli iki dünya ve elle hesaplanmış sayılar.
