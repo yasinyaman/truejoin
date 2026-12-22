@@ -485,12 +485,14 @@ Tutmayan dördü de aynı şeydi ve hata eldeydi, sorguda değil: `unclaimed`'ı
 
 | Yeri | Tuzaklar |
 |---|---|
-| Üreticide olamaz (doğru tanımdan doğru sayı; A1.2'nin testleri) | `partial_delivery`, `backdated_record`, `empty_date`, `consolidated_invoice`, `reopened_opportunity`, `deleted_record`, `status_of_today` (7) |
+| Üreticide olamaz (doğru tanımdan doğru sayı; A1.2'nin testleri) | `partial_delivery`, `backdated_record`, `empty_date`, `consolidated_invoice` (pay kolonu yazılıysa; yazılı değilse `link_fans` warn der), `reopened_opportunity`, `deleted_record`, `status_of_today` (7) |
 | Bir kontrol warn diyor | `skipped_stage`, `cancelled_order_forgotten` (2) |
 | Yalnız info ile görünüyor | `day_shift` (`clock_shift`), `return` (`unclaimed`: 17 satırın 2'si sahipsiz) (2) |
 | **Hiçbir şey göstermiyor** | `cancelled_after_shipping`, `draft_payment` (2) |
 
-Son ikisi aynı yanlıştır: **yazılmamış bir koşul.** İptal edilmiş sipariş ya da taslak ödeme sayılır, nesne bütünüyle bir sonraki aşamaya geçer, her şey toplanır ve gösterecek bir koşul da yoktur. Bunu hiçbir toplam yakalayamaz; yeri keşfin sorusudur ("`state`'in hangi değerleri sayılır?", A5.5, ADR 17). Elle yazılmış bir tanımda bu soruyu kimse sormaz; ekran ve belge bunu adıyla söylemeli.
+Son ikisi aynı yanlıştır: **yazılmamış bir koşul.** Yapım bir şey daha gösterdi: `cancelled_after_shipping`'te yanlış tanım doğrusundan **daha temiz** görünüyor. İptal edilmiş sipariş sayılınca belgeleri de bir yere varıyor ve `routes_reach` info'dan pass'e düşüyor; hiçbir kontrol daha fazlasını söylemiyor. İptal edilmiş sipariş ya da taslak ödeme sayılır, nesne bütünüyle bir sonraki aşamaya geçer, her şey toplanır ve gösterecek bir koşul da yoktur. Bunu hiçbir toplam yakalayamaz; yeri keşfin sorusudur ("`state`'in hangi değerleri sayılır?", A5.5, ADR 17). Elle yazılmış bir tanımda bu soruyu kimse sormaz; ekran ve belge bunu adıyla söylemeli.
+
+Yapımın gösterdiği sınırlar: `clock_shift` yalnız gün tutan kolonlarda eksi farkla yanıltır (müşteri dünyasında −60 dakikada 48 girişin 21'i "kaymış" çıkıyor; yeri A0.4); `routes_reach`'in info'su silinmiş bir kaydı adlandıran ya da yolu ortada kopan belgeyi de kapsar; sorulamayan (sorgusu hata veren) kontrol stop sayılır ve hatanın metni rapora girmez (satır değeri taşıyabilir).
 
 Denenmedi: DuckDB dışındaki lehçeler; `clock_shift`'te yaz saati (sabit fark; saat dilimi alanı A0.4'te); eşiklerin gerçek veride ne kadar gürültü yaptığı (dünyalar çok küçük: tek bir satır yüzde 12 ediyor); birden çok ölçü ve birden çok yolda `nobodys` (denemede eski bölme kodu, tek yollu faturada).
 
