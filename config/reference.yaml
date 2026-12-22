@@ -20,8 +20,8 @@ databases:
     database: ${DB_NAME:myapp}
     username: ${DB_USER:postgres}
     password: ${DB_PASS:}
-    # Optional read-only credentials used only by the raw SQL endpoint.
-    # When set, raw queries run as this role so a whitelist bypass cannot write.
+    # Optional read-only credentials, used by what only reads: the raw SQL endpoint (so a
+    # whitelist bypass cannot write), the OLAP side and the certified flows.
     readonly_username: ${DB_READONLY_USER:}
     readonly_password: ${DB_READONLY_PASS:}
     options:
@@ -37,7 +37,7 @@ databases:
     database: ${MYSQL_DB:testdb}
     username: ${MYSQL_USER:root}
     password: ${MYSQL_PASS:}
-    # Optional read-only credentials used only by the raw SQL endpoint.
+    # Optional read-only credentials, as above.
     readonly_username: ${MYSQL_READONLY_USER:}
     readonly_password: ${MYSQL_READONLY_PASS:}
     options:

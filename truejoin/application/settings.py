@@ -49,9 +49,9 @@ class DatabaseConfig(BaseModel):
     username: str
     password: str = ""
     options: dict[str, Any] = Field(default_factory=dict)
-    # Optional read-only credentials used ONLY by the raw SQL endpoint, so that
-    # even a bypass of the command whitelist cannot mutate data. Leave empty to
-    # reuse the main (read-write) connection.
+    # Optional read-only credentials used by what only reads: the raw SQL endpoint,
+    # so that even a bypass of the command whitelist cannot mutate data, the OLAP side
+    # and the flows. Leave empty to reuse the main (read-write) connection.
     readonly_username: str = ""
     readonly_password: str = ""
 

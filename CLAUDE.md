@@ -70,6 +70,9 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
 - Users: `uv run truejoin users {list,add,passwd,disable,enable} -c <config>` (`add NAME --permission …
   --display --tenant --password`): the first local administrator, and getting back in; the store is
   `settings.auth.users.store`. `config validate` also refuses a console store without its key.
+- Flows: `uv run truejoin flow {check,certify,list,show}` (`check|certify -d <database> -f flow.yaml`,
+  `certify --by NAME --accept CHECK`; `-c` stands before the subcommand): certified flows, kept in
+  `settings.flows.storage_path`. Guide: `docs/docs/flows.md`.
 - Pilot: `uv run truejoin pilot run questions.yaml --as <key> [--with-questions]` (report: ids, counts,
   verdicts; never values or SQL) and `truejoin pilot compare "<question>" --as a --as b`. Guide:
   `docs/docs/pilot.md`; example reports: `python -m bench.pilot` → `bench/results-pilot/`.
@@ -141,10 +144,12 @@ truejoin/
 │   build_olap, load_settings, convert_to_mcp), main.py (ASGI target), mcpgen.py (Stargate SDK),
 │   runtime_mcpgen.py
 ├── domain/      olap/ (Fusion, whole)  gateway/ governance/ catalog/ (Warp, split)  mcp/ (Stargate)
+│                dashboards/ (patterns, profiles)  flows/ (flow, checks, figures, layout)
 │                settings_catalog.py (which settings are bootstrap, dangerous, secret)
-├── ports/       flat: 35 Protocols in 26 modules (stores: key_store, user_store, settings_store,
-│                database_store)
+├── ports/       flat: 45 Protocols in 32 modules (stores: key_store, user_store, settings_store,
+│                database_store, profile_store, flow_store)
 ├── application/ olap/ (Fusion)  gateway/ catalog/ container.py (Warp)  mcpgen/ (Stargate)
+│                dashboards/  flows/ (service: `Flows`, checker, reuse, statements, patience)
 │                settings.py (the one Settings: databases, settings, olap, mcp; legacy env overlay)
 │                settings_service.py access_keys.py local_users.py databases.py usage.py
 ├── adapters/outbound/  duckdb_store, sqlglot_*, memory_cache, threading_scheduler, registry,
@@ -152,13 +157,15 @@ truejoin/
 │                       warp_http/ (source type `warp-remote`)  db/ llm/ catalog_store/ export/
 │                       audit/ yaml_config  mcp_gateway/ (Stargate parsers, httpx gateway)
 │                       database_store/ key_store/ settings_store/ user_store/ (the console's files)
+│                       dashboards/ flows/ (definitions as YAML, and their stores)  superset/  tracing/
 ├── adapters/inbound/   http/ (the app: lifespan, auth, gateway routes, olap.py mounts /olap + MCP)
-│                         console/ (the /ui pages)  routes/ (audit catalog crud databases export keys
-│                         query schema settings users)  oidc.py ldap.py sessions.py governance.py
+│                         console/ (the /ui pages)  routes/ (audit catalog crud dashboards databases
+│                         export flows keys query schema settings users)  oidc.py ldap.py sessions.py governance.py
 │                       rest/ (olap_router factory)  mcp/ (curated server, mcp_sdk_host)
-│                       cli/ (main.py: the `truejoin` tree; catalog.py, mcpgen.py, users.py)  sdk/
+│                       cli/ (main.py: the `truejoin` tree; catalog.py, dashboards.py, flows.py,
+│                         mcpgen.py, users.py)  sdk/
 └── observability/      warp_logging.py
-tests/{fusion,warp,stargate}/   origin suites    tests/unified/  settings + CLI    tests/e2e/  the single app
+tests/{fusion,warp,stargate}/   origin suites    tests/{dashboards,flows}/    tests/unified/  settings + CLI    tests/e2e/  the single app
 bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  examples/mcpgen
 ```
 
@@ -419,14 +426,23 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   (`application/flows/service.py`), wired in `bootstrap._flows`. There is no screen yet.
 - **Every read takes the kept, certified flow and checks the fingerprint first** (`Flows.kept_as`,
   `_fit`): a draft, a file changed by hand or a schema that changed is refused, never read anyway.
+  A database that lacks a table or a column the flow reads is another database, and is said to be.
 - **Certifying goes by `domain/flows/checks.py::blocking`**, never the report's own: a check the
   source did not answer is accepted by nobody. A name stands for one certified definition:
-  certifying removes the others of the name, and a stage that has a place keeps it.
+  certifying removes the others of the name, and a stage that has a place keeps it. What fails
+  once the flow is kept is told (`CertifiedFlow.unfinished`) and recorded, never raised.
 - **A restricted caller is refused** (`unrestricted` in `routes/flows.py`): the figures are sums over
-  every row, and no rule or mask is written into them. A new route on a flow takes the same
-  dependencies. A flow over a table the server does not serve is refused by the service.
+  every row, and no rule or mask is written into them. The refusal is an audit event (403), as
+  `/olap`'s is. A new route on a flow takes the same dependencies. A flow over a table the server does not serve is refused by the service.
 - **Nothing is loaded into the analytics store.** One aggregate a figure, at the source, for one
-  window; `READS_AT_ONCE` bounds the reads of one service. A read's load on a source is not measured.
+  window; `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
+  A read's load on a source is not measured.
+- **Whatever a source is asked goes through `patience.in_time`**, connecting and letting go too:
+  `asyncio.wait_for` waits for what it cancelled, and a driver on a silent connection does not end.
+  The read-only account is used when there is one.
+- **Nothing blocks the server's loop**: the kept files are read, and a flow compiled, in a thread.
+  `Statements` keeps what was compiled, by digest and dialect, in the service and so for one
+  generation of the settings.
 - **Small groups are display, not protection** (`domain/flows/figures.py::given`, the one place):
   most of what is held back can be worked out from what is shown. Say so wherever it is described.
   Every new figure says what it is about; an amount's is the `objects` column beside it.

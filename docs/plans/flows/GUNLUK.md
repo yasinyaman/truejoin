@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `fix/flow-service-hardening` | A1 sonu incelemesi: servis, depo, komut ve rota bulguları | bitti; PR açılmadı |
 | `feat/a1.5-flow-service` | A1.5: servis, rotalar, komutlar | bitti; PR açılmadı. MySQL testi ve imajın duman testi CI'da koşacak |
 | `feat/a1.4-flow-store` | A1.4: depo, parmak izi, yerleşim | `main`'de (PR #23) |
 | `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | `main`'de (PR #22); MySQL testi CI'da geçti |
@@ -13,6 +14,42 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1 sonu incelemesinin bulguları: servis, depo, komutlar, rotalar (`fix/flow-service-hardening`)
+
+A1'in bütününü okuyan bağımsız inceleme (`654c75d`'de) sekiz bulgu ve üç küçük not verdi; sistemin bütününe bakan kontrol iki bulgu daha ekledi. Burada kapananlar aşağıda. **Bu dalda olmayanlar:** bulgu 1 (aynı gün iki aşama) ve bulgu 7 (değeri değişmeyen günlük satırı) sayma kurallarını değiştirir, önce denenecek; ifadelerin izin listesi başka dalda.
+
+| Bulgu | Ne oluyordu | Ne kapatıyor |
+|---|---|---|
+| 2 | Bağlantı ve katalog okuması süresizdi: takılan bir kaynak iki yeri de sonsuza dek tutuyordu; liste ve tek akış sınırsızdı | Bağlanma, katalog, her ölçü ve bırakma ayrı ayrı 30 sn; 502. Liste ve tek akışın kendi 4 yeri var (`LOOKS_AT_ONCE`) |
+| 2'nin devamı, **burada bulundu** | `asyncio.wait_for` iptal ettiğinin bitmesini bekliyor; asyncpg sessiz kalan bağlantıda bitmiyor. Ölçülerin var olan sınırı da tutmuyordu | `patience.in_time`: iptal eder ve beklemez |
+| 3 | Her istek dosyaları okuyup akışı iki kez sunucunun döngüsünde derliyordu | Derlenen hâl serviste saklanıyor (özet ve lehçe; en çok 100; akış depodan kalkınca atılır). Dosya okuma ve derleme ayrı iş parçacığında |
+| 4 | Klasördeki yabancı bir kopya, onay geçerli olduktan sonra komutu düşürüyor, denetim olayı yazılmıyordu | Deponun adlandırmadığı dosya akış değildir. Onaydan sonra düşen adım söylenir, olaya türüyle yazılır; komut 1 ile çıkar |
+| 5 | Saat farkı olmayan bir `saved_at` bütün rotaları 500'e düşürüyordu | O dosya atlanır, ötekiler sunulur. Dashboards'ın deposunda da aynısı |
+| 6 | Dosya `0600` yazılıyordu: başka kullanıcının onayladığı akışı sunucu göremiyordu | Dosya umask'e göre yazılır |
+| 8 | Akışlar ana hesapla okuyordu | Varsa salt okunur hesap; gerçek PostgreSQL'de yalnız `SELECT` yetkili hesapla 24 sayı kümesinin 24'ü |
+| Notlar | Oturum adı yoksa `certify` hata dökümüyle düşüyordu; `.nan` konum `null` sunuluyordu; `CLAUDE.md` geride kalmıştı | `cli` adıyla onaylar; o aşamanın konumu yok sayılır, yeniden yerleştirilir; `CLAUDE.md` güncel |
+| Bütün, 1 | Tabloları hiç olmayan veritabanı için "şema değişti, yeniden onayla" deniyordu | "Bu akışın veritabanı değil" ayrı söylenir; ikisi de 409 |
+| Bütün, 2 | Kısıtlı çağıranın reddi iz bırakmıyordu | `/olap`'taki gibi 403'lü bir olay: kim, hangi akış, hangi veritabanı |
+
+**Sıra:** her düzeltmenin testi önce yazıldı ve düştüğü görüldü. Saklanan derlemelerin atılması ise testi önceden de geçtiği için kör edilerek sınandı: 1 test düştü.
+
+| İncelemenin denemesi, aynı düzenle | Önce | Sonra |
+|---|---|---|
+| Katalogda takılan kaynak, sınır 0,05 sn | 1 sn sonra iki okuma da sürüyor, üçüncüsü "meşgul" | ikisi de bitmiş, üçüncüsü "cevap vermedi" |
+| Tek okumada döngünün dönmediği en uzun süre | 330 ms | 29 ms (testler yanında koşarken 53 ms) |
+| Gerçek PostgreSQL 16, araya giren vekil sessizleşiyor, sınır 1 sn (test değil, elle) | 20 sn'de elle kesildi | 2,1 sn (katalog 1, bırakma 1) |
+
+**Seçilen varsayılanlar:**
+
+- Liste ile tek akışın yerleri ölçülerinkinden ayrıdır: dakikalar süren bir okuma listeyi gizlemesin, liste de okumayı bekletmesin.
+- Oturum adı olmayan ortamda onaylayan `cli` diye yazılır; denetim olayının zaten yaptığı buydu.
+- Konumu yer olmayan aşama, akış gösterilirken tanımın sırasına göre yerleştirilir (geçişler sorulmaz); kalıcı yerini yeniden onayda alır.
+- Reddedilen çağıranın yazdığı akış ve veritabanı adı, olaya yalnız gerçekten ad olabilecekse yazılır.
+- Kimliksiz istek ve `read` yetkisi olmayan anahtar olay bırakmaz, geçersiz anahtar `sign_in` olayı bırakır: ağ geçidinin geri kalanı da böyle.
+- Bu sürümün SQL'ini yazamadığı saklanmış akış, şeması değişmiş diye değil, öyle olduğu söylenerek reddedilir.
+
+**Denenmedi:** vazgeçilen bir sorgunun kaynakta sürüp sürmediği; MySQL, SQL Server ve Oracle sürücülerinin sessiz bağlantıda ne yaptığı. Kontrollerin kendi 60 sn'lik sınırı (yalnız komutta) hâlâ `wait_for` ile.
 
 ## 2026-12-22 — A1.5: onaylı akışın sayıları sunuluyor (`feat/a1.5-flow-service`)
 

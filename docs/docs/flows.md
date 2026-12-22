@@ -54,6 +54,11 @@ check sees a condition that was never written: an order that should not count
 moves from stage to stage like any other, and everything still adds up. Read
 the conditions the report lists and ask what is missing from them.
 
+The checks and the figures are asked with the database's read-only account
+(`readonly_username`) when it has one, and with the main account otherwise. It
+has to see every row a figure is about: what a policy in the database hides from
+it is in no figure.
+
 The checks read the database's dates by this server's clock, with no offset:
 which time zone a database keeps cannot be said yet.
 
@@ -66,8 +71,14 @@ of the tables it reads. The file you gave is only read.
 
 A name stands for one certified definition: certifying another under the same
 name removes the one before, also when the two were certified on different
-databases. A kept file that was changed by hand is a draft, and is refused
-until it is certified again.
+databases. If the one before cannot be removed, the command says so and exits 1:
+the new one is kept and certified all the same, and the audit event names the
+step that failed. A kept file that was changed by hand is a draft, and is
+refused until it is certified again. A file that cannot be read is skipped, with
+a line in the log, and the other flows are served; so is a file somebody put in
+the folder under a name of their own. A definition is not a secret: a kept file
+is as readable as the umask of whoever ran the command makes it, and the
+server's user has to be able to read it.
 
 ## Read the figures
 
@@ -93,9 +104,17 @@ the window, and says why it has no more.
 ```
 
 Before each read the tables are compared with what they were when the flow
-was certified. A column it reads that is gone or of another kind answers 409:
-certify the flow again. Two reads run at once in a server; one more waits
-five seconds for its turn and is then told 429.
+was certified. A column it reads that is of another kind answers 409: the
+schema changed, and the flow has to be certified again. A database that lacks a
+table or a column the flow reads (or whose account may not see it) answers 409
+as well, and is said to be one the flow is not for.
+
+Two reads of figures run at once in a server, and beside them four of the list
+or of one flow, which read the database's catalog only; one more of either
+waits five seconds for its turn and is then told 429. A database that does not
+answer is given up and answers 502 with the kind of the error: thirty seconds
+each for connecting, for its catalog, for one figure and for letting go. What a
+question that was given up goes on costing the database has not been measured.
 
 ### Who may read
 
@@ -108,7 +127,9 @@ only. A flow over a table this server does not serve
 served. `flows` is a reserved database name.
 
 Each list, look and read leaves one audit event: who, which flow, which
-tables and how many figures; never the SQL, a figure or a value.
+tables and how many figures; never the SQL, a figure or a value. A read refused
+because the caller has row rules or masked columns leaves one too, with status
+403 and the flow and the database asked for.
 
 ### Small groups
 
