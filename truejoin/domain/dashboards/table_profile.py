@@ -26,6 +26,7 @@ _KINDS: tuple[tuple[ColumnKind, re.Pattern[str]], ...] = (
 
 
 #: NUMBER(8), DECIMAL(10,0), NUMERIC(10, 0): fixed point with nothing after the point.
+_FIXED_POINT = re.compile(r"(number|numeric|decimal|dec)\b", re.IGNORECASE)
 _WHOLE = re.compile(r"^(number|numeric|decimal|dec)\s*\(\s*\d+\s*(,\s*0\s*)?\)")
 
 
@@ -61,6 +62,12 @@ class ColumnProfile:
     #: Looks like personal data by its name: counted, never quoted.
     personal: bool = False
 
+    @property
+    def whole_fixed_point(self) -> bool:
+        """An integer its database declares as fixed point: a key as Oracle keeps
+        them, or an amount kept without decimals."""
+        return self.kind == "integer" and bool(_FIXED_POINT.match(self.db_type.strip()))
+
     def filled_share(self, rows: int) -> float | None:
         """The share of rows read where this column has a value."""
         if self.nulls is None or rows == 0:
@@ -88,6 +95,8 @@ class Reference:
     declared: bool = True
     #: Not declared, and a person said it is right when asked.
     confirmed: bool = False
+    #: Not declared: an approved catalog says so, and the data bears it out here.
+    catalogued: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +113,11 @@ class TableProfile:
     references: tuple[Reference, ...] = ()
     #: Why some figure is missing, in words, when one is.
     notes: tuple[str, ...] = ()
+
+    @property
+    def declares_keys(self) -> bool:
+        """Whether the database itself says what any column here points at."""
+        return any(reference.declared for reference in self.references)
 
     @property
     def rows(self) -> int:

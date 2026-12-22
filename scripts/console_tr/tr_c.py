@@ -1,5 +1,7 @@
 SECTIONS = {
     "API": "API",
+    "Dashboards": "Dashboard'lar",
+    "Dashboards (Superset)": "Dashboard'lar (Superset)",
     "Export": "Dışa aktarma",
     "Masking": "Maskeleme",
     "Audit": "Denetim",
@@ -115,6 +117,10 @@ GROUPS = {
 # A setting's label and its group, as split_label writes them from its path:
 # the console shows these beside the help above, so they are interface text too.
 LABELS = {
+    "Connections": "Bağlantılar",
+    "Password": "Şifre",
+    "Username": "Kullanıcı adı",
+    "Verify tls": "TLS doğrulaması",
     "Slot": "Model yuvası",
     "Max steps": "En çok adım",
     "History turns": "Geçmişten gönderilen tur",

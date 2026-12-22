@@ -61,6 +61,7 @@ class Stage:
                 raise DatabaseNotConfiguredError(name)
             return SimpleNamespace(name="erp", type="postgresql")
 
+        self.catalog: Any = None
         self.container = SimpleNamespace(
             dashboards=Dashboards(
                 compiler=SqlglotDatasetCompiler(),
@@ -74,6 +75,8 @@ class Stage:
             database=database,
             open_gateway=open_gateway,
             audit=SimpleNamespace(record=self.events.append),
+            # Truejoin's catalog of the database: none unless a test sets one.
+            repository=SimpleNamespace(load=lambda name: self.catalog),
             settings=SimpleNamespace(
                 settings=SimpleNamespace(i18n=SimpleNamespace(default_language="tr"))
             ),

@@ -14,6 +14,7 @@ the document comes with them as a join.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import re
 from collections import Counter
@@ -179,6 +180,10 @@ async def survey(profiler: TableProfiler, *, limit: int = DEFAULT_LIMIT) -> Surv
         notes.append(f"{unreadable} tables could not be read and were left out")
 
     housekeeping = housekeeping_columns(profiles.values())
+    profiles = {
+        name: _with_whole_amounts(profile, profiles, housekeeping)
+        for name, profile in profiles.items()
+    }
     shapes = {
         name: _Shape(profile, measures_of(profile, housekeeping), dates_of(profile, housekeeping))
         for name, profile in profiles.items()
@@ -221,6 +226,41 @@ async def survey(profiler: TableProfiler, *, limit: int = DEFAULT_LIMIT) -> Surv
         housekeeping=tuple(sorted(housekeeping)),
         notes=tuple(notes),
         profiles=profiles,
+    )
+
+
+def _with_whole_amounts(
+    profile: TableProfile, profiles: Mapping[str, TableProfile], housekeeping: frozenset[str]
+) -> TableProfile:
+    """``profile`` with its fixed-point whole columns read as amounts (yen kept as
+    ``NUMERIC(12,0)``), where it keeps no amount with decimals and their values
+    cannot be another table's keys, which Oracle declares the same way."""
+    # shortcut: a table that also keeps a rate with decimals stays as it is; weigh the
+    # columns by size if such schemas turn up.
+    if measures_of(profile, housekeeping):
+        return profile
+    keys = [
+        key
+        for name, other in profiles.items()
+        if name != profile.table and len(other.primary_key) == 1
+        if (key := other.column(other.primary_key[0])).kind == "integer" and key.minimum is not None
+    ]
+    pointing = {reference.column for reference in profile.references}
+
+    def amount(column: ColumnProfile) -> bool:
+        return (
+            column.whole_fixed_point
+            and column.maximum is not None
+            and column.name not in pointing
+            and column.name not in profile.primary_key
+            and not any(column.maximum <= key.maximum for key in keys)
+        )
+
+    return dataclasses.replace(
+        profile,
+        columns=tuple(
+            dataclasses.replace(c, kind="number") if amount(c) else c for c in profile.columns
+        ),
     )
 
 

@@ -1,0 +1,20 @@
+{
+  "catalogs": {
+    "satis": {
+      "database_name": "satis",
+      "database_type": "postgresql",
+      "table_count": 8,
+      "languages": [
+        "tr",
+        "en"
+      ],
+      "generated_at": "2026-12-20T12:36:12.992985Z",
+      "updated_at": "2026-12-20T12:36:12.993024Z",
+      "file_path": "satis/catalog.json",
+      "version": "1.0.0",
+      "status": "approved"
+    }
+  },
+  "created_at": "2026-12-20T12:25:21.104299Z",
+  "updated_at": "2026-12-20T12:36:12.995008Z"
+}

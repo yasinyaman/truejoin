@@ -146,6 +146,7 @@ async function api(method, path, body) {
     // The detail is what a person reads; the status is kept for the code that asks.
     const error = new Error(text || response.statusText || tr("The request failed"));
     error.status = response.status;
+    error.detail = detail; // as sent: a route may say more than a sentence
     // A connection that failed says why as a reason, with the driver's own words.
     error.reason = data.reason || "";
     error.raw = data.raw || "";
@@ -679,7 +680,7 @@ function page(name, spec) {
 }
 
 // Administration's pages, in the order its side panel lists them.
-const ADMIN = ["databases", "keys", "users", "audit", "settings"];
+const ADMIN = ["databases", "dashboards", "keys", "users", "audit", "settings"];
 const LAST_ADMIN = "truejoin-console-admin";
 
 // The header item, the view and the menu links a page is reached and shown by.

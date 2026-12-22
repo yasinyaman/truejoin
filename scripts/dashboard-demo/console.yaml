@@ -1,0 +1,39 @@
+# The console's side of the dashboard demo (service console in
+# docker-compose.yml): no database in this file. The sales database is added
+# from the console's Databases page, kept encrypted in database_store, and
+# served at once; then Dashboards finds, certifies and publishes a dashboard.
+# The command line (service truejoin) reads config.yaml, which names the
+# database itself; both keep profiles in the same place.
+#
+# Sample accounts in a public repository: for a look on your own machine,
+# never for a server.
+settings:
+  i18n:
+    default_language: tr
+  auth:
+    enabled: true
+    public_paths: ["/health"]
+    api_keys:
+      - key: demo-dashboards-admin-7d2c5e91
+        name: admin
+        permissions: [all]
+  dashboards:
+    storage_path: /app/data/profiles
+  catalog:                         # the approved catalog of satis, seeded by the console's first start
+    storage_path: /app/data/catalogs
+  audit:                           # certifying and publishing are kept here (Audit page)
+    enabled: true
+    file: /app/data/audit.jsonl
+  database_store:
+    path: /app/data/databases.json
+  settings_store:
+    path: /app/data/settings.json
+
+# Which Superset, and as whom: read from this file only, never changed from a
+# browser. The console's Settings page shows it, read-only.
+superset:
+  url: http://localhost:8088    # the console shares Superset's network
+  username: admin
+  password: admin
+  connections:
+    satis: "Satış (demo)"       # Superset's connection that reads the database added as satis

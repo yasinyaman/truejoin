@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 
 from tests.dashboards.support import ENGINE_OF, KeysHidden, WorldGateway, load_world
@@ -55,6 +57,27 @@ async def test_the_erpnext_world_has_no_foreign_key_and_the_lines_are_still_foun
     assert "tabSales Order" not in [c.table for c in found.candidates]
     # Asked of the source in aggregates: no statement brought a table's rows here.
     assert all(sql.startswith("SELECT COUNT(*) AS n, ") for sql in gateway.speaking.asked)
+
+
+async def test_money_kept_without_decimals_is_an_amount_and_a_key_kept_so_is_not() -> None:
+    gateway = WorldGateway(load_world("odoo"))
+    for statement in (
+        "CREATE TABLE shop (id NUMERIC(8, 0) PRIMARY KEY, name VARCHAR(20))",
+        "INSERT INTO shop VALUES (1, 'a'), (2, 'b'), (3, 'c')",
+        "CREATE TABLE bill (id NUMERIC(8, 0) PRIMARY KEY, shop_id NUMERIC(8, 0), issued DATE, "
+        "yen NUMERIC(12, 0))",
+        "INSERT INTO bill VALUES (1, 1, DATE '2025-03-01', 12000), "
+        "(2, 2, DATE '2025-03-02', 800), (3, 3, DATE '2025-03-05', 45500)",
+    ):
+        await gateway.execute_query(statement)
+    gateway.world = dataclasses.replace(
+        gateway.world, tables=(*gateway.world.tables, "shop", "bill")
+    )
+    profiler = SqlTableProfiler(gateway, ENGINE_OF[gateway.world.dialect], quote=gateway.quote)
+    found = await survey(profiler, limit=20)
+    bill = next(c for c in found.candidates if c.table == "bill")
+    assert bill.measures == ("yen",) and bill.dates == ("issued",)
+    assert found.profiles["bill"].column("shop_id").kind == "integer"
 
 
 async def test_lines_belong_to_the_document_they_cover() -> None:

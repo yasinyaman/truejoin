@@ -1,39 +1,49 @@
 # Günlük
 
-Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. PR henüz açılmadı; dallar üst üste biner (her dal bir öncekinin üstünde).
+Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. Dallar üst üste biner (her dal bir öncekinin üstünde); `feat/f5.5-model-chooser`'a kadar olanlar PR #10 ile, `feat/f5.6-model-results` PR #11 ile main'e girdi. PR durumu 2026-12-20 itibarıyla.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/dashboards-plan-and-pg-keys` | Plan + F0.1 | Gönderildi, PR yok |
-| `feat/f0.2-underscore-columns` | F0.2 | Gönderildi, PR yok |
-| `feat/f0.3-included-tables` | F0.3 | Gönderildi, PR yok |
-| `feat/f0.4-reported-identifiers` | F0.4a + ADR 15 | Gönderildi, PR yok |
-| `feat/f1.0-adr-dashboards` | F1.0: ADR 16 | Gönderildi, PR yok |
-| `feat/f1.1-pattern-model` | F1.1 | Gönderildi, PR yok |
-| `feat/f1.2-profile-model` | F1.2 | Gönderildi, PR yok |
-| `feat/f1.3-dataset-sql` | F1.3 | Gönderildi, PR yok |
-| `feat/f1.4-trap-fixtures` | F1.4a + DuckDB notu | Gönderildi, PR yok |
-| `feat/f1.5-checks` | F1.5a | Gönderildi, PR yok |
-| `feat/f1.6-superset-bundle` | F1.6 | Gönderildi, PR yok |
-| `feat/f1.7-publish-safety` | F1.7 | Gönderildi, PR yok |
-| `feat/f1.8-commands` | F1.8 | Gönderildi, PR yok |
-| `feat/f1.9-superset-role` | F1.9 (Docker hariç) | Gönderildi, PR yok |
-| `feat/f2.0-discovery-bench` | F2.0 | Gönderildi, PR yok |
-| `feat/f2.1-table-profiler` | F2.1 + F2.2 | Gönderildi, PR yok |
-| `feat/f2.3-relations-roles` | F2.3 (kısmen) + F2.4 | Gönderildi, PR yok |
-| `feat/f2.5-reconciliation` | F2.5 | Gönderildi, PR yok |
-| `feat/f2.7-auto` | F2.7 | Gönderildi, PR yok |
-| `feat/f3-profile-store` | F3.1–F3.5 + deneme yayını | Gönderildi, PR yok |
-| `feat/f2.3b-number-keys` | FK'sız sayı anahtarları, miktar seçimi | Gönderildi, PR yok |
-| `feat/f4.0-breakdown-scoring` | Kırılım ölçüsü, üç adım, eş kırılımlar | Gönderildi, PR yok |
-| `feat/f4.1-heldout-run` | Ayrılmış şemaların tek çalıştırması ve sonucu | Gönderildi, PR yok |
-| `feat/f3.6-docs-titles` | README, llms.txt, kırılım başlıkları | Gönderildi, PR yok |
-| `feat/f5.0-shortlists` | Kanıtlanamayan sorulur (ADR 17) | Gönderildi, PR yok |
-| `feat/f5.1-conditions-attributes` | Birden çok satır koşulu, bağlanan tablonun diğer kolonları | Gönderildi, PR yok |
-| `feat/f5.2-computed-measure` | Kolon olmayan ölçü | Gönderildi, PR yok |
-| `feat/f5.3-fewer-questions` | Tek bağ listesi, işaret sorusu, ara rapor | Gönderildi, PR yok |
-| `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | Gönderildi |
-| `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | Gönderildi, PR açıldı |
+| `feat/dashboards-plan-and-pg-keys` | Plan + F0.1 | main'de (PR #10) |
+| `feat/f0.2-underscore-columns` | F0.2 | main'de (PR #10) |
+| `feat/f0.3-included-tables` | F0.3 | main'de (PR #10) |
+| `feat/f0.4-reported-identifiers` | F0.4a + ADR 15 | main'de (PR #10) |
+| `feat/f1.0-adr-dashboards` | F1.0: ADR 16 | main'de (PR #10) |
+| `feat/f1.1-pattern-model` | F1.1 | main'de (PR #10) |
+| `feat/f1.2-profile-model` | F1.2 | main'de (PR #10) |
+| `feat/f1.3-dataset-sql` | F1.3 | main'de (PR #10) |
+| `feat/f1.4-trap-fixtures` | F1.4a + DuckDB notu | main'de (PR #10) |
+| `feat/f1.5-checks` | F1.5a | main'de (PR #10) |
+| `feat/f1.6-superset-bundle` | F1.6 | main'de (PR #10) |
+| `feat/f1.7-publish-safety` | F1.7 | main'de (PR #10) |
+| `feat/f1.8-commands` | F1.8 | main'de (PR #10) |
+| `feat/f1.9-superset-role` | F1.9 (Docker hariç) | main'de (PR #10) |
+| `feat/f2.0-discovery-bench` | F2.0 | main'de (PR #10) |
+| `feat/f2.1-table-profiler` | F2.1 + F2.2 | main'de (PR #10) |
+| `feat/f2.3-relations-roles` | F2.3 (kısmen) + F2.4 | main'de (PR #10) |
+| `feat/f2.5-reconciliation` | F2.5 | main'de (PR #10) |
+| `feat/f2.7-auto` | F2.7 | main'de (PR #10) |
+| `feat/f3-profile-store` | F3.1–F3.5 + deneme yayını | main'de (PR #10) |
+| `feat/f2.3b-number-keys` | FK'sız sayı anahtarları, miktar seçimi | main'de (PR #10) |
+| `feat/f4.0-breakdown-scoring` | Kırılım ölçüsü, üç adım, eş kırılımlar | main'de (PR #10) |
+| `feat/f4.1-heldout-run` | Ayrılmış şemaların tek çalıştırması ve sonucu | main'de (PR #10) |
+| `feat/f3.6-docs-titles` | README, llms.txt, kırılım başlıkları | main'de (PR #10) |
+| `feat/f5.0-shortlists` | Kanıtlanamayan sorulur (ADR 17) | main'de (PR #10) |
+| `feat/f5.1-conditions-attributes` | Birden çok satır koşulu, bağlanan tablonun diğer kolonları | main'de (PR #10) |
+| `feat/f5.2-computed-measure` | Kolon olmayan ölçü | main'de (PR #10) |
+| `feat/f5.3-fewer-questions` | Tek bağ listesi, işaret sorusu, ara rapor | main'de (PR #10) |
+| `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | main'de (PR #10) |
+| `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | main'de (PR #10) |
+| `feat/f5.6-model-results` | Sonnet ve Qwen sonuçları, cevap bütçesi, üç görülmemiş dünya | main'de (PR #11) |
+| `feat/f5.7-unseen-result` | Görülmemiş dünyalarda tek çalıştırma, sabit noktalı anahtarlar, demo | PR #12 açık |
+| `claude/nice-brown-ona86s` | Konsoldan dashboard, film, katalog okuma, inceleme düzeltmeleri, lint | PR #13 açık (#12 üstüne) |
+
+## 2026-12-20 — Dal incelemesi: 11 bulgu düzeltildi
+
+- **Kuruşsuz tutar:** ölçeği 0 olan sabit noktalı kolon tam sayı kalıyor; tabloda ondalıklı tutar yoksa ve değerleri başka tabloların anahtar aralığını aşıyorsa tutar sayılıyor. Ondalıklı bir oran kolonu da olan tabloda hâlâ bulunmuyor.
+- **Sekiz dünya:** puanlar aynı. Yalnız charlie'nin tutar sorusunda seçenekler değişti (birime benzeyen kolon artık miktar olarak da sunuluyor).
+- **Yetki:** satır kuralı ya da maskesi olan anahtar `/dashboards` rotalarını açamıyor.
+- **Adım cevabı** seçilenlerin yazısını, onaylama da gösterilen profilin özetini taşıyor; uymayan 409.
 
 ## 2026-12-20 — Demo: veritabanından Superset'e uçtan uca
 
