@@ -4,15 +4,21 @@ One YAML file per flow, named after what it follows and its definition, so the
 same flow certified twice is one file, and so is one whose stages were only
 moved on the screen. A file is written whole beside its place and moved into
 it, so a reader never sees half of one. A name is only ever one this module
-made: nothing outside the folder can be named.
+made: nothing outside the folder can be named, and a file somebody else put in
+it under a name of their own is no kept flow.
+
+A definition is no secret, and the command that keeps one and the server that
+serves it may be two users of the system: a file is as readable as the
+process's umask makes any other.
 """
 
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
-import tempfile
+import secrets
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -21,7 +27,7 @@ import yaml
 
 from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
 from truejoin.domain.dashboards.fingerprint import Fingerprint
-from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.flow import Flow, Layout
 from truejoin.ports.flow_store import FlowStoreError, StoredFlow
 
 logger = logging.getLogger(__name__)
@@ -42,11 +48,22 @@ def name_of(flow: Flow) -> str:
     return f"{flow.dialect}-{table}-{flow.digest}"
 
 
+def _with_places(flow: Flow) -> Flow:
+    """``flow`` without the positions that are no place: a file may say ``.nan``."""
+    positions = flow.layout.positions
+    places = {stage: at for stage, at in positions.items() if all(map(math.isfinite, at))}
+    if len(places) == len(positions):
+        return flow
+    return flow.model_copy(update={"layout": Layout(positions=places)})
+
+
 class FileFlowStore:
     """Implements :class:`truejoin.ports.flow_store.FlowStore`."""
 
     def __init__(self, folder: str | Path) -> None:
         self._folder = Path(folder)
+        #: Files said to be none of the store's, so that each is said once.
+        self._strays: set[str] = set()
 
     def _path(self, name: str) -> Path:
         if not _NAME.fullmatch(name):
@@ -65,15 +82,15 @@ class FileFlowStore:
         }
         try:
             self._folder.mkdir(parents=True, exist_ok=True)
-            handle, temporary = tempfile.mkstemp(
-                dir=self._folder, prefix=".writing-", suffix=".yaml"
-            )
+            temporary = self._folder / f".writing-{secrets.token_hex(8)}.yaml"
+            # Not mkstemp, whose files only this user may read.
+            handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
             try:
                 with os.fdopen(handle, "w", encoding="utf-8") as file:
                     yaml.safe_dump(content, file, allow_unicode=True, sort_keys=False)
                 os.replace(temporary, self._path(name))
             except BaseException:
-                Path(temporary).unlink(missing_ok=True)
+                temporary.unlink(missing_ok=True)
                 raise
         except OSError as error:
             raise FlowStoreError(f"the flow could not be written: {error.strerror}") from None
@@ -88,14 +105,20 @@ class FileFlowStore:
                 yaml.safe_dump(content["flow"], allow_unicode=True, sort_keys=False), str(path)
             )
             marks = content["fingerprint"]
+            saved_at = datetime.fromisoformat(str(content["saved_at"]))
+            if saved_at.utcoffset() is None:
+                raise ValueError("saved_at has no offset")
             return StoredFlow(
                 name=path.stem,
-                flow=flow,
+                flow=_with_places(flow),
                 fingerprint=Fingerprint(str(marks["needed"]), str(marks["whole"])),
-                saved_at=datetime.fromisoformat(str(content["saved_at"])),
+                saved_at=saved_at,
             )
         except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
             raise FlowStoreError(f"{path.name} cannot be read: {error}") from None
+        except Exception as error:  # whatever a file somebody wrote may bring about
+            kind = type(error).__name__
+            raise FlowStoreError(f"{path.name} cannot be read ({kind})") from None
 
     def all(self) -> list[StoredFlow]:
         # A file edited by hand into a draft is not something that was approved.
@@ -111,6 +134,11 @@ class FileFlowStore:
         found = []
         for path in sorted(self._folder.glob("*.yaml")):
             if path.name.startswith("."):
+                continue
+            if not _NAME.fullmatch(path.stem):
+                if path.name not in self._strays:
+                    self._strays.add(path.name)
+                    logger.warning("Not a kept flow, not named by the store: %r", path.name)
                 continue
             try:
                 found.append(self._read(path))

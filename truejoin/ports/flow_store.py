@@ -41,7 +41,11 @@ class FlowStore(Protocol):
         ...
 
     def all(self) -> list[StoredFlow]:
-        """Every flow kept, newest first. One that cannot be read is skipped."""
+        """Every flow kept, newest first. One that cannot be read or ordered is skipped.
+
+        Nor is anything a flow that the store did not name. A stage whose kept
+        position is no place (not a finite number) comes back without one.
+        """
         ...
 
     def altered(self) -> list[StoredFlow]:
