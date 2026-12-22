@@ -80,7 +80,7 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - Reddedilenler testli: olmayan izlenen nesne; olmayan nesneye ya da kendine bağ; izlenen nesneye varmayan ya da bağları birbirine değmeyen yol; yolu olmayan nesne; hiçbir yolun uğramadığı nesne; iki aşamaya aynı kimlik; türü alanlarıyla tutmayan aşama (`snapshots` izlenen nesnede değil, `history` günlüksüz, günlük başka nesnenin); bilinmeyen tür ya da biçim.
 - Model ifadeleri ayrıştırmaz (domain sqlglot kullanamaz); onu A1.2'nin üreticisi reddeder.
 - **Sonuç:** `domain/flows/flow.py`, `adapters/outbound/flows/flow_files.py`. Durum saklanmaz, tanımın özetinden hesaplanır; elle düzenlenen onaylı dosya taslak olur. Yukarıdaki retlerin her biri testli. Tanımlar artık `tests/flows/fixtures/<dünya>/flows/<ad>.yaml` altında ve model olarak okunuyor; beklenen sayılar değişmedi, yalnız iş emri aşamalarının adları.
-- **Sonraya kalan:** tanımı henüz hiçbir şey okumuyor; tablo ve kolonların şemada olduğunu model bilemez (testte bakılıyor, üründe A1.2). §5.3'ün söylemedikleri `GUNLUK.md`'de; ikisi (`snapshots` ile öbür türlerin karışması, `snapshots` aşamasına `late`) A1.2'den önce karar ister.
+- **Sonraya kalan:** tanımı henüz hiçbir şey okumuyor; tablo ve kolonların şemada olduğunu model bilemez (testte bakılıyor, üründe A1.2). §5.3'ün söylemedikleri `GUNLUK.md`'de; §5.3'e sonradan eklenen üç kuralı (`snapshots` ayrı akışta, `snapshots` aşamasına `late` yok, ölçünün ya da `late.after`'ın okuduğu nesne işe yarar) model de tutuyor.
 
 ### [ ] A1.2 Ölçü SQL üretici (B)
 - `ports/flow_sql.py`, `adapters/outbound/sqlglot_flow.py`. Her ölçü (`ANALIZ.md` §5.4) kaynağın lehçesinde bir toplam SELECT; kova başına bir satır.

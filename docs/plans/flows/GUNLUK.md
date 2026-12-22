@@ -46,7 +46,10 @@ Model yazılırken görülenler üzerine (aşağıdaki girdi), ürün koduna dok
 6. Hiçbir yolun kullanmadığı bağ ve hiçbir aşamanın kullanmadığı günlük kabul ediliyor, ama özete giriyor.
 7. Aynı anahtar bir YAML dosyasında iki kez yazılırsa okuyucu sonuncuyu alır, öncekini söylemeden bırakır. Profil dosyalarında da böyle.
 
-**Sıradaki:** A1.2, 4 ve 5 kararlaştırıldıktan sonra.
+**Sonradan (aynı gün, §5.3'e eklenen üç kural üzerine):** model artık 2, 4 ve 5'i de kurala göre tutuyor: `snapshots` aşaması başka türle aynı akışta reddedilir, `snapshots` aşamasına `late` reddedilir, bir ölçünün ya da `late.after`'ın okuduğu nesne kabul edilir (yolu yine gerekir). Her biri testli; üç dünya tanımı yine yükleniyor.
+Boşluk kuralı profilden artık açık adıyla alınıyor (`even_spacing`, eskiden `_normal`); davranış ve özetler aynı.
+
+**Sıradaki:** A1.2.
 
 ## 2026-12-22 — A1.1 öncesi: taslak biçimin beş açığı kapatıldı (deneme)
 

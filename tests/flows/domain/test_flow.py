@@ -10,7 +10,7 @@ from truejoin.domain.flows.flow import Flow, FlowError
 
 NOW = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
 
-#: One of everything the format has.
+#: One of everything the format has but the stages of today, which stand alone (``TODAY``).
 RAW = {
     "format": "truejoin-flow/0",
     "name": "orders",
@@ -78,12 +78,24 @@ RAW = {
             "becomes": "Cancelled",
             "title": {"en": "Cancelled"},
         },
-        {"id": "waiting", "object": "order", "kind": "snapshots", "where": "state = 'ready'"},
     ],
     "measures": {"amount": {"object": "order", "expr": "total", "unit": "currency"}},
     "late": [{"stage": "shipped", "after": {"object": "order", "column": "due"}}],
     "layout": {"positions": {"placed": [0, 0], "shipped": [240, 0]}},
     "drill": {"shipped": {"profile": "postgres-shipments-1a2b3c4d5e6f"}},
+}
+WAITING = {"id": "waiting", "object": "order", "kind": "snapshots", "where": "state = 'ready'"}
+#: A flow over a table that keeps only today's state.
+TODAY = {
+    "format": "truejoin-flow/0",
+    "name": "orders-today",
+    "dialect": "postgres",
+    "follows": "order",
+    "objects": {"order": {"table": "orders", "key": "id"}},
+    "stages": [
+        WAITING,
+        {"id": "packed", "object": "order", "kind": "snapshots", "where": "state = 'packed'"},
+    ],
 }
 CHAIN = {"id": "shipped", "object": "shipment", "kind": "chain", "at": "sent_on"}
 
@@ -109,6 +121,10 @@ def a_flow(changes: dict | None = None) -> Flow:
     return Flow.model_validate(changed(RAW, changes or {}))
 
 
+def a_flow_of_today(changes: dict | None = None) -> Flow:
+    return Flow.model_validate(changed(TODAY, changes or {}))
+
+
 def certified() -> Flow:
     return a_flow().certify(by="ayse", at=NOW)
 
@@ -117,7 +133,7 @@ class TestAFlow:
     def test_it_loads_as_a_draft(self):
         flow = a_flow()
         assert flow.status == "draft" and flow.follows == "order"
-        assert [stage.id for stage in flow.stages] == ["placed", "shipped", "cancelled", "waiting"]
+        assert [stage.id for stage in flow.stages] == ["placed", "shipped", "cancelled"]
         assert flow.tables == ("orders", "shipments", "invoices", "invoice_lines", "changes")
 
     def test_the_least_there_can_be(self):
@@ -198,7 +214,7 @@ class TestAFlowThatDoesNotHoldTogether:
             ({"objects.shipment.via": None}, "objects.shipment: no route to 'order'"),
             (
                 {"objects.shipment.via": [["shipment_of_order"]]},
-                "objects.invoice: holds no stage and no route passes through it",
+                "objects.invoice: of no use: no stage, no route .* reads it",
             ),
             # stages
             ({"stages.1.id": "placed"}, "stages: 'placed' is used twice"),
@@ -217,9 +233,18 @@ class TestAFlowThatDoesNotHoldTogether:
                 {"stages.2.object": "shipment"},
                 "stages.cancelled: log 'order_log' is about 'order', not 'shipment'",
             ),
-            ({"stages.3.where": None}, "stages.waiting: snapshots needs where"),
-            ({"stages.3.at": "placed_on"}, "stages.waiting: snapshots takes no at"),
-            ({"stages.3.object": "shipment"}, "stages.waiting: snapshots .* 'order'"),
+            (
+                {"stages.2": {**WAITING, "object": "shipment"}},
+                "stages.waiting: snapshots .* 'order'",
+            ),
+            (
+                {"stages.2": WAITING},
+                "stages.waiting: snapshots stand in a flow of their own, not beside 'placed'",
+            ),
+            (
+                {"stages": [WAITING, RAW["stages"][0]]},
+                "stages.waiting: snapshots stand in a flow of their own, not beside 'placed'",
+            ),
             # what names a stage or an object
             ({"late.0.stage": "lost"}, "late: no stage 'lost'"),
             ({"late.0.after.object": "parcel"}, "late.shipped: no object 'parcel'"),
@@ -228,7 +253,6 @@ class TestAFlowThatDoesNotHoldTogether:
             # expressions with nothing in them
             ({"objects.order.counts.0.expr": " "}, "objects.order.counts: an empty expression"),
             ({"logs.order_log.counts.0.expr": " "}, "logs.order_log.counts: an empty expr"),
-            ({"stages.3.where": " "}, "stages.waiting: an empty expression"),
             ({"measures.amount.expr": " "}, "measures.amount: an empty expression"),
             ({"measures.amount.unit": " "}, "measures.amount: an empty expression"),
         ],
@@ -236,6 +260,36 @@ class TestAFlowThatDoesNotHoldTogether:
     def test_it_says_where(self, changes, said):
         with pytest.raises((FlowError, ValueError), match=said):
             a_flow(changes)
+
+    @pytest.mark.parametrize(
+        ("changes", "said"),
+        [
+            ({"stages.0.where": None}, "stages.waiting: snapshots needs where"),
+            ({"stages.0.where": " "}, "stages.waiting: an empty expression"),
+            ({"stages.0.at": "placed_on"}, "stages.waiting: snapshots takes no at"),
+            (
+                {"late": [{"stage": "waiting", "after": {"object": "order", "column": "due"}}]},
+                "late.waiting: snapshots have no moment to be late at",
+            ),
+        ],
+    )
+    def test_a_flow_of_today_says_where_too(self, changes, said):
+        with pytest.raises((FlowError, ValueError), match=said):
+            a_flow_of_today(changes)
+
+    @pytest.mark.parametrize(
+        "read_by",
+        [
+            {"measures.owed": {"object": "invoice", "expr": "owed"}},
+            {"late.0.after": {"object": "invoice", "column": "due"}},
+        ],
+    )
+    def test_an_object_only_a_measure_or_a_date_reads_is_of_use(self, read_by):
+        # The same flow without the reader is refused: "objects.invoice: of no use ...".
+        unpassed = {"objects.shipment.via": [["shipment_of_order"]]}
+        assert "invoice" in a_flow({**unpassed, **read_by}).objects
+        with pytest.raises(ValueError, match="objects.invoice: no route to 'order'"):
+            a_flow({**unpassed, **read_by, "objects.invoice.via": None})
 
 
 class TestCertifying:
@@ -273,11 +327,10 @@ class TestCertifying:
             {"logs.order_log.counts": None},
             {"stages.0.id": "asked"},
             {"stages.0.at": "asked_on"},
-            {"stages.3": None},
+            {"stages.2": None},
             {"stages.2.becomes": "Void"},
             {"stages.2.becomes": "Cancelled "},
-            {"stages.3.where": "state = 'open'"},
-            {"stages": [RAW["stages"][i] for i in (1, 0, 2, 3)]},
+            {"stages": [RAW["stages"][i] for i in (1, 0, 2)]},
             {"measures.amount.expr": "total_net"},
             {"measures.amount.unit": None},
             {"measures.amount.object": "invoice"},
@@ -309,7 +362,6 @@ class TestCertifying:
             {"drill": None},
             # Spacing outside a quoted value, and the order of what has none.
             {"objects.order.counts.0.expr": " state  <>\n'void'"},
-            {"stages.3.where": "state  = 'ready' "},
             {"objects.order.counts": RAW["objects"]["order"]["counts"][::-1]},
             {"objects.shipment.via": RAW["objects"]["shipment"]["via"][::-1]},
             {"objects": dict(reversed(RAW["objects"].items()))},
@@ -322,8 +374,18 @@ class TestCertifying:
         raw["certification"] = certified().certification.model_dump()
         assert Flow.model_validate(raw).status == "certified"
 
-    def test_a_space_inside_a_quoted_value_is_a_change(self):
-        assert a_flow({"stages.3.where": "state = 'ready '"}).definition != a_flow().definition
+    @pytest.mark.parametrize(
+        ("where", "status"),
+        [
+            ("state  = 'ready' ", "certified"),
+            ("state = 'ready '", "draft"),  # a space inside a quoted value is a change
+            ("state = 'open'", "draft"),
+        ],
+    )
+    def test_the_condition_of_a_stage_of_today_is_in_the_definition(self, where, status):
+        raw = changed(TODAY, {"stages.0.where": where})
+        said = a_flow_of_today().certify(by="ayse", at=NOW).certification
+        assert Flow.model_validate({**raw, "certification": said.model_dump()}).status == status
 
     def test_a_draft_copy_forgets_the_certification(self):
         assert certified().as_draft().certification is None

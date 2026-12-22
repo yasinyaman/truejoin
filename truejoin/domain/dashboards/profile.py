@@ -57,7 +57,7 @@ def _localized(data: Any, *fields: str) -> Any:
     return data
 
 
-def _normal(expression: str) -> str:
+def even_spacing(expression: str) -> str:
     """An expression with its spacing evened out, outside string literals.
 
     Two spellings that differ only in spacing are one definition; a space
@@ -231,16 +231,16 @@ class Profile(_Strict):
                 [join.alias, join.table, join.type, sorted(join.match.items())]
                 for join in self.joins
             ],
-            "filters": sorted(_normal(row_filter.expr) for row_filter in self.filters),
-            "roles": sorted((name, _normal(role.expr)) for name, role in self.roles.items()),
+            "filters": sorted(even_spacing(row_filter.expr) for row_filter in self.filters),
+            "roles": sorted((name, even_spacing(role.expr)) for name, role in self.roles.items()),
         }
         # Added only when present, so a profile certified before these existed
         # keeps the digest it was certified with.
-        units = sorted((n, _normal(r.unit)) for n, r in self.roles.items() if r.unit)
+        units = sorted((n, even_spacing(r.unit)) for n, r in self.roles.items() if r.unit)
         if units:
             canonical["units"] = units
         if self.header is not None:
-            canonical["header"] = [self.header.alias, _normal(self.header.total)]
+            canonical["header"] = [self.header.alias, even_spacing(self.header.total)]
         text = json.dumps(canonical, ensure_ascii=False, separators=(",", ":"))
         return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 

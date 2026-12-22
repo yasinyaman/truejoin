@@ -5,15 +5,15 @@ from datetime import UTC, datetime
 import pytest
 import yaml
 
-from tests.flows.domain.test_flow import RAW, a_flow
+from tests.flows.domain.test_flow import RAW, a_flow, a_flow_of_today
 from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
 from truejoin.domain.flows.flow import FlowError
 
 NOW = datetime(2026, 12, 22, tzinfo=UTC)
 
 
-def test_what_is_written_reads_back_the_same():
-    flow = a_flow()
+@pytest.mark.parametrize("flow", [a_flow(), a_flow_of_today()], ids=lambda flow: flow.name)
+def test_what_is_written_reads_back_the_same(flow):
     assert read_flow(write_flow(flow)) == flow
 
 
@@ -25,7 +25,7 @@ def test_a_certified_flow_is_still_certified_after_the_round_trip():
 
 def test_a_file_edited_by_hand_after_certification_is_a_draft():
     text = write_flow(a_flow().certify(by="ayse", at=NOW))
-    edited = text.replace("state = 'ready'", "state = 'open'")
+    edited = text.replace("state <> 'void'", "state <> 'draft'")
     assert edited != text and read_flow(edited).status == "draft"
 
 

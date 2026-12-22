@@ -30,7 +30,13 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 from truejoin.domain.catalog.localized import LocalizedText
 
 # The profile's own rule for spacing, so the two kinds of certification agree on it.
-from truejoin.domain.dashboards.profile import Certification, Dialect, Evidence, Status, _normal
+from truejoin.domain.dashboards.profile import (
+    Certification,
+    Dialect,
+    Evidence,
+    Status,
+    even_spacing,
+)
 
 FLOW_FORMAT = "truejoin-flow/0"
 
@@ -231,6 +237,7 @@ class Flow(_Strict):
             if ids.count(stage.id) > 1:
                 raise FlowError(f"stages: '{stage.id}' is used twice")
             self._check_stage(stage)
+        self._check_kinds()
         self._check_routes()
         for name, measure in self.measures.items():
             self._object(measure.object, f"measures.{name}")
@@ -239,6 +246,8 @@ class Flow(_Strict):
             if late.stage not in ids:
                 raise FlowError(f"late: no stage '{late.stage}'")
             self._object(late.after.object, f"late.{late.stage}")
+            if any(stage.id == late.stage and stage.kind == "snapshots" for stage in self.stages):
+                raise FlowError(f"late.{late.stage}: snapshots have no moment to be late at")
         return self
 
     def _object(self, name: str, place: str) -> None:
@@ -284,8 +293,25 @@ class Flow(_Strict):
             )
         _written(place, stage.where)
 
+    def _check_kinds(self) -> None:
+        """A stage with no moment stands in a flow of its own.
+
+        Beside one that has a moment, an object would stand in both at once.
+        """
+        today = [stage.id for stage in self.stages if stage.kind == "snapshots"]
+        dated = [stage.id for stage in self.stages if stage.kind != "snapshots"]
+        if today and dated:
+            raise FlowError(
+                f"stages.{today[0]}: snapshots stand in a flow of their own, not beside '{dated[0]}'"
+            )
+
     def _check_routes(self) -> None:
-        needed = {self.follows, *(stage.object for stage in self.stages)}
+        needed = {
+            self.follows,
+            *(stage.object for stage in self.stages),
+            *(measure.object for measure in self.measures.values()),
+            *(late.after.object for late in self.late),
+        }
         for name, one in self.objects.items():
             if name != self.follows and not one.via:
                 raise FlowError(f"objects.{name}: no route to '{self.follows}'")
@@ -293,7 +319,10 @@ class Flow(_Strict):
                 needed.update(self._walk(name, route)[1:])
         for name in self.objects:
             if name not in needed:
-                raise FlowError(f"objects.{name}: holds no stage and no route passes through it")
+                raise FlowError(
+                    f"objects.{name}: of no use: no stage, no route through it, "
+                    "and no measure or late date reads it"
+                )
 
     def _walk(self, name: str, route: list[str]) -> list[str]:
         """The objects a route passes, from ``name`` to the followed one."""
@@ -357,14 +386,14 @@ class Flow(_Strict):
             "stages": [
                 [
                     stage.id, stage.object, stage.kind, stage.at, stage.log, stage.becomes,
-                    None if stage.where is None else _normal(stage.where),
+                    None if stage.where is None else even_spacing(stage.where),
                 ]
                 for stage in self.stages
             ],
             "measures": {
                 name: [
-                    measure.object, _normal(measure.expr),
-                    None if measure.unit is None else _normal(measure.unit),
+                    measure.object, even_spacing(measure.expr),
+                    None if measure.unit is None else even_spacing(measure.unit),
                 ]
                 for name, measure in self.measures.items()
             },
@@ -412,7 +441,7 @@ def _written(place: str, *expressions: str | None) -> None:
 
 def _conditions(counts: list[Condition]) -> list[str]:
     """Conditions that all have to hold: their order says nothing."""
-    return sorted(_normal(condition.expr) for condition in counts)
+    return sorted(even_spacing(condition.expr) for condition in counts)
 
 
 def _through(through: Through | None) -> list[Any] | None:
