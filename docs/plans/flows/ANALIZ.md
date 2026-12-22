@@ -303,7 +303,7 @@ A1.2 dört soruyu açık bırakmıştı; sahibi dördünü de karara bağladı:
 
 Kural 11 gereği yapılmadan önce denendi. `spike/decisions/hand.yaml` iki dünyanın verisinden elle çıkarıldı ve denemeden **önce** commit edildi (`c40f24c`); `spike/decisions/trial.py` aynı sayıları tanımdan kurup DuckDB'de çalıştırdı. İlk koşuda 45 sayının 45'i tuttu; ardından bir durum daha eklendi (bir payın kimseye gitmemesi), 47'nin 47'si: `evidence/decisions-trial.txt`. Yanlış yazılmış bir el sayısı yakalanıyor (bir sayı bozulup koşuldu: 1 "NOT MET").
 
-**Bir belge nasıl bölünür.** Yol boyunca her adım, bırakılan kaydı vardığı kayıtlara paylaştırır: o kayda giden satırların ağırlığı bölü kaydın bütün satırlarının ağırlığı. Satırın ağırlığı pay kolonudur (`share`), yoksa 1. Paylar yol boyunca çarpılır, satırlar üzerinden toplanır. Sayılmayan bir kayda giden satırın payı **kimseye gitmez** (yeniden dağıtılmaz). Birden çok yolla ayrılan belge önce yolları arasında eşit bölünür.
+**Bir belge nasıl bölünür.** Yol boyunca her adım, bırakılan kaydı vardığı kayıtlara paylaştırır: o kayda giden satırların ağırlığı bölü kaydın bütün satırlarının ağırlığı. Satırın ağırlığı pay kolonudur (`share`), yoksa 1. Paylar yol boyunca çarpılır, satırlar üzerinden toplanır. Sayılmayan bir kayda giden satırın payı **kimseye gitmez** (yeniden dağıtılmaz). Birden çok yolu olan belge, yolların **ayrıldığı kayıtta** aralarında eşit bölünür. (İlk yazımda "önce yolları arasında" diyordu ve deneme de öyle yapıyordu; yapım sırasında yanlış çıktı: iade nesnesinin iki yolu aynı bağla başlayıp teslimatta ayrılıyor, sözüne uyulunca P002 kendi iadesinin yarısını alıyor ve toplam tutmuyor. Yolları ilk bağda ayrılan belgede iki okuma aynıdır; `hand.yaml`'ın hiçbir sayısı buna bağlı değil.)
 
 ```mermaid
 flowchart LR
@@ -354,6 +354,10 @@ late:
 - Sıradaki hiçbir kayıtta tarih yoksa giriş (ya da belge) hesabın **dışında** kalır ve "tarihsiz" diye sayılıp yanında verilir; zamanında sayılmaz.
 - İzlenen nesnenin kendi ölçüsü (siparişin tutarı) tarih istemez: nesne ilk aşamasına girdiği andan beri vardır. Başka nesnedeki ölçü `at` olmadan kabul edilmez.
 - Bir geçiş yapıldığı pencereye (çıkış anı), bir giriş olduğu pencereye aittir.
+
+Bu kararlarla §5.4'ün yukarıdaki "süre: bütün geçişler üzerinden" ve "geç payı: aşamaya girenlerde" tanımları eskidi: ikisi de pencere alır, geç payı tarihsiz girişi dışarıda bırakır.
+
+Deneme `b99873b`'de koştu (2026-12-22, `.venv/bin/python docs/plans/flows/spike/decisions/trial.py`). Yapım tanım biçimini değiştirdiği için (`late.after` artık liste) deneme sonraki commit'lerde olduğu gibi koşmaz; yeniden koşmak için o commit'e dönülür. Aynı sayıları artık `tests/flows/adapters/test_flow_decisions.py` üreticiden okuyor.
 
 Denenmedi: DuckDB dışındaki lehçeler; ileri yönde yürünen bir bağda pay kolonu (kayıt tek bir kayda gider, pay hep 1); ikiden çok yol; bölünen payların çok satırlı gerçek veride yuvarlanması; pencereyle yüzde 90.
 
