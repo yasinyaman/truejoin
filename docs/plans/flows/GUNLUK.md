@@ -4,13 +4,24 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | deneme ve yapım bitti; PR açılmadı; MySQL testi CI'da koşacak |
+| `feat/a1.4-flow-store` | A1.4: depo, parmak izi, yerleşim | deneme bitti; yapım sürüyor |
+| `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | `main`'de (PR #22); MySQL testi CI'da geçti |
 | `feat/a0.2-adr-18-accepted` | A0.1 ve A0.2: onaylar, ADR 18 kabul | `main`'de (PR #21) |
 | `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | `main`'de (PR #20); MySQL testi CI'da geçti |
 | `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | `main`'de (PR #19); MySQL testi CI'da geçti |
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.4 öncesi: yerleşim ve yeniden tanıma (deneme, `feat/a1.4-flow-store`)
+
+El sayıları önce commit edildi (`8d1a566`), sonra `spike/store/trial.py` koştu.
+
+- **İlk koşu 32'nin 32'si, ama kural yanlıştı.** Araya giren aşamanın kutusu iki komşusunun üstüne biniyordu; bunu hiçbir sayı göstermedi, koşunun yazdığı resim gösterdi. Eşik ("aynı konumda olmasın") ve kural düzeltildi; ikinci koşu yine 32'nin 32'si. İki çıktı ve iki resim de `evidence/` altında.
+- **Yerinde kalma:** üç durumda ve 50 aşamalı uydurma akışta eski aşamalardan oynayan 0. Baştan yerleşim, araya giren tek aşama için 4 aşamayı oynatırdı.
+- **Yeniden tanıma** dashboards'ın parmak iziyle olduğu gibi çalışıyor; pay kolonu da okunanların içinde. Bulunan sınır: tablo adı büyük harfle gelirse tanınmıyor (dashboards'ta da öyle; değiştirilmedi).
+- **Rapor edilen, eşiği olmayan:** 50 aşamalı akışta 68 geçişin 55'i kesişiyor. Gerçek akışlar küçük; A2.1 gerçek akışta ölçecek.
+- Depo denenmedi: `FileProfileStore`'un kalıbı, denenecek bir öneri yok.
 
 ## 2026-12-22 — A1.3: on üç kontrol (`feat/a1.3-flow-checks`)
 

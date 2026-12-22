@@ -47,7 +47,12 @@ stays:
   # A stage `inspected` between received and stored (received>inspected, inspected>stored).
   # A fresh layout would move stored, produced, delivered and returned one layer on. Placed
   # among the old ones it takes the middle between its neighbours and nothing moves.
-  a_stage_in_between: {moved: 0, placed: {inspected: [600, 0]}, a_fresh_layout_would_move: 4}
+  # CORRECTED AFTER THE FIRST RUN. By hand this said inspected: [600, 0], and the first run
+  # met it: the mistake was in the rule, and no figure showed it. The picture did
+  # (evidence/store-layout-a-stage-in-between-first-run.svg): halfway between two layers on
+  # their own lane, the new box lies over both neighbours. A lane is now taken by any stage
+  # nearer than a layer's width, so the new stage goes to the lane below.
+  a_stage_in_between: {moved: 0, placed: {inspected: [600, 120]}, a_fresh_layout_would_move: 4}
 
 # ---- 3. a database known again -------------------------------------------------------------
 # What the definition reads of the supply world, against the same schema changed one way.
@@ -65,10 +70,10 @@ known_again:
 # 1. The positions above come out exactly, and the moves that go back are those named.
 # 2. In every case of `stays`, no stage that had a position moves, and the new one lands where
 #    it says.
-# 3. In every layout made here no two stages share a position, and in a fresh layout every
+# 3. In every layout made here no two stages overlap (CORRECTED AFTER THE FIRST RUN: this said
+#    "share a position", which two overlapping boxes do not), and in a fresh layout every
 #    move that goes forward in the definition's order goes to the right.
 # 4. Each change of `known_again` gives the word beside it.
 # 5. A made-up flow of 50 stages with moves that skip and go back is laid out afresh in under
-#    50 ms; built up five stages at a time no old stage ever moves and no two stages share a
-#    position. Reported, with no threshold: how many moves cross, afresh and built up, and how
+#    50 ms; built up five stages at a time no old stage ever moves and no two stages overlap. Reported, with no threshold: how many moves cross, afresh and built up, and how
 #    many forward moves point left after building up.

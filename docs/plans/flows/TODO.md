@@ -117,8 +117,11 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - **Sonraya kalan:** raporu henüz hiçbir şey sunmuyor (A1.5). `clock_shift`'in farkını çağıran verir; saat dilimi ve yaz saati A0.4'te. Belirsiz çıkanlar `GUNLUK.md`'de.
 
 ### [ ] A1.4 Depo, parmak izi, yerleşim (O)
-- `ports/flow_store.py`, `adapters/outbound/flows/flow_store.py`; `settings.flows.storage_path` (yalnız dosyadan). Parmak izi `domain/dashboards/fingerprint.py` ile.
-- `domain/flows/layout.py`: katmanlı yerleşim (en uzun yol + ağırlık merkezi); geri dönen ve katman atlayan kenarlar için kural ve test. Var olan konumlar verilince yalnız yeni düğümler yerleşir: eski düğümlerden yer değiştiren 0 (test).
+- Dayandığı deneme: `spike/store/` (`hand.yaml` denemeden önce commit edildi), `evidence/store-trial.txt`, `store-trial-first-run.txt` ve dört çizim; kurallar `ANALIZ.md` §5.6'nın sonunda.
+- `domain/flows/layout.py`: baştan yerleşim ve "yalnız konumu olmayanı yerleştir"; saf, girdi aşamalar (tanımın sırasıyla) ve görülen geçişler. Ölçüt: iki dünyanın konumları `hand.yaml`'daki gibi; var olan konumlar verilince eski aşamalardan oynayan 0; üst üste binen 0.
+- `ports/flow_store.py`, `adapters/outbound/flows/flow_store.py` (`FileProfileStore` kalıbı): yalnız onaylı tanım saklanır, parmak iziyle; aynı tanım yeniden kaydedilince yerine geçer; yalnız konumu değişen tanım onayını yitirmez (konum özetin dışında).
+- Yeniden tanıma `domain/dashboards/fingerprint.py` ile, akışın okuduklarından (`touched`); dashboards'ın `reuse.py` kalıbı.
+- `settings.flows.storage_path` (yalnız dosyadan ayarlanır; konsolun ayar kataloğu ve Türkçesi dahil). Servise bağlanması A1.5.
 
 ### [ ] A1.5 Servis, rotalar, komutlar (O)
 ```
