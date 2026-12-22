@@ -4,11 +4,20 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | bitti, PR açılmadı; MySQL testi CI'da koşacak |
+| `feat/a0.2-adr-18-accepted` | A0.1 ve A0.2: onaylar, ADR 18 kabul | PR açık |
+| `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | `main`'de (PR #20); MySQL testi CI'da geçti |
 | `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | `main`'de (PR #19); MySQL testi CI'da geçti |
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — Sahibi bekleyen kararları onayladı; ADR 18 kabul edildi (`feat/a0.2-adr-18-accepted`)
+
+"Hepsini onaylıyorum": §8'deki varsayılanlar, A1.2b'de benim seçtiğim beş varsayılan, yalnız gün tutan vadenin günün başı sayılması, ekran eşikleri ve kimlik için iki yolun denenmesi.
+
+- **A0.1** zaten bitmişti (PR #17); kutu işaretlendi, `86d39dc`'nin `main`'de olduğu doğrulandı.
+- **A0.2:** ADR 18 kabul edildi ve yayımlanan belgelere taşındı. Taslak A1.1'den önce yazılmıştı; kabulden önce üç karar (izlenen nesne ve sayma kuralları, bölüştürme, her sayının bir zamanı) ve dünyalarda denenenler eklendi, "akış tanımı hiçbir veride denenmedi" cümlesi çıkarıldı.
+- **Onayın kapsamadığı iki şey:** tasarım (gösterilmeyen bir çizim onaylanamaz; A2.0'da gösterilecek) ve kimlik yolunun seçimi (iki seçenekten biri; denenip kanıtıyla gelinecek).
 
 ## 2026-12-22 — A1.2b: dört karar üreticide (`feat/a1.2b-flow-decisions`)
 

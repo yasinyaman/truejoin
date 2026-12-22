@@ -1,6 +1,6 @@
 # 18. A flow is drawn from a definition that discovery proposes and a person certifies
 
-- Status: Proposed (draft for the owner; not accepted)
+- Status: Accepted
 - Date: 2026-12-22
 
 ## Context
@@ -71,6 +71,24 @@ profile is. Nothing is drawn from a definition nobody certified.
    not decided: the trial stood in for it with a table of keys.
 10. **The screen reads; it does not act.** Writing back to a database is a
     different product promise and a different decision.
+11. **One object is followed, and counted once, wherever it stands.** A
+    definition names it (`follows`), the other objects, the named links
+    between them and each object's route to the followed one. An object
+    counts when its own conditions hold; a document carries the followed
+    object only when every object on its route counts. A dated stage is
+    entered once, with the first document that counts; a log stage at every
+    row that says so. A date only moves an object forward; only a log can
+    take it back.
+12. **A document shared by several followed objects is divided among them.**
+    Each step along the route gives the next record the weight of the lines
+    to it over the weight of all the lines of the record being left; a line
+    weighs its share column, or 1. The part that leads to a record that does
+    not count is nobody's, and is reported, not handed to the others.
+13. **Every figure has a time.** An amount counts a document from its own
+    date on; the median days and the late share take a window. Where a
+    record has no date, the definition may name a related record to take it
+    from; what has none anywhere is left out and counted beside the figure,
+    never read as on time.
 
 ## What was tried
 
@@ -106,10 +124,29 @@ through Truejoin (`docs/plans/flows/spike/superset/`, evidence beside it):
 - The two cannot share a Python environment: Superset 6.1.0 needs
   `sqlglot<29` and `pyarrow<19`, Truejoin `sqlglot>=30` and `pyarrow>=25`.
 
-Not tried: a flow definition against any data (no development schema has a
-chain of documents), embedding in a real Superset, carrying a person's identity from Superset
-without a table of keys, and the load of repeated
-aggregates on a source database.
+With two worlds that hold chains of documents, one shaped like Odoo on
+PostgreSQL and one like ERPNext on MySQL, thirteen traps and every figure
+worked out by hand (`tests/flows/fixtures/`):
+
+- Three definitions written by hand left nothing to guess once a definition
+  named the followed object, the links and the routes
+  (`docs/plans/flows/spike/format/`).
+- Queries built from the definitions alone gave all 34 groups of hand
+  figures. With one counting rule taken out at a time, 4, 19 and 5 of them
+  came out wrong (`docs/plans/flows/spike/measures/`).
+- Read without dividing, 5,400 billed was written as 8,400 across the leads;
+  with the due date gone, two late payments read as in time; the stock of
+  June 1 held an invoice of June 22. Divided, dated and windowed, 47 figures
+  worked out by hand beforehand all came out
+  (`docs/plans/flows/spike/decisions/`).
+- The compiler built from those trials gives the same figures on DuckDB, on
+  PostgreSQL 16 and on MySQL. Its SQL Server and Oracle text has been read
+  back by a parser and has never run on either engine.
+
+Not tried: embedding in a real Superset, carrying a person's identity from
+Superset without a table of keys, the load of repeated aggregates on a
+source database, discovery of a definition (every definition so far was
+written by hand), and the screen itself.
 
 ## Consequences
 
@@ -122,6 +159,11 @@ aggregates on a source database.
   may hand out guest tokens; the narrowest such role is to be measured.
 - A caller with row rules is refused, as on the dashboards routes, until
   computing per rule set has been measured and decided.
+- Decided with this record, and open to measurement later: a record of
+  present-state counts keeps counts only, never which objects; a stage of
+  fewer than five objects shows no figure (`flows.min_group`); the flow panel
+  reads Superset through Truejoin while the dashboards of ADR 16 keep their
+  direct connection; there is no isometric view.
 - The development schemas cannot test this. Two worlds with chains, traps and
   figures worked out by hand come first, and worlds set aside before any
   discovery rule exists, as ADR 16 required.
