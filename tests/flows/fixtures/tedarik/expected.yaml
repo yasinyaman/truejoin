@@ -206,8 +206,11 @@ snapshots:
       FROM mrp_workorder WHERE state <> 'cancel' GROUP BY 1
     gives: {waiting: 3, running: 1, finished: 6}
 # Each trap is a way to get a figure wrong that looks reasonable. The query is the naive one;
-# `gives` is the wrong figure it returns; `corrupts` is the right one above; `caught_by` is
-# the check of ANALIZ 5.9 that must stop it.
+# `gives` is the wrong figure it returns; `corrupts` is the right one above. `caught_by` is
+# where the trap stands today (ANALIZ 5.9): a check's name when a definition that falls into it
+# is warned of or stopped; `compiler` when no definition can, because the figures are compiled
+# by rules that leave it no place; `info of` a check when that shows it and warns of nothing;
+# `nothing` when no check has anything to show.
 traps:
   partial_delivery:
     why: P001 went out in two deliveries, and a join counts it once for each
@@ -220,7 +223,7 @@ traps:
       WHERE o.state <> 'cancel' AND d.state = 'done'
         AND d.date_done >= '2026-04-30 21:00:00' AND d.date_done < '2026-05-31 21:00:00'
     gives: "2"
-    caught_by: link_fans
+    caught_by: compiler
   cancelled_after_shipping:
     why: P009 was cancelled after its goods had gone, and its delivery is still there to count
     corrupts: [inflow, gives, june, delivered]
@@ -231,7 +234,7 @@ traps:
       WHERE d.picking_type_code = 'outgoing' AND d.state = 'done'
         AND d.date_done >= '2026-05-31 21:00:00' AND d.date_done < '2026-06-30 21:00:00'
     gives: "5"
-    caught_by: stages_cover
+    caught_by: nothing
   skipped_stage:
     why: P005 went straight to the customer, and a join through every stage loses it
     corrupts: [inflow, gives, june, delivered]
@@ -244,7 +247,7 @@ traps:
       WHERE o.state <> 'cancel' AND d.state = 'done'
         AND d.date_done >= '2026-05-31 21:00:00' AND d.date_done < '2026-06-30 21:00:00'
     gives: "3"
-    caught_by: stages_cover
+    caught_by: routes_reach
   backdated_record:
     why: P008's receipt is dated a week before its approval, and minus 7 days pull the median down
     corrupts: [median_days, approved > received, gives]
@@ -254,13 +257,13 @@ traps:
       WHERE o.state <> 'cancel' AND r.picking_type_code = 'incoming' AND r.state = 'done'
         AND o.date_approve IS NOT NULL
     gives: "16.50"
-    caught_by: order_holds
+    caught_by: compiler
   empty_date:
     why: P007 has no approval date, and reads as still waiting for one although it is produced
     corrupts: [stock, gives, as_of, requested]
     sql: SELECT COUNT(*) FROM purchase_order WHERE state <> 'cancel' AND date_approve IS NULL
     gives: "3"
-    caught_by: stages_cover
+    caught_by: compiler
   return:
     why: P002 came back, and still counts as delivered
     corrupts: [stock, gives, as_of, delivered]
@@ -271,7 +274,7 @@ traps:
       JOIN stock_picking d ON d.production_id = m.raw_material_production_id OR d.purchase_id = o.id
       WHERE o.state <> 'cancel' AND d.picking_type_code = 'outgoing' AND d.state = 'done'
     gives: "5"
-    caught_by: stages_cover
+    caught_by: info of unclaimed
   day_shift:
     why: P006 came on June 1 at 01:30 in Istanbul, which the database keeps as May 31
     corrupts: [inflow, gives, june, received]
@@ -281,4 +284,4 @@ traps:
       WHERE o.state <> 'cancel' AND r.picking_type_code = 'incoming' AND r.state = 'done'
         AND r.date_done >= '2026-06-01' AND r.date_done < '2026-07-01'
     gives: "1"
-    caught_by: clock_shift
+    caught_by: info of clock_shift

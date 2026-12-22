@@ -233,8 +233,11 @@ late:
         may:  {late_share: "1.00", judged: 2, undated: 0}
         june: {late_share: "0.00", judged: 1, undated: 0}
 # Each trap is a way to get a figure wrong that looks reasonable. The query is the naive one;
-# `gives` is the wrong figure it returns; `corrupts` is the right one above; `caught_by` is
-# the check of ANALIZ 5.9 that must stop it.
+# `gives` is the wrong figure it returns; `corrupts` is the right one above. `caught_by` is
+# where the trap stands today (ANALIZ 5.9): a check's name when a definition that falls into it
+# is warned of or stopped; `compiler` when no definition can, because the figures are compiled
+# by rules that leave it no place; `info of` a check when that shows it and warns of nothing;
+# `nothing` when no check has anything to show.
 traps:
   consolidated_invoice:
     why: INV-01 bills two orders, and a join adds its total once for each
@@ -247,7 +250,7 @@ traps:
       JOIN `tabPayment Entry` e ON e.name = r.parent
       WHERE o.docstatus = 1 AND b.docstatus = 1 AND e.docstatus = 1
     gives: "7500.00"
-    caught_by: link_fans
+    caught_by: compiler
   reopened_opportunity:
     why: OPP-05 was lost, opened again and ordered, and its lost row is still in the log
     corrupts: [stock, gives, as_of, lost]
@@ -256,7 +259,7 @@ traps:
       JOIN `tabOpportunity` p ON p.name = c.docname
       WHERE c.ref_doctype = 'Opportunity' AND c.new_value = 'Lost'
     gives: "3"
-    caught_by: stages_cover
+    caught_by: compiler
   deleted_record:
     why: OPP-13 was deleted and its log was not, so the log alone counts a loss of nobody's
     corrupts: [inflow, gives, may, lost]
@@ -265,7 +268,7 @@ traps:
       WHERE ref_doctype = 'Opportunity' AND new_value = 'Lost'
         AND creation >= '2026-05-01' AND creation < '2026-06-01'
     gives: "3"
-    caught_by: stages_cover
+    caught_by: compiler
   status_of_today:
     why: The status column says where an opportunity stands now, not where it stood on June 1
     corrupts: [stock, gives, june_start, open]
@@ -273,7 +276,7 @@ traps:
       SELECT COUNT(*) FROM `tabOpportunity` p JOIN `tabLead` l ON l.name = p.party_name
       WHERE p.status = 'Open' AND l.creation < '2026-06-01'
     gives: "1"
-    caught_by: conserved
+    caught_by: compiler
   draft_payment:
     why: PAY-03 is a draft, and LEAD-07 has not paid
     corrupts: [inflow, gives, june, paid]
@@ -283,7 +286,7 @@ traps:
       JOIN `tabSales Invoice Item` i ON i.parent = r.reference_name
       WHERE e.posting_date >= '2026-06-01' AND e.posting_date < '2026-07-01'
     gives: "2"
-    caught_by: none (the lead moves to paid whole, so the stages still cover and conserve)
+    caught_by: nothing
   cancelled_order_forgotten:
     why: SO-06 was an order for two weeks before it was cancelled, and docstatus = 1 forgets that
     corrupts: [inflow, gives, may, ordered]
@@ -291,4 +294,4 @@ traps:
       SELECT COUNT(*) FROM `tabSales Order`
       WHERE docstatus = 1 AND transaction_date >= '2026-05-01' AND transaction_date < '2026-06-01'
     gives: "1"
-    caught_by: none (the lead goes from quoted to cancelled, and everything still adds up)
+    caught_by: has_objects

@@ -422,7 +422,79 @@ Bağımlılık kuralı aynı test tarafından denetlenir; `flows` ayrılmış ve
 
 ### 5.9 Kontroller
 
-`has_objects`, `stages_cover` (aşama stokları toplamı = sayılan nesne), `conserved` (giriş − çıkış = stok farkı), `order_holds` (bir aşama tarihinin öncekinden önce geldiği satır payı), `link_fans` (bir bağın satır çoğaltıp çoğaltmadığı), `clock_shift` (kaynaklar arası saat farkı), `small_groups` (eşiğin altında kalan aşama). Sonuç dili aynı: `pass / info / warn / stop`.
+Her kontrol kaynağın yanıtladığı tek bir toplam sorgudur; sonuç dili dashboards ile aynı: `pass / info / warn / stop`. `stop` varken tanım onaylanmaz (adıyla kabul edilmedikçe).
+
+A1.0 her tuzağın yanına onu yakalaması gereken kontrolü yazmıştı; o günden beri tanım biçimi değişti (tek izlenen nesne, yollar, dört sayma kuralı, bölüştürme). Bu yüzden A1.3'ten önce şu soru denendi: **bir tanım bugün hangi tuzağa hâlâ düşebilir, ve düşünce ne söyler?**
+
+```mermaid
+flowchart LR
+  T["tanım"] --> N["nesneler<br/>ve koşulları"] --> Y["yollar<br/>ve bağlar"] --> G["girişler"] --> Z["ziyaretler"] --> S["sayılar"]
+  N -.- c1["has_objects<br/>excluded, unclaimed<br/>units"]
+  Y -.- c2["routes_reach<br/>link_fans<br/>nobodys, log_orphans"]
+  G -.- c3["order_holds<br/>undated<br/>clock_shift"]
+  Z -.- c4["stages_cover<br/>small_groups"]
+```
+
+**Deneme** (`spike/checks/`, kural 11): `hand.yaml` elle çıkarılıp denemeden önce commit edildi (`29733df`); `trial.py` her kontrolü tanımdan tek toplam sorgu olarak yazdı (DuckDB), yanlış tanımların yanlış sayılarını ise ürünün kendi üreticisinden aldı.
+
+| Koşu | Sonuç | Kanıt |
+|---|---|---|
+| İlk | 77'nin 73'ü; **4'ü tutmadı** | `evidence/checks-trial-first-run.txt` |
+| Düzeltilmiş el sayılarıyla | 79'un 79'u | `evidence/checks-trial.txt` |
+
+Tutmayan dördü de aynı şeydi ve hata eldeydi, sorguda değil: `unclaimed`'ı yalnız birkaç nesnenin paylaştığı tablo için elle saymış, tek nesneli tabloları atlamıştım. Düzeltme `hand.yaml`'da tarihiyle yazılı.
+
+**Kontroller ve ne dedikleri** (eşikler benim seçimim; politika, ölçüm değil):
+
+| Kontrol | Baktığı | Ne der |
+|---|---|---|
+| `has_objects` | sayılan nesne var mı; her aşamaya hiç giren oldu mu | nesne yok: stop. Hiç girilmemiş aşama: warn |
+| `stages_cover` | sayılan ama hiçbir aşamada durmayan nesne; `snapshots`'ta birden çok aşamada duran | hiçbirinde: warn. Birden çoğunda: stop |
+| `order_holds` | kural 3'ün düşürdüğü girişlerin payı, aşama başına | var: info. Beşte bir: warn. Yarı: stop |
+| `link_fans` | bir kayıttan birden çok kayda giden bağ | info. Bir ölçünün yolundaysa ve pay kolonu yoksa: warn |
+| `routes_reach` | sayılan ama hiçbir yola çıkmayan belge; yalnız sayılmayana varan belge | yola çıkmayan: warn. Sayılmayana varan: info |
+| `log_orphans` | nesnesi silinmiş günlük satırı | info |
+| `nobodys` | bir ölçünün kimseye yazılmayan payı (sahibin istediği rapor) | var: info. Beşte bir: warn |
+| `excluded`, `unclaimed` | her koşulun dışarıda bıraktığı satır; hiçbir nesnenin sahiplenmediği satır | hep info: kişinin gözüne koyar |
+| `undated` | tarihi hiçbir yerden bulunamayan giriş ya da belge | var: info. Beşte bir: warn |
+| `units` | bir ölçünün altında birden çok birim (para birimi) | stop |
+| `small_groups` | `flows.min_group`'un altında kalan aşama | info |
+| `clock_shift` | yerel günü kayıtlı günden farklı giriş (sabit dakika farkıyla) | var: info. Beşte bir: warn |
+
+`conserved` (giriş − çıkış = stok farkı) **kontrol olmaktan çıktı:** üç sayı da aynı ziyaretlerden okunuyor, eşitlik kendiliğinden tutar ve hiçbir yanlışı yakalayamaz. Üreticinin bir özellik testi olarak kalır. `stages_cover` da eski anlamıyla (stokların toplamı = sayılan) kendiliğinden tutuyordu; yeni anlamı yukarıdaki.
+
+**Olduğu gibi tanımlarda** hiçbir kontrol warn ya da stop demiyor; info diyenler gerçek şeyler: P008'in geri tarihli teslim alması (8 onayın 1'i), P006'nın gece yarısı girişleri (43 girişin 2'si), silinmiş fırsatın iki günlük satırı, iptal edilmiş siparişin dört belgesi.
+
+**Bir yanlış ekilince:**
+
+| Ekilen yanlış | Yanlış sayı | Söyleyen |
+|---|---|---|
+| Teslimatın doğrudan yolu yazılmamış (`skipped_stage`) | Haziran teslimi 3 (doğrusu 4) | `routes_reach`: 1 teslimat hiçbir yola çıkmıyor: warn |
+| Satırların pay kolonu yazılmamış | faturalanan 1500 + 1500 (doğrusu 1000 + 2000) | `link_fans`: warn |
+| Aşamalar yanlış sırada | | `order_holds`: 7 girişin 5'i düşüyor: stop |
+| İlk tarihi olmayan nesne | | `stages_cover`: warn |
+| `snapshots`'ta kapsanmayan durum | | `stages_cover`: warn |
+| Günlük değeri yanlış yazılmış | aşama hep boş | `has_objects`: warn |
+| Hiçbir şeyin tutmadığı koşul | | `has_objects`: stop |
+| Sayılmayan siparişe giden pay | 5400'ün 2000'i yok | `nobodys`: warn |
+| Vadesi silinmiş fatura | | `undated`: 3'ün 2'si: warn |
+| İki para birimi | | `units`: stop |
+| Sipariş koşulu dar yazılmış (`cancelled_order_forgotten`) | Mayıs siparişi 1 (doğrusu 2) | `has_objects`: `cancelled`'a hiç giren yok: warn. **Elle öngörmemiştim; koşu buldu.** `excluded` de 6'nın 1'ini gösteriyor |
+
+**On üç tuzağın bugünkü yeri:**
+
+| Yeri | Tuzaklar |
+|---|---|
+| Üreticide olamaz (doğru tanımdan doğru sayı; A1.2'nin testleri) | `partial_delivery`, `backdated_record`, `empty_date`, `consolidated_invoice` (pay kolonu yazılıysa; yazılı değilse `link_fans` warn der), `reopened_opportunity`, `deleted_record`, `status_of_today` (7) |
+| Bir kontrol warn diyor | `skipped_stage`, `cancelled_order_forgotten` (2) |
+| Yalnız info ile görünüyor | `day_shift` (`clock_shift`), `return` (`unclaimed`: 17 satırın 2'si sahipsiz) (2) |
+| **Hiçbir şey göstermiyor** | `cancelled_after_shipping`, `draft_payment` (2) |
+
+Son ikisi aynı yanlıştır: **yazılmamış bir koşul.** Yapım bir şey daha gösterdi: `cancelled_after_shipping`'te yanlış tanım doğrusundan **daha temiz** görünüyor. İptal edilmiş sipariş sayılınca belgeleri de bir yere varıyor ve `routes_reach` info'dan pass'e düşüyor; hiçbir kontrol daha fazlasını söylemiyor. İptal edilmiş sipariş ya da taslak ödeme sayılır, nesne bütünüyle bir sonraki aşamaya geçer, her şey toplanır ve gösterecek bir koşul da yoktur. Bunu hiçbir toplam yakalayamaz; yeri keşfin sorusudur ("`state`'in hangi değerleri sayılır?", A5.5, ADR 17). Elle yazılmış bir tanımda bu soruyu kimse sormaz; ekran ve belge bunu adıyla söylemeli.
+
+Yapımın gösterdiği sınırlar: `clock_shift` yalnız gün tutan kolonlarda eksi farkla yanıltır (müşteri dünyasında −60 dakikada 48 girişin 21'i "kaymış" çıkıyor; yeri A0.4); `routes_reach`'in info'su silinmiş bir kaydı adlandıran ya da yolu ortada kopan belgeyi de kapsar; sorulamayan (sorgusu hata veren) kontrol stop sayılır ve hatanın metni rapora girmez (satır değeri taşıyabilir).
+
+Denenmedi: DuckDB dışındaki lehçeler; `clock_shift`'te yaz saati (sabit fark; saat dilimi alanı A0.4'te); eşiklerin gerçek veride ne kadar gürültü yaptığı (dünyalar çok küçük: tek bir satır yüzde 12 ediyor); birden çok ölçü ve birden çok yolda `nobodys` (denemede eski bölme kodu, tek yollu faturada).
 
 ### 5.10 Güvenlik
 

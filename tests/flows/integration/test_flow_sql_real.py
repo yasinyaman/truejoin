@@ -18,7 +18,14 @@ from tests.flows.adapters.test_flow_decisions import (
     deliveries,
     sharing,
 )
-from tests.flows.support import check_flow, load_world
+from tests.flows.support import (
+    CHECKS_BY_HAND,
+    check_flow,
+    check_the_checks,
+    figures_of,
+    load_world,
+    report_on,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -30,6 +37,16 @@ async def _held(world, gateway) -> dict[str, int]:
         return {
             name: len(await check_flow(world, flow, database)) for name, flow in world.flows.items()
         }
+    finally:
+        await database.forget(world)
+
+
+async def _checked(world, gateway) -> None:
+    database = Speaking(gateway)
+    await database.hold(world)
+    try:
+        for name, flow in world.flows.items():
+            assert await check_the_checks(world, flow, database) == list(CHECKS_BY_HAND[name])
     finally:
         await database.forget(world)
 
@@ -54,6 +71,22 @@ async def test_deliveries_are_divided_and_dated_on_postgresql(pg_gateway):
         await database.forget(world)
 
 
+async def test_the_checks_of_the_supply_world_on_postgresql(pg_gateway):
+    await _checked(load_world("tedarik"), pg_gateway)
+
+
+async def test_what_is_nobodys_and_undated_on_postgresql(pg_gateway):
+    # The supply world's own definition has no measure of another object to ask this of.
+    world, database = load_world("tedarik"), Speaking(pg_gateway)
+    await database.hold(world)
+    try:
+        found = await report_on(world, deliveries(world.flow), database)
+        assert figures_of(found, "nobodys") == {"it": ["1.00", "7.00"]}
+        assert figures_of(found, "undated") == {"received": 0, "it": 0}
+    finally:
+        await database.forget(world)
+
+
 async def test_lines_that_weigh_nothing_are_no_error_on_postgresql(pg_gateway):
     # PostgreSQL refuses a division by zero, where DuckDB answers with nothing.
     world, database = load_world("tedarik"), Speaking(pg_gateway)
@@ -69,3 +102,7 @@ async def test_lines_that_weigh_nothing_are_no_error_on_postgresql(pg_gateway):
 
 async def test_the_customer_world_on_mysql(mysql_gateway):
     assert await _held(load_world("musteri"), mysql_gateway) == {"lead-to-payment": 27}
+
+
+async def test_the_checks_of_the_customer_world_on_mysql(mysql_gateway):
+    await _checked(load_world("musteri"), mysql_gateway)
