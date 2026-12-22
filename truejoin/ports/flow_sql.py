@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal, Protocol
 
+from truejoin.domain.flows.checks import Check
 from truejoin.domain.flows.flow import Flow
 from truejoin.ports.dataset_sql import TableFacts
 
@@ -56,16 +57,24 @@ class FlowQuery:
     moments: tuple[str, ...] = ()
     #: What the definition compares the data with, bound beside the moments.
     values: Mapping[str, str] = field(default_factory=dict)
+    #: The numbers the caller gives beside its moments, which only a check takes: ``least``
+    #: (a group smaller than that is small) or ``minutes`` (from the database's clock).
+    numbers: tuple[str, ...] = ()
 
-    def bind(self, moments: Mapping[str, datetime] | None = None) -> dict[str, Any]:
+    @property
+    def takes(self) -> tuple[str, ...]:
+        """The name of everything the caller gives."""
+        return (*self.moments, *self.numbers)
+
+    def bind(self, moments: Mapping[str, datetime | int] | None = None) -> dict[str, Any]:
         """Every value the statement names, to run it with.
 
         Raises:
-            FlowSqlError: When ``moments`` are not the ones it takes.
+            FlowSqlError: When ``moments`` (and numbers) are not the ones it takes.
         """
         given = moments or {}
-        if set(given) != set(self.moments):
-            wanted = ", ".join(self.moments) or "no moment"
+        if set(given) != set(self.takes):
+            wanted = ", ".join(self.takes) or "no moment"
             raise FlowSqlError(f"it takes {wanted}, not {', '.join(given) or 'none'}")
         return {**self.values, **given}
 
@@ -108,5 +117,58 @@ class FlowSqlCompiler(Protocol):
         Raises:
             FlowSqlError: For an expression that is more than a scalar over
                 its own table, or a name the schema lacks.
+        """
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class CompiledChecks:
+    """What a flow's definition is checked with: aggregate SELECTs, by check and subject.
+
+    ``nobodys`` and ``units`` are of a measure, and ``undated`` of a place in
+    the definition (``late.<stage>``, ``measures.<name>``); the others are of
+    the whole flow (``None``), with a row for each thing they are about:
+
+    - ``has_objects``: for each stage ever entered, how many entries it had, beside how
+      many objects count (``objects``, ``stage``, ``entries``). One row with no
+      ``stage`` when none was;
+    - ``stages_cover``: the objects that count and stand in no stage
+      (``in_no_stage``), and for a flow of today's states in several (``in_several``);
+    - ``order_holds``: for each dated stage, its entries, and those dropped because a
+      further one was entered by then (``stage``, ``entries``, ``dropped``);
+    - ``link_fans``: for each link and the object it is left from, the most records one
+      record leads to (``link``, ``left_from``, ``most``);
+    - ``routes_reach``: for each other object, its documents that count, those that leave
+      by no route, and those that leave and reach no object that counts (``name``,
+      ``documents``, ``no_route``, ``not_counting``);
+    - ``log_orphans``: for each log, its rows and those whose object is gone
+      (``name``, ``entries``, ``gone``);
+    - ``nobodys``: what of a measure's documents is given to no followed object, and what
+      they are worth, both in size whatever the sign (``nobodys``, ``whole``);
+    - ``excluded``: for each condition of each object, by its place in the list, the rows
+      it leaves out of all its table's (``name``, ``place``, ``rows_out``, ``rows_all``);
+    - ``unclaimed``: for each table, by the first object that reads it, the rows that are
+      no object's (``name``, ``rows_out``, ``rows_all``);
+    - ``undated``: the entries or documents with no date, of all (``undated``, ``looked_at``);
+    - ``units``: how many units a measure has (``units``);
+    - ``small_groups``: the stages somebody stands in at ``at``, fewer than ``least`` of
+      them (``stage``); how many is not said;
+    - ``clock_shift``: the entries on another day ``minutes`` from the database's clock,
+      of all (``shifted``, ``entries``).
+
+    A check the definition gives nothing to ask about is not here.
+    """
+
+    queries: Mapping[tuple[Check, str | None], FlowQuery]
+
+
+class FlowCheckCompiler(Protocol):
+    def compile(self, flow: Flow, schema: Mapping[str, TableFacts] | None = None) -> CompiledChecks:
+        """Write what ``flow`` is checked with, in its own dialect.
+
+        Held to the same rules as its figures, and refused for the same reasons.
+
+        Raises:
+            FlowSqlError: As :meth:`FlowSqlCompiler.compile`.
         """
         ...

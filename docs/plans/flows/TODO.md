@@ -103,13 +103,18 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - Gerçek PostgreSQL 16'da tedarik dünyası, bölünen teslimatlar ve ağırlığı sıfır satırlar koştu. **Koşmayan:** müşteri dünyasının gerçek MySQL testi (burada MySQL yok; CI'da koşacak). T-SQL ve Oracle yalnız metin.
 - **Sonraya kalan:** kimseye gitmeyen payı A1.3 raporlar (`amount` söylemez). Yolların ortak başlayıp sonra ayrıldığı durumda §5.4'ün sözü yetmedi; seçilen okuma `GUNLUK.md`'de, sahibin onayına açık.
 
-### [ ] A1.3 Kontroller (O)
+### [x] A1.3 Kontroller (O) — bitti 2026-12-22
 - Dayandığı deneme: `spike/checks/` (`hand.yaml` denemeden önce commit edildi), `evidence/checks-trial.txt` ve `checks-trial-first-run.txt`; kontroller, eşikler ve tuzakların bugünkü yeri `ANALIZ.md` §5.9.
 - `domain/flows/checks.py`, `application/flows/checker.py`; sorgular üreticide (`sqlglot_flow.py`), dört lehçede, değerler parametre. On üç kontrol: `has_objects`, `stages_cover`, `order_holds`, `link_fans`, `routes_reach`, `log_orphans`, `nobodys`, `excluded`, `unclaimed`, `undated`, `units`, `small_groups`, `clock_shift` (sabit dakika farkı; yaz saati A0.4 ile).
 - `conserved` kontrol değildir (kendiliğinden tutar); üreticinin özellik testi olur.
 - `stop` varken onaylanmaz (adıyla kabul edilmedikçe). Rapor dili dashboards'ınkiyle aynı.
 - Dünyaların `expected.yaml`'ındaki `caught_by` bugünkü yere çekilir: bir kontrol, "üreticide olamaz", "yalnız info", "hiçbir şey". Sayılar değişmez.
 - Ölçüt: `spike/checks/hand.yaml`'daki her sayı ve her "ne der" üretilen sorgudan çıkar; olduğu gibi tanımlarda warn ve stop yok; hiçbir şey göstermeyen iki tuzak adıyla raporlanır.
+- **Sonuç:** `domain/flows/checks.py` (adlar ve notlama), `adapters/outbound/sqlglot_flow_checks.py` (sorgular; ayrı dosya, üreticinin kendi adımlarından yazılır), `application/flows/checker.py`. `hand.yaml`'daki her sayı ve her "ne der" DuckDB'de üretilen sorgudan çıkıyor (`tests/flows/adapters/test_flow_checks.py`); olduğu gibi tanımlarda warn ve stop yok. Sonuç ve rapor tipleri dashboards'ınki, değişmeden. Her kontrol kör edilince testi düşüyor. `expected.yaml`'da hiçbir sayı değişmedi, yalnız `caught_by`.
+- Kaynağın yanıtlamadığı kontrol `stop`'tur ("nothing is known of it"), geçmiş sayılmaz; öteki kontroller sürer. Hatanın yalnız türü yazılır, metni değil: içinde değer olabilir.
+- **Hiçbir şeyin göstermediği iki tuzak:** `cancelled_after_shipping` ve `draft_payment` (yazılmamış koşul). Yeri A5.5'in sorusu; ekran ve belge adıyla söylemeli (A2.5).
+- Gerçek PostgreSQL 16'da tedarikin iki akışı ve bölünmüş teslimatlar koştu. **Koşmayan:** müşteri dünyasının gerçek MySQL testi (burada MySQL yok; CI'da koşacak). T-SQL ve Oracle yalnız metin.
+- **Sonraya kalan:** raporu henüz hiçbir şey sunmuyor (A1.5). `clock_shift`'in farkını çağıran verir; saat dilimi ve yaz saati A0.4'te. Belirsiz çıkanlar `GUNLUK.md`'de.
 
 ### [ ] A1.4 Depo, parmak izi, yerleşim (O)
 - `ports/flow_store.py`, `adapters/outbound/flows/flow_store.py`; `settings.flows.storage_path` (yalnız dosyadan). Parmak izi `domain/dashboards/fingerprint.py` ile.

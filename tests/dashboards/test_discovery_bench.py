@@ -252,6 +252,7 @@ FLOW_CODE = (
     "truejoin/application/flows",
     "truejoin/adapters/outbound/flows",
     "truejoin/adapters/outbound/sqlglot_flow.py",
+    "truejoin/adapters/outbound/sqlglot_flow_checks.py",
     "truejoin/adapters/inbound/cli/flows.py",
     "truejoin/adapters/inbound/http/routes/flows.py",
     "truejoin/ports/flow_store.py",

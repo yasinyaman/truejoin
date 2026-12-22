@@ -3,8 +3,9 @@
 As the dashboards' worlds (``bench.discovery.worlds``), with flow definitions where those
 have a profile: ``<world>/flows/<name>.yaml``, one file for each object a flow follows.
 
-``check_flow`` holds a flow's compiled SQL to every figure of its world. The unit tests run
-it on DuckDB and the integration tests on the real engine: the same statements, the same
+``check_flow`` holds a flow's compiled SQL to every figure of its world, and
+``check_the_checks`` what its checks say to ``spike/checks/hand.yaml``. The unit tests run
+them on DuckDB and the integration tests on the real engine: the same statements, the same
 figures.
 """
 
@@ -24,6 +25,9 @@ from bench.discovery.worlds import ENGINE_OF, DuckDbSpeaking, money
 from truejoin.adapters.outbound.db.params import bind_named_params
 from truejoin.adapters.outbound.flows.flow_files import read_flow
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
+from truejoin.adapters.outbound.sqlglot_flow_checks import SqlglotFlowCheckCompiler
+from truejoin.application.flows.checker import FlowChecker
+from truejoin.domain.flows.checks import CheckReport, Outcome
 from truejoin.domain.flows.flow import Flow
 from truejoin.ports.flow_sql import FlowQuery
 
@@ -31,6 +35,15 @@ FIXTURES = Path(__file__).parent / "fixtures"
 WORLDS = ("tedarik", "musteri")
 #: A window that holds everything there is.
 EVER = {"from": "1900-01-01", "to": "2100-01-01"}
+#: What each check should say, worked out from the worlds' rows and committed before
+#: anything asked it.
+CHECKS_BY_HAND: dict[str, Any] = yaml.safe_load(
+    (
+        Path(__file__).parents[2] / "docs" / "plans" / "flows" / "spike" / "checks" / "hand.yaml"
+    ).read_text(encoding="utf-8")
+)
+#: The outcomes, from the one that says least.
+SAYS: tuple[Outcome, ...] = ("pass", "info", "warn", "stop")
 
 
 @dataclass(frozen=True)
@@ -219,3 +232,90 @@ async def check_flow(world: FlowWorld, flow: Flow, database: Any) -> list[str]:
             assert got == _several(query.columns, row), f"{late.stage}.{name}: the reference query"
             held.append(f"late.{late.stage}.{name}")
     return held
+
+
+# -- the checks ------------------------------------------------------------------------
+
+
+async def report_on(world: FlowWorld, flow: Flow, database: Any, **given: Any) -> CheckReport:
+    """What the checks say of ``flow``, read at the world's last moment."""
+    asked = {"at": datetime.fromisoformat(world.expected["moments"]["as_of"]), "offset_minutes": 0}
+    return await FlowChecker(SqlglotFlowCheckCompiler()).check(flow, database, **(asked | given))
+
+
+def said_of(report: CheckReport) -> dict[str, Outcome]:
+    """The most each check says, over everything it is about."""
+    said: dict[str, Outcome] = {}
+    for result in report.results:
+        said[result.name] = max(said.get(result.name, "pass"), result.outcome, key=SAYS.index)
+    return said
+
+
+def figures_of(report: CheckReport, name: str) -> Any:
+    """The figures of one check, in the shape ``hand.yaml`` writes them."""
+    found = [(result.subject, result.detail) for result in report.results if result.name == name]
+    assert not any("failed" in detail for _, detail in found), found
+    match name:
+        case "has_objects":
+            ((_, detail),) = found
+            return {key: detail[key] for key in ("objects", "stages_never_entered")}
+        case "stages_cover":
+            ((_, detail),) = found
+            return detail
+        case "order_holds":
+            return {stage: detail for stage, detail in found if detail["dropped"]}
+        case "link_fans":
+            return {link: detail["most"] for link, detail in found if detail["most"] > 1}
+        case "routes_reach":
+            return dict(found)
+        case "log_orphans":
+            return {log: [detail["gone"], detail["rows"]] for log, detail in found}
+        case "nobodys":
+            return {
+                measure: [str(money(detail["nobodys"])), str(money(detail["whole"]))]
+                for measure, detail in found
+            }
+        case "excluded":
+            return {
+                f"{detail['object']}: {detail['condition']}": [detail["rows_out"], detail["rows"]]
+                for _, detail in found
+            }
+        case "unclaimed":
+            return {
+                table: [detail["rows_out"], detail["rows"]]
+                for table, detail in found
+                if detail["rows_out"]
+            }
+        case "undated":
+            return {str(subject).split(".")[1]: detail["undated"] for subject, detail in found}
+        case "units":
+            return {measure: detail["units"] for measure, detail in found}
+        case "small_groups":
+            ((_, detail),) = found
+            return len(detail["stages"])
+        case "clock_shift":
+            ((_, detail),) = found
+            return detail
+    raise AssertionError(name)
+
+
+#: ``hand.yaml`` gives some of what these are about, and all of what the others are.
+SOME_OF = ("nobodys", "excluded", "undated", "clock_shift")
+
+
+async def check_the_checks(world: FlowWorld, flow: Flow, database: Any) -> list[str]:
+    """Hold what the checks say of ``flow``, as it is, to what was worked out by hand.
+
+    Returns the names of the checks it held.
+    """
+    by_hand = CHECKS_BY_HAND[flow.name]
+    offset = by_hand.get("clock_shift", {}).get("offset_minutes", 0)
+    report = await report_on(world, flow, database, offset_minutes=offset)
+    for name, expected in by_hand.items():
+        got = figures_of(report, name)
+        if name in SOME_OF:
+            got = {key: got[key] for key in expected}
+        assert got == expected, name
+    loud = [result for result in report.results if result.outcome in ("warn", "stop")]
+    assert not loud
+    return list(by_hand)

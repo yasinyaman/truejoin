@@ -4,13 +4,54 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | deneme bitti; yapım sürüyor |
+| `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | deneme ve yapım bitti; PR açılmadı; MySQL testi CI'da koşacak |
 | `feat/a0.2-adr-18-accepted` | A0.1 ve A0.2: onaylar, ADR 18 kabul | PR açık |
 | `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | `main`'de (PR #20); MySQL testi CI'da geçti |
 | `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | `main`'de (PR #19); MySQL testi CI'da geçti |
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.3: on üç kontrol (`feat/a1.3-flow-checks`)
+
+Dayandığı deneme `spike/checks/`, `evidence/checks-trial.txt` ve `checks-trial-first-run.txt`; denemenin kodu alınmadı. Her kontrol kaynağın yanıtladığı bir toplam SELECT, üreticinin kendi adımlarından yazılıyor (`adapters/outbound/sqlglot_flow_checks.py`): kontrol, sayıların okunduğu girişlere, ziyaretlere ve bölüştürmeye bakıyor, tanımın ikinci bir okumasına değil. Notlama `domain/flows/checks.py`'de, sorma `application/flows/checker.py`'de. Raporu henüz hiçbir şey sunmuyor.
+
+| Koşu | Sonuç |
+|---|---|
+| DuckDB, `hand.yaml` | bütün sayılar ve bütün "ne der"ler: üç tanım, on ekilmiş yanlış, `unseen`'deki dört |
+| Gerçek PostgreSQL 16, test | tedarikin iki akışı; bölünmüş teslimatlarda `nobodys` ve `undated` |
+| Gerçek PostgreSQL 16, elle (test değil) | ekilmiş yanlışların hepsi ve müşteri dünyası (PostgreSQL'e çevrilerek): aynı sayılar |
+| Gerçek MySQL | **koşmadı**: bu ortamda yok; test yazıldı, CI'da koşar |
+| T-SQL, Oracle | metin; kendi lehçesinin ayrıştırıcısı geri okuyor, DuckDB'ye çevrilince aynı sayıları veriyor. Motorda **denenmedi** |
+
+**Sıra:** testler önce yazıldı ve boş bir üretici ile boş rapor veren bir denetleyiciyle koşuldu: 52'si düştü (sonuç yok). Sonra yazıldı. Ardından her kontrol tek tek kör edildi (sorgusu ya da notlaması bozularak); her seferinde o kontrolün testi düştü.
+
+**`conserved`** üreticinin özellik testi oldu: iki dünyada, dokuz andan kurulan 36 pencerede, her aşamada giriş eksi çıkış stok farkına eşit.
+
+**Tuzaklar:** `expected.yaml`'da `caught_by` artık dört türden biri: bir kontrolün adı (warn ya da stop der), `compiler` (olamaz), `info of <kontrol>`, `nothing`. Sayılar değişmedi. Hiçbir şeyin göstermediği iki tuzak bir testle adıyla tutuluyor.
+
+**Seçilen varsayılanlar** (sahibin onayına açık):
+
+- Yanıtlanmayan kontrol (hata, süre aşımı, sorulanı söylemeyen cevap) `stop`'tur ve öteki kontroller sürer. Dashboards'ın denetleyicisi böyle bir hatada bütünüyle durur; burada görev raporlanmasını istiyordu. Adıyla kabul edilince o da geçer: "hiç sorulamadı" ile "sorun var" aynı kapıdan kabul ediliyor.
+- `nobodys` büyüklükleri belge belge toplar, işarete bakmaz: kimsenin olmayan bir iade, kimsenin olmayan bir satışı gizlemesin. Bölmenin yuvarlaması (bütünün milyarda biri) sıfır sayılır.
+- `link_fans`, bir ölçünün yolundaki bağ satırsız olduğu hâlde birden çok kayda gidiyorsa da warn der: orada pay kolonu işe yaramaz, belge bütünüyle ikisine de yazılır. Bağın bütün satırlarına bakar, sayılmayanlara gidenler dahil (bölme de öyle).
+- `unclaimed` sahipsiz satır yoksa `pass`; `excluded` sıfırda da `info` (koşul her zaman göze konur). `excluded` nesnelerin koşullarıdır, günlüklerinki değil.
+- `small_groups` hangi aşamalar olduğunu söyler, kaç nesne olduğunu söylemez. `snapshots` akışında da sorulur.
+- `at` ve `clock_shift`'in farkı zorunlu verilir; varsayılanları yok, çünkü sessizce sıfır alınan bir fark "kayma yok" derdi.
+- `undated` ve `clock_shift` bütün geçmişe bakar, pencere almaz.
+
+### §5.9'da ve `hand.yaml`'da belirsiz ya da eksik çıkanlar
+
+1. **Hiçbir şeyin göstermediği iki tuzak tam olarak "hiç fark etmiyor" değil.** Siparişin koşulu silinince `routes_reach` info'dan pass'e *iniyor*: iptal edilmiş siparişin belgeleri artık sayılan bir nesneye varıyor. Hiçbir kontrol daha çok şey söylemiyor; test bunu böyle tutuyor. Koşulsuz tanım daha temiz görünüyor.
+2. **`routes_reach`'in info'su üç şeyi birden sayıyor:** sayılmayan bir nesneye varan, silinmiş bir kaydı gösteren ve yolu ortada kesilen belge. Metin yalnız birincisini diyor. Yolun kesildiği yer, kesildiği nesnenin kendi satırında `no_route` olarak görünür.
+3. **Yalnız gün tutan tarihler `clock_shift`'i yanıltır:** gece yarısı sayılırlar, eksi bir fark hepsini bir önceki güne iter (koşuldu: müşteri dünyasında −60 dakikayla 48 girişin 21'i, warn). Kolonun türü tanımda yok; A0.4'te ele alınmalı.
+4. `hand.yaml` müşteri akışında `amount`'un `undated` ve `nobodys` sayılarını yazmıyor; ikisinde de `at` olan, başka nesnedeki bir ölçü. Üretici soruyor, ikisi de 0.
+5. Tablo `consolidated_invoice`'ı "üreticide olamaz" diye yazıyor, ama aynı bölümde pay kolonu yazılmamış hâli `link_fans`'ın warn'ı. `caught_by` tabloya uyuyor.
+6. Dünyalardaki `log_orphans`, `small_groups` ve `clock_shift` için ekilmiş bir yanlış yok; onları olduğu gibi tanımların sayıları tutuyor.
+
+**Denenmedi:** gerçek MySQL, SQL Server ve Oracle; büyük veri (`link_fans` ve `routes_reach` tabloları bütünüyle okur); eşiklerin gerçek veride ne kadar gürültü yaptığı; yaz saati.
+
+**Sıradaki:** A1.4.
 
 ## 2026-12-22 — A1.3 öncesi: bir tanım hangi tuzağa hâlâ düşebilir (deneme, `feat/a1.3-flow-checks`)
 

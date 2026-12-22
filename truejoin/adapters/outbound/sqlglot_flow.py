@@ -34,6 +34,9 @@ Moments, and the log values a stage is read from, are placeholders the gateway
 binds. The names in these statements are of three kinds: what the database
 reports is quoted, what an expression's author wrote keeps its quoting, and the
 steps and their columns are this module's own words, none of them reserved.
+
+What a definition is checked with is written from the same steps, beside this in
+``sqlglot_flow_checks.py``.
 """
 
 from __future__ import annotations
@@ -51,7 +54,7 @@ from truejoin.adapters.outbound.sqlglot_dataset import (
     quoted,
     table_as,
 )
-from truejoin.domain.flows.flow import Condition, Flow, FlowMeasure, Link, Stage
+from truejoin.domain.flows.flow import Condition, Flow, FlowMeasure, Late, Link, Stage
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
 from truejoin.ports.flow_sql import CompiledFlow, Figure, FlowQuery, FlowSqlError
 
@@ -135,11 +138,8 @@ class SqlglotFlowCompiler:
 
     def compile(self, flow: Flow, schema: Mapping[str, TableFacts] | None = None) -> CompiledFlow:
         """Write the figures of ``flow`` as SELECTs in its own dialect."""
-        try:
-            checked = _Checked.of(flow, schema)
-        except DatasetSqlError as e:
-            raise FlowSqlError(str(e)) from e
-        writer = _Writer(flow, checked)
+        checked = CheckedFlow.of(flow, schema)
+        writer = FlowWriter(flow, checked)
         today = all(stage.kind == "snapshots" for stage in flow.stages)
         return CompiledFlow(
             queries=dict(writer.of_today() if today else writer.of_moves()),
@@ -149,7 +149,7 @@ class SqlglotFlowCompiler:
 
 
 @dataclass(frozen=True)
-class _Checked:
+class CheckedFlow:
     """A flow's expressions, parsed and held to the allow list, by what they are of."""
 
     touched: dict[str, frozenset[str]]
@@ -157,9 +157,22 @@ class _Checked:
     logs: dict[str, list[exp.Expr]] = field(default_factory=dict)
     today: dict[str, exp.Expr] = field(default_factory=dict)
     measures: dict[str, exp.Expr] = field(default_factory=dict)
+    units: dict[str, exp.Expr] = field(default_factory=dict)
 
     @classmethod
-    def of(cls, flow: Flow, schema: Mapping[str, TableFacts] | None) -> _Checked:
+    def of(cls, flow: Flow, schema: Mapping[str, TableFacts] | None) -> CheckedFlow:
+        """``flow``, held to what one may say.
+
+        Raises:
+            FlowSqlError: With the place of what it may not.
+        """
+        try:
+            return cls._held(flow, schema)
+        except DatasetSqlError as e:
+            raise FlowSqlError(str(e)) from e
+
+    @classmethod
+    def _held(cls, flow: Flow, schema: Mapping[str, TableFacts] | None) -> CheckedFlow:
         check = ExpressionChecker(
             flow.dialect, {table: table for table in flow.tables}, schema, whose="a flow"
         )
@@ -201,7 +214,7 @@ class _Checked:
             table, place = table_of[measure.object], f"measures.{name}"
             held.measures[name] = check.scalar(measure.expr, f"{place}.expr", table)
             if measure.unit is not None:
-                check.scalar(measure.unit, f"{place}.unit", table)
+                held.units[name] = check.scalar(measure.unit, f"{place}.unit", table)
             for date in measure.at:
                 check.known(table_of[date.object], date.column, f"{place}.at")
         for late in flow.late:
@@ -233,10 +246,10 @@ class _Lines:
     share: str | None
 
 
-class _Writer:
+class FlowWriter:
     """Writes the statements of one checked flow."""
 
-    def __init__(self, flow: Flow, checked: _Checked) -> None:
+    def __init__(self, flow: Flow, checked: CheckedFlow) -> None:
         self._flow = flow
         self._checked = checked
         self._values = {
@@ -249,14 +262,14 @@ class _Writer:
 
     def of_moves(self) -> Iterator[tuple[tuple[Figure, str | None], FlowQuery]]:
         entries = self._entries()
-        visits = [*entries, ("visits", self._parsed(_VISITS))]
+        visits = [*entries, self._visits()]
         counted = self._parsed("SELECT COUNT(DISTINCT id) FROM entries").where(
             _before("moment", "at")
         )
         yield ("counted", None), self._query(entries, counted, ["objects"], ["at"])
 
         by_stage = "SELECT stage, COUNT(*) FROM visits GROUP BY stage"
-        stock = self._parsed(by_stage).where(*_standing())
+        stock = self._parsed(by_stage).where(*standing_at())
         yield ("stock", None), self._query(visits, stock, ["stage", "objects"], ["at"])
 
         window = ["from", "to"]
@@ -276,13 +289,11 @@ class _Writer:
             documents = [("documents", self._documents(measure, self._checked.measures[name]))]
             totals = self._parsed(_TOTALS)
             if measure.at:
-                turns = range(1, len(measure.at) + 1)
-                first = _first_of([f"MIN(at_{turn})" for turn in turns])
-                documents.append(("dates", self._parsed(_DATES.format(first=first))))
+                documents.append(("dates", self._dates(measure)))
                 undated = self._parsed("SELECT COUNT(*) FROM dates WHERE moment IS NULL")
                 yield ("undated", name), self._query(documents, undated, ["documents"], [])
                 totals = self._parsed(_TOTALS_BY).where(_before("moment", "at", "m"))
-            amount = self._parsed(_AMOUNT).where(*_standing("v"))
+            amount = self._parsed(_AMOUNT).where(*standing_at("v"))
             yield (
                 ("amount", name),
                 self._query(
@@ -307,25 +318,15 @@ class _Writer:
         )
 
         for late in self._flow.late:
-            due: list[exp.Select] = []
-            for turn, after in enumerate(late.after, 1):
-                what = [
-                    exp.alias_(exp.Literal.number(turn), "turn"),
-                    exp.alias_(self._moment(after.column, "x"), "due"),
-                ]
-                due += self._reaching(after.object, what)
-            turns = range(1, len(late.after) + 1)
-            first = _first_of([f"MIN(CASE WHEN turn = {turn} THEN due END)" for turn in turns])
-            limits = [
-                ("limits", _all(due)),
-                ("earliest", self._parsed(_EARLIEST.format(first=first))),
-            ]
             share = self._parsed(_LATE).where(
                 exp.column("stage", table="v").eq(exp.Literal.string(late.stage)),
                 *_within("entered", "v"),
             )
             columns = ["late_share", "judged", "undated"]
-            yield ("late", late.stage), self._query([*visits, *limits], share, columns, window)
+            yield (
+                ("late", late.stage),
+                self._query([*visits, *self._limits(late)], share, columns, window),
+            )
 
     def _entries(self) -> list[tuple[str, exp.Query]]:
         """The steps up to every entry an object made, each as the rules leave it."""
@@ -346,27 +347,52 @@ class _Writer:
         entries: list[exp.Select] = []
         if dated:
             steps += [
-                ("dated", _all(dated)),
+                ("dated", all_of(dated)),
                 ("firsts", self._parsed(_FIRSTS)),
                 ("kept", self._parsed(_KEPT)),
             ]
             entries.append(self._parsed("SELECT id, step, stage, moment FROM kept"))
         if logged:
-            steps.append(("logged", _all(logged)))
+            steps.append(("logged", all_of(logged)))
             # A log row reached through two lines, or by two routes, is one entry.
             entries.append(
                 self._parsed(
                     "SELECT DISTINCT id, step, stage, moment FROM logged WHERE moment IS NOT NULL"
                 )
             )
-        return [*steps, ("entries", _all(entries))]
+        return [*steps, ("entries", all_of(entries))]
+
+    def _visits(self) -> tuple[str, exp.Query]:
+        return "visits", self._parsed(_VISITS)
+
+    def _dates(self, measure: FlowMeasure) -> exp.Query:
+        """The moment each of the ``documents`` of a measure counts from."""
+        turns = range(1, len(measure.at) + 1)
+        first = _first_of([f"MIN(at_{turn})" for turn in turns])
+        return self._parsed(_DATES.format(first=first))
+
+    def _limits(self, late: Late) -> list[tuple[str, exp.Query]]:
+        """The steps up to ``earliest``: the date each followed object is held against."""
+        due: list[exp.Select] = []
+        for turn, after in enumerate(late.after, 1):
+            what = [
+                exp.alias_(exp.Literal.number(turn), "turn"),
+                exp.alias_(self._moment(after.column, "x"), "due"),
+            ]
+            due += self._reaching(after.object, what)
+        turns = range(1, len(late.after) + 1)
+        first = _first_of([f"MIN(CASE WHEN turn = {turn} THEN due END)" for turn in turns])
+        return [
+            ("limits", all_of(due)),
+            ("earliest", self._parsed(_EARLIEST.format(first=first))),
+        ]
 
     def _logged(self, stage: Stage, entered: Sequence[exp.Expr]) -> list[exp.Select]:
         log = self._flow.logs[stage.log or ""]
         said = [
             *_equal("l", "x", log.match),
-            exp.EQ(this=_column(log.new, "l"), expression=_value(_placeholder_of(stage))),
-            *_holding(self._checked.logs[stage.log or ""], "l"),
+            exp.EQ(this=column_of(log.new, "l"), expression=value_of(_placeholder_of(stage))),
+            *holding(self._checked.logs[stage.log or ""], "l"),
         ]
         moment = exp.alias_(self._moment(log.at, "l"), "moment")
         return self._reaching(stage.object, [*entered, moment], (log.table, "l", said))
@@ -383,15 +409,15 @@ class _Writer:
         for route in routes if name != self._flow.follows else [[]]:
             query = exp.select().from_(table_as(self._flow.objects[name].table, "x"))
             query, aliases, parts = self._divided(query, name, route, routes)
-            conditions = _holding(self._checked.objects[name], "x")
+            conditions = holding(self._checked.objects[name], "x")
             if conditions:
                 query = query.where(*conditions, copy=False)
-            amount = _under(checked, "x")
+            amount = under(checked, "x")
             for part in parts:
                 amount = exp.Mul(this=_bracketed(amount), expression=part)
             query = query.select(
-                exp.alias_(_column(followed.key, aliases[self._flow.follows]), "id"),
-                exp.alias_(_column(self._flow.objects[name].key, "x"), "document"),
+                exp.alias_(column_of(followed.key, aliases[self._flow.follows]), "id"),
+                exp.alias_(column_of(self._flow.objects[name].key, "x"), "document"),
                 exp.alias_(amount, "amount"),
                 *(
                     exp.alias_(self._moment(date.column, aliases[date.object]), f"at_{turn}")
@@ -399,7 +425,7 @@ class _Writer:
                 ),
             )
             queries.append(query)
-        return _all(queries)
+        return all_of(queries)
 
     def _divided(
         self, query: exp.Select, name: str, route: list[str], routes: list[list[str]]
@@ -434,7 +460,7 @@ class _Writer:
                 )
                 parts.append(exp.column("part", table=between))
                 on = _numbered(between, "far", new, lines.far.values())
-            on += _holding(self._checked.objects[reached], new)
+            on += holding(self._checked.objects[reached], new)
             query = _joined(query, table, new, on)
             at, aliases[reached] = reached, new
         return query, aliases, parts
@@ -459,21 +485,21 @@ class _Writer:
         """
         whole = exp.Window(
             this=exp.Sum(this=self._weight(lines.share, "l")),
-            partition_by=[_column(column, "l") for column in lines.near],
+            partition_by=[column_of(column, "l") for column in lines.near],
         )
         part = exp.Div(
             this=self._weight(lines.share, "l"),
             expression=exp.Nullif(this=whole, expression=exp.Literal.number(0)),
         )
         return exp.select(
-            *(exp.alias_(_column(c, "l"), f"near_{n}") for n, c in enumerate(lines.near)),
-            *(exp.alias_(_column(c, "l"), f"far_{n}") for n, c in enumerate(lines.far)),
+            *(exp.alias_(column_of(c, "l"), f"near_{n}") for n, c in enumerate(lines.near)),
+            *(exp.alias_(column_of(c, "l"), f"far_{n}") for n, c in enumerate(lines.far)),
             exp.alias_(part, "part"),
         ).from_(table_as(lines.table, "l"))
 
     def _weight(self, share: str | None, alias: str) -> exp.Expr:
         """What a line weighs: its share, or 1."""
-        weight = exp.Literal.number(1) if share is None else _column(share, alias)
+        weight = exp.Literal.number(1) if share is None else column_of(share, alias)
         kind = exp.DataType.build(_WEIGHT[self._flow.dialect], dialect=self._flow.dialect)
         return exp.Cast(this=weight, to=kind)
 
@@ -481,9 +507,9 @@ class _Writer:
         """1 when the record ``alias`` of ``at`` names a next one by the link ``step``, else 0."""
         lines = self._lines(self._flow.links[step], at)
         if lines is None:
-            named = _given(self._flow.links[step].match or {}, alias)
+            named = given_in(self._flow.links[step].match or {}, alias)
         else:
-            on = [*_equal("w", alias, lines.near), *_given(lines.far, "w")]
+            on = [*_equal("w", alias, lines.near), *given_in(lines.far, "w")]
             any_line = exp.select("1").from_(table_as(lines.table, "w")).where(*on)
             named = [exp.Exists(this=any_line)]
         return exp.paren(
@@ -509,10 +535,10 @@ class _Writer:
                 table, alias, on = beside
                 query = _joined(query, table, alias, on)
             query, last = self._walk(query, name, route)
-            conditions = _holding(self._checked.objects[name], "x")
+            conditions = holding(self._checked.objects[name], "x")
             if conditions:
                 query = query.where(*conditions, copy=False)
-            columns = [exp.alias_(_column(key, last), "id"), *(one.copy() for one in what)]
+            columns = [exp.alias_(column_of(key, last), "id"), *(one.copy() for one in what)]
             queries.append(query.select(*columns))
         return queries
 
@@ -534,7 +560,7 @@ class _Writer:
             else:
                 start, end = (alias, new) if forward else (new, alias)
                 on = _equal(start, end, link.match or {})
-            on += _holding(self._checked.objects[reached], new)
+            on += holding(self._checked.objects[reached], new)
             query = _joined(query, table, new, on)
             at, alias = reached, new
         return query, alias
@@ -547,7 +573,7 @@ class _Writer:
         def standing(*names: exp.Expr, where: list[exp.Expr]) -> exp.Select:
             query = exp.select(*names, exp.Count(this=exp.Star()))
             query = query.from_(table_as(followed.table, "x"))
-            conditions = [*_holding(self._checked.objects[self._flow.follows], "x"), *where]
+            conditions = [*holding(self._checked.objects[self._flow.follows], "x"), *where]
             return query.where(*conditions) if conditions else query
 
         yield ("counted", None), self._query([], standing(where=[]), ["objects"], [])
@@ -556,11 +582,11 @@ class _Writer:
         stock = [
             standing(
                 exp.Literal.string(stage.id),
-                where=_holding([self._checked.today[stage.id]], "x"),
+                where=holding([self._checked.today[stage.id]], "x"),
             )
             for stage in self._flow.stages
         ]
-        yield ("stock", None), self._query([], _all(stock), ["stage", "objects"], [])
+        yield ("stock", None), self._query([], all_of(stock), ["stage", "objects"], [])
 
     # -- a statement -------------------------------------------------------
 
@@ -570,6 +596,7 @@ class _Writer:
         last: exp.Query,
         columns: Sequence[str],
         moments: Sequence[str],
+        numbers: Sequence[str] = (),
     ) -> FlowQuery:
         """``last`` after ``steps``, its output columns called ``columns``."""
         for select in _selects(last):
@@ -592,6 +619,7 @@ class _Writer:
             moments=tuple(moments),
             # Only what it names: the gateway's binder refuses a value nothing asks for.
             values={name: said for name, said in self._values.items() if f":{name}" in named},
+            numbers=tuple(numbers),
         )
 
     def _parsed(self, text: str) -> exp.Select:
@@ -602,7 +630,7 @@ class _Writer:
 
     def _moment(self, column: str, alias: str) -> exp.Expr:
         kind = exp.DataType.build(_MOMENT[self._flow.dialect], dialect=self._flow.dialect)
-        return exp.Cast(this=_column(column, alias), to=kind)
+        return exp.Cast(this=column_of(column, alias), to=kind)
 
 
 _FIRSTS = (
@@ -646,18 +674,18 @@ def _placeholder_of(stage: Stage) -> str:
     return f"becomes_{stage.id}"
 
 
-def _value(name: str) -> exp.Expr:
+def value_of(name: str) -> exp.Expr:
     # Not a Placeholder: sqlglot writes that in the way of one driver of each engine
     # (%(at)s for PostgreSQL), and the gateway binds :name for all of them.
     return exp.Var(this=f":{name}")
 
 
-def _column(name: str, alias: str) -> exp.Column:
+def column_of(name: str, alias: str) -> exp.Column:
     """A column the database reports, quoted as it spells it."""
     return exp.column(quoted(name), bare_alias(alias))
 
 
-def _under(checked: exp.Expr, alias: str) -> exp.Expr:
+def under(checked: exp.Expr, alias: str) -> exp.Expr:
     """A checked expression with ``alias`` before each of its columns."""
     tree = checked.copy()
     for column in tree.find_all(exp.Column):
@@ -665,13 +693,13 @@ def _under(checked: exp.Expr, alias: str) -> exp.Expr:
     return tree
 
 
-def _holding(conditions: Sequence[exp.Expr], alias: str) -> list[exp.Expr]:
-    return [exp.paren(_under(condition, alias)) for condition in conditions]
+def holding(conditions: Sequence[exp.Expr], alias: str) -> list[exp.Expr]:
+    return [exp.paren(under(condition, alias)) for condition in conditions]
 
 
 def _equal(own: str, other: str, match: Mapping[str, str]) -> list[exp.Expr]:
     return [
-        exp.EQ(this=_column(column, own), expression=_column(target, other))
+        exp.EQ(this=column_of(column, own), expression=column_of(target, other))
         for column, target in match.items()
     ]
 
@@ -679,13 +707,15 @@ def _equal(own: str, other: str, match: Mapping[str, str]) -> list[exp.Expr]:
 def _numbered(lines: str, end: str, alias: str, columns: Iterable[str]) -> list[exp.Expr]:
     """``near_0``, ``near_1`` of some weighed lines, each equal to its column of a record."""
     return [
-        exp.EQ(this=exp.column(f"{end}_{n}", table=lines), expression=_column(column, alias))
+        exp.EQ(this=exp.column(f"{end}_{n}", table=lines), expression=column_of(column, alias))
         for n, column in enumerate(columns)
     ]
 
 
-def _given(columns: Iterable[str], alias: str) -> list[exp.Expr]:
-    return [exp.Is(this=_column(column, alias), expression=exp.Null()).not_() for column in columns]
+def given_in(columns: Iterable[str], alias: str) -> list[exp.Expr]:
+    return [
+        exp.Is(this=column_of(column, alias), expression=exp.Null()).not_() for column in columns
+    ]
 
 
 def _bracketed(tree: exp.Expr) -> exp.Expr:
@@ -696,7 +726,7 @@ def _joined(query: exp.Select, table: str, alias: str, on: list[exp.Expr]) -> ex
     return query.join(table_as(table, alias), on=exp.and_(*on), join_type="inner")
 
 
-def _all(queries: Sequence[exp.Select]) -> exp.Query:
+def all_of(queries: Sequence[exp.Select]) -> exp.Query:
     if len(queries) == 1:
         return queries[0]
     return exp.union(*queries, distinct=False)
@@ -711,14 +741,14 @@ def _selects(query: exp.Query) -> list[exp.Select]:
 
 
 def _before(column: str, moment: str, alias: str | None = None) -> exp.Expr:
-    return exp.LT(this=exp.column(column, table=alias), expression=_value(moment))
+    return exp.LT(this=exp.column(column, table=alias), expression=value_of(moment))
 
 
 def _from(column: str, moment: str, alias: str | None = None) -> exp.Expr:
-    return exp.GTE(this=exp.column(column, table=alias), expression=_value(moment))
+    return exp.GTE(this=exp.column(column, table=alias), expression=value_of(moment))
 
 
-def _standing(alias: str | None = None) -> list[exp.Expr]:
+def standing_at(alias: str | None = None) -> list[exp.Expr]:
     """Entered before ``at``, and not left by then."""
     stays = exp.Is(this=exp.column("left_at", table=alias), expression=exp.Null())
     return [

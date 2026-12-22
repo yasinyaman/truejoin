@@ -14,13 +14,10 @@ from sqlglot import exp
 
 from bench.discovery.worlds import DuckDbSpeaking, money
 from tests.flows.support import WORLDS, FlowWorld, load_world
+from truejoin.domain.flows.checks import CHECKS
 from truejoin.domain.flows.flow import Flow
 
 KINDS = {"milestones", "chain", "history", "snapshots"}
-CHECKS = {
-    "has_objects", "stages_cover", "conserved", "order_holds",
-    "link_fans", "clock_shift", "small_groups",
-}  # fmt: skip
 #: The ways to get a flow figure wrong that the plan asks the worlds to hold.
 TRAPS = {
     "partial_delivery", "consolidated_invoice", "cancelled_after_shipping",
@@ -185,7 +182,33 @@ async def test_every_trap_gives_its_wrong_figure(world, database) -> None:
         right = reduce(lambda node, key: node[key], trap["corrupts"], world.expected)
         assert money(right) != money(trap["gives"]), name
         assert trap["why"], name
-        assert trap["caught_by"] in CHECKS or trap["caught_by"].startswith("none ("), name
+        assert where_it_stands(trap["caught_by"]), name
+
+
+def where_it_stands(caught_by: str) -> str:
+    """Which of the four places a trap can stand in ``caught_by`` names."""
+    if caught_by in CHECKS:
+        return "a check"
+    if caught_by.startswith("info of ") and caught_by.removeprefix("info of ") in CHECKS:
+        return "an info"
+    return {"compiler": "cannot happen", "nothing": "nothing"}[caught_by]
+
+
+def test_where_each_trap_stands() -> None:
+    traps = {
+        name: where_it_stands(trap["caught_by"])
+        for world in WORLDS
+        for name, trap in load_world(world).expected["traps"].items()
+    }
+    standing = {place: {n for n, p in traps.items() if p == place} for place in traps.values()}
+    assert {place: len(names) for place, names in standing.items()} == {
+        "cannot happen": 7,
+        "a check": 2,
+        "an info": 2,
+        "nothing": 2,
+    }
+    # A condition nobody wrote: everything adds up, and there is no condition to show.
+    assert standing["nothing"] == {"cancelled_after_shipping", "draft_payment"}
 
 
 def test_the_worlds_hold_every_trap_the_plan_names() -> None:
