@@ -4,6 +4,9 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `fix/allow-list-reread` | A1 faz sonu denetimi: izinli listenin atlatılması kapandı | bitti; PR açılmadı |
+
+| `fix/flow-service-hardening` | A1 sonu incelemesi: servis, depo, komut ve rota bulguları | bitti; PR açılmadı |
 | `feat/a1.5-flow-service` | A1.5: servis, rotalar, komutlar | bitti; PR açılmadı. MySQL testi ve imajın duman testi CI'da koşacak |
 | `feat/a1.4-flow-store` | A1.4: depo, parmak izi, yerleşim | `main`'de (PR #23) |
 | `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | `main`'de (PR #22); MySQL testi CI'da geçti |
@@ -13,6 +16,83 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — İzinli listenin atlatılması kapandı (`fix/allow-list-reread`)
+
+Dayandığı deneme `spike/allowlist/` (eşikler denemeden önce), sonucu `evidence/allowlist-trial.txt`; kodu alınmadı. İzinli liste ağaca bakıyordu, veritabanına giden ise ağaçtan yazılan metin. Artık yargılanan, yazılanın kendisi: kabul edilen ifade yazılır, yeniden okunur, yeniden yargılanır. Dashboards profilleri de aynı denetimden geçer; açık orada akışlardan eskiydi.
+
+| Ölçü | Önce | Sonra |
+|---|---|---|
+| Kırk girdi × dört lehçe (160): işaret ham çıkan | 23 | 0 |
+| Yazarken bulunan üç girdi × dört lehçe (12): ham çıkan | 3 | 0 |
+| Çalışan saldırı: akışın 5 yeri × 4 lehçe × 2 derleyici | 40 kabul | 40 ret |
+| Çalışan saldırı: profilin yerleri (rol, koşul, ek kolon) × 4 lehçe | 12 kabul | 12 ret |
+| Gerçek PostgreSQL 16, `flow check` ve `certify`: kaçırılan metindeki dizi (`nextval`) | oynadı | oynamadı |
+| Bugüne dek kabul edilen 338 ifade | 338 | 338, yazılan metin aynı |
+
+**Sıra:** testler önce yazıldı, eski kodla koşuldu ve düştü (gerçek PostgreSQL'de dizi gerçekten oynadı). Sonra her kural ve ağ tek tek kör edildi; her birinde en az bir test düştü.
+
+**İkinci ağ:** akışın her bitmiş sorgusu ve profilin veri kümesi bir kez geri okunur; tanımın kendi tablolarından (ve sorgunun kendi adımlarından) başkasını okuyan verilmez. `:from` ad olarak okunamadığı için sorgu, geçidin kendi bağlayıcısından (`bind_named_params`) geçirilip sürücünün gördüğü yer tutucuyla okunur; adını söylemediği bir değer varsa reddedilir.
+
+**Yazarken bulunanlar** (üçü de kapandı, girdisi testte):
+
+- T-SQL'de `DATETRUNC('...', d)`: düz yazı olan birim tırnaksız yazılıyordu. Kırk girdide yalnız `DATE_TRUNC` vardı.
+- Oracle'da türün boyundan sonraki sözcük (`VARCHAR2(10 "...")`) ham çıkıyordu; denemenin G3'ü yalnız boyun kendisine bakıyor, bunu yeniden okuma yakalıyor.
+- Tırnaksız bir adın içinde denetim karakteri: ayrıştırıcı tek ad sayıyor, bir motor boşluk sayabilir. Şema verilince "böyle kolon yok" diye zaten düşüyordu. **Gerçek SQL Server ya da Oracle'da denenmedi.** Tırnaksız ad artık tek sözcük olmak zorunda.
+
+**Artık reddedilen, zararsız olanlar** (testlerde ve 338 içinde yok; sahibin kararına açık):
+
+- (Kabul ediliyor, sonradan eklendi) SQL Server'da `VARCHAR`, `NVARCHAR` ve `VARBINARY` için boy olarak tırnaksız, tek başına `MAX`; `MAX` ile yazıldığı için `CAST(x AS TEXT)` de. Gerçek SQL Server'da koşmadı.
+- Veritabanının kendi tanımladığı türler (`citext`), yazı olarak verilen birim (`EXTRACT('epoch' FROM d)`), hedef lehçede olmayıp çevrilen yazımlar (MySQL'de `DATE_TRUNC`, T-SQL'de `CURRENT_DATE`).
+- Bunlardan birini taşıyan onaylı bir akış artık okunmaz; söylenen söz ise "şema değişmiş", çünkü parmak izi derlenemeyen tanımı öyle sayıyor. Yanlış yönlendirebilir; değiştirilmedi.
+
+**Bedeli:** ağ, derlemeyi tedarik akışında 99 ms'den 152 ms'ye, müşteri akışında 108 ms'den 269 ms'ye çıkarıyor (bu makinede, on koşunun ortalaması; bir okuma iki kez derler).
+
+**Kapanmayan:** tırnaklı ama tek sözcük olan birim (`EXTRACT("epoch" FROM d)`) kabul ediliyor; ayrıştırıcı tırnağı atıyor, yazılan da çıplak sözcük. Bir ifade kendi tanımının tablolarını alt sorguyla okursa ağ bunu görmez; onu tutan yalnız ilk denetim. Kaynakta koşan testler yalnız PostgreSQL'de.
+
+## 2026-12-22 — A1 sonu incelemesinin bulguları: servis, depo, komutlar, rotalar (`fix/flow-service-hardening`)
+
+A1'in bütününü okuyan bağımsız inceleme (`654c75d`'de) sekiz bulgu ve üç küçük not verdi; sistemin bütününe bakan kontrol iki bulgu daha ekledi. Burada kapananlar aşağıda. **Bu dalda olmayanlar:** bulgu 1 (aynı gün iki aşama) ve bulgu 7 (değeri değişmeyen günlük satırı) sayma kurallarını değiştirir, önce denenecek; ifadelerin izin listesi başka dalda.
+
+| Bulgu | Ne oluyordu | Ne kapatıyor |
+|---|---|---|
+| 2 | Bağlantı ve katalog okuması süresizdi: takılan bir kaynak iki yeri de sonsuza dek tutuyordu; liste ve tek akış sınırsızdı | Bağlanma, katalog, her ölçü ve bırakma ayrı ayrı 30 sn; 502. Liste ve tek akışın kendi 4 yeri var (`LOOKS_AT_ONCE`) |
+| 2'nin devamı, **burada bulundu** | `asyncio.wait_for` iptal ettiğinin bitmesini bekliyor; asyncpg sessiz kalan bağlantıda bitmiyor. Ölçülerin var olan sınırı da tutmuyordu | `patience.in_time`: iptal eder ve beklemez |
+| 3 | Her istek dosyaları okuyup akışı iki kez sunucunun döngüsünde derliyordu | Derlenen hâl serviste saklanıyor (özet ve lehçe; en çok 100; akış depodan kalkınca atılır). Dosya okuma ve derleme ayrı iş parçacığında |
+| 4 | Klasördeki yabancı bir kopya, onay geçerli olduktan sonra komutu düşürüyor, denetim olayı yazılmıyordu | Deponun adlandırmadığı dosya akış değildir. Onaydan sonra düşen adım söylenir, olaya türüyle yazılır; komut 1 ile çıkar |
+| 5 | Saat farkı olmayan bir `saved_at` bütün rotaları 500'e düşürüyordu | O dosya atlanır, ötekiler sunulur. Dashboards'ın deposunda da aynısı |
+| 6 | Dosya `0600` yazılıyordu: başka kullanıcının onayladığı akışı sunucu göremiyordu | Dosya umask'e göre yazılır |
+| 8 | Akışlar ana hesapla okuyordu | Varsa salt okunur hesap; gerçek PostgreSQL'de yalnız `SELECT` yetkili hesapla 24 sayı kümesinin 24'ü |
+| Notlar | Oturum adı yoksa `certify` hata dökümüyle düşüyordu; `.nan` konum `null` sunuluyordu; `CLAUDE.md` geride kalmıştı | `cli` adıyla onaylar; o aşamanın konumu yok sayılır, yeniden yerleştirilir; `CLAUDE.md` güncel |
+| Bütün, 1 | Tabloları hiç olmayan veritabanı için "şema değişti, yeniden onayla" deniyordu | "Bu akışın veritabanı değil" ayrı söylenir; ikisi de 409 |
+| Bütün, 2 | Kısıtlı çağıranın reddi iz bırakmıyordu | `/olap`'taki gibi 403'lü bir olay: kim, hangi akış, hangi veritabanı |
+
+**Sıra:** her düzeltmenin testi önce yazıldı ve düştüğü görüldü. Saklanan derlemelerin atılması ise testi önceden de geçtiği için kör edilerek sınandı: 1 test düştü.
+
+| İncelemenin denemesi, aynı düzenle | Önce | Sonra |
+|---|---|---|
+| Katalogda takılan kaynak, sınır 0,05 sn | 1 sn sonra iki okuma da sürüyor, üçüncüsü "meşgul" | ikisi de bitmiş, üçüncüsü "cevap vermedi" |
+| Tek okumada döngünün dönmediği en uzun süre | 330 ms | 29 ms (testler yanında koşarken 53 ms) |
+| Gerçek PostgreSQL 16, araya giren vekil sessizleşiyor, sınır 1 sn (test değil, elle) | 20 sn'de elle kesildi | 2,1 sn (katalog 1, bırakma 1) |
+
+**Seçilen varsayılanlar:**
+
+- Liste ile tek akışın yerleri ölçülerinkinden ayrıdır: dakikalar süren bir okuma listeyi gizlemesin, liste de okumayı bekletmesin.
+- Oturum adı olmayan ortamda onaylayan `cli` diye yazılır; denetim olayının zaten yaptığı buydu.
+- Konumu yer olmayan aşama, akış gösterilirken tanımın sırasına göre yerleştirilir (geçişler sorulmaz); kalıcı yerini yeniden onayda alır.
+- Reddedilen çağıranın yazdığı akış ve veritabanı adı, olaya yalnız gerçekten ad olabilecekse yazılır.
+- Kimliksiz istek ve `read` yetkisi olmayan anahtar olay bırakmaz, geçersiz anahtar `sign_in` olayı bırakır: ağ geçidinin geri kalanı da böyle.
+- Bu sürümün SQL'ini yazamadığı saklanmış akış, şeması değişmiş diye değil, öyle olduğu söylenerek reddedilir.
+
+**Denenmedi:** vazgeçilen bir sorgunun kaynakta sürüp sürmediği; MySQL, SQL Server ve Oracle sürücülerinin sessiz bağlantıda ne yaptığı. Kontrollerin kendi 60 sn'lik sınırı (yalnız komutta) hâlâ `wait_for` ile.
+
+## 2026-12-22 — Yeni gereklilik: sektöre ve firmaya göre ince ayar (G28, `plan/tunable-rules`)
+
+Sahibi sordu: akış kuralları nasıl saklanıyor, kullanıcı değiştirebilir mi. Yanıt üç katmandı (tanım: değişir; iki ayar: değişir; sayma kuralları ve denetim eşikleri: kodda sabit) ve sahibi gerekliliği koydu: sektöre ya da firmaya göre ince ayar yapılabilmeli.
+
+- `ANALIZ.md` §5.11: öneri ve çizimi (varsayılan → sektör ön ayarı → firmanın ön ayarı → tanımdaki `rules` → özetin içindeki çözülmüş kurallar), altı ilke, sekiz aday ayar. **Hiçbiri denenmedi;** öyle yazıldı.
+- `TODO.md`: yeni faz A1T (deneme, model ve üretici, ön ayarlar ve görünürlük). A1'in faz sonu bulguları kapanınca başlar.
+- Ana ilke: ayar tanımın parçasıdır ve onayın özetine girer; hiçbir ayar onaylı bir akışın sayılarını kendiliğinden değiştirmez.
 
 ## 2026-12-22 — A1.5: onaylı akışın sayıları sunuluyor (`feat/a1.5-flow-service`)
 

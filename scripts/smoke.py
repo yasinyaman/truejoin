@@ -342,12 +342,20 @@ def main() -> int:
         all(e.get("row_filtered") for e in queries if e.get("actor") in ("tenant_a", "bi_a")),
         queries[:2],
     )
-    flow_reads = [(e.get("actor"), e.get("flow")) for e in events if e.get("flow")]
+    of_flows = [(e.get("actor"), e.get("flow"), e.get("status")) for e in events if e.get("flow")]
+    answered = [(actor, flow) for actor, flow, status in of_flows if status == 200]
     check(
         "audit: the flow's certification, its listing and its read are one event each",
-        [flow for _, flow in flow_reads] == ["payments"] * 3
-        and [actor for actor, _ in flow_reads][1:] == ["dpo", "dpo"],
-        flow_reads,
+        [flow for _, flow in answered] == ["payments"] * 3
+        and [actor for actor, _ in answered][1:] == ["dpo", "dpo"],
+        of_flows,
+    )
+    turned_away = sorted((actor, flow) for actor, flow, status in of_flows if status == 403)
+    check(
+        "audit: a refused read of the flow is an event too, one for each caller",
+        turned_away == [("admin", "payments"), ("tenant_a", "payments")]
+        and len(of_flows) == len(answered) + len(turned_away),
+        of_flows,
     )
     access = [
         (e.get("actor"), e.get("change")) for e in events if e.get("event") == "access_change"

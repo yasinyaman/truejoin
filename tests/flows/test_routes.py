@@ -78,6 +78,30 @@ def test_nobody_unknown_and_nobody_without_read_is_answered(site: Site, path: st
 def test_a_caller_with_row_rules_is_refused(site: Site, path: str, key: str) -> None:
     refused = site.get(path, key=key)
     assert refused.status_code == 403 and "row rules or masked columns" in refused.json()["detail"]
+    # As /olap records what it refuses: who, what they asked for, and nothing of it.
+    (event,) = site.served.events()
+    assert (event["event"], event["action"], event["status"]) == ("data_access", "read", 403)
+    assert (event["actor"], event["database"]) == (key.removeprefix("k-"), "tedarik")
+    assert event.get("flow", "") == ("" if path == "/flows" else "supply-chain")
+    assert event["row_count"] is None and event["table"] == ""
+
+
+def test_what_a_refused_caller_typed_is_recorded_only_when_it_is_a_name(site: Site) -> None:
+    site.get("/flows/a%0Aforged line", key="k-ruled", database="nope\nforged")
+    site.get("/flows/" + "x" * 101, key="k-ruled", database="tedarik")
+    site.get("/flows/not-kept/metrics", key="k-ruled")
+    forged, long, unknown = site.served.events()
+    assert (forged.get("flow", ""), forged["database"]) == ("", "")
+    assert (long.get("flow", ""), long["database"]) == ("", "tedarik")
+    assert unknown["flow"] == "not-kept"
+    assert "forged" not in site.served.trail.read_text()
+
+
+def test_a_caller_with_no_key_or_no_permission_is_recorded_as_elsewhere(site: Site) -> None:
+    # The gateway's own way: a key that is none is a sign_in refused (by the authentication,
+    # whatever the route); no key, and a key without the permission, leave no event.
+    site.get("/flows", key=None)
+    site.get("/flows", key="k-asker")
     assert site.served.events() == []
 
 
@@ -89,6 +113,9 @@ def test_a_caller_with_masked_columns_is_refused_and_an_exempt_one_is_not(
     site = Site(tmp_path, masking=masking.model_dump())
     assert site.get(path, key="k-plain").status_code == 403
     assert site.get(path, key="k-reader").status_code == 200
+    refused, given = site.served.events()
+    assert (refused["actor"], refused["status"]) == ("plain", 403)
+    assert (given["actor"], given["status"]) == ("reader", 200)
 
 
 @pytest.mark.parametrize("path", PATHS)
@@ -224,8 +251,21 @@ def test_each_refusal_has_its_status_and_no_sql(site: Site) -> None:
     site.served.factory.since["purchase_order", "amount_total"] = None
     for path in PATHS[1:]:
         gone = site.get(path)
-        assert gone.status_code == 409 and "again" in gone.json()["detail"]
+        assert gone.status_code == 409 and "is for" in gone.json()["detail"]
         assert "amount_total" not in gone.text
+    site.served.factory.since["purchase_order", "amount_total"] = "VARCHAR"
+    for path in PATHS[1:]:
+        changed = site.get(path)
+        assert changed.status_code == 409 and "certified again" in changed.json()["detail"]
+
+
+@pytest.mark.parametrize("path", PATHS)
+def test_a_source_that_stalls_is_one_that_did_not_answer(site: Site, path: str) -> None:
+    object.__setattr__(site.served.flows, "query_seconds", 0.05)
+    site.served.factory.stalled = {"get_tables"}
+    down = site.get(path)
+    assert down.status_code == 502
+    assert down.json()["detail"] == "The database 'tedarik' did not answer (TimeoutError)"
 
 
 def test_a_file_changed_by_hand_is_said_to_be_one(site: Site) -> None:
@@ -241,6 +281,12 @@ def test_a_busy_server_says_when_to_come_back(site: Site) -> None:
     flows.slots._value = 0
     busy = site.get("/flows/supply-chain/metrics")
     assert busy.status_code == 429 and busy.headers["Retry-After"]
+    assert site.get("/flows").status_code == site.get("/flows/supply-chain").status_code == 200
+    for path in PATHS[:2]:
+        # A fresh one each time: a request is a loop of its own here, and a wait binds to one.
+        object.__setattr__(flows, "looks", asyncio.Semaphore(0))
+        busy = site.get(path)
+        assert busy.status_code == 429 and busy.headers["Retry-After"]
 
 
 # -- the trail -------------------------------------------------------------------------

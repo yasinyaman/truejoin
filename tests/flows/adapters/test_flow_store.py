@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -179,3 +181,80 @@ def test_a_file_that_cannot_be_removed_is_said_so(tmp_path: Path, monkeypatch) -
     monkeypatch.setattr(Path, "unlink", refuse)
     with pytest.raises(FlowStoreError, match="could not be removed: Permission denied"):
         store.remove(kept.name)
+
+
+def test_a_file_the_store_did_not_name_is_no_kept_flow_and_is_said_once(
+    tmp_path: Path, caplog
+) -> None:
+    store = FileFlowStore(tmp_path)
+    kept = store.save(certified(), MARK, WHEN)
+    text = (tmp_path / f"{kept.name}.yaml").read_text(encoding="utf-8")
+    for stray in ("supply-chain (copy).yaml", "UPPER.yaml"):
+        (tmp_path / stray).write_text(text, encoding="utf-8")
+    (tmp_path / "changed (copy).yaml").write_text(text.replace("'void'", "'open'"))
+    for _ in range(3):
+        assert [stored.name for stored in store.all()] == [kept.name]
+        assert store.altered() == []
+    said = [record.getMessage() for record in caplog.records]
+    assert len(said) == 3 and all("not named by the store" in line for line in said)
+    assert sum("supply-chain (copy).yaml" in line for line in said) == 1
+    assert "void" not in caplog.text and str(tmp_path) not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "saved_at",
+    [
+        "2026-12-22 10:00:00",  # as a person writes one: no offset
+        "'2026-12-22T10:00:00'",
+        "2026-12-22",
+        "yesterday",
+        "2026-13-45T10:00:00+00:00",
+        "17",
+        "[]",
+        "null",
+    ],
+)
+def test_a_file_with_a_time_that_cannot_be_ordered_is_skipped_and_the_others_are_not(
+    tmp_path: Path, saved_at: str
+) -> None:
+    store = FileFlowStore(tmp_path)
+    kept = store.save(certified(), MARK, WHEN)
+    other = store.save(a_flow_of_today().certify(by="ayse", at=WHEN), MARK, WHEN)
+    path = tmp_path / f"{kept.name}.yaml"
+    path.write_text(re.sub("saved_at: .*", f"saved_at: {saved_at}", path.read_text()))
+    assert store.all() == [other] and store.altered() == []
+    with pytest.raises(FlowStoreError, match="cannot be read"):
+        store.get(kept.name)
+
+
+def test_a_file_that_fails_in_a_way_nobody_foresaw_is_skipped_too(tmp_path: Path) -> None:
+    store = FileFlowStore(tmp_path)
+    kept = store.save(certified(), MARK, WHEN)
+    (tmp_path / "deep.yaml").write_text("[" * 5000)  # the parser runs out of stack
+    assert store.all() == [kept]
+
+
+@pytest.mark.parametrize(("umask", "mode"), [(0o022, 0o644), (0o027, 0o640), (0o077, 0o600)])
+def test_a_kept_flow_is_readable_as_an_ordinary_file_is(
+    tmp_path: Path, umask: int, mode: int
+) -> None:
+    # The command and the server may be two users of the system. A definition is no secret.
+    before = os.umask(umask)
+    try:
+        kept = FileFlowStore(tmp_path).save(certified(), MARK, WHEN)
+    finally:
+        os.umask(before)
+    assert (tmp_path / f"{kept.name}.yaml").stat().st_mode & 0o777 == mode
+
+
+@pytest.mark.parametrize("number", ["nan", "inf", "-inf", "1e999"])
+def test_a_position_that_is_no_place_is_no_position(tmp_path: Path, number: str) -> None:
+    store = FileFlowStore(tmp_path)
+    kept = store.save(certified(), MARK, WHEN)
+    path = tmp_path / f"{kept.name}.yaml"
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    content["flow"]["layout"]["positions"]["placed"] = [float(number), 0]
+    path.write_text(yaml.safe_dump(content), encoding="utf-8")
+    (again,) = store.all()
+    assert again.flow.layout.positions == {"shipped": (240, 0)}
+    assert again.flow.status == "certified"

@@ -24,6 +24,7 @@ from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.adapters.outbound.flows.flow_store import FileFlowStore
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.application.flows.reuse import fingerprint_here, reusable_here
+from truejoin.application.flows.statements import Statements
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.dashboards.table_profile import ColumnProfile, TableProfile, kind_of
 from truejoin.domain.flows.flow import Flow
@@ -38,6 +39,7 @@ BY_HAND: dict[str, Any] = yaml.safe_load(
 WORLD_OF = {"supply-chain": "tedarik", "lead-to-payment": "musteri"}
 WHEN = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
 compiler = SqlglotFlowCompiler()
+statements = Statements(compiler)
 
 Places = dict[str, tuple[float, float]]
 Moves = list[tuple[str, str]]
@@ -178,9 +180,9 @@ async def compared(change: Any) -> str:
     flow, kinds = supply()
     now = copy.deepcopy(kinds)
     change(now)
-    certified_on = await fingerprint_here(compiler, Catalog(kinds), flow)
+    certified_on = await fingerprint_here(statements, Catalog(kinds), flow)
     assert certified_on is not None
-    return certified_on.against(await fingerprint_here(compiler, Catalog(now), flow))
+    return certified_on.against(await fingerprint_here(statements, Catalog(now), flow))
 
 
 def test_every_case_worked_out_by_hand_is_asked() -> None:
@@ -211,7 +213,7 @@ async def test_a_flow_that_cannot_be_written_fits_no_database() -> None:
     flow, kinds = supply()
     measure = flow.measures["amount"].model_copy(update={"expr": "(SELECT 1)"})
     odd = flow.model_copy(update={"measures": {"amount": measure}})
-    assert await fingerprint_here(compiler, Catalog(kinds), odd) is None
+    assert await fingerprint_here(statements, Catalog(kinds), odd) is None
 
 
 @pytest.mark.parametrize("name", WORLD_OF)
@@ -221,7 +223,7 @@ async def test_the_fingerprint_of_a_connected_database_reads_no_row(name: str) -
     async def here() -> Fingerprint | None:
         gateway = WorldGateway(world)  # type: ignore[arg-type]  # it reads the tables' names only
         profiler = SqlTableProfiler(gateway, ENGINE_OF[world.dialect], quote=gateway.quote)
-        found = await fingerprint_here(compiler, profiler, world.flows[name])
+        found = await fingerprint_here(statements, profiler, world.flows[name])
         assert gateway.speaking.asked == []
         return found
 
@@ -234,7 +236,7 @@ async def test_the_kept_flows_that_fit_the_same_ones_first(tmp_path: Path) -> No
     store = FileFlowStore(tmp_path)
 
     async def keep(flow: Flow, on: dict[str, dict[str, str]], days: int) -> str:
-        mark = await fingerprint_here(compiler, Catalog(on), flow)
+        mark = await fingerprint_here(statements, Catalog(on), flow)
         assert mark is not None
         when = WHEN + timedelta(days=days)
         return store.save(flow.certify(by="ayse", at=when), mark, when).name
@@ -250,7 +252,7 @@ async def test_the_kept_flows_that_fit_the_same_ones_first(tmp_path: Path) -> No
     await keep(customers.flows["lead-to-payment"], kinds_of(customers), 3)
 
     async def fitting(dialect: str, database: dict[str, dict[str, str]]) -> list[tuple[str, str]]:
-        found = await reusable_here(store, compiler, Catalog(database), dialect)
+        found = await reusable_here(store.all(), statements, Catalog(database), dialect)
         return [(one.stored.name, one.match) for one in found]
 
     # The newest differs in a column it does not read, so it comes last.

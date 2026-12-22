@@ -1,0 +1,25 @@
+G0 today
+  attack inputs let through: 60 of 160; of those, the mark comes out raw: 0
+  the attack that was run is accepted in: no dialect
+  expressions accepted today that would now be refused: 0 of 338
+G1 read back
+  attack inputs let through: 60 of 160; of those, the mark comes out raw: 0
+  the attack that was run is accepted in: no dialect
+  expressions accepted today that would now be refused: 0 of 338
+  thresholds 1 to 3: met
+G2 read back, names held
+  attack inputs let through: 60 of 160; of those, the mark comes out raw: 0
+  the attack that was run is accepted in: no dialect
+  expressions accepted today that would now be refused: 0 of 338
+  thresholds 1 to 3: met
+G3 read back, names held, units bare
+  attack inputs let through: 60 of 160; of those, the mark comes out raw: 0
+  the attack that was run is accepted in: no dialect
+  expressions accepted today that would now be refused: 0 of 338
+  thresholds 1 to 3: met
+threshold 4 (today lets a raw one through): NOT MET
+the tables a flow's statements read, beyond those its definition names
+  tedarik/supply-chain: 19 statements, beyond the definition: none
+  tedarik/work-orders: 7 statements, beyond the definition: none
+  musteri/lead-to-payment: 27 statements, beyond the definition: none
+  the attack is refused by the compiler: objects.order.counts[0]: not accepted

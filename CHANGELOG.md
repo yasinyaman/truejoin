@@ -56,15 +56,26 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   certified.
   `truejoin flow check`, `certify`, `list` and `show` do this from the command
   line. Certifying places every stage, keeps the flow and removes any other
-  kept one of its name: a name stands for one certified definition.
+  kept one of its name: a name stands for one certified definition. What could
+  not be finished once the flow is kept is said and recorded. A file in the
+  folder that cannot be read or ordered (a time without an offset), or that the
+  store did not name, takes no other flow down; the store of dashboard profiles
+  skips a time without an offset too. A kept flow is written with the ordinary
+  file mode, for a server that runs as another user than the command.
   `GET {api_prefix}/flows`, `/flows/{name}` and `/flows/{name}/metrics?from=&to=`
   serve them: the kept, certified flow, while the tables it reads are still as
   they were, one aggregate at the source for each figure of one window.
   Nothing is loaded into the analytics store. They need `read` and refuse a
   caller with row rules or masked columns, and, outside development, everyone
   while authentication is off. Each read leaves one audit event, which names
-  the flow (`flow`). Two reads run at once; what one costs a source has not
-  been measured. `flows` is now a reserved database name.
+  the flow (`flow`), and so does one refused to a caller with row rules or
+  masks. Two reads run at once, and four of the list or of one flow; what a
+  read costs a source has not been measured. A source that stalls is given up
+  (30 s for each thing asked) and answers 502, also when its driver does not
+  let go. The source is asked with its read-only account when it has one. A
+  kept flow is compiled once and nothing of a read blocks the server's loop.
+  A database without the tables a flow reads is told from one whose schema
+  changed. `flows` is now a reserved database name.
   A figure about fewer objects than `settings.flows.min_group` (5) says that
   it is below the least and gives no number. This is a rule of display, not a
   protection: it can often be worked out from the figures beside it.
@@ -1386,6 +1397,26 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **An expression could pass the allow list and be written as other SQL.**
+  Dashboard profiles and flows hold every expression to a list of what a
+  scalar over their own tables is made of. The list judged the parsed
+  expression, and some operands (the unit of a date part, a type, a type's
+  size, a character set) kept whatever was inside their quotes as one node
+  and were written without them. Whoever could bring a definition to be
+  checked or certified could so have the database run a subquery over a table
+  the definition does not name, under the server's own account. What is judged
+  now is what is written: an accepted expression is written, read again and
+  judged again. A quoted name is a column's and nothing else's, a name with no
+  quotes is one word, a type is a built-in one with a number for its size, and
+  a unit is a bare word. Under that, every finished statement of a flow, and a
+  profile's dataset, is read back once, and one that reads a table the
+  definition does not name is not handed out.
+  On SQL Server a size may also be the bare word `MAX`, of `VARCHAR`,
+  `NVARCHAR` and `VARBINARY` (and so `TEXT`, which is written as the first).
+  Refused from now on, though harmless: a type a database defines itself
+  (`citext`), and a unit written as a string (`EXTRACT('epoch' FROM d)`). A
+  certified profile or flow that uses one no longer compiles and has to be
+  written otherwise and certified again.
 - **A table whose name is outside the strict alphabet could not be read.**
   Every identifier written into SQL had to be letters, digits and underscores,
   so an application's `tabSales Order` (614 of the 707 tables of a stock
