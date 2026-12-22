@@ -123,8 +123,21 @@ def main(definition: Path, schema: Path) -> int:
         after = late["after"]
         has(objects[after["object"]]["table"], after["column"], f"late {late['stage']}")
         print(f"  late {late['stage']}: after {after['object']}.{after['column']}; {'; '.join(route(after['object']))}")
-    unused = [n for n in objects if n != followed and not any(s["object"] == n for s in flow["stages"]) and not any(n in (links[l]["from"], links[l]["to"]) for o in objects.values() for p in o.get("via", []) for l in p if l in links)]
-    wrong += [f"object {n}: nothing reaches it" for n in unused]
+    # An object is of use when it is followed, holds a stage, is read by a measure or by what
+    # says late, or lies on another object's route. Its own route does not count.
+    used = {followed} | {s["object"] for s in flow["stages"]}
+    used |= {m["object"] for m in flow.get("measures", {}).values()}
+    used |= {late["after"]["object"] for late in flow.get("late", [])}
+    for name, o in objects.items():
+        for path in o.get("via", []):
+            at = name
+            for link_name in path:
+                link = links.get(link_name)
+                if link is None or at not in (link["from"], link["to"]):
+                    break
+                at = link["to"] if at == link["from"] else link["from"]
+                used.add(at)
+    wrong += [f"object {n}: nothing reaches it" for n in objects if n not in used]
     print("  " + ("nothing left to guess" if not wrong else "WRONG: " + "; ".join(wrong)))
     return 1 if wrong else 0
 

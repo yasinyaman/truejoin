@@ -214,7 +214,8 @@ stages:                              # nesnenin geçtiği sırayla
   - {id: requested, object: order,      kind: milestones, at: date_order,    evidence: human}
   - {id: produced,  object: production, kind: chain,      at: date_finished, evidence: human}
   - {id: cancelled, object: order,      kind: history,    log: order_log, becomes: Cancelled}
-  - {id: waiting,   object: workorder,  kind: snapshots,  where: "state = 'ready'"}
+  # yalnız bugünkü durumu tutan nesne ayrı bir akıştır (work-orders):
+  # - {id: waiting, object: workorder, kind: snapshots, where: "state = 'ready'"}
 measures:
   amount: {object: order, expr: amount_total, unit: currency}
 late:
@@ -223,10 +224,10 @@ layout:
   positions: {requested: [0, 0], produced: [240, 0]}
 drill:
   produced: {profile: postgres-stock-move-1a2b3c4d5e6f}
-certification: {by: ayse, at: 2026-12-22, digest: …, questions_asked: 4}
+certification: {by: ayse, at: 2026-12-22, definition: …, questions_asked: 4}
 ```
 
-(Örnek parçaları iki dünyadan bir araya getirir; tam hâlleri `spike/format/` altında.)
+Bu örnek iki dünyadan parçaları yan yana gösterir ve bu hâliyle geçerli bir tanım değildir (nesneleri eksik). Geçerli üç tanım `spike/format/` altındadır.
 
 | Açık kalan | Karar | Neden |
 |---|---|---|
@@ -242,7 +243,9 @@ Kurallar (A1.1 bunları denetler, A1.2 bunlara göre sayar):
 - İzlenen nesnenin kendi tarihi `milestones`, başka bir nesnenin tarihi `chain`, günlükten gelen `history`, yalnız bugünkü durum `snapshots`'tır; `snapshots` yalnız izlenen nesnede olur.
 - Aşamaya giriş, orada sayılan **ilk** belgenin anıdır (kısmi sevkiyatta ilk sevkiyat).
 - Yoldaki her nesnenin `counts` koşulu geçerlidir: sayılmayan bir belge nesneyi taşımaz.
-- Hiçbir yolun uğramadığı, aşaması olmayan ve izlenmeyen nesne reddedilir.
+- İşe yaramayan nesne reddedilir: izlenmeyen, aşaması olmayan, başka bir nesnenin yolunun uğramadığı ve bir ölçünün ya da `late.after`'ın okumadığı nesne.
+- `snapshots` aşamaları başka türlerle aynı akışta olmaz: anı olmayan bir aşama ile anı olan bir aşama yan yana durursa nesne aynı anda iki aşamada görünür.
+- `late`, `snapshots` aşamasına yazılamaz: karşılaştırılacak bir giriş anı yoktur.
 - İfadeler profildekiyle aynı izinli listeden geçer (`adapters/outbound/sqlglot_dataset.py`); yeni bir ifade dili yok.
 - Tablo ve kolon adları örnektir. Keşif kodunda ürün kelimesi geçmez.
 - `layout` ve `drill` anlatımdır: değişince onay düşmez. `follows`, `objects`, `links`, `logs`, `stages` (sırasıyla), `measures`, `late` tanımdır: değişince taslak olur.

@@ -8,6 +8,14 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | PR #15 `feat/a0.3-flows-plan`'a birleşti; `main`'e PR #16 |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-22 — A1.1'in bulduklarından sonra: denemenin deliği ve üç kural
+
+Model yazılırken görülenler üzerine (aşağıdaki girdi), ürün koduna dokunmadan:
+
+- **Denemenin denetiminde delik vardı.** `spike/format/check.py`'de "nothing reaches it" hiç tetiklenemiyordu: bir nesnenin kendi yolunu da sayıyordu. Düzeltildi (kendi yolu sayılmaz; ölçünün ya da `late.after`'ın okuduğu nesne işe yarar sayılır). Üç tanım yine geçti, `evidence/format-check.txt` aynı çıktı; fazladan bir nesne eklenince denetim artık `exit 1` ile onu adıyla söylüyor.
+- **§5.3'e üç kural eklendi** (sahibin onayına açık): `snapshots` aşamaları başka türlerle aynı akışta olmaz; `late`, `snapshots` aşamasına yazılamaz; bir ölçünün ya da `late.after`'ın okuduğu nesne reddedilmez. Örnek düzeltildi (geçerli bir tanım olmadığı yazıldı; onay alanının adı `definition`).
+- `main` bu dala alındı (PR #16 ve #17 `main`'de).
+
 ## 2026-12-22 — A1.1: akış tanımı modeli (`feat/a1.1-flow-model`)
 
 `ANALIZ.md` §5.3'ün biçimi model oldu (`domain/flows/flow.py`), YAML okuyup yazan adaptörüyle (`adapters/outbound/flows/flow_files.py`). Dayandığı deneme `spike/format/`, çıktısı `evidence/format-check.txt`. Tanımı henüz hiçbir şey okumuyor.
