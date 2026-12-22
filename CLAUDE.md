@@ -103,6 +103,36 @@ Always validate with `uv run --frozen ...`; locked tool versions are newer than 
   not met.
 - A pull request that builds something names the evidence it rests on.
 
+## A phase ends with a check of the whole
+
+- A plan's phase is not finished when its last task is merged. Before the next phase is
+  started, the system is checked as a whole on `main` as it then stands, and what was found
+  is written where the plan is (`docs/plans/<topic>/evidence/phase-<name>.md`) with the
+  commit, the date and the commands. The four parts below are all done, every phase.
+- **Integration.** The full suite; `-m integration` on every engine there is a server for;
+  `bench/tests`; `make smoke`; `make demo-check`; `bench.redteam` when the phase touched the
+  assistant or gave it a tool. A run of CI on that commit counts when the report names it.
+  What did not run (an engine with no server, a job only the nightly has) is said to be
+  not run, in those words.
+- **The whole, not the part.** The server is started on the sample setup and used as a person
+  would use it, the phase's work together with what was there before: the console, the REST
+  gateway, `/olap`, MCP, the commands. What is looked for is what does not agree: a figure two
+  paths give differently, a page of the docs or a line of this file that says what the code
+  does not do, a setting, a permission or an audit event that behaves unlike its neighbours.
+  Behaviour nobody expected is a finding even when every test passes.
+- **Review.** The phase's whole diff, from the commit the phase started at, is read by a
+  reviewer who did not write it. A finding names the file and the line, what goes wrong and
+  with which input.
+- **Security.** Over the same diff and every way in it opened: who may call each new route,
+  command and tool, and what a caller held to row rules or masks is given; a value written
+  into SQL text; what reaches a log, an audit event, an error or a trace; a name that becomes
+  a path; a secret in a file or an answer; `pip-audit` on the locked set; the licence of
+  anything added.
+- A finding is fixed in a pull request of its own, with a test that failed first, or it is
+  named in the report as left, with the reason and the owner's acceptance. One that lets a
+  caller read or change what they may not is fixed before anything else is built.
+- The report ends with what was not checked.
+
 ## Layout
 
 ```
