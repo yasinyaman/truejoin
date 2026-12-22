@@ -1,0 +1,74 @@
+# Worked out by hand before trial.py was run; nothing here was copied from a run. For A1.4:
+# where a flow's stages are drawn, whether they stay there, and whether a database is
+# known again by what the flow reads of it. Thresholds at the end.
+
+# ---- 1. where the stages go ----------------------------------------------------------------
+# A stage's layer is one more than the furthest layer of the stages objects came to it from,
+# counting only moves that go forward in the definition's order; a stage nothing has come to
+# yet stands after the stage before it in the definition. Stages of one layer take lanes in
+# the definition's order. A layer is 240 wide, a lane 120 high.
+#
+# Supply world, every move there has been (expected.yaml, both months, and April's):
+#   requested>approved, requested>received (P007, P008), approved>received,
+#   approved>delivered (P005), received>stored, stored>produced, produced>delivered,
+#   delivered>returned. Nothing goes back.
+supply-chain:
+  positions:
+    requested: [0, 0]
+    approved:  [240, 0]
+    received:  [480, 0]       # after approved, the further of its two sources
+    stored:    [720, 0]
+    produced:  [960, 0]
+    delivered: [1200, 0]      # after produced, not after approved
+    returned:  [1440, 0]
+  back: []
+# Customer world: new>open, open>quoted, open>lost (LEAD-05, LEAD-12), quoted>ordered,
+# quoted>lost (LEAD-04), ordered>invoiced, ordered>cancelled (LEAD-06), invoiced>paid,
+# and one move back: lost>open (LEAD-05).
+lead-to-payment:
+  positions:
+    new:       [0, 0]
+    open:      [240, 0]
+    quoted:    [480, 0]
+    ordered:   [720, 0]
+    lost:      [720, 120]     # after quoted; the lane under ordered
+    invoiced:  [960, 0]
+    cancelled: [960, 120]
+    paid:      [1200, 0]
+  back: [["lost", "open"]]
+
+# ---- 2. they stay where they are -----------------------------------------------------------
+# With the positions there are, only a stage that has none is placed.
+stays:
+  # `returned` taken out, the rest laid out, `returned` added: where a fresh layout puts it.
+  a_stage_at_the_end: {moved: 0, placed: {returned: [1440, 0]}}
+  # `cancelled` and `lost` taken out, the rest laid out, then each added in turn.
+  two_side_stages: {moved: 0, placed: {cancelled: [960, 120], lost: [720, 120]}}
+  # A stage `inspected` between received and stored (received>inspected, inspected>stored).
+  # A fresh layout would move stored, produced, delivered and returned one layer on. Placed
+  # among the old ones it takes the middle between its neighbours and nothing moves.
+  a_stage_in_between: {moved: 0, placed: {inspected: [600, 0]}, a_fresh_layout_would_move: 4}
+
+# ---- 3. a database known again -------------------------------------------------------------
+# What the definition reads of the supply world, against the same schema changed one way.
+known_again:
+  unchanged: exact
+  a_column_it_does_not_read_added: compatible        # purchase_order.note
+  a_table_it_does_not_read_added: exact
+  a_column_it_does_not_read_changes_kind: compatible # purchase_order.partner_id, a number, becomes text
+  a_column_it_reads_changes_kind: none               # purchase_order.amount_total becomes text
+  a_column_it_reads_is_gone: none                    # purchase_order.date_planned
+  its_share_column_changes_kind: none                # stock_move.product_uom_qty becomes text
+  names_in_upper_case: exact                         # as Oracle reports them
+
+# ---- thresholds, written before the run ----------------------------------------------------
+# 1. The positions above come out exactly, and the moves that go back are those named.
+# 2. In every case of `stays`, no stage that had a position moves, and the new one lands where
+#    it says.
+# 3. In every layout made here no two stages share a position, and in a fresh layout every
+#    move that goes forward in the definition's order goes to the right.
+# 4. Each change of `known_again` gives the word beside it.
+# 5. A made-up flow of 50 stages with moves that skip and go back is laid out afresh in under
+#    50 ms; built up five stages at a time no old stage ever moves and no two stages share a
+#    position. Reported, with no threshold: how many moves cross, afresh and built up, and how
+#    many forward moves point left after building up.
