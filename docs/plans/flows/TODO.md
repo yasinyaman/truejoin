@@ -362,8 +362,6 @@ truejoin flow auto -d <db> [-o dosya] [--lang] [--by] [--no-input]
 
 **Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a6.md`.
 
----
-
 ## Faz A7: Sonrası (sırasız)
 
 - [ ] Ekranda "bu aşamanın hızı şu olsaydı" hesabı; veritabanına yazmaz
