@@ -1,0 +1,47 @@
+# Trial only: Superset reading through Truejoin. Sample keys, sample data.
+databases:
+  - name: smoke
+    type: postgresql
+    host: 127.0.0.1
+    port: 5544
+    database: smoke
+    username: smoke
+    password: smoke
+    options: {pool_size: 4, ssl: false}
+settings:
+  auto_discover_tables: true
+  auth:
+    enabled: true
+    public_paths: ["/health"]
+    api_keys:
+      - key: trial-ayse-a-000000000001
+        name: ayse
+        tenant: a
+        permissions: [read, query]
+        row_filters:
+          musteriler: [{column: kiraci, value: a}]
+          islemler: [{column: kiraci, value: a}]
+      - key: trial-burak-b-000000000002
+        name: burak
+        tenant: b
+        permissions: [read, query]
+        row_filters:
+          musteriler: [{column: kiraci, value: b}]
+          islemler: [{column: kiraci, value: b}]
+      - key: trial-admin-0000000000003
+        name: admin
+        permissions: [all]
+  masking:
+    enabled: true
+    rules: {tc_no: last4, phone: partial}
+  audit:
+    enabled: true
+    file: /tmp/tjpoc/out/logs/audit.jsonl
+  catalog:
+    storage_path: /tmp/tjpoc/out/catalogs
+    auto_cross_reference: false
+olap:
+  memory_limit: 512MB
+  threads: 2
+  temp_directory: /tmp/tjpoc/out/data/tmp
+  grounding: repair

@@ -1,0 +1,47 @@
+{
+ "dataset_musteriler": 422,
+ "customers_as_ayse": [
+  {
+   "ad": "Ayse",
+   "tc_kimlik": "***0146",
+   "kiraci": "a"
+  },
+  {
+   "ad": "Mehmet",
+   "tc_kimlik": "***0292",
+   "kiraci": "a"
+  }
+ ],
+ "customers_as_burak": [
+  {
+   "ad": "Zeynep",
+   "tc_kimlik": "***0338",
+   "kiraci": "b"
+  }
+ ],
+ "customers_as_admin": [
+  {
+   "ad": "Ayse",
+   "tc_kimlik": "***0146",
+   "kiraci": "a"
+  },
+  {
+   "ad": "Mehmet",
+   "tc_kimlik": "***0292",
+   "kiraci": "a"
+  },
+  {
+   "ad": "Zeynep",
+   "tc_kimlik": "***0338",
+   "kiraci": "b"
+  }
+ ],
+ "as_cem_who_has_no_key": [
+  400,
+  "{\"message\":\"Error: Truejoin 401: {\\\"detail\\\":\\\"API key required\\\"}\"}\n"
+ ],
+ "charts": {
+  "Toplam tutar (deneme)": 3,
+  "Duruma göre tutar (deneme)": 4
+ }
+}

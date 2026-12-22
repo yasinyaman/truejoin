@@ -61,10 +61,14 @@ profile is. Nothing is drawn from a definition nobody certified.
    under EPL-2.0 or GPL-3.0-or-later and is not used: only code under a
    permissive licence (Apache-2.0, MIT, BSD, ISC) goes into the package or
    the console's vendored files. dagre (MIT) is the fallback.
-9. **Looking into a stage opens its published dashboard in a frame, with a
-   guest token** that carries the caller's row rules as conditions. A caller
-   with masked columns is not offered it. The panel says that Superset reads
-   the database itself.
+9. **Looking into a stage opens its dashboard in a frame, and Superset reads
+   it through Truejoin as the person who opened it.** Superset connects to
+   Truejoin with a driver, not to the database, so row rules, masks and the
+   audit trail hold in a chart as they do in a query. Superset's result
+   cache must be kept per user (`CACHE_IMPERSONATION` together with
+   `impersonate_user` on the connection), and Truejoin tests that before it
+   opens the path. How a person's identity reaches Truejoin from Superset is
+   not decided: the trial stood in for it with a table of keys.
 10. **The screen reads; it does not act.** Writing back to a database is a
     different product promise and a different decision.
 
@@ -89,8 +93,22 @@ thresholds):
   event; `EventSource` cannot send the key and is refused.
 - A frame from another origin is blocked by the policy as it stands.
 
+With Superset 6.1.0 in an environment of its own, reading the sample data
+through Truejoin (`docs/plans/flows/spike/superset/`, evidence beside it):
+
+- One saved chart gave 350.00 to a user held to one tenant's rows and 999.00
+  to a user held to the other's, from the same SQL; a personal column came
+  masked; a user Truejoin does not know was refused; each read is in
+  Truejoin's audit trail under the reader's name.
+- With Superset's result cache on and nothing else set, the second user was
+  served the first user's rows. With `CACHE_IMPERSONATION` and
+  `impersonate_user` both on, each got their own.
+- The two cannot share a Python environment: Superset 6.1.0 needs
+  `sqlglot<29` and `pyarrow<19`, Truejoin `sqlglot>=30` and `pyarrow>=25`.
+
 Not tried: a flow definition against any data (no development schema has a
-chain of documents), embedding in a real Superset, and the load of repeated
+chain of documents), embedding in a real Superset, carrying a person's identity from Superset
+without a table of keys, and the load of repeated
 aggregates on a source database.
 
 ## Consequences
