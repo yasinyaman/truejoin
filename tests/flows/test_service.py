@@ -7,6 +7,7 @@ database behind it stands in.
 from __future__ import annotations
 
 import asyncio
+import math
 import threading
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -14,6 +15,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tests.flows.adapters.test_sqlglot_flow import changed
 from tests.flows.support import EVER, Connection, Served, check_served, load_world, moments_of
@@ -239,6 +241,52 @@ async def test_a_schema_that_changed_is_refused_and_one_that_grew_is_not(supply:
         with pytest.raises(FlowMisfitError, match="certif.* again"):
             await refused
     assert await supply.flows.fitting("tedarik") == []
+
+
+def _without_a_table(supply: Served) -> None:
+    supply.change("DROP TABLE stock_move")
+
+    class Fewer(Connection):
+        async def get_tables(self) -> list[str]:
+            return [name for name in await super().get_tables() if name != "stock_move"]
+
+    supply.factory.create = lambda config: Fewer(supply.world, supply.factory)
+
+
+def _without_a_column(supply: Served) -> None:
+    supply.factory.since["purchase_order", "amount_total"] = None
+
+
+@pytest.mark.parametrize("lose", [_without_a_table, _without_a_column])
+async def test_a_database_without_what_the_flow_reads_is_not_said_to_have_changed(
+    supply: Served, lose
+) -> None:
+    await certified(supply)
+    lose(supply)
+    for refused in (supply.flows.look("supply-chain", "tedarik"), june(supply)):
+        with pytest.raises(FlowMisfitError, match="not one the flow 'supply-chain' is for") as no:
+            await refused
+        said = str(no.value)
+        assert "'tedarik'" in said and "changed" not in said and "again" not in said
+        assert "stock_move" not in said and "amount_total" not in said
+    assert await supply.flows.fitting("tedarik") == []
+
+
+async def test_a_stage_with_no_place_in_its_file_is_told_one(supply: Served) -> None:
+    kept = (await certified(supply)).stored
+    file = supply.folder / f"{kept.name}.yaml"
+    content = yaml.safe_load(file.read_text())
+    content["flow"]["layout"]["positions"]["requested"] = [float("nan"), 0]
+    file.write_text(yaml.safe_dump(content))
+    before = kept.flow.layout.positions
+    positions = (await supply.flows.look("supply-chain", "tedarik")).stored.flow.layout.positions
+    assert list(positions) == list(before) and all(map(math.isfinite, positions["requested"]))
+    assert {s: at for s, at in positions.items() if s != "requested"} == {
+        s: at for s, at in before.items() if s != "requested"
+    }
+    # And a place for good at the next certification, among the others.
+    again = (await certified(supply)).stored.flow.layout.positions
+    assert again.keys() == before.keys() and all(map(math.isfinite, again["requested"]))
 
 
 async def test_a_file_changed_by_hand_is_refused_and_said_to_be_one(supply: Served) -> None:

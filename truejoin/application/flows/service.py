@@ -20,7 +20,7 @@ import math
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -60,6 +60,11 @@ QUERY_SECONDS = 30.0
 _EVER = (datetime(1900, 1, 1), datetime(2100, 1, 1))
 #: A flow's name is the last part of its address.
 _ADDRESS = re.compile(r"\w[\w .-]{0,99}")
+
+
+def is_address(name: str) -> bool:
+    """Whether a flow may be called ``name``."""
+    return _ADDRESS.fullmatch(name) is not None
 
 
 class FlowRefusedError(RuntimeError):
@@ -276,7 +281,7 @@ class Flows:
             FlowRefusedError, FlowSqlError: As :meth:`check`.
             FlowStoreError: It cannot be kept.
         """
-        if not _ADDRESS.fullmatch(flow.name):
+        if not is_address(flow.name):
             raise FlowRefusedError(
                 "A flow's name is part of its address: letters, digits, spaces, '_', '-' and "
                 "'.', starting with a letter or digit, at most 100"
@@ -380,6 +385,9 @@ class Flows:
     async def look(self, name: str, database: str) -> Reusable:
         """The certified flow called ``name``, and how it fits ``database``.
 
+        A stage its file has no place for is given one among the others, by the
+        definition's order alone: the data's moves are asked for when it is certified.
+
         Raises:
             FlowRefusedError: There is none, its file was changed, or it does not fit;
                 or too busy, or no answer.
@@ -387,7 +395,8 @@ class Flows:
         stored = await asyncio.to_thread(self.kept_as, name)
         config = self._for(stored.flow, database)
         async with self._turn(self.looks), self._opened(config) as gateway:
-            return await self._fit(stored, config, gateway)
+            found = await self._fit(stored, config, gateway)
+        return replace(found, stored=replace(stored, flow=_placed(stored.flow, None, [])))
 
     async def _fit(
         self, stored: StoredFlow, config: DatabaseConfig, gateway: DatabaseGateway
@@ -402,11 +411,16 @@ class Flows:
         here = await self._in_time(
             fingerprint_here(self.statements, self.profiler_for(gateway, config), stored.flow)
         )
+        if here is None:
+            raise FlowMisfitError(
+                f"The database '{config.name}' is not one the flow '{stored.flow.name}' is for: a "
+                "table or a column the flow reads is not in it, or its account may not see it"
+            )
         match = stored.fingerprint.against(here)
         if match == "none":
             raise FlowMisfitError(
                 f"The schema is not the one the flow '{stored.flow.name}' was certified on: a "
-                "table or a column it reads has changed. It has to be certified again"
+                "column it reads has changed its type. It has to be certified again"
             )
         return Reusable(stored, match)
 
