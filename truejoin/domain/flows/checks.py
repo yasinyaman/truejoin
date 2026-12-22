@@ -4,7 +4,8 @@ A check is one question the source database answers; here its figures become a
 result, in the language the dashboards' checks speak: ``pass``, ``info`` (a
 figure the person certifying should see), ``warn`` (look at this) or ``stop``.
 A flow with a stop is not certified until it is fixed or the stop is accepted by
-name (:meth:`CheckReport.blocking`).
+name. A check that could not be made is a stop nobody can accept: :func:`blocking`
+says so, and is what a flow is certified by, not the report's own ``blocking``.
 
 That what entered a stage less what left it is the change in its stock is no
 check: all three are read from the same visits, so it holds whatever the
@@ -78,6 +79,17 @@ def failed(check: Check, subject: str | None, why: str) -> CheckResult:
     """A check the source did not answer: nothing is known, so it is never a pass."""
     message = f"The source did not answer it ({why}): nothing is known of it"
     return CheckResult(check, "stop", message, {"failed": why}, subject)
+
+
+def blocking(
+    report: CheckReport, accepted: frozenset[str] = frozenset()
+) -> tuple[CheckResult, ...]:
+    """What keeps a flow from being certified: the stops nobody accepted, and every failed check.
+
+    To accept a check is to have seen what it found and to take it. One that was
+    not made found nothing to take: it blocks until it is asked again and answered.
+    """
+    return tuple(r for r in report.stops if "failed" in r.detail or r.name not in accepted)
 
 
 def has_objects(objects: int, never_entered: Sequence[str]) -> CheckResult:

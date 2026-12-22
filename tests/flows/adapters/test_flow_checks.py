@@ -31,7 +31,7 @@ from tests.flows.support import (
 from truejoin.adapters.outbound.db.params import bind_named_params
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.adapters.outbound.sqlglot_flow_checks import SqlglotFlowCheckCompiler
-from truejoin.domain.flows.checks import CHECKS
+from truejoin.domain.flows.checks import CHECKS, blocking
 from truejoin.domain.flows.flow import Flow
 from truejoin.ports.dataset_sql import TableFacts
 from truejoin.ports.flow_sql import FlowSqlError
@@ -157,7 +157,7 @@ async def test_a_condition_nothing_meets(name) -> None:
     found = await report(asked, counting(flow, flow.follows, "state = 'nope'"))
     assert figures_of(found, "has_objects")["objects"] == by_hand["has_objects"]["objects"]
     assert at_least(said_of(found)["has_objects"], by_hand["says"])
-    assert found.blocking()
+    assert blocking(found)
 
 
 async def test_a_part_that_is_nobodys() -> None:

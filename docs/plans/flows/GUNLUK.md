@@ -32,7 +32,7 @@ Dayandığı deneme `spike/checks/`, `evidence/checks-trial.txt` ve `checks-tria
 
 **Seçilen varsayılanlar** (sahibin onayına açık):
 
-- Yanıtlanmayan kontrol (hata, süre aşımı, sorulanı söylemeyen cevap) `stop`'tur ve öteki kontroller sürer. Dashboards'ın denetleyicisi böyle bir hatada bütünüyle durur; burada görev raporlanmasını istiyordu. Adıyla kabul edilince o da geçer: "hiç sorulamadı" ile "sorun var" aynı kapıdan kabul ediliyor.
+- Yanıtlanmayan kontrol (hata, süre aşımı, sorulanı söylemeyen cevap) `stop`'tur ve öteki kontroller sürer. Dashboards'ın denetleyicisi böyle bir hatada bütünüyle durur; burada görev raporlanmasını istiyordu. Böyle bir kontrol **adıyla kabul edilemez**: kabul etmek "bulduğunu gördüm" demektir, sorulamayan kontrol bir şey bulmamıştır. Yeniden sorulup yanıt verene kadar onayı tutar (`domain/flows/checks.py`, `blocking`). Sahibi değil, işi yürüten oturum güvenli varsayılan olarak kararlaştırdı; değiştirmek sahibin elinde.
 - `nobodys` büyüklükleri belge belge toplar, işarete bakmaz: kimsenin olmayan bir iade, kimsenin olmayan bir satışı gizlemesin. Bölmenin yuvarlaması (bütünün milyarda biri) sıfır sayılır.
 - `link_fans`, bir ölçünün yolundaki bağ satırsız olduğu hâlde birden çok kayda gidiyorsa da warn der: orada pay kolonu işe yaramaz, belge bütünüyle ikisine de yazılır. Bağın bütün satırlarına bakar, sayılmayanlara gidenler dahil (bölme de öyle).
 - `unclaimed` sahipsiz satır yoksa `pass`; `excluded` sıfırda da `info` (koşul her zaman göze konur). `excluded` nesnelerin koşullarıdır, günlüklerinki değil.

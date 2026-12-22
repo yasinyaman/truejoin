@@ -64,9 +64,8 @@ async def test_a_question_that_fails_is_reported_as_failed_and_is_no_pass(check)
     assert failed and all(r.outcome == "stop" for r in failed)
     assert all(r.detail == {"failed": "RuntimeError"} for r in failed)
     assert not any("Akin" in r.message for r in failed)  # an error may hold a value of theirs
-    # It stops the certification until somebody accepts it by name, and stops no other check.
-    assert {r.name for r in found.blocking()} == {check}
-    assert found.blocking(frozenset({check})) == ()
+    # It stops the certification, accepted by name or not, and stops no other check.
+    assert checks.blocking(found) == checks.blocking(found, frozenset(CHECKS)) == tuple(failed)
     assert said_of(found) == said_of(right) | {check: "stop"}
     assert len(source.asked) == len(compiler.compile(flow).queries)
 
@@ -104,9 +103,26 @@ async def test_a_stop_blocks_until_it_is_accepted_by_name() -> None:
     change = "UPDATE purchase_order SET currency = 'USD' WHERE name = 'P010'"
     asked = Asked("tedarik", change)
     found = await checked(asked.world.flow, asked.database)
-    assert [r.name for r in found.stops] == [r.name for r in found.blocking()] == ["units"]
-    assert found.blocking(frozenset({"has_objects"})) == found.stops
-    assert found.blocking(frozenset({"units"})) == ()
+    assert [r.name for r in found.stops] == ["units"]
+    assert checks.blocking(found) == found.stops
+    assert checks.blocking(found, frozenset({"has_objects"})) == found.stops
+    assert checks.blocking(found, frozenset({"units"})) == ()
+
+
+async def test_a_check_that_was_not_made_blocks_until_it_is_asked_again_and_answers() -> None:
+    asked = Asked("tedarik")
+    flow, accepted = asked.world.flow, frozenset({"units"})
+    down = Failing(asked.database, questions(flow, "units"), ConnectionError())
+    assert [r.name for r in checks.blocking(await checked(flow, down), accepted)] == ["units"]
+    # Nobody has to accept what passes once it is asked.
+    assert checks.blocking(await checked(flow, asked.database)) == ()
+
+
+def test_accepting_what_a_check_found_does_not_accept_what_it_could_not_ask() -> None:
+    found = checks.units("amount", 2)
+    not_asked = checks.failed("units", "billed", "TimeoutError")
+    assert checks.blocking(CheckReport((found, not_asked))) == (found, not_asked)
+    assert checks.blocking(CheckReport((found, not_asked)), frozenset({"units"})) == (not_asked,)
 
 
 async def test_a_definition_that_cannot_be_written_is_refused_before_anything_is_asked() -> None:

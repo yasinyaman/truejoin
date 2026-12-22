@@ -42,9 +42,10 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   units, groups too small to show and entries that fall on another day by the
   reader's clock (one offset; no daylight saving). The report speaks as a
   profile's does (`pass`, `info`, `warn`, `stop`) and a stop blocks until it is
-  accepted by name; a question the source does not answer is a stop, never a
-  pass. A condition that was never written shows in none of them. Nothing
-  serves these figures or checks yet: there is no command, route or screen.
+  accepted by name; a question the source does not answer is a stop nobody can
+  accept, and has to be asked again. A condition that was never written shows
+  in none of them. Nothing serves these figures or checks yet: there is no
+  command, route or screen.
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**
   A pattern says what a dashboard over one kind of table is made of, before
   any table is known: roles, metrics over them, charts, filters and a layout,
