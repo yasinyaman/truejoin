@@ -136,7 +136,7 @@ def check(ctx: click.Context, database: str, path: Path) -> None:
     type=click.Choice(CHECKS),
     help="Accept a check that says stop, by name",
 )
-@click.option("--by", default=None, help="Who certifies (default: the login name)")
+@click.option("--by", default=None, help="Who certifies (default: the login name, or cli)")
 @click.pass_context
 def certify(
     ctx: click.Context, database: str, path: Path, accept: tuple[str, ...], by: str | None
@@ -149,21 +149,40 @@ def certify(
     async def work() -> None:
         container, flows = _container(ctx)
         asked = flows.read_flow(path.read_text(encoding="utf-8"), str(path))
-        who, accepted = by or getpass.getuser(), frozenset(accept)
+        who, accepted = by or _login() or "cli", frozenset(accept)
         try:
             done = await flows.certify(asked, database, by=who, accepted=accepted)
         except FlowBlockedError as blocked:
             _show(blocked.checked, accepted)
             _say_blocked(blocked)
             sys.exit(1)
-        _show(done.checked, accepted)
+        # First of all: what is served has changed, whatever happens to the rest.
         _record(container, database, done)
+        _show(done.checked, accepted)
         kept = done.stored.flow
         click.echo(f"Certified by {who}: {kept.name} ({kept.digest})")
         for old in done.replaced:
             click.echo(f"Replaced: {old.flow.name} ({old.flow.digest})")
+        for left in done.unfinished:
+            old = left.stored
+            click.echo(
+                f"Not finished: {old.flow.name} ({old.flow.digest}) is still in the folder: "
+                f"{left.why}. The new one is kept and certified; certify it again once the "
+                "file can be removed.",
+                err=True,
+            )
+        if done.unfinished:
+            sys.exit(1)
 
     _run(work, database)
+
+
+def _login() -> str | None:
+    """The login name; None in an environment that has none."""
+    try:
+        return getpass.getuser()
+    except Exception:  # OSError or KeyError, by the version of Python
+        return None
 
 
 def _say_blocked(blocked: FlowBlockedError) -> None:
@@ -183,20 +202,18 @@ def _say_blocked(blocked: FlowBlockedError) -> None:
 
 def _record(container: Container, database: str, done: CertifiedFlow) -> None:
     """Audit what was certified here: names and digests only, never the definition's text."""
-    try:
-        actor = f"cli:{getpass.getuser()}"
-    except Exception:  # no login name in this environment
-        actor = "cli"
+    login = _login()
     kept, old = done.stored.flow, ",".join(one.flow.digest for one in done.replaced)
-    certification = kept.certification
-    assert certification is not None  # noqa: S101 - just certified
+    failed = ", ".join(dict.fromkeys(f"{left.step} ({left.kind})" for left in done.unfinished))
     container.audit.record(
         AuditEvent(
             action="update" if done.replaced else "create",
             database=database,
             table=",".join(kept.tables),
-            actor=actor,
-            change=f"flow certify {kept.digest}" + (f" replacing {old}" if old else ""),
+            actor=f"cli:{login}" if login else "cli",
+            change=f"flow certify {kept.digest}"
+            + (f" replacing {old}" if old else "")
+            + (f", not finished: {failed}" if failed else ""),
             flow=kept.name,
         )
     )

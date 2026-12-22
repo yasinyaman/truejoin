@@ -10,6 +10,8 @@ from click.testing import CliRunner, Result
 from tests.flows.support import FIXTURES, Served
 from truejoin.adapters.inbound.cli import flows as cli
 from truejoin.adapters.outbound.flows.flow_files import read_flow
+from truejoin.adapters.outbound.flows.flow_store import FileFlowStore
+from truejoin.ports.flow_store import FlowStoreError
 
 FLOWS = FIXTURES / "tedarik" / "flows"
 
@@ -74,6 +76,54 @@ def test_certify_keeps_it_and_records_who_and_what(desk: Desk) -> None:
     assert event["change"] == f"flow certify {new} replacing {digest}"
     assert event["action"] == "update"
     assert "cancel" not in str(desk.served.events())
+
+
+def test_certify_that_cannot_finish_says_it_is_kept_and_what_is_not_done(
+    desk: Desk, monkeypatch
+) -> None:
+    desk.on("certify", "--by", "ayse")
+    old = read_flow(desk.file.read_text()).digest
+
+    def refuse(self: FileFlowStore, name: str) -> bool:
+        raise FlowStoreError(f"'{name}' could not be removed: Permission denied")
+
+    monkeypatch.setattr(FileFlowStore, "remove", refuse)
+    desk.file.write_text(
+        desk.file.read_text().replace("expr: amount_total", "expr: amount_total * 1")
+    )
+    new = read_flow(desk.file.read_text()).digest
+    said = desk.on("certify", "--by", "ayse")
+    assert f"Certified by ayse: supply-chain ({new})" in said.output
+    assert f"Not finished: supply-chain ({old}) is still in the folder" in said.output
+    assert "Permission denied" in said.output
+    assert said.exit_code == 1 and isinstance(said.exception, SystemExit)
+    assert desk.served.flows.kept_as("supply-chain").flow.digest == new
+    # What is served changed, so the trail says so, and which step failed.
+    event = desk.served.events()[-1]
+    assert event["change"] == (
+        f"flow certify {new} replacing {old}, not finished: remove (FlowStoreError)"
+    )
+    assert (event["action"], event["flow"]) == ("update", "supply-chain")
+
+
+def test_certify_is_recorded_before_anything_is_said_of_it(desk: Desk, monkeypatch) -> None:
+    def closed(*args: object) -> None:  # whoever was reading the output has gone
+        raise BrokenPipeError
+
+    monkeypatch.setattr(cli, "_show", closed)
+    assert desk.on("certify", "--by", "ayse").exit_code != 0
+    assert [event["flow"] for event in desk.served.events()] == ["supply-chain"]
+
+
+def test_certify_without_a_login_name_ends_in_no_traceback(desk: Desk, monkeypatch) -> None:
+    def nobody() -> str:
+        raise OSError("No username set in the environment")
+
+    monkeypatch.setattr(cli.getpass, "getuser", nobody)
+    said = desk.on("certify")
+    assert said.exit_code == 0, said.output
+    assert "Certified by cli: supply-chain" in said.output
+    assert desk.served.events()[-1]["actor"] == "cli"
 
 
 def test_certify_refuses_a_stop_until_it_is_accepted_by_name(desk: Desk) -> None:

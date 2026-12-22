@@ -23,7 +23,7 @@ from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from truejoin.application.dashboards.service import DIALECT_OF, facts_of
 from truejoin.application.flows.checker import FlowChecker
@@ -108,11 +108,26 @@ class FlowBlockedError(FlowRefusedError):
 
 
 @dataclass(frozen=True, slots=True)
+class Unfinished:
+    """A step that failed after the flow was kept, and so after it took effect."""
+
+    step: Literal["remove"]
+    #: The kept flow the step was about.
+    stored: StoredFlow
+    #: The kind of the error.
+    kind: str
+    #: What to tell a person: the store's own words, or the kind again.
+    why: str
+
+
+@dataclass(frozen=True, slots=True)
 class CertifiedFlow:
     stored: StoredFlow
     checked: Checked
     #: The kept flows it took the place of: others of its name, or its definition under another.
     replaced: tuple[StoredFlow, ...] = ()
+    #: What could not be done once it was kept: it is certified all the same.
+    unfinished: tuple[Unfinished, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,7 +244,9 @@ class Flows:
 
         Every stage gets a place: the one the file brings, else the one it had in the
         kept flow of the same name, else a free one among those. Every other kept flow of
-        the name is then removed: a name stands for one certified definition.
+        the name is then removed: a name stands for one certified definition. What
+        fails from there on is told (``unfinished``) and not raised, since the flow is
+        kept by then and whoever asked has to record that.
 
         Raises:
             FlowBlockedError: A check says stop and is not accepted, or was not answered.
@@ -261,9 +278,15 @@ class Flows:
             by=by, at=now, accepted=tuple(r.name for r in checked.report.stops)
         )
         stored = self.store.save(certified, here, now)
+        unfinished = []
         for other in others:
             if other.name != stored.name and other.flow.name == flow.name:
-                self.store.remove(other.name)
+                try:
+                    self.store.remove(other.name)
+                except Exception as error:
+                    kind = type(error).__name__
+                    why = str(error) if isinstance(error, FlowStoreError) else kind
+                    unfinished.append(Unfinished("remove", other, kind, why))
         # Another definition of this name, or this definition under another name: the store
         # keeps one file for a definition. Both the same is this flow, certified before.
         replaced = tuple(
@@ -271,7 +294,7 @@ class Flows:
             for other in others
             if (other.name == stored.name) != (other.flow.name == flow.name)
         )
-        return CertifiedFlow(stored, checked, replaced)
+        return CertifiedFlow(stored, checked, replaced, tuple(unfinished))
 
     def _for(self, flow: Flow, database: str) -> DatabaseConfig:
         config = self.database(database)

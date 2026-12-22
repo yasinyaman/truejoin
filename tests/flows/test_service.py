@@ -35,6 +35,7 @@ from truejoin.domain.flows.figures import Given, given
 from truejoin.domain.flows.flow import Flow, Layout
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.ports.flow_sql import FlowSqlError
+from truejoin.ports.flow_store import FlowStoreError
 
 SUPPLY = load_world("tedarik")
 CUSTOMER = load_world("musteri")
@@ -141,6 +142,33 @@ async def test_a_definition_kept_under_another_name_is_replaced_and_said(supply:
     again = await certified(supply, renamed)
     assert [old.flow.name for old in again.replaced] == ["supply-chain"]
     assert [kept.flow.name for kept in supply.flows.kept()] == ["purchases"]
+
+
+async def test_a_copy_somebody_left_in_the_folder_does_not_stop_a_certification(
+    supply: Served,
+) -> None:
+    first = (await certified(supply)).stored
+    copy = supply.folder / "supply-chain (copy).yaml"
+    copy.write_text((supply.folder / f"{first.name}.yaml").read_text())
+    again = await certified(supply, changed(SUPPLY.flow, measures={}))
+    assert again.unfinished == () and [old.name for old in again.replaced] == [first.name]
+    assert supply.flows.kept() == [again.stored] and copy.exists()
+
+
+@pytest.mark.parametrize("error", [FlowStoreError("busy"), RuntimeError("the row 4711")])
+async def test_what_fails_after_a_flow_is_kept_is_said_beside_it(
+    supply: Served, monkeypatch, error: Exception
+) -> None:
+    first = (await certified(supply)).stored
+
+    def refuse(self: FileFlowStore, name: str) -> bool:
+        raise error
+
+    monkeypatch.setattr(FileFlowStore, "remove", refuse)
+    again = await certified(supply, changed(SUPPLY.flow, measures={}))
+    assert supply.flows.kept() == [again.stored] and again.replaced == (first,)
+    (left,) = again.unfinished
+    assert (left.step, left.stored, left.kind) == ("remove", first, type(error).__name__)
 
 
 async def test_the_positions_a_file_brings_are_kept(supply: Served) -> None:
