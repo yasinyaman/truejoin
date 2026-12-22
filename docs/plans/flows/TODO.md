@@ -17,6 +17,7 @@ Claude Code için iş listesi. Gerekçe, ölçümler ve gereklilikler (G1–G23)
 9. Kullanıcıya görünen her metin `tr(...)` ile ve Türkçesiyle aynı PR'da (`scripts/console_tr/`, `build_console_tr.py`, `console_i18n.py check`).
 10. **🛑 DUR** olan yerde kod yazmadan sahibine sorulur; sormadan önce seçenekler denenir ve kanıtıyla gelinir.
 11. **Önce dene ve göster, sonra yap** (`CLAUDE.md`, "A proposal is proven before it is built"). Her öneri en küçük denemeyle sınanır; kanıtı önerinin yazıldığı belgeye girer: sayılar ve nasıl ölçüldükleri, önerilenin diyagramı (Mermaid), görülenin ekran görüntüsü, betik ve ham çıktı. Betikler `spike/`, görüntüler ve çıktılar `evidence/` altında. Ekran görüntüsü bir koşudan alınır, çizilmez. Denenemeyen şey "denenmedi" diye yazılır ve üstüne bir şey kurulmaz.
+12. **Faz, bütünün doğrulamasıyla biter** (`CLAUDE.md`, "A phase ends with a check of the whole"; sahibin kuralı, 2026-12-22). Fazın son görevi `main`'e girdikten sonra, sıradaki faza başlamadan dört iş yapılır ve sonucu `evidence/phase-<ad>.md`'ye yazılır: (a) **entegrasyon**: tam test takımı, sunucusu olan her motorda `-m integration`, `bench/tests`, `make smoke`, `make demo-check`; koşmayan "koşmadı" diye yazılır; (b) **sistemin tamamı**: sunucu örnek kurulumda açılır ve bir kişi gibi kullanılır (konsol, REST, `/olap`, MCP, komutlar); aranan tutarsızlık ve beklenmeyen davranıştır: iki yolun farklı verdiği sayı, kodun yapmadığını söyleyen belge, komşularına benzemeyen ayar, yetki ya da denetim olayı; (c) **kod incelemesi**: fazın bütün farkını, onu yazmamış bir gözden geçiren okur; (d) **güvenlik denetimi**: açılan her giriş (rota, komut, araç), kısıtlı çağıranın ne aldığı, SQL metnine giren değer, günlüğe, denetim olayına, hataya sızan veri, yola dönüşen ad, sır, `pip-audit`, eklenenin lisansı. Her bulgu ya kendi PR'ında (önce düşen testle) düzeltilir ya da raporda nedeniyle ve sahibin kabulüyle bırakılır; yetkisiz okumaya ya da değiştirmeye yol açan bulgu her şeyden önce düzeltilir.
 
 Her görevin sonunda dashboards `TODO.md`'deki beş komut.
 
@@ -143,6 +144,8 @@ GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
 
 **🛑 Kontrol noktası 1.** İki dünyada bütün ölçüler elle hesaplananla aynı, DuckDB çiftinde ve gerçek PostgreSQL + MariaDB'de. DuckDB'ye yüklenen tablo: 0.
 
+**Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a1.md`. Rapor depoya girmeden sıradaki faza başlanmaz.
+
 ---
 
 ## Faz A2: Ekran
@@ -184,6 +187,8 @@ GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
 - `spike/run.py` düzeniyle: konsol gerçek CSP'siyle açılır, akış çizilir, ihlal sayısı ve kare süresi okunur. `-m integration` altında; CI'da tarayıcı yoksa atlanır.
 
 **🛑 Kontrol noktası 2, ilk gösterilebilir sürüm.** Sahibi ekranı iki dünyada görür; A2.0 eşikleri raporlanır.
+
+**Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a2.md`. Rapor depoya girmeden sıradaki faza başlanmaz.
 
 ---
 
@@ -234,6 +239,8 @@ GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
 
 **🛑 Kontrol noktası 3.** Kuralları farklı iki kişi aynı paneli açar: toplamlar Truejoin'in doğrudan verdikleriyle aynı, önbellek açıkken de; denetim kaydında iki okuma da kendi adlarıyla.
 
+**Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a3.md`. Rapor depoya girmeden sıradaki faza başlanmaz.
+
 ---
 
 ## Faz A4: Canlı değerler
@@ -278,6 +285,8 @@ GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
 - A4.0 eşikleri; yük gerçek PostgreSQL'de 1 ve 5 milyon satırla (dashboards F4.3'ün üreteci gelince onunla). Sonuç `bench/flows/README.md` ve `GUNLUK.md`.
 
 **🛑 Kontrol noktası 4.** Eşikler tutmuyorsa: aralık mı uzar, ölçü mü sadeleşir, CDC mi gerekir? Sahibiyle karar.
+
+**Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a4.md`. Rapor depoya girmeden sıradaki faza başlanmaz.
 
 ---
 
@@ -327,6 +336,8 @@ truejoin flow auto -d <db> [-o dosya] [--lang] [--by] [--no-input]
 
 **🛑 Kontrol noktası 5.** Eşikler tutmuyorsa hangi basamağın yetmediği yazılır ve durulur.
 
+**Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a5.md`. Rapor depoya girmeden sıradaki faza başlanmaz.
+
 ---
 
 ## Faz A6: Birden çok veritabanı
@@ -346,6 +357,10 @@ truejoin flow auto -d <db> [-o dosya] [--lang] [--by] [--no-input]
 
 ### [ ] A6.4 İki motorlu dünya ve demo (O)
 - PostgreSQL + MySQL; `scripts/demo` düzeninde.
+
+---
+
+**Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a6.md`.
 
 ---
 
