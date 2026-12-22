@@ -86,6 +86,23 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
 
 Always validate with `uv run --frozen ...`; locked tool versions are newer than system installs.
 
+## A proposal is proven before it is built
+
+- A proposal (a design, a library, a protocol, a change of behaviour) is tried first, on the
+  smallest thing that can show it, and built only after what was tried bears it out. The order
+  is: try, show, then build. What could not be tried is said to be untried, in those words, and
+  nothing is built on it.
+- The evidence goes into the document that makes the proposal (an ADR, a plan's `ANALIZ.md`, its
+  journal), beside the claim it supports: the figures and how they were measured, a diagram of
+  what is proposed (Mermaid, in the document), a screenshot of what was seen, the script that
+  produced it and its raw output. Scripts go under `docs/plans/<topic>/spike/`, pictures and
+  outputs under `docs/plans/<topic>/evidence/`.
+- A screenshot is taken from a run, never drawn, and says what ran (the command, the commit, the
+  date). A diagram shows what is proposed; it is not evidence that it works.
+- Thresholds are written before the measurement, and a threshold that is not met is reported as
+  not met.
+- A pull request that builds something names the evidence it rests on.
+
 ## Layout
 
 ```

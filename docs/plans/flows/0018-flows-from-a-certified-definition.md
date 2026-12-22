@@ -1,0 +1,133 @@
+# 18. A flow is drawn from a definition that discovery proposes and a person certifies
+
+- Status: Proposed (draft for the owner; not accepted)
+- Date: 2026-12-22
+
+## Context
+
+People want to see how things move through a business from the data they
+already have: an order becoming a delivery and an invoice, a lead becoming a
+customer. They want the picture to show where things wait now, to change as
+the data does, and to lead to the dashboards ADR 16 publishes.
+
+The parts are here. The catalog holds the tables and what links them.
+Discovery finds a document's state, its date and its lines, and asks what the
+data cannot show (ADR 17). What is not here is the chain: discovery reads one
+fact table at a time, and a relationship joins two tables of one database.
+
+Three things about a flow cannot be taken from a picture of the schema. A
+table that keeps only today's state holds no record of what moved. What
+counts as late is not in the data. And a picture that changes by itself when
+a new value turns up is a definition nobody approved, which ADR 13 exists to
+prevent.
+
+The console is plain JavaScript with no build, under a policy of same-origin
+scripts and styles; callers sign in with a header; the server is one process.
+Those decide what a screen here can be made of.
+
+## Decision
+
+A **flow definition** says which objects move, how they are linked, and where
+the moment an object enters each stage is read from. Discovery proposes one;
+a person certifies it; it is kept by fingerprint and recognised again, as a
+profile is. Nothing is drawn from a definition nobody certified.
+
+1. **The screen lives in Truejoin's console; Superset is where a stage is
+   looked into.** Row rules, the audit trail and joins across databases are
+   here. Superset reads one database with its own account.
+2. **Where a stage's moment comes from is one of four kinds, and each stage
+   says which**: several dates on one table; linked documents with a date
+   each; a log of changes; or, where the data keeps only the present, counts
+   Truejoin records itself from the day it starts. The last gives stock and
+   net change and no durations, and the screen says so.
+3. **Transitions are worked out, never written.** A definition names stages;
+   what moved between them is an aggregate the source database answers.
+4. **Figures are aggregated at the source on a schedule.** No table is loaded
+   into the analytics store, and no change-capture is set up on the
+   database: that would be the DBA step ADR 16 avoids. It can come later
+   behind the same port.
+5. **Live values travel as an event stream the console reads with `fetch`**,
+   published in-process behind a port. A snapshot, then deltas with a
+   sequence number; the server keeps no conversation.
+6. **A token stands for a number of objects, not for a row.** The legend says
+   how many. Nobody is followed across the screen, and a stage below a
+   minimum group size shows no figure.
+7. **What the definition does not know is shown as unknown, not added.** A
+   state value or a link that turns up later is drawn apart, with its count,
+   and becomes a question for whoever certifies.
+8. **Layout is computed on the server and kept with the definition.** A new
+   stage is placed among the old ones; the old ones stay where they were.
+   No layout library is shipped. ELK, the one it was measured against, is
+   under EPL-2.0 or GPL-3.0-or-later and is not used: only code under a
+   permissive licence (Apache-2.0, MIT, BSD, ISC) goes into the package or
+   the console's vendored files. dagre (MIT) is the fallback.
+9. **Looking into a stage opens its dashboard in a frame, and Superset reads
+   it through Truejoin as the person who opened it.** Superset connects to
+   Truejoin with a driver, not to the database, so row rules, masks and the
+   audit trail hold in a chart as they do in a query. Superset's result
+   cache must be kept per user (`CACHE_IMPERSONATION` together with
+   `impersonate_user` on the connection), and Truejoin tests that before it
+   opens the path. How a person's identity reaches Truejoin from Superset is
+   not decided: the trial stood in for it with a table of keys.
+10. **The screen reads; it does not act.** Writing back to a database is a
+    different product promise and a different decision.
+
+## What was tried
+
+In a page served with the console's own policy, headless Chrome, two cores,
+no GPU (`docs/plans/flows/spike/`; figures separate options, they are not
+thresholds):
+
+- Cytoscape adds an inline style element and ECharts' HTML tooltip sets
+  inline styles: both violate the policy. ELK, dagre and a canvas-drawn
+  ECharts do not.
+- Laying out 1,000 nodes takes 2.5 to 4.5 seconds with ELK or dagre. Laying
+  out again after one node was added moved 43 of 48 nodes that were already
+  there (35 with ELK told the old positions).
+- A plain layered layout in about eighty lines of Python came within 0 to 23%
+  of ELK's edge crossings on six random layered graphs of 22 to 118 nodes, in
+  under 4 ms. Edges that go back or skip a layer were not tried.
+- 1,000 moving tokens hold 60 frames a second drawn as SVG and as canvas;
+  at 5,000 both drop to between 37 and 49.
+- An event stream read with `fetch` and the caller's key delivered every
+  event; `EventSource` cannot send the key and is refused.
+- A frame from another origin is blocked by the policy as it stands.
+
+With Superset 6.1.0 in an environment of its own, reading the sample data
+through Truejoin (`docs/plans/flows/spike/superset/`, evidence beside it):
+
+- One saved chart gave 350.00 to a user held to one tenant's rows and 999.00
+  to a user held to the other's, from the same SQL; a personal column came
+  masked; a user Truejoin does not know was refused; each read is in
+  Truejoin's audit trail under the reader's name.
+- With Superset's result cache on and nothing else set, the second user was
+  served the first user's rows. With `CACHE_IMPERSONATION` and
+  `impersonate_user` both on, each got their own.
+- The two cannot share a Python environment: Superset 6.1.0 needs
+  `sqlglot<29` and `pyarrow<19`, Truejoin `sqlglot>=30` and `pyarrow>=25`.
+
+Not tried: a flow definition against any data (no development schema has a
+chain of documents), embedding in a real Superset, carrying a person's identity from Superset
+without a table of keys, and the load of repeated
+aggregates on a source database.
+
+## Consequences
+
+- A flow over a table that keeps only its present state starts empty and
+  fills from the first reading. That is said on the screen, not hidden.
+- "The picture follows the data" means its figures do, and that what is new
+  is shown as new. Its shape changes when a person certifies the change.
+- The console's policy gains one `frame-src`, for the configured Superset
+  and nothing else. Superset needs embedding switched on and an account that
+  may hand out guest tokens; the narrowest such role is to be measured.
+- A caller with row rules is refused, as on the dashboards routes, until
+  computing per rule set has been measured and decided.
+- The development schemas cannot test this. Two worlds with chains, traps and
+  figures worked out by hand come first, and worlds set aside before any
+  discovery rule exists, as ADR 16 required.
+- One replica and an in-process feed mean a restart drops every stream; a
+  client reconnects and is sent a snapshot.
+- Measures of success, reported together: whether a flow's figures meet the
+  hand-worked ones and conserve (what entered less what left is the change in
+  stock), how many questions a person was asked, and the delay and frame time
+  of the screen against thresholds written before they are measured.

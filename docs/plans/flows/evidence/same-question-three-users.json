@@ -1,0 +1,54 @@
+{
+ "create_database": [
+  422,
+  "{\"message\":{\"database_name\":\"A database with the same name already exists.\"}}\n"
+ ],
+ "create_dataset": [
+  422,
+  "{\"message\":{\"table\":[\"Dataset islemler_trial already exists\"]}}\n"
+ ],
+ "ids": {
+  "database": 1,
+  "dataset": 1
+ },
+ "ayse": {
+  "rows": [
+   {
+    "durum": "basarili",
+    "toplam": 300.0,
+    "adet": 2
+   },
+   {
+    "durum": "iptal",
+    "toplam": 50.0,
+    "adet": 1
+   }
+  ],
+  "sql": "SELECT durum AS durum, SUM(tutar) AS toplam, COUNT(*) AS adet FROM (SELECT islem_id, musteri_id, kiraci, tutar, durum FROM islemler ) AS virtual_table GROUP BY durum ORDER BY durum ASC LIMIT 100;"
+ },
+ "burak": {
+  "rows": [
+   {
+    "durum": "basarili",
+    "toplam": 999.0,
+    "adet": 1
+   }
+  ],
+  "sql": "SELECT durum AS durum, SUM(tutar) AS toplam, COUNT(*) AS adet FROM (SELECT islem_id, musteri_id, kiraci, tutar, durum FROM islemler ) AS virtual_table GROUP BY durum ORDER BY durum ASC LIMIT 100;"
+ },
+ "admin": {
+  "rows": [
+   {
+    "durum": "basarili",
+    "toplam": 1299.0,
+    "adet": 3
+   },
+   {
+    "durum": "iptal",
+    "toplam": 50.0,
+    "adet": 1
+   }
+  ],
+  "sql": "SELECT durum AS durum, SUM(tutar) AS toplam, COUNT(*) AS adet FROM (SELECT islem_id, musteri_id, kiraci, tutar, durum FROM islemler ) AS virtual_table GROUP BY durum ORDER BY durum ASC LIMIT 100;"
+ }
+}
