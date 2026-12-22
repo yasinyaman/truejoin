@@ -4,7 +4,41 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | Yerelde, gönderilmedi |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, deneme | PR açık |
+
+## 2026-12-22 — A1.0: zincirli iki dünya (`feat/a1.0-flow-worlds`)
+
+Yalnız test ve plan belgesi; `truejoin/` değişmedi.
+
+**Yapılan:** `tests/flows/fixtures/{tedarik,musteri}/` (şema, veri, akış tanımı, beklenen sayılar), yükleyici ve testler. Sayılar satırlardan elle çıkarıldı, sonra sorgular çalıştırıldı: hakem sorguları ve tuzaklar ilk çalıştırmada elle hesaplananla aynı çıktı, düzeltilen sayı olmadı. Testler ilk seferde geçtiği için ters yönden de denendi: veride, beklenen sayıda ve tanımda birer değişiklik (dört deneme) her seferinde ilgili testleri düşürdü.
+
+**Gerçek motor:** tedarikin bütün sorguları geçici bir PostgreSQL 16'da aynı sayıları verdi. MySQL/MariaDB bu ortamda yok; müşteri dünyası yalnız DuckDB'ye çevrilerek çalıştı.
+
+**Yasak kelime testi:** akış kodunun dokuz yolu eklendi (henüz yoklar, test geçiyor). `truejoin/domain/flows/flow.py` ve `truejoin/ports/flow_sql.py` içine birer ürün kelimesi konunca test ikisini de adıyla söyleyip düştü; silinince geçti. `res_partner` listeye alınmadı: `application/dashboards/drafting.py`'nin bir açıklamasında örnek olarak geçiyor.
+
+**Seçilen varsayılanlar** (sahibin onayına açık):
+
+- **Akış tek bir nesneyi izler ve onu sayar:** tedarikte satınalma siparişi, müşteride aday. Başka belgedeki aşama, o belge sayıldığında izlenen nesnenin durduğu yerdir. "Stokların toplamı = sayılan nesne" ancak böyle tutuyor; her aşama kendi belgesini saysaydı kısmi sevkiyat iki, toplu fatura bir sayılırdı.
+- Aşamaya giriş, orada sayılan **ilk** belgenin anıdır (kısmi sevkiyatta ilk sevkiyat).
+- Zincir ve tarih aşamaları yalnız ileri götürür: daha ileri bir aşamadan sonraya düşen tarih o aşamaya giriş sayılmaz. Geri yalnız günlük (`history`) götürür.
+- İade ayrı bir son aşama. Tedarikte iptal edilen sipariş hiç sayılmaz (iptalin anı veride yok); müşteride günlük anı verdiği için `cancelled` bir aşama.
+- Ay, yerel aydır; pencere sınırları veritabanının tuttuğu saatle (UTC) yazılır. Böylece sorguda saat çevirisi yok, sınırı veren taraf çevirir.
+- Geç payının paydası aşamaya girmiş nesnelerdir; henüz girmemiş ama günü geçmiş olan sayılmaz.
+
+**Planda belirsiz ya da eksik çıkanlar** (§5.2–5.4; A1.1'den önce karar):
+
+1. Biçimde izlenen nesneyi söyleyen alan yok; §5.3'ün örneği `shipped` için `object: delivery` diyor ve neyin sayıldığı iki türlü okunuyor.
+2. Aşamaların sırası yazılı bir anlam taşımıyor; burada dosyadaki sıra kullanıldı.
+3. `history` için kolon alanı yok. Günlük bir nesne olarak yazıldı (`object`, `at`, `where`); eski değer tanımda hiç geçmiyor.
+4. Satır tablosundan geçen bağ (sipariş–fatura) ancak satır tablosu da nesne olunca yazılabiliyor; A1.1 ise aşamasız nesneyi reddedecek. İkisi birlikte olmaz.
+5. `late.after` kolonunun hangi nesneye ait olduğu belli değil: tedarikte siparişin, müşteride faturanın.
+6. `clock_shift` §5.9'da "kaynaklar arası saat farkı"; gün kayması tek kaynakta da oluyor. A1.3'ün listesinde bu kontrol yok (A0.4'e bağlı).
+7. `conserved` ve `stages_cover` satır koşulunun yanlışını göremez: nesne bütünüyle yanlış aşamaya geçince toplamlar yine tutuyor (iki tuzak).
+
+**Denenmeyen durumlar:** aynı gün iki aşama (yalnız gün tutan bir tarih, aynı günün saatli kaydından önce görünür), kısmi iade, parça parça ödeme, yeniden açılan fırsata ikinci teklif, bir adaydan iki fırsat.
+
+**Sıradaki:** A1.1, yukarıdaki 1–5 kararlaştırıldıktan sonra.
 
 ## 2026-12-22 — A0.3: plan ve deneme (`feat/a0.3-flows-plan`)
 

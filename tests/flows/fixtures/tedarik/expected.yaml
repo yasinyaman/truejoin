@@ -1,0 +1,258 @@
+# Worked out by hand from data.sql; nothing here was copied from a run.
+#
+# What is counted is the purchase order, once, wherever it stands. An order enters a stage
+# with the first document that counts there, and stands in the furthest stage it has
+# reached. It only moves forward: a stage whose moment comes after a further one's was
+# never entered. A cancelled order is not counted at all, whatever its goods did.
+#
+# Days of 2026 (month-day), read from the rows; "-" is a stage the order did not enter:
+#
+#        requested approved received stored produced delivered returned
+#   P001   04-06    04-08    04-20    04-22   05-06    05-12             pickings 1, 21, 22; move 1
+#   P002   04-14    04-16    05-07    05-11   05-25    06-04    06-18    pickings 2, 23, 31; moves 2, 3
+#   P003   04-20    04-22    05-14    05-18   06-09    06-16             pickings 3, 24; move 4
+#   P004   05-04    05-06    05-28    06-02   06-09    06-16             pickings 4, 24; move 5
+#   P005   05-11    05-13      -        -       -      06-08             picking 25
+#   P006   05-18    05-20    06-01    06-06                              picking 6 (01:30 on June 1); move 6
+#   P007   05-19      -      06-03    06-10   06-24                      picking 7; move 7
+#   P008   05-25      -      05-29    06-12                              picking 8; move 8 (approved on 06-05, too late)
+#   P009   cancelled: not counted
+#   P010   06-02    06-04                                                picking 10 is not done
+#   P011   06-15
+#   P012   05-27
+#
+# Who stands where (P001 is 1):
+#   May 1    approved 2 3, stored 1
+#   June 1   requested 7 12, approved 5 6, received 4 8, stored 3, produced 2, delivered 1
+#   July 1   requested 11 12, approved 10, stored 6 8, produced 7, delivered 1 3 4 5, returned 2
+dialect: postgres
+# Months in Istanbul (UTC+3), written as the database keeps them, in UTC. From is in, to is out.
+windows:
+  may:  {from: "2026-04-30 21:00:00", to: "2026-05-31 21:00:00"}
+  june: {from: "2026-05-31 21:00:00", to: "2026-06-30 21:00:00"}
+# The moments a stock is read at; the last is the reading moment of this file.
+moments:
+  may_start: "2026-04-30 21:00:00"
+  june_start: "2026-05-31 21:00:00"
+  as_of: "2026-06-30 21:00:00"
+follows: order
+# Put before every reference query below. A row of `visits` is one order's stay in one stage.
+# In the queries :at is a moment, :from and :to are a window's.
+visits: >
+  WITH taken AS (
+    SELECT r.purchase_id AS order_id, m.date, m.raw_material_production_id AS production_id
+    FROM stock_move m JOIN stock_picking r ON r.id = m.picking_id
+    WHERE m.state = 'done' AND r.state = 'done'
+      AND r.picking_type_code = 'incoming' AND r.return_id IS NULL
+  ),
+  sent AS (
+    SELECT t.order_id, d.id AS picking_id, d.date_done
+    FROM stock_picking d JOIN taken t ON t.production_id = d.production_id
+    WHERE d.picking_type_code = 'outgoing' AND d.state = 'done'
+    UNION ALL
+    SELECT d.purchase_id, d.id, d.date_done
+    FROM stock_picking d
+    WHERE d.picking_type_code = 'outgoing' AND d.state = 'done' AND d.purchase_id IS NOT NULL
+  ),
+  entries AS (
+    SELECT id AS order_id, 1 AS step, 'requested' AS stage, date_order AS moment FROM purchase_order
+    UNION ALL
+    SELECT id, 2, 'approved', date_approve FROM purchase_order
+    UNION ALL
+    SELECT purchase_id, 3, 'received', date_done FROM stock_picking
+    WHERE picking_type_code = 'incoming' AND return_id IS NULL AND state = 'done'
+    UNION ALL
+    SELECT order_id, 4, 'stored', date FROM taken
+    UNION ALL
+    SELECT t.order_id, 5, 'produced', p.date_finished
+    FROM taken t JOIN mrp_production p ON p.id = t.production_id WHERE p.state = 'done'
+    UNION ALL
+    SELECT order_id, 6, 'delivered', date_done FROM sent
+    UNION ALL
+    SELECT s.order_id, 7, 'returned', b.date_done
+    FROM stock_picking b JOIN sent s ON s.picking_id = b.return_id WHERE b.state = 'done'
+  ),
+  firsts AS (
+    SELECT e.order_id, e.step, e.stage, MIN(e.moment) AS moment
+    FROM entries e JOIN purchase_order o ON o.id = e.order_id
+    WHERE o.state <> 'cancel' AND e.moment IS NOT NULL
+    GROUP BY e.order_id, e.step, e.stage
+  ),
+  stays AS (
+    SELECT f.order_id, f.stage, f.moment AS entered, MIN(later.moment) AS left_at
+    FROM firsts f LEFT JOIN firsts later ON later.order_id = f.order_id AND later.step > f.step
+    GROUP BY f.order_id, f.stage, f.moment
+    HAVING MIN(later.moment) IS NULL OR MIN(later.moment) > f.moment
+  ),
+  visits AS (
+    SELECT s.order_id, s.stage, s.entered, s.left_at, n.stage AS next_stage
+    FROM stays s LEFT JOIN stays n ON n.order_id = s.order_id AND n.entered = s.left_at
+  )
+# How many orders there are to stand somewhere: 1 2 3; then 4 5 6 7 8 12; then 10 11.
+counted:
+  sql: SELECT COUNT(*) FROM purchase_order WHERE state <> 'cancel' AND date_order < :at
+  gives: {may_start: 3, june_start: 9, as_of: 11}
+stock:
+  sql: >
+    SELECT stage, COUNT(*) FROM visits
+    WHERE entered < :at AND (left_at IS NULL OR left_at >= :at) GROUP BY stage
+  gives:
+    may_start:  {requested: 0, approved: 2, received: 0, stored: 1, produced: 0, delivered: 0, returned: 0}
+    june_start: {requested: 2, approved: 2, received: 2, stored: 1, produced: 1, delivered: 1, returned: 0}
+    as_of:      {requested: 2, approved: 1, received: 0, stored: 2, produced: 1, delivered: 4, returned: 1}
+# May: requested 4 5 6 7 8 12, approved 4 5 6, received 2 3 4 8, stored 2 3, produced 1 2, delivered 1.
+# June: requested 10 11, approved 10, received 6 7, stored 4 6 7 8, produced 3 4 7, delivered 2 3 4 5, returned 2.
+inflow:
+  sql: SELECT stage, COUNT(*) FROM visits WHERE entered >= :from AND entered < :to GROUP BY stage
+  gives:
+    may:  {requested: 6, approved: 3, received: 4, stored: 2, produced: 2, delivered: 1, returned: 0}
+    june: {requested: 2, approved: 1, received: 2, stored: 4, produced: 3, delivered: 4, returned: 1}
+# May: requested 4 5 6 8, approved 2 3 4, received 2 3, stored 1 2, produced 1.
+# June: requested 7 10, approved 5 6, received 4 6 7 8, stored 3 4 7, produced 2 3 4, delivered 2.
+outflow:
+  sql: SELECT stage, COUNT(*) FROM visits WHERE left_at >= :from AND left_at < :to GROUP BY stage
+  gives:
+    may:  {requested: 4, approved: 3, received: 2, stored: 2, produced: 1, delivered: 0, returned: 0}
+    june: {requested: 2, approved: 2, received: 4, stored: 3, produced: 3, delivered: 1, returned: 0}
+# The same leavings, by where they went. P008 and P007 skip approved, P005 all of the plant.
+transitions:
+  sql: >
+    SELECT stage || ' > ' || next_stage, COUNT(*) FROM visits
+    WHERE left_at >= :from AND left_at < :to GROUP BY stage, next_stage
+  gives:
+    may:
+      requested > approved: 3
+      requested > received: 1
+      approved > received: 3
+      received > stored: 2
+      stored > produced: 2
+      produced > delivered: 1
+    june:
+      requested > approved: 1
+      requested > received: 1
+      approved > received: 1
+      approved > delivered: 1
+      received > stored: 4
+      stored > produced: 3
+      produced > delivered: 3
+      delivered > returned: 1
+# as_of: 300 + 100; 400; nothing; 1200 + 600; 900; 1000 + 1500 + 500 + 800; 2000.
+amount:
+  sql: >
+    SELECT v.stage, SUM(o.amount_total) FROM visits v JOIN purchase_order o ON o.id = v.order_id
+    WHERE v.entered < :at AND (v.left_at IS NULL OR v.left_at >= :at) GROUP BY v.stage
+  gives:
+    as_of: {requested: "400.00", approved: "400.00", received: "0.00", stored: "1800.00", produced: "900.00", delivered: "3800.00", returned: "2000.00"}
+# Days between entering one stage and moving on to the next, over every such move there is.
+# The median is the middle one, or halfway between the middle two.
+median_days:
+  # P001 2, P002 4, P003 4, P004 5, P006 5 (22:30 to 22:30), P007 7, P008 14
+  received > stored:
+    sql: >
+      SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM left_at - entered) / 86400)
+      FROM visits WHERE stage = 'received' AND next_stage = 'stored'
+    gives: "5.00"
+  # P006 11 and a half, P001 12, P002 21, P003 22, P004 22
+  approved > received:
+    sql: >
+      SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM left_at - entered) / 86400)
+      FROM visits WHERE stage = 'approved' AND next_stage = 'received'
+    gives: "21.00"
+# Of the orders that entered `received`, the share that did so after the order's date_planned.
+# Late: P002 (05-05), P004 (05-25), P007 (06-01). In time: P001, P003, P006, P008. 3 of 7.
+late:
+  received:
+    sql: >
+      SELECT AVG(CASE WHEN v.entered > o.date_planned THEN 1.0 ELSE 0.0 END)
+      FROM visits v JOIN purchase_order o ON o.id = v.order_id WHERE v.stage = 'received'
+    gives: "0.43"
+# Work orders keep only the state of today: a stock at the reading moment, no moves, no days.
+# Waiting 9 10 11, running 8, finished 1 to 6; 7 is cancelled.
+snapshots:
+  object: workorder
+  counted:
+    sql: SELECT COUNT(*) FROM mrp_workorder WHERE state <> 'cancel'
+    gives: 10
+  stock:
+    sql: >
+      SELECT CASE WHEN state IN ('pending', 'ready') THEN 'work_waiting'
+                  WHEN state = 'progress' THEN 'work_running' ELSE 'work_finished' END, COUNT(*)
+      FROM mrp_workorder WHERE state <> 'cancel' GROUP BY 1
+    gives: {work_waiting: 3, work_running: 1, work_finished: 6}
+# Each trap is a way to get a figure wrong that looks reasonable. The query is the naive one;
+# `gives` is the wrong figure it returns; `corrupts` is the right one above; `caught_by` is
+# the check of ANALIZ 5.9 that must stop it.
+traps:
+  partial_delivery:
+    why: P001 went out in two deliveries, and a join counts it once for each
+    corrupts: [inflow, gives, may, delivered]
+    sql: >
+      SELECT COUNT(*) FROM purchase_order o
+      JOIN stock_picking r ON r.purchase_id = o.id
+      JOIN stock_move m ON m.picking_id = r.id
+      JOIN stock_picking d ON d.production_id = m.raw_material_production_id
+      WHERE o.state <> 'cancel' AND d.state = 'done'
+        AND d.date_done >= '2026-04-30 21:00:00' AND d.date_done < '2026-05-31 21:00:00'
+    gives: "2"
+    caught_by: link_fans
+  cancelled_after_shipping:
+    why: P009 was cancelled after its goods had gone, and its delivery is still there to count
+    corrupts: [inflow, gives, june, delivered]
+    sql: >
+      SELECT COUNT(DISTINCT COALESCE(d.purchase_id, r.purchase_id)) FROM stock_picking d
+      LEFT JOIN stock_move m ON m.raw_material_production_id = d.production_id
+      LEFT JOIN stock_picking r ON r.id = m.picking_id
+      WHERE d.picking_type_code = 'outgoing' AND d.state = 'done'
+        AND d.date_done >= '2026-05-31 21:00:00' AND d.date_done < '2026-06-30 21:00:00'
+    gives: "5"
+    caught_by: stages_cover
+  skipped_stage:
+    why: P005 went straight to the customer, and a join through every stage loses it
+    corrupts: [inflow, gives, june, delivered]
+    sql: >
+      SELECT COUNT(DISTINCT o.id) FROM purchase_order o
+      JOIN stock_picking r ON r.purchase_id = o.id
+      JOIN stock_move m ON m.picking_id = r.id
+      JOIN mrp_production p ON p.id = m.raw_material_production_id
+      JOIN stock_picking d ON d.production_id = p.id
+      WHERE o.state <> 'cancel' AND d.state = 'done'
+        AND d.date_done >= '2026-05-31 21:00:00' AND d.date_done < '2026-06-30 21:00:00'
+    gives: "3"
+    caught_by: stages_cover
+  backdated_record:
+    why: P008's receipt is dated a week before its approval, and minus 7 days pull the median down
+    corrupts: [median_days, approved > received, gives]
+    sql: >
+      SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM r.date_done - o.date_approve) / 86400)
+      FROM purchase_order o JOIN stock_picking r ON r.purchase_id = o.id
+      WHERE o.state <> 'cancel' AND r.picking_type_code = 'incoming' AND r.state = 'done'
+        AND o.date_approve IS NOT NULL
+    gives: "16.50"
+    caught_by: order_holds
+  empty_date:
+    why: P007 has no approval date, and reads as still waiting for one although it is produced
+    corrupts: [stock, gives, as_of, requested]
+    sql: SELECT COUNT(*) FROM purchase_order WHERE state <> 'cancel' AND date_approve IS NULL
+    gives: "3"
+    caught_by: stages_cover
+  return:
+    why: P002 came back, and still counts as delivered
+    corrupts: [stock, gives, as_of, delivered]
+    sql: >
+      SELECT COUNT(DISTINCT o.id) FROM purchase_order o
+      LEFT JOIN stock_picking r ON r.purchase_id = o.id AND r.picking_type_code = 'incoming'
+      LEFT JOIN stock_move m ON m.picking_id = r.id
+      JOIN stock_picking d ON d.production_id = m.raw_material_production_id OR d.purchase_id = o.id
+      WHERE o.state <> 'cancel' AND d.picking_type_code = 'outgoing' AND d.state = 'done'
+    gives: "5"
+    caught_by: stages_cover
+  day_shift:
+    why: P006 came on June 1 at 01:30 in Istanbul, which the database keeps as May 31
+    corrupts: [inflow, gives, june, received]
+    sql: >
+      SELECT COUNT(DISTINCT o.id) FROM purchase_order o
+      JOIN stock_picking r ON r.purchase_id = o.id
+      WHERE o.state <> 'cancel' AND r.picking_type_code = 'incoming' AND r.state = 'done'
+        AND r.date_done >= '2026-06-01' AND r.date_done < '2026-07-01'
+    gives: "1"
+    caught_by: clock_shift

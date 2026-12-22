@@ -1,0 +1,64 @@
+# Written by hand, in the draft format of docs/plans/flows/ANALIZ.md 5.3. Not certified.
+# What the flow follows is the purchase order: a stage on another document is where an
+# order stands once that document is done. Work orders are counted by themselves.
+format: truejoin-flow/0
+name: supply-chain
+dialect: postgres
+objects:
+  order:
+    table: purchase_order
+    key: id
+    counts: [{expr: "state <> 'cancel'", evidence: human}]
+  receipt:
+    table: stock_picking
+    key: id
+    counts:
+      - {expr: "picking_type_code = 'incoming'", evidence: human}
+      - {expr: "return_id IS NULL", evidence: human}
+      - {expr: "state = 'done'", evidence: human}
+  move:
+    table: stock_move
+    key: id
+    counts: [{expr: "state = 'done'", evidence: human}]
+  production:
+    table: mrp_production
+    key: id
+    counts: [{expr: "state = 'done'", evidence: human}]
+  delivery:
+    table: stock_picking
+    key: id
+    counts:
+      - {expr: "picking_type_code = 'outgoing'", evidence: human}
+      - {expr: "state = 'done'", evidence: human}
+  return:
+    table: stock_picking
+    key: id
+    counts:
+      - {expr: "return_id IS NOT NULL", evidence: human}
+      - {expr: "state = 'done'", evidence: human}
+  workorder:
+    table: mrp_workorder
+    key: id
+    counts: [{expr: "state <> 'cancel'", evidence: human}]
+links:
+  - {from: receipt, to: order, match: {purchase_id: id}, evidence: schema}
+  - {from: move, to: receipt, match: {picking_id: id}, evidence: schema}
+  - {from: move, to: production, match: {raw_material_production_id: id}, evidence: schema}
+  - {from: delivery, to: production, match: {production_id: id}, evidence: schema}
+  - {from: delivery, to: order, match: {purchase_id: id}, evidence: schema}
+  - {from: return, to: delivery, match: {return_id: id}, evidence: schema}
+stages:
+  - {id: requested, object: order, kind: milestones, at: date_order, evidence: human}
+  - {id: approved, object: order, kind: milestones, at: date_approve, evidence: human}
+  - {id: received, object: receipt, kind: chain, at: date_done, evidence: human}
+  - {id: stored, object: move, kind: chain, at: date, evidence: human}
+  - {id: produced, object: production, kind: chain, at: date_finished, evidence: human}
+  - {id: delivered, object: delivery, kind: chain, at: date_done, evidence: human}
+  - {id: returned, object: return, kind: chain, at: date_done, evidence: human}
+  - {id: work_waiting, object: workorder, kind: snapshots, where: "state IN ('pending', 'ready')", evidence: human}
+  - {id: work_running, object: workorder, kind: snapshots, where: "state = 'progress'", evidence: human}
+  - {id: work_finished, object: workorder, kind: snapshots, where: "state = 'done'", evidence: human}
+measures:
+  amount: {object: order, expr: amount_total, unit: currency}
+late:
+  - {stage: received, after: date_planned, evidence: human}

@@ -1,0 +1,234 @@
+# Worked out by hand from data.sql; nothing here was copied from a run.
+#
+# What is counted is the lead, once, wherever it stands. A lead enters a stage with the
+# first document that counts there, or with a row of the change log, and stands in the
+# stage it entered last. Only the log can take it back: a lost opportunity that is
+# opened again is open again. A log row whose opportunity is gone is nobody's.
+#
+# Days of 2026 (month-day), read from the rows:
+#
+#             new    open   quoted ordered invoiced paid
+#   LEAD-01  04-02  04-07  04-14   04-21   05-08   05-20
+#   LEAD-02  04-03  04-09  04-16   04-28   05-08   05-20   the same invoice and payment as LEAD-01
+#   LEAD-03  04-20  04-27  05-05   05-12   05-26   06-09
+#   LEAD-04  05-04  05-06  05-13                           lost 05-27
+#   LEAD-05  05-05  05-08                                  lost 05-22, open 06-05, quoted 06-11, ordered 06-18
+#   LEAD-06  05-07  05-11  05-18   05-25                   cancelled 06-10
+#   LEAD-07  05-11  05-18  06-02   06-08   06-22           its payment is a draft
+#   LEAD-08  05-14  05-28                                  its quotation is a draft
+#   LEAD-09  06-03  06-09  06-16
+#   LEAD-10  05-20
+#   LEAD-11  06-12
+#   LEAD-12  05-06  05-15                                  lost 06-16
+#
+# Who stands where (LEAD-01 is 1):
+#   May 1    open 3, ordered 1 2
+#   June 1   new 10, open 7 8 12, ordered 6, invoiced 3, paid 1 2, lost 4 5
+#   July 1   new 10 11, open 8, quoted 9, ordered 5, invoiced 7, paid 1 2 3, lost 4 12, cancelled 6
+dialect: mysql
+# ERPNext keeps the time of the site, so a month here is a month there. From is in, to is out.
+windows:
+  may:  {from: "2026-05-01", to: "2026-06-01"}
+  june: {from: "2026-06-01", to: "2026-07-01"}
+# The moments a stock is read at; the last is the reading moment of this file.
+moments: {may_start: "2026-05-01", june_start: "2026-06-01", as_of: "2026-07-01"}
+follows: lead
+# Put before every reference query below. A row of `visits` is one lead's stay in one stage.
+# In the queries :at is a moment, :from and :to are a window's.
+visits: >
+  WITH ordered AS (
+    SELECT DISTINCT p.party_name AS lead_id, o.name AS order_id, o.transaction_date
+    FROM `tabSales Order` o
+    JOIN `tabSales Order Item` i ON i.parent = o.name
+    JOIN `tabQuotation` q ON q.name = i.prevdoc_docname
+    JOIN `tabOpportunity` p ON p.name = q.opportunity
+    WHERE o.docstatus IN (1, 2) AND q.docstatus = 1
+  ),
+  invoiced AS (
+    SELECT DISTINCT o.lead_id, b.name AS invoice_id, b.posting_date, b.due_date
+    FROM `tabSales Invoice` b
+    JOIN `tabSales Invoice Item` i ON i.parent = b.name
+    JOIN ordered o ON o.order_id = i.sales_order
+    WHERE b.docstatus = 1
+  ),
+  entries AS (
+    SELECT name AS lead_id, 'new' AS stage, creation AS moment FROM `tabLead`
+    UNION ALL
+    SELECT p.party_name, 'quoted', CAST(MIN(q.transaction_date) AS DATETIME)
+    FROM `tabQuotation` q JOIN `tabOpportunity` p ON p.name = q.opportunity
+    WHERE q.docstatus = 1 GROUP BY p.party_name
+    UNION ALL
+    SELECT lead_id, 'ordered', CAST(MIN(transaction_date) AS DATETIME) FROM ordered GROUP BY lead_id
+    UNION ALL
+    SELECT lead_id, 'invoiced', CAST(MIN(posting_date) AS DATETIME) FROM invoiced GROUP BY lead_id
+    UNION ALL
+    SELECT v.lead_id, 'paid', CAST(MIN(e.posting_date) AS DATETIME)
+    FROM `tabPayment Entry` e
+    JOIN `tabPayment Entry Reference` r ON r.parent = e.name
+    JOIN invoiced v ON v.invoice_id = r.reference_name
+    WHERE e.docstatus = 1 GROUP BY v.lead_id
+    UNION ALL
+    SELECT p.party_name, CASE c.new_value WHEN 'Open' THEN 'open' ELSE 'lost' END, c.creation
+    FROM `tabVersion` c JOIN `tabOpportunity` p ON p.name = c.docname
+    WHERE c.ref_doctype = 'Opportunity' AND c.new_value IN ('Open', 'Lost')
+    UNION ALL
+    SELECT DISTINCT o.lead_id, 'cancelled', c.creation
+    FROM `tabVersion` c JOIN ordered o ON o.order_id = c.docname
+    WHERE c.ref_doctype = 'Sales Order' AND c.new_value = 'Cancelled'
+  ),
+  visits AS (
+    SELECT lead_id, stage, moment AS entered,
+           LEAD(moment) OVER (PARTITION BY lead_id ORDER BY moment) AS left_at,
+           LEAD(stage) OVER (PARTITION BY lead_id ORDER BY moment) AS next_stage
+    FROM entries
+  )
+# How many leads there are to stand somewhere: 1 2 3; then 4 5 6 7 8 10 12; then 9 11.
+counted:
+  sql: SELECT COUNT(*) FROM `tabLead` WHERE creation < :at
+  gives: {may_start: 3, june_start: 10, as_of: 12}
+stock:
+  sql: >
+    SELECT stage, COUNT(*) FROM visits
+    WHERE entered < :at AND (left_at IS NULL OR left_at >= :at) GROUP BY stage
+  gives:
+    may_start:  {new: 0, open: 1, quoted: 0, ordered: 2, invoiced: 0, paid: 0, lost: 0, cancelled: 0}
+    june_start: {new: 1, open: 3, quoted: 0, ordered: 1, invoiced: 1, paid: 2, lost: 2, cancelled: 0}
+    as_of:      {new: 2, open: 1, quoted: 1, ordered: 1, invoiced: 1, paid: 3, lost: 2, cancelled: 1}
+# May: new 4 5 6 7 8 10 12, open 4 5 6 7 8 12, quoted 3 4 6, ordered 3 6, invoiced 1 2 3, paid 1 2, lost 4 5.
+# June: new 9 11, open 5 9, quoted 5 7 9, ordered 5 7, invoiced 7, paid 3, lost 12, cancelled 6.
+inflow:
+  sql: SELECT stage, COUNT(*) FROM visits WHERE entered >= :from AND entered < :to GROUP BY stage
+  gives:
+    may:  {new: 7, open: 6, quoted: 3, ordered: 2, invoiced: 3, paid: 2, lost: 2, cancelled: 0}
+    june: {new: 2, open: 2, quoted: 3, ordered: 2, invoiced: 1, paid: 1, lost: 1, cancelled: 1}
+# May: new 4 5 6 7 8 12, open 3 4 5 6, quoted 3 4 6, ordered 1 2 3, invoiced 1 2.
+# June: new 9, open 5 7 9 12, quoted 5 7, ordered 6 7, invoiced 3, lost 5.
+outflow:
+  sql: SELECT stage, COUNT(*) FROM visits WHERE left_at >= :from AND left_at < :to GROUP BY stage
+  gives:
+    may:  {new: 6, open: 4, quoted: 3, ordered: 3, invoiced: 2, paid: 0, lost: 0, cancelled: 0}
+    june: {new: 1, open: 4, quoted: 2, ordered: 2, invoiced: 1, paid: 0, lost: 1, cancelled: 0}
+# The same leavings, by where they went.
+transitions:
+  sql: >
+    SELECT CONCAT(stage, ' > ', next_stage), COUNT(*) FROM visits
+    WHERE left_at >= :from AND left_at < :to GROUP BY stage, next_stage
+  gives:
+    may:
+      new > open: 6
+      open > quoted: 3
+      open > lost: 1
+      quoted > ordered: 2
+      quoted > lost: 1
+      ordered > invoiced: 3
+      invoiced > paid: 2
+    june:
+      new > open: 1
+      open > quoted: 3
+      open > lost: 1
+      lost > open: 1
+      quoted > ordered: 2
+      ordered > cancelled: 1
+      ordered > invoiced: 1
+      invoiced > paid: 1
+# as_of: no opportunity yet; 400; 700; 1200; 900; 1000 + 2000 + 1500; 800 + 300; 600.
+amount:
+  sql: >
+    SELECT v.stage, SUM(p.opportunity_amount) FROM visits v
+    JOIN `tabOpportunity` p ON p.party_name = v.lead_id
+    WHERE v.entered < :at AND (v.left_at IS NULL OR v.left_at >= :at) GROUP BY v.stage
+  gives:
+    as_of: {new: "0.00", open: "400.00", quoted: "700.00", ordered: "1200.00", invoiced: "900.00", paid: "4500.00", lost: "1100.00", cancelled: "600.00"}
+# Days between entering one stage and moving on to the next, over every such move there is.
+# The median is the middle one, or halfway between the middle two.
+median_days:
+  # LEAD-07 6, LEAD-01 7, LEAD-03 7, LEAD-05 7, LEAD-06 7, LEAD-02 12
+  quoted > ordered:
+    sql: >
+      SELECT AVG(days) FROM (
+        SELECT DATEDIFF(left_at, entered) AS days,
+               ROW_NUMBER() OVER (ORDER BY DATEDIFF(left_at, entered)) AS place,
+               COUNT(*) OVER () AS n
+        FROM visits WHERE stage = 'quoted' AND next_stage = 'ordered'
+      ) AS d WHERE place IN (FLOOR((n + 1) / 2), FLOOR((n + 2) / 2))
+    gives: "7.00"
+  # LEAD-02 10, LEAD-03 14, LEAD-07 14, LEAD-01 17
+  ordered > invoiced:
+    sql: >
+      SELECT AVG(days) FROM (
+        SELECT DATEDIFF(left_at, entered) AS days,
+               ROW_NUMBER() OVER (ORDER BY DATEDIFF(left_at, entered)) AS place,
+               COUNT(*) OVER () AS n
+        FROM visits WHERE stage = 'ordered' AND next_stage = 'invoiced'
+      ) AS d WHERE place IN (FLOOR((n + 1) / 2), FLOOR((n + 2) / 2))
+    gives: "14.00"
+# Of the leads that entered `paid`, the share that did so after the invoice's due_date.
+# Late: LEAD-01 and LEAD-02 (due 05-15, paid 05-20). In time: LEAD-03. 2 of 3.
+late:
+  paid:
+    sql: >
+      SELECT AVG(CASE WHEN v.entered > b.due_date THEN 1.0 ELSE 0.0 END)
+      FROM visits v JOIN (SELECT lead_id, MIN(due_date) AS due_date FROM invoiced GROUP BY lead_id) AS b
+        ON b.lead_id = v.lead_id
+      WHERE v.stage = 'paid'
+    gives: "0.67"
+# Each trap is a way to get a figure wrong that looks reasonable. The query is the naive one;
+# `gives` is the wrong figure it returns; `corrupts` is the right one above; `caught_by` is
+# the check of ANALIZ 5.9 that must stop it.
+traps:
+  consolidated_invoice:
+    why: INV-01 bills two orders, and a join adds its total once for each
+    corrupts: [amount, gives, as_of, paid]
+    sql: >
+      SELECT SUM(b.grand_total) FROM `tabSales Order` o
+      JOIN `tabSales Invoice Item` i ON i.sales_order = o.name
+      JOIN `tabSales Invoice` b ON b.name = i.parent
+      JOIN `tabPayment Entry Reference` r ON r.reference_name = b.name
+      JOIN `tabPayment Entry` e ON e.name = r.parent
+      WHERE o.docstatus = 1 AND b.docstatus = 1 AND e.docstatus = 1
+    gives: "7500.00"
+    caught_by: link_fans
+  reopened_opportunity:
+    why: OPP-05 was lost, opened again and ordered, and its lost row is still in the log
+    corrupts: [stock, gives, as_of, lost]
+    sql: >
+      SELECT COUNT(DISTINCT p.party_name) FROM `tabVersion` c
+      JOIN `tabOpportunity` p ON p.name = c.docname
+      WHERE c.ref_doctype = 'Opportunity' AND c.new_value = 'Lost'
+    gives: "3"
+    caught_by: stages_cover
+  deleted_record:
+    why: OPP-13 was deleted and its log was not, so the log alone counts a loss of nobody's
+    corrupts: [inflow, gives, may, lost]
+    sql: >
+      SELECT COUNT(DISTINCT docname) FROM `tabVersion`
+      WHERE ref_doctype = 'Opportunity' AND new_value = 'Lost'
+        AND creation >= '2026-05-01' AND creation < '2026-06-01'
+    gives: "3"
+    caught_by: stages_cover
+  status_of_today:
+    why: The status column says where an opportunity stands now, not where it stood on June 1
+    corrupts: [stock, gives, june_start, open]
+    sql: >
+      SELECT COUNT(*) FROM `tabOpportunity` p JOIN `tabLead` l ON l.name = p.party_name
+      WHERE p.status = 'Open' AND l.creation < '2026-06-01'
+    gives: "1"
+    caught_by: conserved
+  draft_payment:
+    why: PAY-03 is a draft, and LEAD-07 has not paid
+    corrupts: [inflow, gives, june, paid]
+    sql: >
+      SELECT COUNT(DISTINCT i.sales_order) FROM `tabPayment Entry` e
+      JOIN `tabPayment Entry Reference` r ON r.parent = e.name
+      JOIN `tabSales Invoice Item` i ON i.parent = r.reference_name
+      WHERE e.posting_date >= '2026-06-01' AND e.posting_date < '2026-07-01'
+    gives: "2"
+    caught_by: none (the lead moves to paid whole, so the stages still cover and conserve)
+  cancelled_order_forgotten:
+    why: SO-06 was an order for two weeks before it was cancelled, and docstatus = 1 forgets that
+    corrupts: [inflow, gives, may, ordered]
+    sql: >
+      SELECT COUNT(*) FROM `tabSales Order`
+      WHERE docstatus = 1 AND transaction_date >= '2026-05-01' AND transaction_date < '2026-06-01'
+    gives: "1"
+    caught_by: none (the lead goes from quoted to cancelled, and everything still adds up)
