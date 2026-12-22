@@ -73,12 +73,14 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - **Hiçbir kontrolün yakalamadığı iki tuzak:** taslak ödemenin sayılması ve iptal edilen siparişin hiç sipariş olmamış sayılması. İkisinde de aşamalar toplanıyor ve mutabakat tutuyor; koşulu kişinin onaylaması gerekiyor.
 - Biçimin söylemedikleri `GUNLUK.md`'de; A1.1 onlara karar vermeden başlamamalı.
 
-### [ ] A1.1 Akış tanımı modeli (O)
+### [x] A1.1 Akış tanımı modeli (O) — bitti 2026-12-22
 - `domain/flows/flow.py`, `adapters/outbound/flows/flow_files.py`; biçim `truejoin-flow/0`, `ANALIZ.md` §5.3'ün A1.0'dan sonra düzeltilmiş hâli. Denemesi yapıldı: `spike/format/`, `evidence/format-check.txt`.
 - `tests/flows/fixtures` altındaki tanımlar `spike/format/`taki üç dosyayla değişir (tedarik iki akış olur: siparişler ve iş emirleri).
 - Onay tanımın özetine bağlıdır: `follows`, `objects`, `links`, `logs`, `stages` (sırasıyla), `measures`, `late` değişince taslak; `layout`, `drill`, başlıklar değişince değil. Profilin testleri kalıp alınır.
 - Reddedilenler testli: olmayan izlenen nesne; olmayan nesneye ya da kendine bağ; izlenen nesneye varmayan ya da bağları birbirine değmeyen yol; yolu olmayan nesne; hiçbir yolun uğramadığı nesne; iki aşamaya aynı kimlik; türü alanlarıyla tutmayan aşama (`snapshots` izlenen nesnede değil, `history` günlüksüz, günlük başka nesnenin); bilinmeyen tür ya da biçim.
 - Model ifadeleri ayrıştırmaz (domain sqlglot kullanamaz); onu A1.2'nin üreticisi reddeder.
+- **Sonuç:** `domain/flows/flow.py`, `adapters/outbound/flows/flow_files.py`. Durum saklanmaz, tanımın özetinden hesaplanır; elle düzenlenen onaylı dosya taslak olur. Yukarıdaki retlerin her biri testli. Tanımlar artık `tests/flows/fixtures/<dünya>/flows/<ad>.yaml` altında ve model olarak okunuyor; beklenen sayılar değişmedi, yalnız iş emri aşamalarının adları.
+- **Sonraya kalan:** tanımı henüz hiçbir şey okumuyor; tablo ve kolonların şemada olduğunu model bilemez (testte bakılıyor, üründe A1.2). §5.3'ün söylemedikleri `GUNLUK.md`'de; ikisi (`snapshots` ile öbür türlerin karışması, `snapshots` aşamasına `late`) A1.2'den önce karar ister.
 
 ### [ ] A1.2 Ölçü SQL üretici (B)
 - `ports/flow_sql.py`, `adapters/outbound/sqlglot_flow.py`. Her ölçü (`ANALIZ.md` §5.4) kaynağın lehçesinde bir toplam SELECT; kova başına bir satır.

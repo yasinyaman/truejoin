@@ -1,0 +1,14 @@
+# The same world's work orders: a table that keeps only today's state. Not certified.
+format: truejoin-flow/0
+name: work-orders
+dialect: postgres
+follows: workorder
+objects:
+  workorder:
+    table: mrp_workorder
+    key: id
+    counts: [{expr: "state <> 'cancel'", evidence: human}]
+stages:
+  - {id: waiting, object: workorder, kind: snapshots, where: "state IN ('pending', 'ready')", evidence: human}
+  - {id: running, object: workorder, kind: snapshots, where: "state = 'progress'", evidence: human}
+  - {id: finished, object: workorder, kind: snapshots, where: "state = 'done'", evidence: human}

@@ -4,9 +4,41 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | yerelde |
+| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | model bitti, yerelde; PR yok |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | PR #15 `feat/a0.3-flows-plan`'a birleşti; `main`'e PR #16 |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.1: akış tanımı modeli (`feat/a1.1-flow-model`)
+
+`ANALIZ.md` §5.3'ün biçimi model oldu (`domain/flows/flow.py`), YAML okuyup yazan adaptörüyle (`adapters/outbound/flows/flow_files.py`). Dayandığı deneme `spike/format/`, çıktısı `evidence/format-check.txt`. Tanımı henüz hiçbir şey okumuyor.
+
+**Onay** profildeki gibi tanımın özetine (sha256) bağlı, durum hesaplanıyor. Boşluk kuralı profilin kendi fonksiyonu: tırnak dışındaki boşluk farkı değişiklik sayılmaz, tırnak içindeki sayılır.
+
+**Sıra:** testler önce yazıldı; önce modül olmadığı için, sonra kuralsız ve özeti sabit bir iskeletle çalıştırılıp düştükleri görüldü (retler ve taslağa dönüş), sonra kurallar yazıldı.
+
+**Dünyalar:** her dünyada `flows/<ad>.yaml`; tedarikte `supply-chain` ve `work-orders`, müşteride `lead-to-payment`. `expected.yaml`'da sayılar aynı; iş emri aşamalarının adı (`work_waiting` → `waiting` gibi) hem anahtarlarda hem o adları üreten hakem sorgusunun metninde değişti, yoksa sorgu eski adı döndürürdü.
+
+**YAML tuzağı:** biçimin kendi anahtarlarının hiçbiri başka şey okunmuyor (testli). Kişinin yazdığı adlar okunabilir: tırnaksız `no` adlı bir kolon ya da `becomes: Yes` mantıksal değer olur. Model bunu yeriyle söyleyip reddeder, tahmin etmez; yazıcı tırnak koyar.
+
+**Seçilen varsayılanlar** (§5.3'te yazmıyor):
+
+- Bir yol aynı nesneye geri dönemez; izlenen nesneye yazılan `via` da bu yüzden reddedilir.
+- Türüne ait olmayan alan reddedilir, yok sayılmaz (`chain` aşamasında `where` gibi).
+- Nesne, bağ, günlük, aşama ve ölçü adları profildeki takma adlar gibi küçük harf, rakam ve `_`. Akışın adı serbest.
+- Özette olmayanlar: akışın adı, koşulların kendi aralarındaki sırası, bir nesnenin yollarının kendi aralarındaki sırası.
+- `layout` ve `drill` var olmayan bir aşamayı adlandırabilir: anlatımdır, aşama silinince tanım okunamaz olmasın.
+
+### §5.3'te belirsiz ya da yanlış çıkanlar
+
+1. **Denemenin "hiçbir şey uğramıyor" denetimi hiç düşemezdi:** `check.py` nesnenin kendi yolunu da "uğrayan yol" sayıyor, yolu olmayan nesne ise zaten reddediliyor. Model yalnız başka nesnelerin yollarını sayar. Üç tanım bu hâliyle de geçiyor.
+2. Aynı kural, yalnız bir ölçünün ya da `late.after`'ın okuduğu nesneyi de reddeder (aşaması ve ondan geçen yol yoksa). Metne uyuldu; ama aşaması olmayan bir belgenin vade tarihi böyle yazılamaz.
+3. Örnekte onayın alanı `digest`; profilde ve burada `definition`. Örnek bir arada geçerli de değil: `workorder`, `receipt`, `invoice` nesneleri yok, `snapshots` izlenmeyen nesnede.
+4. Aynı akışta `snapshots` ile öbür türlerin birlikte olması yasak değil. İkisi de izlenen nesneyi sayarsa bir nesne iki aşamada görünür; A1.2'den önce karar ister.
+5. Giriş anı olmayan bir `snapshots` aşamasına `late` yazılabiliyor; hesaplanacak bir şey yok. Bu da A1.2'den önce.
+6. Hiçbir yolun kullanmadığı bağ ve hiçbir aşamanın kullanmadığı günlük kabul ediliyor, ama özete giriyor.
+7. Aynı anahtar bir YAML dosyasında iki kez yazılırsa okuyucu sonuncuyu alır, öncekini söylemeden bırakır. Profil dosyalarında da böyle.
+
+**Sıradaki:** A1.2, 4 ve 5 kararlaştırıldıktan sonra.
 
 ## 2026-12-22 — A1.1 öncesi: taslak biçimin beş açığı kapatıldı (deneme)
 
