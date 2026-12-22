@@ -16,6 +16,7 @@ Claude Code için iş listesi. Gerekçe, ölçümler ve gereklilikler (G1–G23)
 8. **Yalnız izin verici açık kaynak lisans** (Apache-2.0, MIT, BSD, ISC; yazı tipinde OFL). Copyleft (GPL, AGPL, EPL, MPL) ya da kaynağı açık ama kısıtlı (BSL, SSPL) bir bileşen pakete, `vendor/` altına ya da bağımlılıklara girmez. Konsola kütüphane ancak `vendor/` altına, sürümü ve lisansıyla girer; önce sorulur.
 9. Kullanıcıya görünen her metin `tr(...)` ile ve Türkçesiyle aynı PR'da (`scripts/console_tr/`, `build_console_tr.py`, `console_i18n.py check`).
 10. **🛑 DUR** olan yerde kod yazmadan sahibine sorulur; sormadan önce seçenekler denenir ve kanıtıyla gelinir.
+11. **Önce dene ve göster, sonra yap** (`CLAUDE.md`, "A proposal is proven before it is built"). Her öneri en küçük denemeyle sınanır; kanıtı önerinin yazıldığı belgeye girer: sayılar ve nasıl ölçüldükleri, önerilenin diyagramı (Mermaid), görülenin ekran görüntüsü, betik ve ham çıktı. Betikler `spike/`, görüntüler ve çıktılar `evidence/` altında. Ekran görüntüsü bir koşudan alınır, çizilmez. Denenemeyen şey "denenmedi" diye yazılır ve üstüne bir şey kurulmaz.
 
 Her görevin sonunda dashboards `TODO.md`'deki beş komut.
 
