@@ -4,8 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | Yerelde, gönderilmedi |
-| `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, deneme | PR açık |
+| `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | PR #15 açık (#14 üstüne) |
+| `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | PR #14 açık |
 
 ## 2026-12-22 — A3.0: Superset Truejoin üzerinden okuyor (deneme)
 
