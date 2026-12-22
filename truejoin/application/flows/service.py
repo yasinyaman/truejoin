@@ -28,6 +28,7 @@ from typing import Any, Literal
 from truejoin.application.dashboards.service import DIALECT_OF, facts_of
 from truejoin.application.flows.checker import FlowChecker
 from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusable_here
+from truejoin.application.flows.statements import Statements
 from truejoin.application.settings import DatabaseConfig, Settings
 from truejoin.domain.flows.checks import CheckReport, CheckResult, blocking
 from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given
@@ -158,13 +159,23 @@ class Flows:
     looks: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(LOOKS_AT_ONCE))
     wait_seconds: float = WAIT_SECONDS
     query_seconds: float = QUERY_SECONDS
+    #: What the compiler made of the kept flows: this service's own, and gone with it.
+    statements: Statements = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "statements", Statements(self.compiler))
 
     # -- what is kept --------------------------------------------------------------
 
     def kept(self) -> list[StoredFlow]:
-        """The certified flows, newest first: one of each name, the newest."""
+        """The certified flows, newest first: one of each name, the newest.
+
+        Reads every kept file: a caller on the server's loop asks from a thread.
+        """
         newest: dict[str, StoredFlow] = {}
-        for stored in self.store.all():
+        found = self.store.all()
+        self.statements.keep_only(stored.flow for stored in found)
+        for stored in found:
             newest.setdefault(stored.flow.name, stored)
         return list(newest.values())
 
@@ -278,13 +289,13 @@ class Flows:
             if blocked_by:
                 raise FlowBlockedError(checked, blocked_by)
             here = await self._in_time(
-                fingerprint_here(self.compiler, self.profiler_for(gateway, config), flow)
+                fingerprint_here(self.statements, self.profiler_for(gateway, config), flow)
             )
             if here is None:
                 raise FlowMisfitError(
                     f"The flow '{flow.name}' reads what is no longer in the database"
                 )
-            moves = await self._moves(self.compiler.compile(flow), gateway)
+            moves = await self._moves(await self.statements.of(flow), gateway)
         others = [*self.store.all(), *self.store.altered()]
         before = next((s.flow for s in self.kept() if s.flow.name == flow.name), None)
         now = datetime.now(UTC)
@@ -351,21 +362,18 @@ class Flows:
         """
         config = self.database(database)
         dialect = DIALECT_OF.get(config.type.lower())
-        current = {stored.name for stored in self.kept()}
-        if dialect is None or not current:
+        kept = await asyncio.to_thread(self.kept)
+        if dialect is None or not kept:
             return []
         async with self._turn(self.looks), self._opened(config) as gateway:
             found = await self._in_time(
-                reusable_here(
-                    self.store, self.compiler, self.profiler_for(gateway, config), dialect
-                )
+                reusable_here(kept, self.statements, self.profiler_for(gateway, config), dialect)
             )
         excluded = self.settings.settings.excluded_tables
         return [
             one
             for one in found
-            if one.stored.name in current
-            and set(one.stored.flow.tables)
+            if set(one.stored.flow.tables)
             == set(select_tables(one.stored.flow.tables, config.included_tables, excluded))
         ]
 
@@ -376,7 +384,7 @@ class Flows:
             FlowRefusedError: There is none, its file was changed, or it does not fit;
                 or too busy, or no answer.
         """
-        stored = self.kept_as(name)
+        stored = await asyncio.to_thread(self.kept_as, name)
         config = self._for(stored.flow, database)
         async with self._turn(self.looks), self._opened(config) as gateway:
             return await self._fit(stored, config, gateway)
@@ -384,8 +392,15 @@ class Flows:
     async def _fit(
         self, stored: StoredFlow, config: DatabaseConfig, gateway: DatabaseGateway
     ) -> Reusable:
+        try:
+            await self.statements.of(stored.flow)
+        except FlowSqlError:
+            raise FlowMisfitError(
+                f"The SQL of the flow '{stored.flow.name}' cannot be written by this version: "
+                "it has to be looked at and certified again"
+            ) from None
         here = await self._in_time(
-            fingerprint_here(self.compiler, self.profiler_for(gateway, config), stored.flow)
+            fingerprint_here(self.statements, self.profiler_for(gateway, config), stored.flow)
         )
         match = stored.fingerprint.against(here)
         if match == "none":
@@ -407,11 +422,11 @@ class Flows:
             )
         if start >= end:
             raise FlowWindowError("A window's start has to come before its end")
-        stored = self.kept_as(name)
+        stored = await asyncio.to_thread(self.kept_as, name)
         config = self._for(stored.flow, database)
         async with self._turn(self.slots), self._opened(config) as gateway:
             await self._fit(stored, config, gateway)
-            compiled = self.compiler.compile(stored.flow)
+            compiled = await self.statements.of(stored.flow)
             ask = _Asking(compiled, gateway, start, end, self.query_seconds)
             figures = await _figures(stored.flow, ask, self.settings.settings.flows.min_group)
         return FlowReading(stored, figures)

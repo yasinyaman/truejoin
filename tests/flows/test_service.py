@@ -7,6 +7,7 @@ database behind it stands in.
 from __future__ import annotations
 
 import asyncio
+import threading
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -17,6 +18,7 @@ import pytest
 from tests.flows.adapters.test_sqlglot_flow import changed
 from tests.flows.support import EVER, Connection, Served, check_served, load_world, moments_of
 from truejoin.adapters.outbound.flows.flow_store import FileFlowStore, name_of
+from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.application.flows import service as made
 from truejoin.application.flows.service import (
     LOOKS_AT_ONCE,
@@ -31,6 +33,7 @@ from truejoin.application.flows.service import (
     FlowUnknownError,
     FlowWindowError,
 )
+from truejoin.application.flows.statements import Statements
 from truejoin.application.settings import DatabaseConfig
 from truejoin.domain.flows.figures import Given, given
 from truejoin.domain.flows.flow import Flow, Layout
@@ -450,6 +453,109 @@ async def test_the_figures_are_counted_held_back_or_not(supply: Served) -> None:
     # 1 counted; 7 stages stood in, entered and left, and their amounts; 8 moves, each with
     # its median; a late share with what it judged and could not.
     assert figures.count == 1 + 7 * 4 + 8 * 2 + 3
+
+
+# -- what is done on the server's loop --------------------------------------------------
+
+
+class Counting(SqlglotFlowCompiler):
+    """The compiler, counting what it is asked and where it is asked from."""
+
+    def __init__(self) -> None:
+        self.compiled: list[str] = []
+        self.threads: set[int] = set()
+
+    def compile(self, flow, schema=None):
+        self.compiled.append(flow.digest)
+        self.threads.add(threading.get_ident())
+        return super().compile(flow, schema)
+
+
+async def test_a_kept_flow_is_compiled_once_and_off_the_loop(supply: Served) -> None:
+    await certified(supply)
+    # A server beside the command: its own service on the same folder.
+    compiler = Counting()
+    served = replace(supply.flows, compiler=compiler)
+
+    async def use() -> None:
+        await served.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"])
+        await served.look("supply-chain", "tedarik")
+        await served.fitting("tedarik")
+
+    await asyncio.gather(use(), use())  # two at once make one between them
+    assert compiler.compiled == [SUPPLY.flow.digest]
+    assert threading.get_ident() not in compiler.threads
+
+    # Another definition of the name is another flow, compiled at its first read and once.
+    other = changed(SUPPLY.flow, measures={})
+    await certified(supply, other)
+    await use()
+    await use()
+    assert compiler.compiled == [SUPPLY.flow.digest, other.digest]
+
+
+async def test_the_statements_of_a_flow_no_longer_kept_are_dropped(supply: Served) -> None:
+    first = (await certified(supply)).stored
+    compiler = Counting()
+    served = replace(supply.flows, compiler=compiler)
+    await served.look("supply-chain", "tedarik")
+    file = supply.folder / f"{first.name}.yaml"
+    text = file.read_text()
+    file.unlink()
+    assert await served.fitting("tedarik") == []
+    file.write_text(text)
+    await served.look("supply-chain", "tedarik")
+    assert compiler.compiled == [SUPPLY.flow.digest] * 2
+
+
+async def test_no_more_statements_are_kept_than_a_bound(supply: Served) -> None:
+    compiler = Counting()
+    statements = Statements(compiler, most=2)
+    flows = [SUPPLY.flow, SUPPLY.flows["work-orders"], changed(SUPPLY.flow, measures={})]
+    for flow in flows:
+        await statements.of(flow)
+    assert len(statements) == 2 and len(compiler.compiled) == 3
+    await statements.of(flows[2])
+    assert len(compiler.compiled) == 3
+    await statements.of(flows[0])  # the oldest had made room
+    assert len(statements) == 2 and len(compiler.compiled) == 4
+
+
+async def test_the_kept_files_are_read_off_the_loop(supply: Served, monkeypatch) -> None:
+    await certified(supply)
+    threads, read = [], FileFlowStore._files
+
+    def noting(self: FileFlowStore):
+        threads.append(threading.get_ident())
+        return read(self)
+
+    monkeypatch.setattr(FileFlowStore, "_files", noting)
+    await june(supply)
+    await supply.flows.look("supply-chain", "tedarik")
+    await supply.flows.fitting("tedarik")
+    with pytest.raises(FlowUnknownError):
+        await supply.flows.look("nope", "tedarik")
+    assert threads and threading.get_ident() not in threads
+
+
+async def test_a_kept_flow_this_version_cannot_write_is_refused_and_said_to_be_one(
+    supply: Served,
+) -> None:
+    await certified(supply)
+
+    class Stricter(SqlglotFlowCompiler):
+        def compile(self, flow, schema=None):
+            raise FlowSqlError("amount_total: not something a flow may say")
+
+    served = replace(supply.flows, compiler=Stricter())
+    for refused in (
+        served.look("supply-chain", "tedarik"),
+        served.read("supply-chain", "tedarik", JUNE["from"], JUNE["to"]),
+    ):
+        with pytest.raises(FlowMisfitError, match="this version") as said:
+            await refused
+        assert "amount_total" not in str(said.value)
+    assert await served.fitting("tedarik") == []
 
 
 # -- how much is asked at once ---------------------------------------------------------
