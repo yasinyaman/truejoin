@@ -14,6 +14,14 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-22 — Yeni gereklilik: sektöre ve firmaya göre ince ayar (G28, `plan/tunable-rules`)
+
+Sahibi sordu: akış kuralları nasıl saklanıyor, kullanıcı değiştirebilir mi. Yanıt üç katmandı (tanım: değişir; iki ayar: değişir; sayma kuralları ve denetim eşikleri: kodda sabit) ve sahibi gerekliliği koydu: sektöre ya da firmaya göre ince ayar yapılabilmeli.
+
+- `ANALIZ.md` §5.11: öneri ve çizimi (varsayılan → sektör ön ayarı → firmanın ön ayarı → tanımdaki `rules` → özetin içindeki çözülmüş kurallar), altı ilke, sekiz aday ayar. **Hiçbiri denenmedi;** öyle yazıldı.
+- `TODO.md`: yeni faz A1T (deneme, model ve üretici, ön ayarlar ve görünürlük). A1'in faz sonu bulguları kapanınca başlar.
+- Ana ilke: ayar tanımın parçasıdır ve onayın özetine girer; hiçbir ayar onaylı bir akışın sayılarını kendiliğinden değiştirmez.
+
 ## 2026-12-22 — A1.5: onaylı akışın sayıları sunuluyor (`feat/a1.5-flow-service`)
 
 Dayandığı denemeler `spike/service/`, `evidence/service-readonly-root.txt`, `service-masking.txt`; kodları alınmadı. Bir okuma tek yoldan gider: depodaki onaylı akış → parmak izi → pencere başına ölçü ölçü toplam sorgu, kaynakta → küçük grup kuralı → denetim olayı.

@@ -29,6 +29,7 @@ Boyut: **K** yarım gün, **O** 1–2 gün, **B** 3–5 gün. Tahmindir.
 |---|---|---|---|
 | A0 | Önkoşullar ve karar | ~0,5 hafta | ADR 18 kabul |
 | A1 | Elle yazılmış tanımdan doğru sayılar (hat) | ~2,5 hafta | Sayılar elle hesaplananla tutuyor mu |
+| A1T | Sektöre ve firmaya göre ince ayar (G28) | ~1,5 hafta | Her ayar değerinin sayıları elle çıkarılanla tutuyor mu |
 | A2 | Ekran: aşamalar, geçişler, yeniden oynatma | ~2 hafta | **İlk gösterilebilir sürüm** |
 | A3 | Aşamadan Superset dashboard'una iniş, Truejoin üzerinden | ~3,5 hafta | Kimlik ve önbellek sınandı mı |
 | A4 | Canlı değerler ve jetonlar | ~2 hafta | Gecikme ve yük eşikleri |
@@ -36,7 +37,7 @@ Boyut: **K** yarım gün, **O** 1–2 gün, **B** 3–5 gün. Tahmindir.
 | A6 | Birden çok veritabanı | ~2 hafta | İki motorlu demo |
 | A7 | Sonrası | açık | – |
 
-Süreler tek kişi, tam zaman varsayımıyla tahmindir. A1 bitmeden başka faza geçilmez: hat çalışmadan ekranın da keşfin de çıktısı sınanamaz. A3 ve A4 birbirinden bağımsızdır; A5, A1'den sonra her an başlayabilir.
+Süreler tek kişi, tam zaman varsayımıyla tahmindir. A1 ve A1T bitmeden başka faza geçilmez: hat çalışmadan ekranın da keşfin de çıktısı sınanamaz. A3 ve A4 birbirinden bağımsızdır; A5, A1'den sonra her an başlayabilir.
 
 ---
 
@@ -166,6 +167,29 @@ Durum (2026-12-22): servisten, `min_group` 1 ile, `expected.yaml`'daki her sayı
 Kontrol noktası MySQL koşusu görülene kadar **kapanmadı**.
 
 **Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a1.md`. Rapor depoya girmeden sıradaki faza başlanmaz.
+
+---
+
+## Faz A1T: İnce ayarlar — sektöre ve firmaya göre (G28)
+
+Sahibinin gerekliliği (2026-12-22). Öneri `ANALIZ.md` §5.11'de; denenmedi. A1'in faz sonu bulguları kapandıktan sonra başlar (aynı gün kuralı bu ayarların üstüne oturduğu için).
+
+### [ ] A1T.0 Deneme: hangi ayar, hangi değer, hangi sayı (O)
+- §5.11'deki aday ayarların her değeri için iki dünyada sayılar **elle** çıkarılır ve denemeden önce commit edilir; deneme aynılarını tanımdan kurar (`spike/tuning/`). Tutmayan değer "tutmadı" diye yazılır ve yapılmaz.
+- `rules` bloğunun ve ön ayar dosyasının biçimi üç gerçek örnekle sınanır: bir üretim, bir perakende, bir hizmet firması için elle yazılmış ön ayar; "tahmin edilecek bir şey kalmadı mı".
+- Ölçüt: `rules` yazmayan tanım bugünkü sayıları verir; her ayar değeri en az bir sayıyı değiştirir (değiştirmeyen ayar sınanmamıştır: veri eklenir).
+- **🛑** İlk sürüme girecek ayarların listesi, denemenin sonucuyla sahibine gelir.
+
+### [ ] A1T.1 Model ve üretici (B)
+- `rules` tanımın parçası, özetin içinde; kapalı değer kümeleri; ön ayarın çözülmesi (ad ve çözülmüş değerler saklanır). Üretici her değeri dört lehçede yazar.
+- Ölçüt: denemenin el sayıları üretilen SQL'den çıkar; kural değişince özet değişir ve akış yeniden onay ister; ön ayar dosyası değişince onaylı akışın sayıları değişmez.
+
+### [ ] A1T.2 Ön ayarlar, denetim eşikleri, görünürlük (O)
+- Sektör ön ayarları pakette (dashboards'ın `patterns/` kalıbı), firmanınki `settings.flows.presets_path` altında; `truejoin flow presets` listeler.
+- Denetim eşikleri `settings.flows.checks.*` (konsoldan, Türkçesiyle).
+- `GET /flows/{ad}` ve `flow show` yürürlükteki kuralları ve kaynağını söyler; belge (`docs/docs/flows.md`) her ayarı bir örnekle anlatır.
+
+**Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a1t.md`.
 
 ---
 

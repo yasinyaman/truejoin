@@ -583,6 +583,45 @@ Sonuç: küçük grubu göstermemek **bir gösterim kuralıdır, koruma değildi
 
 Denenmedi: imajın kendisi (CI'da duman testi gösterecek); bir okumanın kaynağa bindirdiği yük (bir okuma on kadar toplam sorgu); aynı anda çok okuma.
 
+### 5.11 İnce ayarlar: sektöre ve firmaya göre (öneri; **denenmedi**)
+
+Sahibinin gerekliliği (G28): sayma kuralları sektöre ya da firmaya göre ayarlanabilmeli. Bugün üç katman var ve yalnız ilki kullanıcının: akışın tanımı (dosya, yeniden onayla değişir), iki ayar (`flows.min_group`, `flows.storage_path`) ve kodda sabit duran sayma kuralları ile denetim eşikleri.
+
+Önerilen yapı:
+
+```mermaid
+flowchart LR
+  V["varsayılanlar<br/>(bugünkü kurallar)"] --> S["sektör ön ayarı<br/>(adlandırılmış, dosya)"]
+  S --> F["firmanın ön ayarı<br/>(kendi klasöründe)"]
+  F --> T["tanımdaki rules<br/>(akışa özel)"]
+  T --> C["çözülmüş kurallar<br/>onayın özetinde"]
+  C --> Q["sayı sorguları<br/>ve denetimler"]
+```
+
+İlkeler:
+
+1. **Ayar tanımın parçasıdır.** Çözülmüş kurallar onayın özetine girer; kural değişince akış yeniden onaylanır. Hiçbir ayar, onaylı bir akışın sayılarını kendiliğinden değiştirmez (ADR 13 ve ADR 18'in kapısı).
+2. **Ön ayar bir kısayoldur, bağ değil.** Tanım `preset: <ad>` der ve üstüne yazabilir; onay, ön ayarın adını ve o andaki çözülmüş değerleri saklar. Ön ayar dosyası sonradan değişirse onaylı akış eski değerleriyle kalır, `flow check` farkı söyler.
+3. **Her ayarın kapalı bir değer kümesi var.** Serbest ifade ya da kod yok (izinli listenin dersi). Her değerin iki dünyada elle hesaplanmış sayıları ve onu tutan bir testi olur; sayısı elle çıkarılmamış bir değer eklenmez.
+4. **Varsayılan bugünkü davranıştır.** `rules` yazmayan tanım bugünkü sayıları verir; iki dünyanın `expected.yaml`'ı değişmez.
+5. **Görünür.** `GET /flows/{ad}` ve ekran, yürürlükteki kuralları ve hangi ön ayardan geldiklerini gösterir: aynı adlı iki sayı farklı kurallarla hesaplanmışsa bu okunabilmeli.
+6. **Denetim eşikleri kurulumun ayarıdır** (`settings.flows.checks.*`), sayıların anlamını değiştirmedikleri için özetin dışında.
+
+İlk aday ayarlar (her biri bugüne kadar varsayılanla alınmış bir karar):
+
+| Ayar | Değerler (ilk yazılan bugünkü) | Kim ister |
+|---|---|---|
+| Tarihli aşamaya hangi belgeyle girilir | ilk / son | üretim ve lojistik: teslim son sevkiyatla biter |
+| Paylaşılan belge | satırın payıyla / eşit / bölmeden | danışmanlık, proje işleri |
+| Geri tarihli giriş | düşer / veri sırasıyla kalır | kayıtları sonradan giren firmalar |
+| Yalnız gün tutan vade | günün başı / günün sonu | tahsilat |
+| Vade toleransı | 0 gün / N gün | sektörün ödeme alışkanlığı |
+| Zaten durulan aşamaya giriş | sayılmaz / sayılır | her kayıtta günlük satırı yazan ürünler |
+| Süre | geçen zaman / takvim günü / iş günü (firmanın takvimi) | iş günü: sonraya; takvim ister |
+| Denetim eşikleri | beşte bir uyarı, yarı dur | kurulum |
+
+Bu bir öneridir ve **hiçbiri denenmedi**: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
+
 ## 6. Gereklilikler (varsayımların dışında)
 
 İsteğin kendisinde olmayan ama onsuz çalışmayacak olanlar. "Kanıt" sütunu §2 ya da §3'e işaret eder.
@@ -616,6 +655,7 @@ Denenmedi: imajın kendisi (CI'da duman testi gösterecek); bir okumanın kayna�
 | G25 | **Superset'te önbellek koruması** | Varsayılan ayarla ikinci kullanıcı birincinin satırlarını aldı (§3b) | `CACHE_IMPERSONATION` ve bağlantıda `impersonate_user` birlikte. Truejoin yayından önce ikisini de sınar, tutmuyorsa yayınlamaz. A3.4 |
 | G26 | **Sürücü ayrı bir dağıtım** | İki ürün aynı Python ortamına kurulamıyor (§3b) | `truejoin`'i içe aktarmayan, SQLAlchemy 1.4 ile çalışan küçük paket; Superset'in ortamına kurulur; Apache-2.0. A3.3 |
 | G27 | **Superset için motor tanımı ve kolon tipleri** | Zaman dilimi ve tarih işlevleri motora özgü SQL ister; `/olap/query` cevabı tip taşımıyor. İkisi de denenmedi | Sürücüyle birlikte bir motor tanımı; cevapta kolon tipleri. A3.3 |
+| G28 | **Sektöre ve firmaya göre ince ayar** (sahibi, 2026-12-22) | Sayma kuralları ve denetim eşikleri kodda sabit: "ilk belge", "günün başı", "beşte bir uyarır" gibi her seçim tek bir varsayılan. Sektörler ayrışıyor (üretimde teslim son sevkiyatla, perakendede ilkiyle biter; vade toleransı firmadan firmaya değişir) | Ayar akışın **tanımına** yazılır ve onayın özetine girer; sektör için adlandırılmış ön ayarlar, firma için kendi ön ayarı; her ayarın kapalı bir değer kümesi ve elle hesaplanmış sayıları olur (§5.11). Varsayılanlar bugünkü sayıları değiştirmez |
 
 ## 7. Riskler
 
