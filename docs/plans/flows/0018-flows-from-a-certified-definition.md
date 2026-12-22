@@ -57,6 +57,10 @@ profile is. Nothing is drawn from a definition nobody certified.
    and becomes a question for whoever certifies.
 8. **Layout is computed on the server and kept with the definition.** A new
    stage is placed among the old ones; the old ones stay where they were.
+   No layout library is shipped. ELK, the one it was measured against, is
+   under EPL-2.0 or GPL-3.0-or-later and is not used: only code under a
+   permissive licence (Apache-2.0, MIT, BSD, ISC) goes into the package or
+   the console's vendored files. dagre (MIT) is the fallback.
 9. **Looking into a stage opens its published dashboard in a frame, with a
    guest token** that carries the caller's row rules as conditions. A caller
    with masked columns is not offered it. The panel says that Superset reads

@@ -64,7 +64,7 @@ Konsolun CSP'si harfi harfine kopyalanmış bir sayfada, kütüphaneler `npm pac
 
 1. ELK ve dagre CSP'ye uyuyor, ama 1.000 düğümde ikisi de saniyeler sürüyor: yerleşim her veri gelişinde yeniden hesaplanamaz.
 2. Yeniden yerleşim düğümleri yerinden oynatıyor. "Şema veriye göre şekillensin" isteği yerleşimi baştan hesaplayarak karşılanamaz: konumlar saklanır, yeni düğüm var olanların arasına yerleştirilir (G11). `INTERACTIVE` seçeneklerini yalnız bir kez, bir biçimde denedim; daha iyi ayarı olabilir.
-3. **Yerleşim sunucuda hesaplanabilir.** Düz bir katmanlı yerleşim ELK'nın kesişme sayısına %0–23 yaklaşıyor, milisaniyeler sürüyor, Python'da sınanıyor ve vendor dosyası gerektirmiyor. Sınırı: denediğim çizgelerde kenarlar yalnız komşu katmanlar arasındaydı; geri dönen kenar (iade, yeniden açılma) ve katman atlayan kenar denenmedi. Öneri: yerleşim `domain/flows/layout.py`'de; gerçek akışlarda yetmezse ELK yedek (A2.1 bunu ölçer).
+3. **Yerleşim sunucuda hesaplanabilir.** Düz bir katmanlı yerleşim ELK'nın kesişme sayısına %0–23 yaklaşıyor, milisaniyeler sürüyor, Python'da sınanıyor ve vendor dosyası gerektirmiyor. Sınırı: denediğim çizgelerde kenarlar yalnız komşu katmanlar arasındaydı; geri dönen kenar (iade, yeniden açılma) ve katman atlayan kenar denenmedi. Öneri: yerleşim `domain/flows/layout.py`'de. ELK kullanılmaz (sahibin kararı, 2026-12-22; G18); gerçek akışlarda yetmezse yedek dagre'dir (MIT), A2.1 bunu ölçer.
 4. 1.000 jetona kadar SVG de Canvas da 60 fps veriyor; 5.000'de ikisi de düşüyor ve bu ortamda aralarında fark yok. Canvas'a geçmek için elimde kanıt yok: ilk sürüm SVG (ontoloji ekranıyla aynı dil), jeton sayısı sınırlı.
 5. Cytoscape ve ECharts'ın HTML ipucu CSP'yi gevşetmeden giremez.
 6. Canlı değer için `fetch` ile okunan olay akışı çalışıyor; `EventSource` konsolun kimlik doğrulamasıyla çalışmıyor.
@@ -76,6 +76,7 @@ Konsolun CSP'si harfi harfine kopyalanmış bir sayfada, kütüphaneler `npm pac
 - **Sürüm:** depo Superset 6.1.0 ile sınandı; Apache'nin yayın kataloğunda tarihi 2026-05-13. Dış araştırma raporuna göre 7.0.0 üçüncü sürüm adayında ([etiket](https://github.com/apache/superset/releases/tag/7.0.0rc3)) ve tek grafiğin misafir jetonuyla gömülmesi henüz açık bir PR ([apache/superset#43769](https://github.com/apache/superset/pull/43769)). Bu ikisini kendim doğrulamadım; plan 6.1.0'a ve dashboard gömmeye dayanır.
 - **Değişiklik günlüğü tutan ürünler** (`history` türü için, aynı rapordan): Odoo izlenen alanların eski ve yeni değerini `mail_tracking_value`'da, ERPNext "Track Changes" açık belgelerin farkını `tabVersion`'da tutuyor. İkisi de her kurulumda açık değil ve Odoo'da silinen kaydın günlüğü de siliniyor: varlığı varsayılmaz, veriden bakılır ve sorulur.
 - **OCEL 2.0** (nesne merkezli olay günlüğü, RWTH Aachen, 2023): olay–nesne ve nesne–nesne ilişkilerini ve nesne özniteliklerinin zamanla değişimini taşır; ilişkisel, XML ve JSON biçimleri var. ([belirtim](https://arxiv.org/abs/2403.01975)) Akış tanımının kavramları bununla örtüşecek biçimde seçildi (§5.1); OCEL dışa aktarımı kapsamda değil.
+- **Bu planın eklediği çalışma zamanı bağımlılığı yok.** Dayandıkları: Truejoin'in kendisi (Apache-2.0), DuckDB (MIT), Carbon web components (Apache-2.0) ve IBM Plex (OFL), ikisi de zaten `vendor/` altında; dışarıda Apache Superset (Apache-2.0). Yerleşim kendi kodumuz.
 - Kütüphane sürüm ve lisansları npm kaydından (2026-12-22): ELK `elkjs` 0.12.2 **EPL-2.0 OR GPL-3.0-or-later**; dagre `@dagrejs/dagre` 3.1.5 MIT; Cytoscape 3.35.1 MIT; ECharts 6.1.0 Apache-2.0; d3 7.9.2 ISC; `@xyflow/react` 13.1.0 MIT (React ister).
 
 ## 5. Tasarım
@@ -242,7 +243,7 @@ Bağımlılık kuralı aynı test tarafından denetlenir; `flows` ayrılmış ve
 | G15 | **Geç ve SLA tanımı** | Veri neyin "geç" olduğunu söylemez | `late` kişiden gelir (`evidence: human`); yoksa renk yok |
 | G16 | **Silinen ve geriye dönük değişen kayıtlar** | Tarih filigranıyla okuma bunları görmez | Her N yenilemede tam yeniden hesap; fark çıkarsa `snapshot` |
 | G17 | **Paketleme** | Konsolun yeni dosyaları tekerleğe ve çevrimdışı imaja girmeli | `test_packaging`; bir kütüphane vendor edilirse `vendor/README.md` satırı, yenileme betiği, lisans dosyası |
-| G18 | **Yedek kütüphanenin lisansı** (yalnız ELK'ya dönülürse) | `elkjs` EPL-2.0 OR GPL-3.0-or-later; proje Apache-2.0 | Değiştirilmeden, lisans dosyasıyla vendor edilir; dagre (MIT) öteki yedek. Hukuki görüş değildir |
+| G18 | **Yalnız izin verici açık kaynak lisans** (sahibin kararı, 2026-12-22) | Proje Apache-2.0; `elkjs` EPL-2.0 OR GPL-3.0-or-later (açık kaynak, ama copyleft) | Pakete ve `vendor/` altına yalnız Apache-2.0, MIT, BSD ya da ISC lisanslı kod girer (yazı tipleri OFL). ELK ürüne girmez; denemede yalnız karşılaştırma ölçüsü olarak kaldı. Yedek dagre (MIT) |
 | G19 | **İki dil ve kılavuz** | Depo kuralı | `tr.js`, `guide.js`, `docs/docs/flows.md`, README satırı ("deneysel"), `llms.txt`, CHANGELOG aynı PR'da |
 | G20 | **Hareketi azalt ve klavye** | Animasyon tek anlatım yolu olamaz | §5.6 |
 | G21 | **Yazma yeri** | Çalışma zamanı yalnız `/app/{catalogs,data,logs}` ve `/tmp`'ye yazar | `flows.storage_path` bunların altında; Helm'de kalıcı birim |
