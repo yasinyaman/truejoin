@@ -274,7 +274,7 @@ Deneme: `spike/measures/trial.py` her sorguyu tanımdan kurar (yalnız DuckDB le
 
 1. Bir nesne kendi `counts` koşulları tutuyorsa sayılır; bir belge izlenen nesneyi ancak yoldaki her nesne sayılıyorsa taşır.
 2. Tarihli aşamaya (`milestones`, `chain`) bir kez girilir: sayılan belgelerden **ilkinin** anında. Günlük aşamasına, öyle diyen her satırda girilir.
-3. Tarihli bir giriş, daha ilerideki bir aşamaya aynı anda ya da daha önce girilmişse düşer: tarih nesneyi yalnız ileri götürür. Günlük girişi hiç düşmez.
+3. Tarihli bir giriş, daha ilerideki **tarihli** bir aşamaya aynı anda ya da daha önce girilmişse düşer: tarih nesneyi yalnız ileri götürür. Günlük girişi hiç düşmez ve hiçbir girişi düşürmez. (İlk yazımda "tarihli" sözü yoktu; deneme zaten yalnız tarihlilere bakıyordu, üretici yazılırken fark edildi: sözüne uyulsa kaybedilen bir fırsatın sonraki teklifi düşerdi.)
 4. Kalan girişler zaman sırasıyla nesnenin yoludur: bir aşamadan, sonrakine girdiği an çıkar. Aynı anda iki giriş varsa tanımda önce gelen aşama öncedir.
 
 | Koşu | Sonuç | Kanıt |
@@ -287,6 +287,8 @@ Deneme: `spike/measures/trial.py` her sorguyu tanımdan kurar (yalnız DuckDB le
 Kural 2 ilk koşuda **hiçbir** sayıyı değiştirmedi: A1.0'ın verisi ilk ile son belgeyi ayırmıyordu (kısmi sevkiyatın iki teslimi de aynı aydaydı). Tedarik dünyasına okuma anından sonraya düşen bir teslim satırı eklendi (`OUT27`); elle çıkarılmış sayıların hiçbiri değişmedi, kural artık 5 kümeyi taşıyor.
 
 Ölçülerin tanımı (denemede böyle kuruldu): stok, `at` anından önce girilmiş ve henüz çıkılmamış; giriş ve çıkış, pencerenin içinde (başı dahil, sonu hariç); geçiş, çıkışların gittiği yere göre dökümü; tutar, stoktaki nesnelerin ölçüsü (başka nesnedeyse yol boyunca toplanır, yoksa sıfır); süre, bir aşamadan sonrakine geçen gün, bütün geçişler üzerinden ortanca; geç payı, aşamaya girenlerde giriş anının `late.after` kolonundan (başka nesnedeyse yoldakilerin en erkeninden) sonra olduğu pay.
+
+Üretici yazılırken (A1.2) denemenin göstermediği iki şey çıktı, ikisi de sahibin kararına açık: başka nesnedeki ölçü denemede bir belgeyi ona varan **satır sayısı kadar** topluyordu (dünyaların tek ölçüsünde görünmüyor); üretici her belgeyi izlenen nesne başına bir kez toplar. Geç payında deneme, karşılaştırılacak belgesi olmayan girişi dışarıda bırakıyordu; üretici yukarıdaki tanıma uyar (paydada, geç değil). Ayrıntı ve öteki açık noktalar `GUNLUK.md`, A1.2 girişinde.
 
 Denenmedi: DuckDB dışındaki lehçeler (ortanca ve gün farkı her motorda ayrı yazılır), anların parametre olarak bağlanması, ifadelerin izinli listeden geçmesi, aynı ana düşen iki giriş (kural 4'ün ikinci cümlesi veride yok), yüzde 90 (dünyalarda yalnız ortanca var), büyük veri.
 
