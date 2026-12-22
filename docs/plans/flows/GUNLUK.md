@@ -5,7 +5,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | Dal | Görev | Durum |
 |---|---|---|
 | `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | deneme ve yapım bitti; PR açılmadı; MySQL testi CI'da koşacak |
-| `feat/a0.2-adr-18-accepted` | A0.1 ve A0.2: onaylar, ADR 18 kabul | PR açık |
+| `feat/a0.2-adr-18-accepted` | A0.1 ve A0.2: onaylar, ADR 18 kabul | `main`'de (PR #21) |
 | `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | `main`'de (PR #20); MySQL testi CI'da geçti |
 | `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | `main`'de (PR #19); MySQL testi CI'da geçti |
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
