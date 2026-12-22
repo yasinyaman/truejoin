@@ -18,6 +18,21 @@ from tests.flows.adapters.test_flow_decisions import (
     deliveries,
     sharing,
 )
+from tests.flows.adapters.test_same_day import (
+    CASES,
+    EVERY_SAVE,
+    ORDERS,
+    PATHS,
+    RECORDS,
+    SHIPPED_THAT_DAY,
+    TICKETS,
+    Told,
+    alone,
+    anyhow,
+    follows_the_paths,
+    holds_to_the_rules,
+    records,
+)
 from tests.flows.support import (
     CHECKS_BY_HAND,
     check_flow,
@@ -106,3 +121,42 @@ async def test_the_customer_world_on_mysql(mysql_gateway):
 
 async def test_the_checks_of_the_customer_world_on_mysql(mysql_gateway):
     await _checked(load_world("musteri"), mysql_gateway)
+
+
+async def test_the_same_day_cases_go_the_way_worked_out_by_hand_on_postgresql(pg_gateway):
+    rows, database = records(CASES), Speaking(pg_gateway)
+    await database.hold(rows)
+    try:
+        for name, path in PATHS.items():
+            await follows_the_paths(Told(database, alone(name)), [path])
+        assert (await Told(database, alone("unchanged_rows"))("days"))["open > lost"] == 3
+    finally:
+        await database.forget(rows)
+
+
+async def test_entries_nobody_chose_are_counted_as_the_rules_say_on_postgresql(pg_gateway):
+    made, database = anyhow(seed=0), Speaking(pg_gateway)
+    await database.hold(records(made))
+    try:
+        await holds_to_the_rules(Told(database, RECORDS), made)
+    finally:
+        await database.forget(records(made))
+
+
+async def test_an_order_shipped_that_day_and_a_ticket_saved_twice_on_postgresql(pg_gateway):
+    database = Speaking(pg_gateway)
+    await database.hold(SHIPPED_THAT_DAY)
+    await database.hold(EVERY_SAVE)
+    try:
+        told = Told(database, ORDERS)
+        assert await told("inflow") == {"placed": 5, "shipped": 4}
+        first_days = {"from": "2026-06-01", "to": "2026-06-06"}
+        assert await told("transitions", **first_days) == {"placed > shipped": 3}
+        assert await told("days", **first_days) == {"placed > shipped": 0}
+        assert await told.order_holds() == {"placed": (5, 0), "shipped": (4, 0)}
+        told = Told(database, TICKETS)
+        assert await told("transitions") == {"opened > waiting": 2, "waiting > closed": 1}
+        assert (await told("days"))["waiting > closed"] == 3
+    finally:
+        await database.forget(SHIPPED_THAT_DAY)
+        await database.forget(EVERY_SAVE)

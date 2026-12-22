@@ -1,0 +1,146 @@
+# The build of rules 3 to 5: what was run before it (b59c695) and after it, on one machine, 2026-12-22.
+# Two cores, times in this machine's noise: the same figure moved by a third between two runs.
+
+## docs/plans/flows/spike/sameday/measure.py, before
+writing
+  supply-chain    figures    8 statements    43998 characters     174.0 ms
+  supply-chain    checks    11 statements    45303 characters     205.3 ms
+  lead-to-payment figures   11 statements    50254 characters     187.7 ms
+  lead-to-payment checks    16 statements    43674 characters     270.5 ms
+the worlds' figures, a round of all of them
+  supply-chain    DuckDB         128.3 ms
+  supply-chain    PostgreSQL       7.6 ms
+  lead-to-payment DuckDB         290.1 ms
+  lead-to-payment PostgreSQL       8.9 ms
+the grown case, 50000 records
+  DuckDB     counted            52.8 ms
+  DuckDB     stock              85.5 ms
+  DuckDB     inflow             85.8 ms
+  DuckDB     outflow            92.2 ms
+  DuckDB     transitions        83.6 ms
+  DuckDB     amount.worth       90.8 ms
+  DuckDB     days               81.7 ms
+  DuckDB     order_holds        47.1 ms
+  DuckDB     all               619.5 ms
+  PostgreSQL counted           450.8 ms
+  PostgreSQL stock             533.5 ms
+  PostgreSQL inflow            386.7 ms
+  PostgreSQL outflow           549.2 ms
+  PostgreSQL transitions       690.3 ms
+  PostgreSQL amount.worth      583.8 ms
+  PostgreSQL days              470.4 ms
+  PostgreSQL order_holds       312.7 ms
+  PostgreSQL all              3977.5 ms
+
+## after
+writing
+  supply-chain    figures    8 statements    51761 characters     134.3 ms
+  supply-chain    checks    11 statements    50347 characters     237.8 ms
+  lead-to-payment figures   11 statements    59520 characters     230.8 ms
+  lead-to-payment checks    16 statements    49015 characters     197.7 ms
+the worlds' figures, a round of all of them
+  supply-chain    DuckDB         127.4 ms
+  supply-chain    PostgreSQL       5.1 ms
+  lead-to-payment DuckDB         256.8 ms
+  lead-to-payment PostgreSQL       9.9 ms
+the grown case, 50000 records
+  DuckDB     counted           171.7 ms
+  DuckDB     stock             225.6 ms
+  DuckDB     inflow            220.4 ms
+  DuckDB     outflow           229.6 ms
+  DuckDB     transitions       224.2 ms
+  DuckDB     amount.worth      220.0 ms
+  DuckDB     days              210.8 ms
+  DuckDB     order_holds        60.7 ms
+  DuckDB     all              1563.1 ms
+  PostgreSQL counted          1077.9 ms
+  PostgreSQL stock            1186.1 ms
+  PostgreSQL inflow           1079.2 ms
+  PostgreSQL outflow          1182.0 ms
+  PostgreSQL transitions      1179.1 ms
+  PostgreSQL amount.worth      870.3 ms
+  PostgreSQL days              871.2 ms
+  PostgreSQL order_holds       313.1 ms
+  PostgreSQL all              7759.0 ms
+
+## after, as first written: where a day stands found by a join of the step with itself.
+## The figures were right. Stopped by the time limit of the run (400 s) after three of the grown case's figures.
+writing
+  supply-chain    figures    8 statements    51097 characters     199.8 ms
+  supply-chain    checks    11 statements    49932 characters     330.1 ms
+  lead-to-payment figures   11 statements    58773 characters     251.7 ms
+  lead-to-payment checks    16 statements    48600 characters     268.5 ms
+the worlds' figures, a round of all of them
+  supply-chain    DuckDB         192.7 ms
+  supply-chain    PostgreSQL       6.6 ms
+  lead-to-payment DuckDB         251.2 ms
+  lead-to-payment PostgreSQL       7.5 ms
+the grown case, 50000 records
+  DuckDB     counted         60835.4 ms
+  DuckDB     stock           50252.6 ms
+  DuckDB     inflow          52301.8 ms
+
+## the review's s1_same_day.py, before
+[postgres]
+   ('counted', None) [(5,)]
+   ('stock', None) [('placed', 1), ('shipped', 4)]
+   ('inflow', None) [('placed', 2), ('shipped', 4)]
+   ('outflow', None) [('placed', 1)]
+   ('transitions', None) [('placed', 'shipped', 1)]
+   ('days', None) [('placed', 'shipped', 5.0)]
+[mysql] same as first
+[tsql] same as first
+[oracle] same as first
+{('has_objects', None): [(5, 'placed', 2), (5, 'shipped', 4)], ('order_holds', None): [('placed', 5, 3), ('shipped', 4, 0)]}
+
+## after
+(DuckDB has no TRUNC of a timestamp: given one, as the tests give it, for the Oracle text)
+[postgres]
+   ('counted', None) [(5,)]
+   ('stock', None) [('placed', 1), ('shipped', 4)]
+   ('inflow', None) [('placed', 5), ('shipped', 4)]
+   ('outflow', None) [('placed', 4)]
+   ('transitions', None) [('placed', 'shipped', 4)]
+   ('days', None) [('placed', 'shipped', 0.0)]
+[mysql] same as first
+[tsql] same as first
+[oracle] same as first
+{('has_objects', None): [(5, 'placed', 5), (5, 'shipped', 4)], ('order_holds', None): [('placed', 5, 0), ('shipped', 4, 0)]}
+
+## the review's s7_same_day_world.py, before
+== dates apart: certified
+   inflow {'new': 2.0, 'open': 2.0, 'quoted': 3.0, 'ordered': 2.0, 'invoiced': 1.0, 'paid': 2.0, 'lost': 1.0, 'cancelled': 1.0}
+   moves {'open > quoted': 3.0, 'invoiced > paid': 2.0, 'open > lost': 1.0, 'ordered > invoiced': 1.0, 'new > open': 1.0, 'ordered > cancelled': 1.0, 'quoted > ordered': 2.0, 'lost > open': 1.0}
+   median_days {'open > quoted': 6.583333333333333, 'invoiced > paid': 10.5, 'open > lost': 32.0, 'ordered > invoiced': 14.0, 'new > open': 6.041666666666667, 'ordered > cancelled': 16.416666666666668, 'quoted > ordered': 6.5, 'lost > open': 14.0}
+== same day: certified
+   inflow {'new': 2.0, 'open': 2.0, 'quoted': 3.0, 'ordered': 1.0, 'paid': 2.0, 'lost': 1.0, 'cancelled': 1.0}
+   moves {'invoiced > paid': 1.0, 'open > lost': 1.0, 'open > quoted': 3.0, 'ordered > cancelled': 1.0, 'lost > open': 1.0, 'quoted > ordered': 1.0, 'new > open': 1.0, 'quoted > paid': 1.0}
+   median_days {'invoiced > paid': 14.0, 'open > lost': 32.0, 'open > quoted': 6.583333333333333, 'ordered > cancelled': 16.416666666666668, 'lost > open': 14.0, 'quoted > ordered': 7.0, 'new > open': 6.041666666666667, 'quoted > paid': 6.0}
+
+## after
+== dates apart: certified
+   inflow {'new': 2.0, 'open': 2.0, 'quoted': 3.0, 'ordered': 2.0, 'invoiced': 1.0, 'paid': 2.0, 'lost': 1.0, 'cancelled': 1.0}
+   moves {'open > quoted': 3.0, 'invoiced > paid': 2.0, 'open > lost': 1.0, 'ordered > invoiced': 1.0, 'new > open': 1.0, 'ordered > cancelled': 1.0, 'quoted > ordered': 2.0, 'lost > open': 1.0}
+   median_days {'open > quoted': 6.583333333333333, 'invoiced > paid': 10.5, 'open > lost': 32.0, 'ordered > invoiced': 14.0, 'new > open': 6.041666666666667, 'ordered > cancelled': 16.416666666666668, 'quoted > ordered': 6.5, 'lost > open': 14.0}
+== same day: certified
+   inflow {'new': 2.0, 'open': 2.0, 'quoted': 3.0, 'ordered': 2.0, 'invoiced': 1.0, 'paid': 2.0, 'lost': 1.0, 'cancelled': 1.0}
+   moves {'open > lost': 1.0, 'open > quoted': 3.0, 'invoiced > paid': 2.0, 'ordered > invoiced': 1.0, 'ordered > cancelled': 1.0, 'lost > open': 1.0, 'quoted > ordered': 2.0, 'new > open': 1.0}
+   median_days {'open > lost': 32.0, 'open > quoted': 6.583333333333333, 'invoiced > paid': 7.0, 'ordered > invoiced': 0.0, 'ordered > cancelled': 16.416666666666668, 'lost > open': 14.0, 'quoted > ordered': 6.5, 'new > open': 6.041666666666667}
+
+## the review's s6_log.py, before
+[postgres]
+   ('counted', None) [(2,)]
+   ('stock', None) [('closed', 1), ('waiting', 1)]
+   ('inflow', None) [('closed', 1), ('opened', 2), ('waiting', 4)]
+   ('outflow', None) [('opened', 2), ('waiting', 3)]
+   ('transitions', None) [('opened', 'waiting', 2), ('waiting', 'closed', 1), ('waiting', 'waiting', 2)]
+   ('days', None) [('opened', 'waiting', 0.6041666666666667), ('waiting', 'closed', 1.0), ('waiting', 'waiting', 1.0)]
+
+## after
+[postgres]
+   ('counted', None) [(2,)]
+   ('stock', None) [('closed', 1), ('waiting', 1)]
+   ('inflow', None) [('closed', 1), ('opened', 2), ('waiting', 2)]
+   ('outflow', None) [('opened', 2), ('waiting', 1)]
+   ('transitions', None) [('opened', 'waiting', 2), ('waiting', 'closed', 1)]
+   ('days', None) [('opened', 'waiting', 0.6041666666666667), ('waiting', 'closed', 3.0)]

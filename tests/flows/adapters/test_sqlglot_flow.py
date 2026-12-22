@@ -11,7 +11,15 @@ from sqlglot import exp
 
 from bench.discovery.worlds import ENGINE_OF
 from tests.dashboards.adapters.test_sqlglot_dataset import ATTACKS
-from tests.flows.support import EVER, WORLDS, BindingDuckDb, ask, check_flow, load_world
+from tests.flows.support import (
+    EVER,
+    WORLDS,
+    BindingDuckDb,
+    ask,
+    check_flow,
+    load_world,
+    speaking,
+)
 from truejoin.adapters.outbound.db.params import bind_named_params
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.domain.flows.flow import Flow
@@ -71,8 +79,7 @@ async def test_every_figure_comes_out_as_worked_out_by_hand(name, flow) -> None:
 async def test_the_text_for_the_other_engines_asks_the_same_question(dialect) -> None:
     # Read by DuckDB, not by the engine: it shows what the statement says, not that it runs there.
     world = load_world("tedarik")
-    database = BindingDuckDb.holding(world)
-    database.dialect = dialect
+    database = speaking(BindingDuckDb.holding(world), dialect)
     compiled = compiler.compile(changed(world.flow, dialect=dialect))
     at, window = {"at": world.expected["moments"]["as_of"]}, world.expected["windows"]["june"]
 
@@ -102,8 +109,7 @@ async def test_the_text_for_the_other_engines_asks_the_same_question(dialect) ->
 @pytest.mark.parametrize("dialect", ["tsql", "oracle"])
 async def test_a_divided_amount_asks_the_same_question_in_the_other_engines(dialect) -> None:
     async def got(world, flow, figure, of, **moments):
-        database = BindingDuckDb.holding(world)
-        database.dialect = dialect
+        database = speaking(BindingDuckDb.holding(world), dialect)
         compiled = compiler.compile(changed(flow, dialect=dialect))
         return {
             k: float(v)
@@ -136,7 +142,7 @@ async def test_a_divided_amount_asks_the_same_question_in_the_other_engines(dial
     assert await got(world, flow, "amount", "sent", **now) == {"delivered": 4, "returned": 1}
 
 
-# -- the four rules --------------------------------------------------------------------
+# -- the rules -------------------------------------------------------------------------
 
 
 async def test_rule_1_a_document_carries_only_when_every_object_on_its_way_counts() -> None:
@@ -193,9 +199,12 @@ async def test_rule_3_a_date_only_moves_an_object_forward() -> None:
     approved = "UPDATE purchase_order SET date_approve = '{}' WHERE name = 'P008'"
     earlier = Asked("tedarik", approved.format("2026-05-27 08:00:00"))
     assert (await earlier("inflow", "may"))["approved"] == 4
-    # At the very moment it was received: the further stage has it.
+    # At the very moment it was received nothing says which came first, and it was approved;
+    # an hour later that day, it was received by then.
     same = Asked("tedarik", approved.format("2026-05-29 08:00:00"))
-    assert (await same("inflow", "may"))["approved"] == 3
+    assert (await same("inflow", "may"))["approved"] == 4
+    later = Asked("tedarik", approved.format("2026-05-29 09:00:00"))
+    assert (await later("inflow", "may"))["approved"] == 3
     # The order of the stages is what "further" means.
     flow = Asked("tedarik").world.flow
     stages = [s.model_dump() for s in flow.stages]

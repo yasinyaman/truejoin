@@ -608,6 +608,19 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Flows: stages on one day are all counted, and a log row that changes nothing
+  is no entry. Figures change without a new certification.** An order invoiced
+  and paid the day it was placed was counted as paid only: a date was dropped by a
+  further stage of the same day, and `order_holds` could stop such a flow. Now
+  only a further stage entered *before* it drops a date, by the day where either
+  keeps only the day. A date stands in its day after the last timed entry of an
+  earlier stage. A log row that says the stage the object already stands in no
+  longer splits its stay, and no move `waiting > waiting` is reported. A flow
+  certified by an earlier version stays certified (same digest, same
+  fingerprint) and gives the new figures from its next read on: where stages
+  fall on one day or a log repeats itself, its counts, moves, median days and
+  amounts differ from before. A moment at exactly midnight is read as a day
+  ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Discovery reads the approved catalog.** `dashboard auto` and the console's
   Dashboards page read Truejoin's catalog of the database when it is approved:
   a relationship it verified links tables the database declares no key between
