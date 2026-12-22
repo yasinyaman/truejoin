@@ -266,6 +266,30 @@ Hepsi kaynakta, tek satır ya da kova başına tek satır dönen toplam sorgular
 
 **Hakem:** akışın kendi mutabakatı. Bir pencerede `giriş − çıkış = stok farkı` her aşamada tutmalı; aşamaların stok toplamı sayılan nesne sayısına eşit olmalı. Tutmuyorsa eksik bir aşama ya da yanlış bir koşul vardır; kontrol `stop` der (§5.9).
 
+#### Sayma kuralları ve denemesi (A1.2'den önce, 2026-12-22)
+
+İki dünyanın hakem sorguları elle, dünya dünya yazıldı ve birbirine benzemiyor (biri kendine join, öteki pencere fonksiyonu). Üretici ise her tanımdan aynı kurallarla sorgu çıkarmak zorunda. Soru: tek bir kural kümesi, yalnız tanıma bakarak, elle çıkarılmış bütün sayıları verir mi?
+
+Deneme: `spike/measures/trial.py` her sorguyu tanımdan kurar (yalnız DuckDB lehçesi, anlar metne yazılı; üretici değil), dünyada çalıştırır ve `expected.yaml` ile karşılaştırır.
+
+1. Bir nesne kendi `counts` koşulları tutuyorsa sayılır; bir belge izlenen nesneyi ancak yoldaki her nesne sayılıyorsa taşır.
+2. Tarihli aşamaya (`milestones`, `chain`) bir kez girilir: sayılan belgelerden **ilkinin** anında. Günlük aşamasına, öyle diyen her satırda girilir.
+3. Tarihli bir giriş, daha ilerideki bir aşamaya aynı anda ya da daha önce girilmişse düşer: tarih nesneyi yalnız ileri götürür. Günlük girişi hiç düşmez.
+4. Kalan girişler zaman sırasıyla nesnenin yoludur: bir aşamadan, sonrakine girdiği an çıkar. Aynı anda iki giriş varsa tanımda önce gelen aşama öncedir.
+
+| Koşu | Sonuç | Kanıt |
+|---|---|---|
+| Dört kuralla, üç akış | 34 sayı kümesinin 34'ü elle çıkarılanla aynı (stok üç anda, giriş, çıkış ve geçişler iki ayda, tutar, iki ortanca süre, geç payı, sayılan nesne) | `evidence/measures-trial.txt` |
+| Kural 3 olmadan | 4 küme farklı | `evidence/measures-trial-without-a-rule.txt` |
+| Kural 1 olmadan | 19 küme farklı | aynı dosya |
+| Kural 2 olmadan (ilk yerine son belge) | 5 küme farklı | aynı dosya |
+
+Kural 2 ilk koşuda **hiçbir** sayıyı değiştirmedi: A1.0'ın verisi ilk ile son belgeyi ayırmıyordu (kısmi sevkiyatın iki teslimi de aynı aydaydı). Tedarik dünyasına okuma anından sonraya düşen bir teslim satırı eklendi (`OUT27`); elle çıkarılmış sayıların hiçbiri değişmedi, kural artık 5 kümeyi taşıyor.
+
+Ölçülerin tanımı (denemede böyle kuruldu): stok, `at` anından önce girilmiş ve henüz çıkılmamış; giriş ve çıkış, pencerenin içinde (başı dahil, sonu hariç); geçiş, çıkışların gittiği yere göre dökümü; tutar, stoktaki nesnelerin ölçüsü (başka nesnedeyse yol boyunca toplanır, yoksa sıfır); süre, bir aşamadan sonrakine geçen gün, bütün geçişler üzerinden ortanca; geç payı, aşamaya girenlerde giriş anının `late.after` kolonundan (başka nesnedeyse yoldakilerin en erkeninden) sonra olduğu pay.
+
+Denenmedi: DuckDB dışındaki lehçeler (ortanca ve gün farkı her motorda ayrı yazılır), anların parametre olarak bağlanması, ifadelerin izinli listeden geçmesi, aynı ana düşen iki giriş (kural 4'ün ikinci cümlesi veride yok), yüzde 90 (dünyalarda yalnız ortanca var), büyük veri.
+
 ### 5.5 Canlı değerler
 
 - **Kaynak:** zamanlanmış toplama. `Scheduler` her `flows.refresh_interval` saniyede ölçü sorgularını kaynakta koşturur. CDC varsayılan değil (G3).

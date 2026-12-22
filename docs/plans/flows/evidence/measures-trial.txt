@@ -1,0 +1,4 @@
+tedarik / supply-chain: 16 of 16 figures as worked out by hand
+tedarik / work-orders: 2 of 2 figures as worked out by hand
+musteri / lead-to-payment: 16 of 16 figures as worked out by hand
+every figure came out of the definition

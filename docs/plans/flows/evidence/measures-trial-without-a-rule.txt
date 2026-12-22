@@ -1,0 +1,32 @@
+without rule 3 (dates may move an object back): 4 figure group(s) differ
+    DIFFERS inflow.june
+    DIFFERS outflow.june
+    DIFFERS transitions.june
+    DIFFERS median_days.received > stored
+without rule 1 (a document that does not count still carries the object): 19 figure group(s) differ
+    DIFFERS stock.may_start
+    DIFFERS stock.june_start
+    DIFFERS stock.as_of
+    DIFFERS inflow.may
+    DIFFERS outflow.may
+    DIFFERS transitions.may
+    DIFFERS inflow.june
+    DIFFERS outflow.june
+    DIFFERS transitions.june
+    DIFFERS amount.as_of
+    DIFFERS median_days.received > stored
+    DIFFERS median_days.approved > received
+    DIFFERS late.received
+    DIFFERS stock.as_of
+    DIFFERS inflow.june
+    DIFFERS outflow.june
+    DIFFERS transitions.june
+    DIFFERS amount.as_of
+    DIFFERS late.paid
+without rule 2 (the last document's moment, not the first): 5 figure group(s) differ
+    DIFFERS stock.as_of
+    DIFFERS inflow.june
+    DIFFERS outflow.june
+    DIFFERS transitions.june
+    DIFFERS amount.as_of
+with every rule: 0 figure group(s) differ

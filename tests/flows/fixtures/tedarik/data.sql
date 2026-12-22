@@ -36,13 +36,16 @@ INSERT INTO stock_picking VALUES
     (9,  'IN09', 'incoming', 'done',     '2026-05-19 08:00:00', 9,  NULL, NULL),
     (10, 'IN10', 'incoming', 'assigned', NULL,                  10, NULL, NULL);
 -- Production 1 went out in two deliveries, 21 and 22. Delivery 25 is P005's own.
+-- Production 3 went out again after the reading moment (27): P003 and P004 were delivered
+-- with the first, 24, and a reading that takes the last would not see them delivered yet.
 INSERT INTO stock_picking VALUES
     (21, 'OUT21', 'outgoing', 'done', '2026-05-12 08:00:00', NULL, 1,    NULL),
     (22, 'OUT22', 'outgoing', 'done', '2026-05-20 08:00:00', NULL, 1,    NULL),
     (23, 'OUT23', 'outgoing', 'done', '2026-06-04 08:00:00', NULL, 2,    NULL),
     (24, 'OUT24', 'outgoing', 'done', '2026-06-16 08:00:00', NULL, 3,    NULL),
     (25, 'OUT25', 'outgoing', 'done', '2026-06-08 08:00:00', 5,    NULL, NULL),
-    (26, 'OUT26', 'outgoing', 'done', '2026-06-10 08:00:00', NULL, 5,    NULL);
+    (26, 'OUT26', 'outgoing', 'done', '2026-06-10 08:00:00', NULL, 5,    NULL),
+    (27, 'OUT27', 'outgoing', 'done', '2026-07-06 08:00:00', NULL, 3,    NULL);
 -- Delivery 23 came back: a return is an incoming picking that points at the delivery.
 INSERT INTO stock_picking VALUES
     (31, 'RET31', 'incoming', 'done', '2026-06-18 08:00:00', NULL, NULL, 23);

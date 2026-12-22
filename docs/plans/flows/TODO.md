@@ -83,10 +83,12 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - **Sonraya kalan:** tanımı henüz hiçbir şey okumuyor; tablo ve kolonların şemada olduğunu model bilemez (testte bakılıyor, üründe A1.2). §5.3'ün söylemedikleri `GUNLUK.md`'de; §5.3'e sonradan eklenen üç kuralı (`snapshots` ayrı akışta, `snapshots` aşamasına `late` yok, ölçünün ya da `late.after`'ın okuduğu nesne işe yarar) model de tutuyor.
 
 ### [ ] A1.2 Ölçü SQL üretici (B)
-- `ports/flow_sql.py`, `adapters/outbound/sqlglot_flow.py`. Her ölçü (`ANALIZ.md` §5.4) kaynağın lehçesinde bir toplam SELECT; kova başına bir satır.
-- İfadeler `sqlglot_dataset.py`'nin izinli listesinden geçer; onun saldırı girdileri bu üreticiye de verilir.
-- Dört lehçe için metin; PostgreSQL ve MariaDB'de gerçek çalıştırma. SQL Server ve Oracle yalnız metin (dashboards Faz 4 ile aynı sınır).
-- Bölünen ve birleşen bağlarda çift sayma: bir nesne bir aşamada bir kez sayılır (testi A1.0'ın tuzaklarından).
+- `ports/flow_sql.py`, `adapters/outbound/sqlglot_flow.py`. Dayandığı deneme: `spike/measures/`, `evidence/measures-trial*.txt`; kurallar ve ölçü tanımları `ANALIZ.md` §5.4'ün sonunda. Üretici o dört kuralı uygular; denemenin kodu alınmaz.
+- Her ölçü kaynağın lehçesinde bir toplam SELECT: sayılan nesne, stok, giriş, çıkış, geçişler, tutar, ortanca süre, geç payı; `snapshots` akışında yalnız sayılan ve stok. Anlar ve pencere sınırları **parametredir** (`:at`, `:from`, `:to`), metne yazılmaz; günlükten gelen değerler de (`becomes`).
+- İfadeler (`counts`, `where`, ölçü) `sqlglot_dataset.py`'nin izinli listesinden geçer; onun saldırı girdileri bu üreticiye de verilir. Veritabanının bildirdiği adlar (boşluklu tablo) ADR 15'teki gibi tırnaklanır.
+- Dört lehçe için metin (PostgreSQL, MySQL, T-SQL, Oracle); ortanca ve gün farkı her birinde ayrı. Birim testleri dünyaları DuckDB'de, entegrasyon testleri gerçek PostgreSQL ve MySQL/MariaDB'de çalıştırır (`-m integration`, CI'da koşar). SQL Server ve Oracle yalnız metin (dashboards Faz 4 ile aynı sınır).
+- Ölçüt: üretilen sorgular `expected.yaml`'daki her sayıyı verir (üç akış); üretilen ile elle yazılmış hakem sorgusu aynı sonucu verir; her kural bir testle tutulur (kural çıkarılınca düşen sayı).
+- Yüzde 90 bu görevde yok: dünyalarda yalnız ortanca var; onu taşıyan veri gelince eklenir.
 
 ### [ ] A1.3 Kontroller (O)
 - `domain/flows/checks.py`, `application/flows/checker.py`: `has_objects`, `stages_cover`, `conserved`, `order_holds`, `link_fans`, `small_groups`, `clock_shift` (tek kaynakta da olur: yerel günü değişen an), `excluded_share` (her `counts` koşulunun dışarıda bıraktığı pay).

@@ -4,9 +4,18 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | PR #18 açık (`main`'e) |
+| `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | yerelde |
+| `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.2 öncesi: sayılar tanımdan çıkıyor mu (deneme)
+
+Kural 11. Hakem sorguları elle ve dünya dünya yazılmıştı; üretici tek kural kümesiyle çalışmak zorunda. `spike/measures/trial.py` her sorguyu tanımdan kurdu (yalnız DuckDB) ve `expected.yaml` ile karşılaştırdı: 34 sayı kümesinin 34'ü aynı (`evidence/measures-trial.txt`).
+
+**Kurallar tek tek çıkarıldı** (`spike/measures/without_a_rule.py`): tarihin yalnız ileri götürmesi olmadan 4, yoldaki nesnelerin koşulları olmadan 19 küme bozuluyor. "İlk belge" kuralı ise ilk koşuda hiçbir sayıyı değiştirmedi: A1.0'ın verisi ilk ile son belgeyi ayırmıyordu. Tedarik dünyasına okuma anından sonraya düşen bir teslim eklendi (`OUT27`); elle çıkarılmış sayılar değişmedi (162 test geçti), kural artık 5 kümeyi taşıyor.
+
+**Denenmedi:** öteki lehçeler, parametreler, izinli liste, aynı ana düşen iki giriş, yüzde 90, büyük veri. Hepsi `ANALIZ.md` §5.4'ün sonunda.
 
 ## 2026-12-22 — A1.1'in bulduklarından sonra: denemenin deliği ve üç kural
 
