@@ -1400,8 +1400,9 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   a unit is a bare word. Under that, every finished statement of a flow, and a
   profile's dataset, is read back once, and one that reads a table the
   definition does not name is not handed out.
-  Refused from now on, though harmless: `VARCHAR(MAX)` (and `TEXT` on SQL
-  Server, which is written as that), a type a database defines itself
+  On SQL Server a size may also be the bare word `MAX`, of `VARCHAR`,
+  `NVARCHAR` and `VARBINARY` (and so `TEXT`, which is written as the first).
+  Refused from now on, though harmless: a type a database defines itself
   (`citext`), and a unit written as a string (`EXTRACT('epoch' FROM d)`). A
   certified profile or flow that uses one no longer compiles and has to be
   written otherwise and certified again.

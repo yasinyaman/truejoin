@@ -40,7 +40,7 @@ Dayandığı deneme `spike/allowlist/` (eşikler denemeden önce), sonucu `evide
 
 **Artık reddedilen, zararsız olanlar** (testlerde ve 338 içinde yok; sahibin kararına açık):
 
-- SQL Server'da `VARCHAR(MAX)` ve `MAX` ile yazıldığı için `CAST(x AS TEXT)`: "boy bir sayıdır" kuralı. Yaygın bir yazım; tek sözcük olarak `MAX`'a izin vermek açık doğurmaz.
+- (Kabul ediliyor, sonradan eklendi) SQL Server'da `VARCHAR`, `NVARCHAR` ve `VARBINARY` için boy olarak tırnaksız, tek başına `MAX`; `MAX` ile yazıldığı için `CAST(x AS TEXT)` de. Gerçek SQL Server'da koşmadı.
 - Veritabanının kendi tanımladığı türler (`citext`), yazı olarak verilen birim (`EXTRACT('epoch' FROM d)`), hedef lehçede olmayıp çevrilen yazımlar (MySQL'de `DATE_TRUNC`, T-SQL'de `CURRENT_DATE`).
 - Bunlardan birini taşıyan onaylı bir akış artık okunmaz; söylenen söz ise "şema değişmiş", çünkü parmak izi derlenemeyen tanımı öyle sayıyor. Yanlış yönlendirebilir; değiştirilmedi.
 

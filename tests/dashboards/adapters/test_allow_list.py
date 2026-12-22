@@ -212,6 +212,90 @@ def test_an_ordinary_operand_is_written_as_before(dialect, expression, written) 
     assert held(dialect, expression).sql(dialect=dialect) == written
 
 
+# -- MAX, the one size that is a word --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("expression", "written"),
+    [
+        ("CAST(s AS VARCHAR(MAX))", "CAST(s AS VARCHAR(MAX))"),
+        ("CAST(s AS NVARCHAR(max))", "CAST(s AS NVARCHAR(MAX))"),
+        ("CAST(s AS VARBINARY(MAX))", "CAST(s AS VARBINARY(MAX))"),
+        # sqlglot has one type for the two, and writes it so for T-SQL.
+        ("CAST(s AS TEXT)", "CAST(s AS VARCHAR(MAX))"),
+        ("TRY_CONVERT(NVARCHAR( /* all */ MAX ), s)", "TRY_CONVERT(NVARCHAR(MAX), s)"),
+        # A column may be called that, quoted or not.
+        (
+            "CONCAT([MAX], (MAX), CAST([MAX] AS VARCHAR(MAX)))",
+            "CONCAT([MAX], (MAX), CAST([MAX] AS VARCHAR(MAX)))",
+        ),
+    ],
+)
+def test_sql_server_takes_max_for_a_size(expression, written) -> None:
+    assert held("tsql", expression).sql(dialect="tsql") == written
+    assert held("tsql", written).sql(dialect="tsql") == written
+
+
+def test_a_dataset_with_max_in_it_passes_the_net() -> None:
+    sql = SqlglotDatasetCompiler().compile(_profile("tsql", measure="CAST(l.a AS TEXT)")).sql
+    assert "CAST(l.a AS VARCHAR(MAX)) AS [measure_1]" in sql
+
+
+SUBQUERY = "(SELECT COUNT(*) FROM res_users)"
+NOT_MAX = [
+    # quoted: the parser keeps no trace of the quotes, so the text is asked
+    'CAST(s AS VARCHAR("MAX"))',
+    'CAST(s AS VARCHAR("max"))',
+    "CAST(s AS VARCHAR([MAX]))",
+    "CAST(s AS [VARCHAR]([MAX]))",
+    "CAST(s AS VARCHAR('MAX'))",
+    "TRY_CONVERT(VARBINARY([MAX]), s)",
+    "CAST(a AS VARCHAR(MAX)) + CAST(s AS VARCHAR([MAX]))",
+    "CONCAT(MAX, (MAX), CAST(s AS VARCHAR([MAX])))",
+    # another word, or not alone
+    "CAST(s AS VARCHAR(MIN))",
+    "CAST(s AS VARCHAR(MAXX))",
+    "CAST(s AS VARCHAR(MAX, 1))",
+    "CAST(s AS VARCHAR(1, MAX))",
+    "CAST(s AS VARCHAR(MAX, MAX))",
+    "CAST(s AS VARCHAR(MAX CHAR))",
+    "CAST(s AS VARCHAR(MAX MAX))",
+    'CAST(s AS VARCHAR(MAX "x y"))',
+    "CAST(s AS VARCHAR(MAX + 1))",
+    "CAST(s AS VARCHAR(MAX(1)))",
+    # a type SQL Server has no MAX of
+    "CAST(s AS DECIMAL(MAX))",
+    "CAST(s AS CHAR(MAX))",
+    # SQL shaped around it
+    f'CAST(s AS VARCHAR("MAX)) = {SUBQUERY} OR s = CAST(s AS VARCHAR(MAX")) IS NULL',
+    f"CAST(s AS VARCHAR([MAX)) = {SUBQUERY} OR s = CAST(s AS VARCHAR(MAX])) IS NULL",
+    f"CAST(s AS VARCHAR(MAX [) = {SUBQUERY}])) IS NULL",
+    f'CAST(s AS VARCHAR(MAX, "MAX)) = {SUBQUERY} --")) IS NULL',
+    f"CAST(s AS VARCHAR(MAX)) = {SUBQUERY}",
+    f"CAST(s AS VARCHAR({SUBQUERY}))",
+    "CAST(s AS VARCHAR(MAX)); DROP TABLE res_users",
+]
+
+
+@pytest.mark.parametrize("expression", NOT_MAX)
+def test_nothing_else_is_taken_for_it(expression) -> None:
+    with pytest.raises(DatasetSqlError):
+        held("tsql", expression)
+
+
+@pytest.mark.parametrize("size", ["VARCHAR(MIN)", "DECIMAL(MAX)", "CHAR(MAX)"])
+def test_another_word_or_type_is_refused_before_its_quotes_are_looked_for(size) -> None:
+    with pytest.raises(DatasetSqlError, match="a type's size is a number, not"):
+        held("tsql", f"CAST(s AS {size})")
+
+
+@pytest.mark.parametrize("dialect", ["postgres", "mysql", "oracle"])
+@pytest.mark.parametrize("kind", ["VARCHAR", "NVARCHAR", "VARBINARY"])
+def test_no_other_engine_takes_max(kind, dialect) -> None:
+    with pytest.raises(DatasetSqlError, match="a type's size is a number"):
+        held(dialect, f"CAST(s AS {kind}(MAX))")
+
+
 # -- what was accepted -----------------------------------------------------------------
 
 #: Every distinct expression the dashboards, flows and bench tests had the allow list accept

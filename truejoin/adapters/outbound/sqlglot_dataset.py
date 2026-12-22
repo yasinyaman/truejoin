@@ -28,6 +28,7 @@ from collections.abc import Collection, Mapping
 
 import sqlglot
 from sqlglot import exp
+from sqlglot.tokens import TokenType
 
 from truejoin.domain.dashboards.profile import Join, Profile
 from truejoin.ports.dataset_sql import CompiledDataset, DatasetSqlError, TableFacts
@@ -74,6 +75,10 @@ _EXTRA_NAME = re.compile(r"[a-z][a-z0-9_]{0,40}")
 _BARE_NAME = re.compile(r"[\w$#]+")
 #: A unit, a character set, what a size is counted in.
 _BARE_WORD = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+#: The types SQL Server has with no limit, written with the word MAX for a size.
+_MAX_TYPES = frozenset(
+    {exp.DataType.Type.VARCHAR, exp.DataType.Type.NVARCHAR, exp.DataType.Type.VARBINARY}
+)
 
 
 class SqlglotDatasetCompiler:
@@ -223,6 +228,7 @@ class ExpressionChecker:
         tree = trees[0]
         for node in tree.walk():
             self._allowed(node, place, own)
+        self._max_is_bare(text, tree, place)
         return self._read_back(tree, place, own)
 
     def _read_back(self, tree: exp.Expr, place: str, own: str | None) -> exp.Expr:
@@ -279,7 +285,8 @@ class ExpressionChecker:
     def _type(self, node: exp.DataType | exp.DataTypeParam, place: str) -> None:
         """A type is one the engine has built in, and its size is a number."""
         if isinstance(node, exp.DataTypeParam):
-            if not (isinstance(node.this, exp.Literal) and node.this.is_number):
+            number = isinstance(node.this, exp.Literal) and node.this.is_number
+            if not number and not self._is_max(node):
                 raise DatasetSqlError(
                     f"{place}: a type's size is a number, not {self._shown(node)}"
                 )
@@ -296,6 +303,39 @@ class ExpressionChecker:
             not isinstance(part, exp.DataType | exp.DataTypeParam) for part in node.expressions
         ):
             raise DatasetSqlError(f"{place}: {self._shown(node)} is not a built-in type")
+
+    def _is_max(self, size: exp.DataTypeParam) -> bool:
+        """Whether a size is SQL Server's MAX: alone, of a type that has one."""
+        kind = size.parent
+        return (
+            self._dialect == "tsql"
+            and isinstance(size.this, exp.Var)
+            and size.this.name == "MAX"
+            and size.args.get("expression") is None
+            and isinstance(kind, exp.DataType)
+            and kind.this in _MAX_TYPES
+            and len(kind.expressions) == 1
+        )
+
+    def _max_is_bare(self, text: str, tree: exp.Expr, place: str) -> None:
+        """Every MAX of ``tree`` was written with no quotes, which the parser does not say.
+
+        ``[MAX]`` and ``MAX`` are one node, so each has to be found in the text as it stands.
+        """
+        sizes = sum(self._is_max(size) for size in tree.find_all(exp.DataTypeParam))
+        if not sizes:
+            return
+        tokens = sqlglot.tokenize(text, read=self._dialect)
+        names = {kind.value for kind in _MAX_TYPES}
+        bare = sum(
+            kind.text.upper() in names
+            and opened.token_type == TokenType.L_PAREN
+            and word.text.upper() == "MAX"
+            and word.token_type not in (TokenType.IDENTIFIER, TokenType.STRING)
+            for kind, opened, word in zip(tokens, tokens[1:], tokens[2:], strict=False)
+        )
+        if bare != sizes:
+            raise DatasetSqlError(f"{place}: a type's size is a number or MAX, with no quotes")
 
     def _word(self, node: exp.Var | exp.Extract, place: str) -> None:
         """A unit is a bare word, as is any other operand that is written as it stands."""
