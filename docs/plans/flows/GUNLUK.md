@@ -13,6 +13,12 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-22 — A1.5 öncesi: depo nereye yazılır, küçük grup gizlenir mi (deneme, `feat/a1.5-flow-service`)
+
+- **Depo klasörü.** İmaj burada kurulamadı (taban imajlar çekilemiyor), o yüzden imajın dosya sistemi elle kuruldu (salt okunur kök, yazılabilir `data`, kullanıcı 1000) ve ürünün deposu içinde çalıştırıldı: `./flows` ve `./profiles` yazılamıyor, `./data/flows` ve `./data/profiles` yazılıyor (`evidence/service-readonly-root.txt`). Akışın varsayılanı `./data/flows` olacak; gerçek kanıt duman testine eklenecek adım. **Dashboards'ın `./profiles`'ı sahibin kararına bırakıldı.**
+- **Küçük grup.** Eşiğin altındaki sayıyı vermemek onu gizlemiyor: müşteri dünyasında gizlenen 7 stokun 5'i gösterilen sayılardan geri çıktı (`evidence/service-masking.txt`). Gösterim kuralı olarak kalıyor, koruma diye yazılmıyor; koruma yetkidir. ADR 18'e eklendi.
+- **Seçimler (benim):** bir ad tek onaylı tanımı gösterir, onay eskisini kaldırır; `metrics` tek pencere verir, `grain` yükün ölçümüyle A2.4'e kaldı.
+
 ## 2026-12-22 — A1.4: depo, parmak izi, yerleşim (`feat/a1.4-flow-store`)
 
 Dayandığı deneme `spike/store/`, `evidence/store-trial.txt`, `store-trial-first-run.txt` ve `store-layout-*.svg`; denemenin kodu alınmadı. Yerleşim `domain/flows/layout.py`'de ve saf; depo dashboards'ınkinin kalıbı; yeniden tanıma `application/flows/reuse.py`'de, yalnız katalogdan okur. Bunları henüz hiçbir şey sunmuyor.

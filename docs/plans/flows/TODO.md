@@ -127,19 +127,24 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - **Sonraya kalan (A1.5):** depoyu henüz hiçbir şey açmıyor, `settings.flows.storage_path`'i okuyan yok. Tanımı değişip yeniden onaylanan akışın eskisi de depoda kalır; aynı adlı iki akıştan hangisinin gösterileceğine A1.5 karar vermeli. İmajda ve Helm'de `./flows`'un kalıcı birimi yok (`./profiles`'ın da): kabı yenileyince gider, salt okunur kökte yazılamaz; yol `data` ya da `catalogs` altına verilmeli. Belirsiz çıkanlar `GUNLUK.md`'de.
 
 ### [ ] A1.5 Servis, rotalar, komutlar (O)
-- **Önce çözülecek (A1.4'ün bulguları):** depo klasörü imajda ve Helm'de yazılabilir bir yerde olmalı ve bu, imajın duman testiyle gösterilmeli (`./flows` ve dashboards'ın `./profiles`'ı bugün yazılabilir bir bağlamda değil; okuyarak bulundu, çalıştırılmadı). Aynı adla iki onaylı akış varken hangisinin gösterileceği. Onay yolu `domain/flows/checks.py::blocking`'i çağırır, raporun kendi `blocking`'ini değil. Depodan okunan akışın `status`'una bakılır (elle değiştirilmiş dosya taslak okunur).
+- Dayandığı denemeler: `spike/service/readonly_root.sh` ve `masking.py`, `evidence/service-readonly-root.txt` ve `service-masking.txt`; kararlar `ANALIZ.md` §5.10'un sonunda.
 ```
 truejoin flow check   -d <db> -f akis.yaml
 truejoin flow certify -d <db> -f akis.yaml [--by] [--accept KONTROL]
+truejoin flow list
 truejoin flow show    <ad>
-GET  {api_prefix}/flows                      # onaylı akışlar
+GET  {api_prefix}/flows                      # bağlı veritabanına uyan onaylı akışlar
 GET  {api_prefix}/flows/{ad}                 # tanım, konumlar, kanıt
-GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
+GET  {api_prefix}/flows/{ad}/metrics?from=&to=   # tek pencere; grain A2.4'te
 ```
+- `application/flows/service.py`; `bootstrap.py`'de bağlanır. Depo varsayılanı `./data/flows` (salt okunur kökte yazılabilir yer).
+- Onay: kontroller koşar, `domain/flows/checks.py::blocking` engelliyorsa onaylanmaz; parmak izi alınır; konumu olmayan aşamalar yerleştirilir; saklanır; aynı adlı öteki kayıtlar kaldırılır.
+- Okuma: depodan onaylı tanım (taslak okunan dosya reddedilir), parmak izi bağlı veritabanına uymuyorsa ret ("şema değişti, yeniden onaylayın"), ölçü başına bir toplam sorgu kaynakta. DuckDB'ye tablo yüklenmez.
 - `flows` ayrılmış veritabanı adı olur.
-- Yetki: `read`; satır kuralı ya da maskesi olan çağıran reddedilir (varsayılan, G6). Üretimde kimlik doğrulama kapalıysa açılmaz.
-- Her okuma bir denetim olayı (yalnız adlar ve sayılar).
-- `small_groups`: eşiğin altındaki sayı rotadan "eşiğin altında" diye çıkar, sayı olarak değil (G7).
+- Yetki: akışın okuduğu her tabloyu satır kuralı ve maske olmadan okuyabilen çağıran; öteki reddedilir (G6). Üretimde kimlik doğrulama kapalıysa rotalar açılmaz.
+- Her okuma ve her onay bir denetim olayı (yalnız adlar ve sayılar).
+- Küçük grup: `settings.flows.min_group`'un (5) altındaki sayı rotadan sayı olarak çıkmaz (G7). Koruma değil gösterim kuralı; belgede öyle yazar.
+- İmajın duman testi: salt okunur kökte bir akış onaylanır, listelenir, sayıları okunur.
 
 **🛑 Kontrol noktası 1.** İki dünyada bütün ölçüler elle hesaplananla aynı, DuckDB çiftinde ve gerçek PostgreSQL + MariaDB'de. DuckDB'ye yüklenen tablo: 0.
 

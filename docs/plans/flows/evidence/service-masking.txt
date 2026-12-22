@@ -1,0 +1,12 @@
+least = 3; read at 2026-07-01
+  stock, as served:    {'new': 'hidden', 'paid': 3, 'invoiced': 'hidden', 'lost': 'hidden', 'quoted': 'hidden', 'ordered': 'hidden', 'cancelled': 'hidden', 'open': 'hidden'}
+  inflow since ever:   {'new': 12, 'lost': 3, 'quoted': 8, 'ordered': 6, 'invoiced': 4, 'paid': 3, 'open': 11, 'cancelled': 'hidden'}
+  outflow since ever:  {'new': 10, 'quoted': 7, 'ordered': 5, 'invoiced': 3, 'lost': 'hidden', 'open': 10}
+  counted:             12
+  new: hidden, yet inflow 12 - outflow 10 = 2 (it is 2)
+  invoiced: hidden, yet inflow 4 - outflow 3 = 1 (it is 1)
+  quoted: hidden, yet inflow 8 - outflow 7 = 1 (it is 1)
+  ordered: hidden, yet inflow 6 - outflow 5 = 1 (it is 1)
+  open: hidden, yet inflow 11 - outflow 10 = 1 (it is 1)
+  stages hidden: 7; worked out again from what is shown: 5
+  and with one stage hidden alone it is counted less the rest: e.g. 12 - 9 = 3 (paid is 3)
