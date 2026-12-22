@@ -127,22 +127,43 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - Yerleştirme rastgele konumlarla da sınandı (ızgara dışına sürüklenmiş olanlar dahil): var olan hiçbir konum değişmiyor, yeni aşama var olanın üstüne binmiyor. Bunun için "dolu şerit" yükseklikte de ölçülüyor: 240'tan yakın **ve** 120'den yakın.
 - **Sonraya kalan (A1.5):** depoyu henüz hiçbir şey açmıyor, `settings.flows.storage_path`'i okuyan yok. Tanımı değişip yeniden onaylanan akışın eskisi de depoda kalır; aynı adlı iki akıştan hangisinin gösterileceğine A1.5 karar vermeli. İmajda ve Helm'de `./flows`'un kalıcı birimi yok (`./profiles`'ın da): kabı yenileyince gider, salt okunur kökte yazılamaz; yol `data` ya da `catalogs` altına verilmeli. Belirsiz çıkanlar `GUNLUK.md`'de.
 
-### [ ] A1.5 Servis, rotalar, komutlar (O)
-- **Önce çözülecek (A1.4'ün bulguları):** depo klasörü imajda ve Helm'de yazılabilir bir yerde olmalı ve bu, imajın duman testiyle gösterilmeli (`./flows` ve dashboards'ın `./profiles`'ı bugün yazılabilir bir bağlamda değil; okuyarak bulundu, çalıştırılmadı). Aynı adla iki onaylı akış varken hangisinin gösterileceği. Onay yolu `domain/flows/checks.py::blocking`'i çağırır, raporun kendi `blocking`'ini değil. Depodan okunan akışın `status`'una bakılır (elle değiştirilmiş dosya taslak okunur).
+### [x] A1.5 Servis, rotalar, komutlar (O) — bitti 2026-12-22
+- Dayandığı denemeler: `spike/service/readonly_root.sh` ve `masking.py`, `evidence/service-readonly-root.txt` ve `service-masking.txt`; kararlar `ANALIZ.md` §5.10'un sonunda.
 ```
 truejoin flow check   -d <db> -f akis.yaml
 truejoin flow certify -d <db> -f akis.yaml [--by] [--accept KONTROL]
+truejoin flow list
 truejoin flow show    <ad>
-GET  {api_prefix}/flows                      # onaylı akışlar
+GET  {api_prefix}/flows                      # bağlı veritabanına uyan onaylı akışlar
 GET  {api_prefix}/flows/{ad}                 # tanım, konumlar, kanıt
-GET  {api_prefix}/flows/{ad}/metrics?from=&to=&grain=
+GET  {api_prefix}/flows/{ad}/metrics?from=&to=   # tek pencere; grain A2.4'te
 ```
+- `application/flows/service.py`; `bootstrap.py`'de bağlanır. Depo varsayılanı `./data/flows` (salt okunur kökte yazılabilir yer).
+- Onay: kontroller koşar, `domain/flows/checks.py::blocking` engelliyorsa onaylanmaz; parmak izi alınır; konumu olmayan aşamalar yerleştirilir; saklanır; aynı adlı öteki kayıtlar kaldırılır.
+- Okuma: depodan onaylı tanım (taslak okunan dosya reddedilir), parmak izi bağlı veritabanına uymuyorsa ret ("şema değişti, yeniden onaylayın"), ölçü başına bir toplam sorgu kaynakta. DuckDB'ye tablo yüklenmez.
 - `flows` ayrılmış veritabanı adı olur.
-- Yetki: `read`; satır kuralı ya da maskesi olan çağıran reddedilir (varsayılan, G6). Üretimde kimlik doğrulama kapalıysa açılmaz.
-- Her okuma bir denetim olayı (yalnız adlar ve sayılar).
-- `small_groups`: eşiğin altındaki sayı rotadan "eşiğin altında" diye çıkar, sayı olarak değil (G7).
+- Yetki: akışın okuduğu her tabloyu satır kuralı ve maske olmadan okuyabilen çağıran; öteki reddedilir (G6). Üretimde kimlik doğrulama kapalıysa rotalar açılmaz.
+- Her okuma ve her onay bir denetim olayı (yalnız adlar ve sayılar).
+- Küçük grup: `settings.flows.min_group`'un (5) altındaki sayı rotadan sayı olarak çıkmaz (G7). Koruma değil gösterim kuralı; belgede öyle yazar.
+- İmajın duman testi: salt okunur kökte bir akış onaylanır, listelenir, sayıları okunur.
+- **Sonuç:** `application/flows/service.py` (`Flows`), `domain/flows/figures.py` (küçük grup kuralı tek yerde), `http/routes/flows.py`, `cli/flows.py`; `bootstrap._flows` bağlar. Üç rota yalnız okur; onay komutla. Her kural kör edilince testi düşüyor (`GUNLUK.md`). Tutarın kaç nesneyle ilgili olduğu üreticinin yeni kolonu (`objects`): aşamada duranların değil, tutarda payı olanların sayısı.
+- Aynı anda en çok iki okuma (`READS_AT_ONCE`), sıradaki beş saniye bekler ve 429 alır. Bir okumanın kaynağa yükü **ölçülmedi**.
+- Duman testine beş kontrol eklendi (29 oldu). İmajın kendisi burada kurulamadı; aynı betik, elle kurulan salt okunur kökte, kullanıcı 1000 ile, gerçek PostgreSQL 16'ya karşı koştu: 29'un 29'u. **İmajla CI'da koşacak.**
+- **Sonraya kalan:** saat dilimi (A0.4; fark bugün 0 ve komut bunu söylüyor), `grain` ve yükün ölçümü (A2.4), ekran ve HTTP'den onay (A2/A5), README ve `llms.txt` satırları (A2.5). Sahibin kararını bekleyenler `GUNLUK.md`'de.
 
 **🛑 Kontrol noktası 1.** İki dünyada bütün ölçüler elle hesaplananla aynı, DuckDB çiftinde ve gerçek PostgreSQL + MariaDB'de. DuckDB'ye yüklenen tablo: 0.
+
+Durum (2026-12-22): servisten, `min_group` 1 ile, `expected.yaml`'daki her sayı kümesi.
+
+| Koşu | Sonuç |
+|---|---|
+| DuckDB çifti | tedarik 24'ün 24'ü (siparişler 22, iş emirleri 2), müşteri 27'nin 27'si |
+| Gerçek PostgreSQL 16, tedarik (test) | 24'ün 24'ü; analitik depoda tablo 0 |
+| Gerçek PostgreSQL 16, müşteri (PostgreSQL'e çevrilerek, elle, test değil) | 27'nin 27'si |
+| Gerçek MySQL, müşteri (test) | **koşmadı**: bu ortamda yok; `tests/flows/integration/test_served_real.py` CI'da MySQL 8 ile koşar |
+| Gerçek MariaDB | **koşmadı**, CI'da da yok: test düzeni MySQL kabını kullanıyor; `WARP_MYSQL_HOST` ile bir MariaDB gösterilirse aynı test onda koşar |
+
+Kontrol noktası MySQL koşusu görülene kadar **kapanmadı**.
 
 **Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a1.md`. Rapor depoya girmeden sıradaki faza başlanmaz.
 

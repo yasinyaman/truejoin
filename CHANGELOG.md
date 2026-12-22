@@ -8,7 +8,7 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
-- **Flow definitions (the first part of the flow screen; nothing serves one yet).**
+- **Flows: a certified definition, and its figures served (no screen yet).**
   A flow says where the objects of one database stand: the one object it
   follows, the others and how each reaches it, and the stages in their order,
   each read from a date, another object's date, a log of changes or today's
@@ -50,12 +50,26 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   from, and a move against the order goes back and changes nothing. A stage
   added later is placed among the others without moving one, and never over
   one, wherever a person dragged them. A certified flow is kept as a file in
-  `settings.flows.storage_path` (`./flows`, set in the file only) with a
+  `settings.flows.storage_path` (`./data/flows`, set in the file only) with a
   fingerprint of the tables it reads, by which a database it fits is known
   again; one whose stages only moved replaces the one kept and stays
   certified.
-  Nothing serves these figures or checks or keeps a flow yet: there is no
-  command, route or screen.
+  `truejoin flow check`, `certify`, `list` and `show` do this from the command
+  line. Certifying places every stage, keeps the flow and removes any other
+  kept one of its name: a name stands for one certified definition.
+  `GET {api_prefix}/flows`, `/flows/{name}` and `/flows/{name}/metrics?from=&to=`
+  serve them: the kept, certified flow, while the tables it reads are still as
+  they were, one aggregate at the source for each figure of one window.
+  Nothing is loaded into the analytics store. They need `read` and refuse a
+  caller with row rules or masked columns, and, outside development, everyone
+  while authentication is off. Each read leaves one audit event, which names
+  the flow (`flow`). Two reads run at once; what one costs a source has not
+  been measured. `flows` is now a reserved database name.
+  A figure about fewer objects than `settings.flows.min_group` (5) says that
+  it is below the least and gives no number. This is a rule of display, not a
+  protection: it can often be worked out from the figures beside it.
+  The release smoke certifies a flow in the image, on its read-only root, and
+  reads it ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**
   A pattern says what a dashboard over one kind of table is made of, before
   any table is known: roles, metrics over them, charts, filters and a layout,

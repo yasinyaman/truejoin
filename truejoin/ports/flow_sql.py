@@ -25,9 +25,10 @@ from truejoin.ports.dataset_sql import TableFacts
 #: - ``transitions``: how many went from one stage to the next in a window
 #:   (``from_stage``, ``to_stage``, ``objects``);
 #: - ``amount``: one of the flow's measures over the objects standing in each
-#:   stage at a moment (``stage``, ``amount``). A document of another object
-#:   counts when it is dated before that moment, and is divided among the
-#:   followed objects it reaches; a part that leads to none is nobody's;
+#:   stage at a moment, and how many of them have a part in it (``stage``,
+#:   ``amount``, ``objects``). A document of another object counts when it is
+#:   dated before that moment, and is divided among the followed objects it
+#:   reaches; a part that leads to none is nobody's;
 #: - ``undated``: how many documents of such a measure reach a followed object
 #:   and have no date, and so are in no ``amount`` (``documents``);
 #: - ``days``: the median days between entering one stage and the next, over

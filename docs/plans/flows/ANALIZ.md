@@ -548,6 +548,41 @@ Denenmedi: DuckDB dışındaki lehçeler; `clock_shift`'te yaz saati (sabit fark
 - Kişisel etiketli kolon aşama, kırılım ya da kart alanı olamaz (ADR 16 madde 7'nin uzantısı).
 - Üretimde: `flows` açıkken kimlik doğrulama kapalıysa sunucu açılmaz; `superset.url` `https` değilse derinleşme kapalıdır.
 
+#### A1.5'ten önce denenenler (2026-12-22)
+
+Sayılar ilk kez dışarıya açılıyor. Bir okumanın yolu:
+
+```mermaid
+flowchart LR
+  C["çağıran"] --> R["rota<br/>kimlik, yetki,<br/>satır kuralı varsa ret"]
+  R --> S["servis"]
+  S --> D["depo<br/>onaylı tanım"]
+  S --> K["katalog<br/>parmak izi hâlâ tutuyor mu"]
+  S --> Q["kaynak veritabanı<br/>ölçü başına bir toplam sorgu"]
+  S --> M["küçük grup:<br/>sayı verilmez"]
+  S --> A["denetim olayı<br/>adlar ve sayılar"]
+```
+
+**1. Depo klasörü.** İmaj ve Helm süreci `/app`'te, root olmayan bir kullanıcıyla, salt okunur kökte çalıştırıyor; yalnız `/app/catalogs`, `/app/data`, `/app/logs` ve `/tmp` yazılabilir. Burada imaj kurulamıyor (taban imajlar çekilemiyor), o yüzden aynı dosya sistemi elle kuruldu (`spike/service/readonly_root.sh`: ayrı bir bağlama alanında salt okunur kök, yazılabilir `data`, kullanıcı 1000) ve ürünün kendi deposu içinde çalıştırıldı:
+
+| Klasör | Sonuç (`evidence/service-readonly-root.txt`) |
+|---|---|
+| `./flows` (A1.4'ün varsayılanı) | saklanamadı: "Read-only file system" |
+| `./profiles` (dashboards'ın bugünkü varsayılanı) | saklanamadı: aynı hata |
+| `./data/flows`, `./data/profiles` | saklandı ve onaylı olarak geri okundu |
+
+Karar: `settings.flows.storage_path` varsayılanı `./data/flows` olur (henüz hiçbir kurulum eskisine yazmadı). Bu bir benzetimdir, imajın kendisi değil: gerçek kanıt, imajın duman testine eklenecek adımdır (salt okunur kökte bir akış onaylanır ve sayıları okunur; CI'da koşar). **Dashboards'ın `./profiles`'ı aynı durumda ve bu PR'da değiştirilmedi:** varsayılanı değiştirmek, profillerini bugün oraya yazmış kurulumların onları bulamaması demek; sahibin kararı.
+
+**2. Küçük grubun sayısını vermemek onu gizlemiyor.** Müşteri dünyasının sayıları ürünün üreticisinden alındı, eşiğin (3) altındakiler çıkarıldı ve gösterilenlerden geri hesaplanmaya çalışıldı (`spike/service/masking.py`, `evidence/service-masking.txt`): gizlenen 7 aşama stokunun **5'i geri çıktı** (baştan beri giren eksi çıkan: 12 − 10 = 2), tek başına gizlenen bir aşama da sayılan toplamdan kalanlar çıkarılarak (12 − 9 = 3). Geçişler de aynı yoldan sızdırır; bunu kapatmak ikincil gizleme ister ve o bir araştırma alanıdır.
+
+Sonuç: küçük grubu göstermemek **bir gösterim kuralıdır, koruma değildir** ve öyle yazılmalıdır. Koruma yetkidir: akışı yalnız, akışın okuduğu her tabloyu satır kuralı ve maske olmadan okuyabilen çağıran görür. ADR 18'in sonuçlarına bu cümle eklendi.
+
+**3. Aynı adla iki onaylı akış.** Dosya adı özetten geldiği için tanım değişip yeniden onaylanınca eskisi depoda kalıyor. Kural: bir ad tek bir onaylı tanımı gösterir. Onay, aynı adlı öteki kayıtları depodan kaldırır (denetim olayı hangi özetin yerine geçtiğini söyler); elle kopyalanmış bir dosya yüzünden yine iki tane varsa en yenisi geçerlidir. Bu bir denemenin sonucu değil, seçimdir (benim; sahibi değiştirebilir).
+
+**4. Rota daraltıldı.** `metrics` tek bir pencere (`from`, `to`) için sayı verir; `grain` (pencereyi kovalara bölmek) bu görevde yok. Her kova kaynağa ölçü başına bir sorgu daha demek ve kaynağa binen yük hiç ölçülmedi (G3); kovalar A2.4'te, yükün ölçümüyle gelir.
+
+Denenmedi: imajın kendisi (CI'da duman testi gösterecek); bir okumanın kaynağa bindirdiği yük (bir okuma on kadar toplam sorgu); aynı anda çok okuma.
+
 ## 6. Gereklilikler (varsayımların dışında)
 
 İsteğin kendisinde olmayan ama onsuz çalışmayacak olanlar. "Kanıt" sütunu §2 ya da §3'e işaret eder.

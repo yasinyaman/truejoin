@@ -20,6 +20,9 @@ It checks, on the built image in production mode:
   never to a caller with row rules or masks;
 - a key an admin hands out is shown once, kept as a digest, held to the row
   rules it was given, refused once revoked, and nobody else can hand one out;
+- a flow is certified by command inside the container, on its read-only root, and
+  its figures are read over HTTP, one about too few held back; a caller held to
+  row rules or masks is refused;
 - every analytical read left exactly one audit event, with no SQL in it, and
   handing out and revoking a key are recorded by name only.
 """
@@ -285,6 +288,39 @@ def main() -> int:
     after, _ = call("/olap/query", {"sql": PEOPLE}, secret)
     check("keys: a revoked key is refused at once", status == 200 and after == 401, (status, after))
 
+    # -- a flow, certified in the container and read over HTTP ----------------------
+    flow = ["truejoin", "flow", "certify", "-d", "smoke", "-f", "/app/definitions/payments.yaml"]
+    done = subprocess.run(
+        [*COMPOSE, "exec", "-T", "api", *flow, "--by", "smoke"], capture_output=True, text=True
+    )
+    check(
+        "flows: one is certified by command and kept, on the read-only root",
+        done.returncode == 0 and "Certified by smoke: payments" in done.stdout,
+        (done.returncode, done.stdout, done.stderr),
+    )
+    status, listed = call("/api/v1/flows", key=KEY_DPO)
+    check(
+        "flows: the running server lists it, and the database fits it",
+        status == 200
+        and [(f["name"], f["fit"]) for f in listed["flows"]] == [("payments", "exact")],
+        (status, listed),
+    )
+    window = "/api/v1/flows/payments/metrics?from=2026-01-01&to=2026-02-01"
+    status, figures = call(window, key=KEY_DPO)
+    check(
+        "flows: its figures are read, and the one about too few is held back",
+        status == 200
+        and figures["counted"] == {"value": 4}
+        and figures["stock"] == {"settled": {"value": 3}, "cancelled": {"value": None, "below": 3}},
+        (status, figures),
+    )
+    refused = {who: call(window, key=key)[0] for who, key in (("a", KEY_A), ("admin", KEY_ADMIN))}
+    check(
+        "flows: a caller with row rules is refused, and so is one with masked columns",
+        refused == {"a": 403, "admin": 403},
+        refused,
+    )
+
     # -- the audit trail -------------------------------------------------------------
     log = subprocess.run(
         [*COMPOSE, "exec", "-T", "api", "cat", "/app/logs/audit.jsonl"],
@@ -305,6 +341,13 @@ def main() -> int:
         "audit: tenant reads are marked as row-filtered",
         all(e.get("row_filtered") for e in queries if e.get("actor") in ("tenant_a", "bi_a")),
         queries[:2],
+    )
+    flow_reads = [(e.get("actor"), e.get("flow")) for e in events if e.get("flow")]
+    check(
+        "audit: the flow's certification, its listing and its read are one event each",
+        [flow for _, flow in flow_reads] == ["payments"] * 3
+        and [actor for actor, _ in flow_reads][1:] == ["dpo", "dpo"],
+        flow_reads,
     )
     access = [
         (e.get("actor"), e.get("change")) for e in events if e.get("event") == "access_change"

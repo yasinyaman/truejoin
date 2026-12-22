@@ -1,0 +1,507 @@
+"""Certified flows of one installation: checking one, certifying it, and reading its figures.
+
+Put together by the composition root, and reached from the container by the routes and the
+commands. A read goes one way: the kept, certified flow of a name; whether the connected
+database is still the one it was certified on; then one aggregate for each figure, at the
+source. Nothing is loaded into the analytics store, and nothing here holds it.
+
+Who may ask is not decided here: the figures are of every row, so whoever serves them
+refuses a caller something is withheld from (``http/routes/flows.py``).
+
+A database is looked up by its name at each call. The list changes while the server runs,
+so none of it is kept.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+import re
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from contextlib import asynccontextmanager, contextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any
+
+from truejoin.application.dashboards.service import DIALECT_OF, facts_of
+from truejoin.application.flows.checker import FlowChecker
+from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusable_here
+from truejoin.application.settings import DatabaseConfig, Settings
+from truejoin.domain.flows.checks import CheckReport, CheckResult, blocking
+from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given
+from truejoin.domain.flows.flow import Flow, FlowError, Layout
+from truejoin.domain.flows.layout import Move, laid_out, placed
+from truejoin.domain.gateway.table_filter import select_tables
+from truejoin.ports.database import DatabaseGateway, DatabaseGatewayFactory
+from truejoin.ports.flow_sql import CompiledFlow, FlowCheckCompiler, FlowSqlCompiler, FlowSqlError
+from truejoin.ports.flow_store import FlowStore, FlowStoreError, StoredFlow
+from truejoin.ports.table_profiler import TableProfiler
+
+logger = logging.getLogger(__name__)
+
+#: How many reads of flow figures ask a source at once in this process. Small and fixed: one
+#: read is some ten aggregates over whole tables, and what that costs a source has not been
+#: measured (docs/plans/flows/ANALIZ.md 5.10).
+READS_AT_ONCE = 2
+#: How long one more waits for its turn before it is told the server is busy.
+WAIT_SECONDS = 5.0
+#: How long one figure may take before the read gives up.
+QUERY_SECONDS = 30.0
+
+#: From before any row to after any: every move a source has seen.
+_EVER = (datetime(1900, 1, 1), datetime(2100, 1, 1))
+#: A flow's name is the last part of its address.
+_ADDRESS = re.compile(r"\w[\w .-]{0,99}")
+
+
+class FlowRefusedError(RuntimeError):
+    """Something asked of a flow that is refused. Its words never hold SQL or a source's error."""
+
+
+class FlowUnknownError(FlowRefusedError):
+    """No flow of that name is kept."""
+
+
+class FlowAlteredError(FlowRefusedError):
+    """The kept flow of that name is not what was certified: its file was changed by hand."""
+
+
+class FlowMisfitError(FlowRefusedError):
+    """The database is not, or is no longer, one the flow was certified on."""
+
+
+class FlowWindowError(FlowRefusedError):
+    """A window no figure can be read for."""
+
+
+class FlowBusyError(FlowRefusedError):
+    """As many reads as may run at once are running."""
+
+
+class FlowSourceError(FlowRefusedError):
+    """The source database did not answer. Says the kind of its error and not the words."""
+
+
+class DatabaseUnsaidError(FlowRefusedError):
+    """No database was named, and there is not exactly one."""
+
+
+@dataclass(frozen=True, slots=True)
+class Checked:
+    """What the checks said, and when and by which clock they were asked."""
+
+    report: CheckReport
+    at: datetime
+    #: No profile or flow says which zone a database's clock is in yet, so there is no other.
+    offset_minutes: int = 0
+
+
+class FlowBlockedError(FlowRefusedError):
+    """A flow that is not certified, and the checks that keep it from being."""
+
+    def __init__(self, checked: Checked, blocked_by: tuple[CheckResult, ...]) -> None:
+        super().__init__(f"checks say stop: {', '.join(sorted({r.name for r in blocked_by}))}")
+        self.checked = checked
+        self.blocking = blocked_by
+
+
+@dataclass(frozen=True, slots=True)
+class CertifiedFlow:
+    stored: StoredFlow
+    checked: Checked
+    #: The kept flows it took the place of: others of its name, or its definition under another.
+    replaced: tuple[StoredFlow, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class FlowReading:
+    stored: StoredFlow
+    figures: FlowFigures
+
+
+@dataclass(frozen=True)
+class Flows:
+    #: The container's own, whose databases are added and taken away in place.
+    settings: Settings
+    gateways: DatabaseGatewayFactory
+    compiler: FlowSqlCompiler
+    checks: FlowCheckCompiler
+    profiler_for: Callable[[DatabaseGateway, Any], TableProfiler]
+    store: FlowStore
+    read_flow: Callable[[str, str], Flow]
+    write_flow: Callable[[Flow], str]
+    #: The moment a check reads the stages at, by this server's clock.
+    clock: Callable[[], datetime] = datetime.now
+    slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(READS_AT_ONCE))
+    wait_seconds: float = WAIT_SECONDS
+    query_seconds: float = QUERY_SECONDS
+
+    # -- what is kept --------------------------------------------------------------
+
+    def kept(self) -> list[StoredFlow]:
+        """The certified flows, newest first: one of each name, the newest."""
+        newest: dict[str, StoredFlow] = {}
+        for stored in self.store.all():
+            newest.setdefault(stored.flow.name, stored)
+        return list(newest.values())
+
+    def altered(self) -> list[StoredFlow]:
+        """Kept flows whose files were changed by hand, so that nobody certified what they say."""
+        return self.store.altered()
+
+    def kept_as(self, name: str) -> StoredFlow:
+        """The certified flow called ``name``.
+
+        Raises:
+            FlowUnknownError: There is none.
+            FlowAlteredError: There was one, and its file was changed by hand.
+        """
+        for stored in self.kept():
+            if stored.flow.name == name:
+                return stored
+        if any(stored.flow.name == name for stored in self.altered()):
+            raise FlowAlteredError(
+                f"The file of the flow '{name}' was changed by hand since it was certified: "
+                "it is a draft, and has to be certified again"
+            )
+        raise FlowUnknownError(f"No certified flow is called '{name}'")
+
+    # -- which database ------------------------------------------------------------
+
+    def database(self, name: str | None = None) -> DatabaseConfig:
+        """The database called ``name``; the only one there is when none is named.
+
+        Raises:
+            DatabaseNotConfiguredError: There is none of that name.
+            DatabaseUnsaidError: None is named, and there is not exactly one.
+        """
+        if name is not None:
+            return self.settings.database(name)
+        if len(self.settings.databases) != 1:
+            raise DatabaseUnsaidError("Say which database")
+        return self.settings.databases[0]
+
+    @asynccontextmanager
+    async def _opened(self, config: DatabaseConfig) -> AsyncIterator[DatabaseGateway]:
+        """A connection to ``config``, let go on the way out.
+
+        Raises:
+            FlowSourceError: Whatever goes wrong at the source, here or while it is used.
+        """
+        with _naming(config.name):
+            gateway = self.gateways.create(config)
+            await gateway.connect()
+            try:
+                yield gateway
+            finally:
+                await gateway.disconnect()
+
+    def _refuse_withheld(self, flow: Flow, config: DatabaseConfig) -> None:
+        """Refuse a flow over a table this server serves to nobody: its figures would."""
+        served = select_tables(
+            flow.tables, config.included_tables, self.settings.settings.excluded_tables
+        )
+        if len(served) != len(flow.tables):
+            raise FlowMisfitError(
+                f"The flow '{flow.name}' reads a table this server does not serve "
+                "(settings.excluded_tables, or the database's included_tables)"
+            )
+
+    # -- checking and certifying ---------------------------------------------------
+
+    async def check(self, flow: Flow, database: str) -> Checked:
+        """Ask ``database`` whether ``flow`` reads it right. Changes nothing.
+
+        Raises:
+            FlowRefusedError: The flow is not for this database, or cannot be asked of it.
+            FlowSqlError: It names what the database does not have, or says more than it may.
+        """
+        config = self._for(flow, database)
+        async with self._opened(config) as gateway:
+            return await self._checked(flow, gateway)
+
+    async def certify(
+        self, flow: Flow, database: str, *, by: str, accepted: frozenset[str] = frozenset()
+    ) -> CertifiedFlow:
+        """Certify ``flow`` as it reads now, once its checks pass, and keep it.
+
+        Every stage gets a place: the one the file brings, else the one it had in the
+        kept flow of the same name, else a free one among those. Every other kept flow of
+        the name is then removed: a name stands for one certified definition.
+
+        Raises:
+            FlowBlockedError: A check says stop and is not accepted, or was not answered.
+            FlowRefusedError, FlowSqlError: As :meth:`check`.
+            FlowStoreError: It cannot be kept.
+        """
+        if not _ADDRESS.fullmatch(flow.name):
+            raise FlowRefusedError(
+                "A flow's name is part of its address: letters, digits, spaces, '_', '-' and "
+                "'.', starting with a letter or digit, at most 100"
+            )
+        _finite(flow)
+        config = self._for(flow, database)
+        async with self._opened(config) as gateway:
+            checked = await self._checked(flow, gateway)
+            blocked_by = blocking(checked.report, accepted)
+            if blocked_by:
+                raise FlowBlockedError(checked, blocked_by)
+            here = await fingerprint_here(self.compiler, self.profiler_for(gateway, config), flow)
+            if here is None:
+                raise FlowMisfitError(
+                    f"The flow '{flow.name}' reads what is no longer in the database"
+                )
+            moves = await self._moves(self.compiler.compile(flow), gateway)
+        others = [*self.store.all(), *self.store.altered()]
+        before = next((s.flow for s in self.kept() if s.flow.name == flow.name), None)
+        now = datetime.now(UTC)
+        certified = _placed(flow, before, moves).certify(
+            by=by, at=now, accepted=tuple(r.name for r in checked.report.stops)
+        )
+        stored = self.store.save(certified, here, now)
+        for other in others:
+            if other.name != stored.name and other.flow.name == flow.name:
+                self.store.remove(other.name)
+        # Another definition of this name, or this definition under another name: the store
+        # keeps one file for a definition. Both the same is this flow, certified before.
+        replaced = tuple(
+            other
+            for other in others
+            if (other.name == stored.name) != (other.flow.name == flow.name)
+        )
+        return CertifiedFlow(stored, checked, replaced)
+
+    def _for(self, flow: Flow, database: str) -> DatabaseConfig:
+        config = self.database(database)
+        dialect = DIALECT_OF.get(config.type.lower())
+        if dialect != flow.dialect:
+            raise FlowMisfitError(
+                f"The flow '{flow.name}' is written for {flow.dialect} and the database is "
+                f"{config.type}"
+            )
+        self._refuse_withheld(flow, config)
+        return config
+
+    async def _checked(self, flow: Flow, gateway: DatabaseGateway) -> Checked:
+        at = self.clock()
+        report = await FlowChecker(self.checks).check(
+            flow,
+            gateway,
+            at=at,
+            offset_minutes=0,
+            least=self.settings.settings.flows.min_group,
+            schema=await facts_of(gateway, flow.tables),
+        )
+        return Checked(report, at)
+
+    async def _moves(self, compiled: CompiledFlow, gateway: DatabaseGateway) -> list[Move]:
+        """Every move the source has seen; none for a flow of today's states."""
+        if ("transitions", None) not in compiled.queries:
+            return []
+        ask = _Asking(compiled, gateway, *_EVER, self.query_seconds)
+        return list(await ask.by_move("transitions"))
+
+    # -- reading -------------------------------------------------------------------
+
+    async def fitting(self, database: str) -> list[Reusable]:
+        """The certified flows that fit ``database``, exact matches first, then newest."""
+        config = self.database(database)
+        dialect = DIALECT_OF.get(config.type.lower())
+        current = {stored.name for stored in self.kept()}
+        if dialect is None or not current:
+            return []
+        async with self._opened(config) as gateway:
+            found = await reusable_here(
+                self.store, self.compiler, self.profiler_for(gateway, config), dialect
+            )
+        excluded = self.settings.settings.excluded_tables
+        return [
+            one
+            for one in found
+            if one.stored.name in current
+            and set(one.stored.flow.tables)
+            == set(select_tables(one.stored.flow.tables, config.included_tables, excluded))
+        ]
+
+    async def look(self, name: str, database: str) -> Reusable:
+        """The certified flow called ``name``, and how it fits ``database``.
+
+        Raises:
+            FlowRefusedError: There is none, its file was changed, or it does not fit.
+        """
+        stored = self.kept_as(name)
+        config = self._for(stored.flow, database)
+        async with self._opened(config) as gateway:
+            return await self._fit(stored, config, gateway)
+
+    async def _fit(
+        self, stored: StoredFlow, config: DatabaseConfig, gateway: DatabaseGateway
+    ) -> Reusable:
+        here = await fingerprint_here(
+            self.compiler, self.profiler_for(gateway, config), stored.flow
+        )
+        match = stored.fingerprint.against(here)
+        if match == "none":
+            raise FlowMisfitError(
+                f"The schema is not the one the flow '{stored.flow.name}' was certified on: a "
+                "table or a column it reads has changed. It has to be certified again"
+            )
+        return Reusable(stored, match)
+
+    async def read(self, name: str, database: str, start: datetime, end: datetime) -> FlowReading:
+        """The figures of one window: what stands where at its end, and what moved in it.
+
+        Raises:
+            FlowRefusedError: As :meth:`look`; or no window, too busy, or no answer.
+        """
+        if start.tzinfo is not None or end.tzinfo is not None:
+            raise FlowWindowError(
+                "A window is on the database's own clock: write its moments without an offset"
+            )
+        if start >= end:
+            raise FlowWindowError("A window's start has to come before its end")
+        stored = self.kept_as(name)
+        config = self._for(stored.flow, database)
+        async with self._turn(), self._opened(config) as gateway:
+            await self._fit(stored, config, gateway)
+            compiled = self.compiler.compile(stored.flow)
+            ask = _Asking(compiled, gateway, start, end, self.query_seconds)
+            figures = await _figures(stored.flow, ask, self.settings.settings.flows.min_group)
+        return FlowReading(stored, figures)
+
+    @asynccontextmanager
+    async def _turn(self) -> AsyncIterator[None]:
+        """One of the few places to read from, waited for a while and always given back."""
+        try:
+            await asyncio.wait_for(self.slots.acquire(), self.wait_seconds)
+        except TimeoutError:
+            raise FlowBusyError(
+                "Other reads of flow figures are running: ask again in a moment"
+            ) from None
+        try:
+            yield
+        finally:
+            self.slots.release()
+
+
+@contextmanager
+def _naming(database: str) -> Iterator[None]:
+    """Turn what a source fails with into its kind: its words may hold SQL or a row's value."""
+    try:
+        yield
+    except (FlowRefusedError, FlowError, FlowSqlError, FlowStoreError):
+        raise
+    except Exception as error:
+        kind = type(error).__name__
+        logger.warning("Flow figures: %s did not answer (%s)", database, kind)
+        raise FlowSourceError(f"The database '{database}' did not answer ({kind})") from None
+
+
+Row = Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class _Asking:
+    """The figures of one flow, asked of a source one after another for one window."""
+
+    compiled: CompiledFlow
+    gateway: DatabaseGateway
+    start: datetime
+    end: datetime
+    seconds: float
+
+    async def rows(self, figure: Any, of: str | None = None) -> list[Row]:
+        query = self.compiled.query(figure, of)
+        moments = {"at": self.end, "from": self.start, "to": self.end}
+        values = query.bind({name: moments[name] for name in query.moments})
+        rows = await asyncio.wait_for(self.gateway.execute_query(query.sql, values), self.seconds)
+        # Oracle and others hand column names back in their own case.
+        return [{str(name).lower(): value for name, value in row.items()} for row in rows]
+
+    async def number(self, figure: Any, column: str, of: str | None = None) -> int:
+        (row,) = await self.rows(figure, of)
+        return int(row[column])
+
+    async def by_stage(self, figure: Any) -> dict[str, int]:
+        return {row["stage"]: int(row["objects"]) for row in await self.rows(figure)}
+
+    async def by_move(self, figure: Any, column: str = "objects") -> dict[Move, Decimal]:
+        return {
+            (row["from_stage"], row["to_stage"]): Decimal(str(row[column]))
+            for row in await self.rows(figure)
+        }
+
+
+async def _figures(flow: Flow, ask: _Asking, least: int) -> FlowFigures:
+    """Every figure ``flow`` has, each given or held back by what it is about."""
+
+    def count(number: int | Decimal) -> Given:
+        return given(Decimal(number), int(number), least)
+
+    def counts(found: Mapping[str, int]) -> dict[str, Given]:
+        # A stage with nothing in it has no row.
+        return {stage.id: count(found.get(stage.id, 0)) for stage in flow.stages}
+
+    counted = count(await ask.number("counted", "objects"))
+    stock = counts(await ask.by_stage("stock"))
+    if ("transitions", None) not in ask.compiled.queries:
+        return FlowFigures(least, counted, stock, without=ask.compiled.without)
+    inflow = counts(await ask.by_stage("inflow"))
+    outflow = counts(await ask.by_stage("outflow"))
+    moves = await ask.by_move("transitions")
+    days = await ask.by_move("days", "days")
+    amounts: dict[str, dict[str, Given]] = {}
+    undated: dict[str, Given] = {}
+    for name, measure in flow.measures.items():
+        parts = {row["stage"]: row for row in await ask.rows("amount", name)}
+        amounts[name] = {
+            stage.id: given(
+                Decimal(str(parts[stage.id]["amount"])), int(parts[stage.id]["objects"]), least
+            )
+            if stage.id in parts
+            else Given(Decimal(0))
+            for stage in flow.stages
+        }
+        if measure.at:
+            undated[name] = count(await ask.number("undated", "documents", name))
+    late: dict[str, LateGiven] = {}
+    for rule in flow.late:
+        (row,) = await ask.rows("late", rule.stage)
+        judged, share = int(row["judged"]), row["late_share"]
+        late[rule.stage] = LateGiven(
+            share=given(None if share is None else Decimal(str(share)), judged, least),
+            judged=count(judged),
+            undated=count(int(row["undated"])),
+        )
+    return FlowFigures(
+        least=least,
+        counted=counted,
+        stock=stock,
+        inflow=inflow,
+        outflow=outflow,
+        transitions={move: count(made) for move, made in moves.items()},
+        days={move: given(days.get(move), int(made), least) for move, made in moves.items()},
+        amounts=amounts,
+        undated=undated,
+        late=late,
+    )
+
+
+def _finite(flow: Flow) -> None:
+    """Refuse a place that is none: a file may say ``.nan``."""
+    for stage, place in flow.layout.positions.items():
+        if not all(math.isfinite(number) for number in place):
+            raise FlowRefusedError(f"layout.positions.{stage}: not a place")
+
+
+def _placed(flow: Flow, before: Flow | None, moves: list[Move]) -> Flow:
+    """``flow`` with a place for every stage, moving none that has one."""
+    known = {**(before.layout.positions if before else {}), **flow.layout.positions}
+    stages = [stage.id for stage in flow.stages]
+    if any(stage in known for stage in stages):
+        positions = placed(known, stages, moves)
+    else:
+        positions = laid_out(stages, moves)
+    return flow.model_copy(update={"layout": Layout(positions=positions)})

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_valid
 
 from truejoin.application.olap.settings import Settings as FusionSettings
 from truejoin.application.olap.tool_schemas import TERM_TOOLS, TOOL_NAMES
+from truejoin.domain.flows.checks import LEAST_GROUP
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.gateway.samples import DEFAULT_PII_PATTERNS
 from truejoin.domain.governance.session import parse_session_identity
@@ -617,7 +618,11 @@ class DashboardsConfig(BaseModel):
 class FlowsConfig(BaseModel):
     """Where certified flows are kept, each with where its stages are drawn."""
 
-    storage_path: str = "./flows"
+    #: Under ``data``: the image runs on a read-only root, and that is a place it may write.
+    storage_path: str = "./data/flows"
+    #: A figure about fewer objects than this is not given as a number. A rule of display:
+    #: what is left out can often be worked out from the figures beside it.
+    min_group: int = Field(default=LEAST_GROUP, ge=1)
 
 
 class SettingsConfig(BaseModel):

@@ -159,6 +159,13 @@ written by hand), and the screen itself.
   may hand out guest tokens; the narrowest such role is to be measured.
 - A caller with row rules is refused, as on the dashboards routes, until
   computing per rule set has been measured and decided.
+- Leaving a small group's figure out is a rule of display, not a protection.
+  Tried on the customer world with a least group of three: five of the seven
+  stage counts left out came back from the figures still shown (what entered
+  since the beginning less what left), and a stage left out alone is the total
+  less the rest (`docs/plans/flows/spike/service/masking.py`). What protects is
+  the permission: a flow is shown only to a caller who may read every table
+  it reads, with no row rule and no mask.
 - Decided with this record, and open to measurement later: a record of
   present-state counts keeps counts only, never which objects; a stage of
   fewer than five objects shows no figure (`flows.min_group`); the flow panel

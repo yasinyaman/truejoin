@@ -297,7 +297,10 @@ class FlowWriter:
             yield (
                 ("amount", name),
                 self._query(
-                    [*visits, *documents, ("totals", totals)], amount, ["stage", "amount"], ["at"]
+                    [*visits, *documents, ("totals", totals)],
+                    amount,
+                    ["stage", "amount", "objects"],
+                    ["at"],
                 ),
             )
 
@@ -653,8 +656,9 @@ _TOTALS_BY = (
     "SELECT d.id, SUM(d.amount) AS amount FROM documents d "
     "JOIN dates m ON m.document = d.document GROUP BY d.id"
 )
+# Beside the amount, how many of those standing there have a part in it.
 _AMOUNT = (
-    "SELECT v.stage, COALESCE(SUM(t.amount), 0) FROM visits v "
+    "SELECT v.stage, COALESCE(SUM(t.amount), 0), COUNT(t.amount) FROM visits v "
     "LEFT JOIN totals t ON t.id = v.id GROUP BY v.stage"
 )
 _EARLIEST = "SELECT id, {first} AS due FROM limits GROUP BY id"

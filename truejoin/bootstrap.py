@@ -37,6 +37,8 @@ from truejoin.adapters.outbound.db.history import QueryHistoryReader
 from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.adapters.outbound.db.sample_reader import SampleReader
 from truejoin.adapters.outbound.export.registry import default_exporters
+from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
+from truejoin.adapters.outbound.flows.flow_store import FileFlowStore
 from truejoin.adapters.outbound.key_store.json_file import JsonFileKeyStore
 from truejoin.adapters.outbound.llm.providers import LLMClient
 from truejoin.adapters.outbound.mcp_gateway.json_server_repository import JsonServerRepository
@@ -47,6 +49,8 @@ from truejoin.adapters.outbound.mcp_gateway.spec_loader import default_spec_load
 from truejoin.adapters.outbound.settings_store.encrypted_json import EncryptedJsonSettingsStore
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.adapters.outbound.sqlglot_expressions import SqlglotExpressionMiner
+from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
+from truejoin.adapters.outbound.sqlglot_flow_checks import SqlglotFlowCheckCompiler
 from truejoin.adapters.outbound.sqlglot_policy import SqlglotAnalyzer, SqlglotValidator
 from truejoin.adapters.outbound.superset.bundle import SupersetWriter
 from truejoin.adapters.outbound.superset.client import SupersetHost
@@ -60,6 +64,7 @@ from truejoin.application.catalog.history_mining import HistoryMiningService
 from truejoin.application.container import AnalysisFactory, Container, MiningFactory
 from truejoin.application.dashboards.service import Dashboards
 from truejoin.application.databases import DatabaseService
+from truejoin.application.flows.service import Flows
 from truejoin.application.local_users import LocalUsers
 from truejoin.application.mcpgen.convert import ConversionService, ParserRegistry
 from truejoin.application.olap.app import FusionApp
@@ -242,6 +247,7 @@ def build_container(
         sql_fingerprint=sql_fingerprinter(settings),
         semantic_readers=_semantic_readers(),
         dashboards=_dashboards(settings),
+        flows=_flows(settings, gateways),
         audit_reader=(
             JsonlAuditReader(settings.settings.audit.file)
             if settings.settings.audit.enabled and settings.settings.audit.file
@@ -905,6 +911,34 @@ def detect_format(spec: dict[str, Any]) -> SpecParser | None:
     return parser_registry().detect(spec)
 
 
+def _profiler_for(settings: AppSettings) -> Callable[[DatabaseGateway, Any], SqlTableProfiler]:
+    """What reads the tables of a connected database, for a profile or a flow."""
+
+    def profiler_for(gateway: DatabaseGateway, config: Any) -> SqlTableProfiler:
+        return SqlTableProfiler(
+            gateway,
+            config.type,
+            reader_schema(gateway, config),
+            pii_patterns=settings.settings.analysis.pii_column_patterns,
+        )
+
+    return profiler_for
+
+
+def _flows(settings: AppSettings, gateways: DatabaseGatewayFactory) -> Flows:
+    """Certified flows. ``settings`` is the container's own: its databases change in place."""
+    return Flows(
+        settings=settings,
+        gateways=gateways,
+        compiler=SqlglotFlowCompiler(),
+        checks=SqlglotFlowCheckCompiler(),
+        profiler_for=_profiler_for(settings),
+        store=FileFlowStore(settings.settings.flows.storage_path),
+        read_flow=read_flow,
+        write_flow=write_flow,
+    )
+
+
 def _dashboards(settings: AppSettings) -> Dashboards:
     """Profiles and publishing; Superset only when the configuration names one."""
     superset = settings.superset
@@ -919,14 +953,6 @@ def _dashboards(settings: AppSettings) -> Dashboards:
             verify_tls=superset.verify_tls,
         )
 
-    def profiler_for(gateway: DatabaseGateway, config: Any) -> SqlTableProfiler:
-        return SqlTableProfiler(
-            gateway,
-            config.type,
-            reader_schema(gateway, config),
-            pii_patterns=settings.settings.analysis.pii_column_patterns,
-        )
-
     return Dashboards(
         compiler=SqlglotDatasetCompiler(),
         writer=SupersetWriter(),
@@ -935,6 +961,6 @@ def _dashboards(settings: AppSettings) -> Dashboards:
         write_profile=write_profile,
         host_factory=open_superset if superset.enabled else None,
         connection_for=superset.connection_for,
-        profiler_for=profiler_for,
+        profiler_for=_profiler_for(settings),
         store=FileProfileStore(settings.settings.dashboards.storage_path),
     )

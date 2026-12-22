@@ -4,7 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.4-flow-store` | A1.4: depo, parmak izi, yerleşim | bitti; PR bekliyor |
+| `feat/a1.5-flow-service` | A1.5: servis, rotalar, komutlar | bitti; PR açılmadı. MySQL testi ve imajın duman testi CI'da koşacak |
+| `feat/a1.4-flow-store` | A1.4: depo, parmak izi, yerleşim | `main`'de (PR #23) |
 | `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | `main`'de (PR #22); MySQL testi CI'da geçti |
 | `feat/a0.2-adr-18-accepted` | A0.1 ve A0.2: onaylar, ADR 18 kabul | `main`'de (PR #21) |
 | `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | `main`'de (PR #20); MySQL testi CI'da geçti |
@@ -12,6 +13,75 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.5: onaylı akışın sayıları sunuluyor (`feat/a1.5-flow-service`)
+
+Dayandığı denemeler `spike/service/`, `evidence/service-readonly-root.txt`, `service-masking.txt`; kodları alınmadı. Bir okuma tek yoldan gider: depodaki onaylı akış → parmak izi → pencere başına ölçü ölçü toplam sorgu, kaynakta → küçük grup kuralı → denetim olayı.
+
+| Koşu | Sonuç |
+|---|---|
+| DuckDB, servisten, `min_group` 1 | tedarik 24, müşteri 27 sayı kümesi: hepsi |
+| Gerçek PostgreSQL 16, servisten (test) | tedarik 24'ün 24'ü; yanında çalışan analitik depoda tablo 0 |
+| Gerçek PostgreSQL 16, müşteri (çevrilerek, elle, test değil) | 27'nin 27'si |
+| Gerçek MySQL / MariaDB | **koşmadı**: burada yok. Test yazıldı; CI'da MySQL 8 koşar, MariaDB koşmaz |
+| `scripts/smoke.py`, imajın dosya sistemi elle kurularak (salt okunur kök, kullanıcı 1000, gerçek PostgreSQL 16) | 29'un 29'u; akış `./data/flows`'a yazıldı |
+| `make smoke`, imajın kendisi | **koşmadı**: imaj burada kurulamıyor; CI'da koşar |
+
+**Sıra:** testler önce yazıldı, gövdesi boş bir servis, rotasız bir yönlendirici ve komutsuz bir grupla koşuldu: 82'si düştü (64'ü `NotImplementedError`). Sonra yazıldı. Kurallar tek tek kör edildi:
+
+| Kör edilen kural | Düşen |
+|---|---|
+| `blocking` hiç bakılmaz / raporun kendi `blocking`'i kullanılır | 4 / 2 |
+| aynı adlı ötekiler kaldırılmaz | önce **0**, sonra 1 |
+| parmak izine bakılmaz; elle değişen dosya "yok" denir | 2; 3 |
+| dosyanın konumları atılır; saklanmış konumlar taşınmaz | 1; 1 |
+| küçük grup sayıyla verilir (hepsi) | 8 |
+| yalnız ortanca; yalnız geç payı; tutar stokla ölçülür | 2; 2; 2 |
+| okuma sınırı yok; yer geri verilmez | 2; 4 |
+| kaynağın hatası sözüyle çıkar | 3 |
+| sunulmayan tablo sunulur | 1 |
+| kısıtlı çağıran girer; `read` istenmez; herkese açık yoldaki kimliksiz girer | 10; 3; 3 |
+| kimlik doğrulama kapalıyken geliştirme dışında sunulur | 3 |
+| okuma / onay denetlenmez; olaya koşul yazılır | 2 / 1; 1 |
+| ad ayrılmış değil; birden çok veritabanından ilki alınır | 1; 2 |
+| `min_group` tehlikeli değil; depo eski yerinde | 2; 1 |
+
+Kör etmenin bulduğu: aynı adlı eski kayıtlar kaldırılmayınca **hiçbir test düşmüyordu**, çünkü okuma zaten her adın en yenisine bakıyor ve eskisini gizliyor. Test artık klasörün kendisine bakıyor.
+
+**Seçilen varsayılanlar** (sahibin onayına açık):
+
+- **Hiç nesnesi olmayan sayı verilir (0).** Küçük grup "biri var ama azdan az" demektir; `small_groups` kontrolü de öyle sayıyor. "Eşiğin altında" o yüzden 1 ile 4 arası demektir.
+- Sayının kaç nesneyle ilgili olduğu: sayılan, stok: kendisi. Giriş, çıkış, geçiş: giriş, çıkış ve geçiş sayısı (iki kez gelen nesne iki sayılır). Ortanca: arkasındaki geçişler. Tutar: aşamada duranlardan **tutarda payı olanlar**; bunun için `amount` sorgusu üçüncü bir kolon veriyor. Geç payı: tarihi olup karşılaştırılan girişler. Tarihsiz: tarihsizler.
+- `min_group` konsoldan değişir ve "tehlikeli" ayardır: düşürmek için adı yazılır (maskeleme ayarları gibi).
+- Satır kuralı olan çağıran, kural akışın okumadığı bir tabloda olsa da reddedilir (dashboards'ınki gibi). Kimliği bilinmeyen (herkese açık yapılmış yol) da.
+- Sunucunun hiç sunmadığı tabloyu (`excluded_tables`, `included_tables`) okuyan akış onaylanmaz ve sunulmaz; görev bunu yazmıyordu.
+- Veritabanı `?database=` ile söylenir; tek veritabanı varsa gerekmez.
+- Pencerenin anları veritabanının saatindedir; saat farkı yazılmış an reddedilir (422). Kontrollerin "şimdi"si sunucunun yerel saatidir.
+- Aynı anda 2 okuma, 5 sn bekleme, sorgu başına 30 sn. Sınır servisin başınadır: ayar değişince kurulan yeni servis kendi iki yeriyle başlar, eskisinin bitmemiş okumaları birkaç saniye onun yanında sürebilir.
+- Konumu olmayan dosya yeniden onaylanınca, aynı adlı saklanmış akışın konumları korunur (ADR 18 madde 8); dosyanın getirdiği konum ondan önce gelir. Sonlu olmayan konum reddedilir.
+- `certify` verilen dosyaya yazmaz (`profile certify` yazıyor): onaylı hâli depodadır, `flow show` yazar.
+- Akışın adı adresinin parçası olduğundan harf, rakam, boşluk, `_`, `-`, `.` ile sınırlıdır; bunu model değil onay denetler.
+- Denetim olayına `flow` alanı eklendi (yalnız doluyken yazılır). CEF biçimindeki SIEM kopyasında bu alan yok, JSON'da var.
+
+### ANALIZ'de ve görevde belirsiz ya da eksik çıkanlar
+
+1. §5.10 "bir ad tek onaylı tanımı gösterir" diyor. İki veritabanında aynı adlı iki akış o yüzden yan yana duramaz: ikincisini onaylamak birincisini kaldırır. Komut "Replaced" diye söylüyor.
+2. §5.10 eşik altını "sayı verilmez" diye yazıyor, sıfırı söylemiyor; tutarın kaç nesneyle ilgili olduğunu da.
+3. **Giriş ve geçiş sayıları nesne değil olay sayar.** Tek bir nesne beş kez yeniden açılırsa giriş 5 görünür ve gösterilir. Gösterim kuralı için yeterli; koruma sanılmamalı.
+4. Kontrol noktası MariaDB diyor; test düzeninde ve CI'da MySQL 8 var.
+5. §5.10'un "üretimde kimlik doğrulama kapalıysa sunucu açılmaz" cümlesini üretim denetimi zaten sağlıyor. Geliştirme ile üretim arasındaki ortamlarda (`staging`) sunucu açılır, rotalar 409 verir.
+
+**Denenmedi:** bir okumanın kaynağa yükü; aynı akışı iki sürecin aynı anda onaylaması; gerçek MySQL, MariaDB, SQL Server ve Oracle; imajın kendisi.
+
+**Sahibin kararına kalan:** dashboards'ın `./profiles`'ı (imajda yazılamıyor); aynı ad iki veritabanında gerekecek mi; sıfırın gösterilmesi.
+
+**Sıradaki:** kontrol noktası 1'in MySQL koşusu, sonra A2.0.
+
+## 2026-12-22 — A1.5 öncesi: depo nereye yazılır, küçük grup gizlenir mi (deneme, `feat/a1.5-flow-service`)
+
+- **Depo klasörü.** İmaj burada kurulamadı (taban imajlar çekilemiyor), o yüzden imajın dosya sistemi elle kuruldu (salt okunur kök, yazılabilir `data`, kullanıcı 1000) ve ürünün deposu içinde çalıştırıldı: `./flows` ve `./profiles` yazılamıyor, `./data/flows` ve `./data/profiles` yazılıyor (`evidence/service-readonly-root.txt`). Akışın varsayılanı `./data/flows` olacak; gerçek kanıt duman testine eklenecek adım. **Dashboards'ın `./profiles`'ı sahibin kararına bırakıldı.**
+- **Küçük grup.** Eşiğin altındaki sayıyı vermemek onu gizlemiyor: müşteri dünyasında gizlenen 7 stokun 5'i gösterilen sayılardan geri çıktı (`evidence/service-masking.txt`). Gösterim kuralı olarak kalıyor, koruma diye yazılmıyor; koruma yetkidir. ADR 18'e eklendi.
+- **Seçimler (benim):** bir ad tek onaylı tanımı gösterir, onay eskisini kaldırır; `metrics` tek pencere verir, `grain` yükün ölçümüyle A2.4'e kaldı.
 
 ## 2026-12-22 — A1.4: depo, parmak izi, yerleşim (`feat/a1.4-flow-store`)
 

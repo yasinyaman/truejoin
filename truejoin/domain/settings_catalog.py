@@ -60,6 +60,8 @@ DANGEROUS: tuple[str, ...] = (
     "settings.enable_raw_query",
     "settings.raw_query_whitelist",
     "settings.masking.",
+    # Lowered, it shows figures that are about a few objects, or one.
+    "settings.flows.min_group",
     "settings.analysis.share_samples_with_cloud_llm",
     "settings.analysis.mask_pii_samples",
     "settings.catalog.openapi_include_examples",
@@ -171,6 +173,11 @@ HELP: dict[str, str] = {
     "settings.catalog.auto_enrich_openapi": "Add the catalog's descriptions to the OpenAPI spec.",
     "settings.catalog.openapi_enrichment_lang": "The language of the descriptions added to the OpenAPI spec.",
     "settings.catalog.openapi_include_examples": "Put real sample values from the database into the OpenAPI spec. The spec is often readable without a key.",
+    "settings.flows.min_group": (
+        "A flow's figure about fewer objects than this is shown as below the least, without "
+        "its number. A rule of display, not a protection: what is left out can often be "
+        "worked out from the figures beside it."
+    ),
     "settings.analysis.sample_limit": "Sample rows read per table for the model's context.",
     "settings.analysis.include_row_count": "Include approximate row counts in the analysis.",
     "settings.analysis.excluded_tables": "Tables analysis skips.",

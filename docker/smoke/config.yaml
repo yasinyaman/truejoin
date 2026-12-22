@@ -55,6 +55,10 @@ settings:
   catalog:
     storage_path: /app/catalogs
     auto_cross_reference: false
+  # Four rows are all there is: with the default of 5 every figure would be held back. Where
+  # flows are kept is left to its default, which is what a read-only root has to allow.
+  flows:
+    min_group: 3
 
 olap:
   memory_limit: 512MB

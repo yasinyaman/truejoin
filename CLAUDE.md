@@ -81,7 +81,7 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
   `scripts/demo/catalogs` (written by `make_catalog.py`, held current by a test). `make demo-check` starts it, runs `scripts/demo/check.py` and tears it down; CI
   does that on every pull request. From source: `scripts/demo/README.md`.
 - Release: `make image`, `make wheelhouse` then `make image-offline` (no network), `make smoke`
-  (the built image in production mode against a real PostgreSQL, 24 checks; run it before
+  (the built image in production mode against a real PostgreSQL, 29 checks; run it before
   shipping), `make helm-check`, `make docs`.
 
 Always validate with `uv run --frozen ...`; locked tool versions are newer than system installs.
@@ -411,6 +411,28 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   ignores a column's inline `REFERENCES`, so only a table-level `FOREIGN KEY` declares a key there.
   Oracle reports table and column names in upper case and everything downstream copes, including
   SQL written in lower case.
+
+## Flows
+
+- A flow (`domain/flows/flow.py`) is certified by command (`truejoin flow check|certify|list|show`)
+  and served by `GET {api_prefix}/flows[/{name}[/metrics?from=&to=]]`; both go through `Flows`
+  (`application/flows/service.py`), wired in `bootstrap._flows`. There is no screen yet.
+- **Every read takes the kept, certified flow and checks the fingerprint first** (`Flows.kept_as`,
+  `_fit`): a draft, a file changed by hand or a schema that changed is refused, never read anyway.
+- **Certifying goes by `domain/flows/checks.py::blocking`**, never the report's own: a check the
+  source did not answer is accepted by nobody. A name stands for one certified definition:
+  certifying removes the others of the name, and a stage that has a place keeps it.
+- **A restricted caller is refused** (`unrestricted` in `routes/flows.py`): the figures are sums over
+  every row, and no rule or mask is written into them. A new route on a flow takes the same
+  dependencies. A flow over a table the server does not serve is refused by the service.
+- **Nothing is loaded into the analytics store.** One aggregate a figure, at the source, for one
+  window; `READS_AT_ONCE` bounds the reads of one service. A read's load on a source is not measured.
+- **Small groups are display, not protection** (`domain/flows/figures.py::given`, the one place):
+  most of what is held back can be worked out from what is shown. Say so wherever it is described.
+  Every new figure says what it is about; an amount's is the `objects` column beside it.
+- A refusal and an audit event never hold SQL, a source's error text, a figure or a value.
+- Trials and evidence: `docs/plans/flows/ANALIZ.md`, `spike/`, `evidence/`. The figures of both
+  worlds are held by `tests/flows/support.py::check_flow` (SQL) and `check_served` (service).
 
 ## Packaging
 

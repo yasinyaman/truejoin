@@ -1,0 +1,12 @@
+# The release smoke's flow: where each transaction of init.sql stands today. The table keeps
+# no moment, so it is a flow of today's states. Not certified: scripts/smoke.py certifies it
+# in the running container.
+format: truejoin-flow/0
+name: payments
+dialect: postgres
+follows: payment
+objects:
+  payment: {table: islemler, key: islem_id}
+stages:
+  - {id: settled, object: payment, kind: snapshots, where: "durum = 'basarili'", evidence: human}
+  - {id: cancelled, object: payment, kind: snapshots, where: "durum = 'iptal'", evidence: human}

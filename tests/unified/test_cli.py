@@ -39,6 +39,7 @@ class TestTree:
     def test_the_branches(self, runner):
         assert set(cli.main.commands) == {
             "serve", "catalog", "mcp", "config", "pilot", "users", "profile", "dashboard",
+            "flow",
         }  # fmt: skip
         assert set(cli.main.commands["catalog"].commands) == {
             "analyze",

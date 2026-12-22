@@ -429,12 +429,14 @@ mcp:
 #   dashboards:
 #     storage_path: "./profiles"
 
-# Certified flow definitions will be kept in settings.flows.storage_path
-# ("./flows" by default) in the same way, each with where its stages are drawn.
-# Nothing keeps one there yet: no command, route or screen makes a flow.
+# Certified flows (truejoin flow certify) are kept in settings.flows.storage_path
+# ("./data/flows" by default: the image may write under data) in the same way, each
+# with where its stages are drawn. A figure about fewer than min_group objects is
+# not given as a number: a rule of display, not a protection.
 # settings:
 #   flows:
-#     storage_path: "./flows"
+#     storage_path: "./data/flows"
+#     min_group: 5
 
 # Apache Superset, to publish dashboards to (see docs: Dashboards in Superset).
 # File only: none of this can be changed from the console. Superset must

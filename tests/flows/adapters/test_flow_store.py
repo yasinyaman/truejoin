@@ -154,3 +154,28 @@ def test_a_folder_that_cannot_be_written_is_an_error_without_a_traceback(tmp_pat
     blocked.write_text("not a folder")
     with pytest.raises(FlowStoreError, match="could not be written"):
         FileFlowStore(blocked / "flows").save(certified(), MARK, WHEN)
+
+
+def test_a_file_changed_by_hand_is_told_apart_from_one_that_is_none(tmp_path: Path) -> None:
+    store = FileFlowStore(tmp_path)
+    kept = store.save(certified(), MARK, WHEN)
+    assert store.altered() == []
+    path = tmp_path / f"{kept.name}.yaml"
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    content["flow"]["late"] = []
+    path.write_text(yaml.safe_dump(content), encoding="utf-8")
+    (tmp_path / "broken.yaml").write_text("not a flow", encoding="utf-8")
+    assert [stored.name for stored in store.altered()] == [kept.name]
+    assert store.all() == []
+
+
+def test_a_file_that_cannot_be_removed_is_said_so(tmp_path: Path, monkeypatch) -> None:
+    store = FileFlowStore(tmp_path)
+    kept = store.save(certified(), MARK, WHEN)
+
+    def refuse(self: Path) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "unlink", refuse)
+    with pytest.raises(FlowStoreError, match="could not be removed: Permission denied"):
+        store.remove(kept.name)

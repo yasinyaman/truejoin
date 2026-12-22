@@ -98,6 +98,14 @@ class FileFlowStore:
             raise FlowStoreError(f"{path.name} cannot be read: {error}") from None
 
     def all(self) -> list[StoredFlow]:
+        # A file edited by hand into a draft is not something that was approved.
+        return [stored for stored in self._files() if stored.flow.status == "certified"]
+
+    def altered(self) -> list[StoredFlow]:
+        return [stored for stored in self._files() if stored.flow.status != "certified"]
+
+    def _files(self) -> list[StoredFlow]:
+        """Every file that reads as a kept flow, newest first."""
         if not self._folder.is_dir():
             return []
         found = []
@@ -105,13 +113,9 @@ class FileFlowStore:
             if path.name.startswith("."):
                 continue
             try:
-                stored = self._read(path)
+                found.append(self._read(path))
             except FlowStoreError as error:
                 logger.warning("Stored flow skipped: %s", error)
-                continue
-            # A file edited by hand into a draft is not something that was approved.
-            if stored.flow.status == "certified":
-                found.append(stored)
         return sorted(found, key=lambda stored: stored.saved_at, reverse=True)
 
     def get(self, name: str) -> StoredFlow:
@@ -124,5 +128,8 @@ class FileFlowStore:
         path = self._path(name)
         if not path.is_file():
             return False
-        path.unlink()
+        try:
+            path.unlink()
+        except OSError as error:
+            raise FlowStoreError(f"'{name}' could not be removed: {error.strerror}") from None
         return True
