@@ -4,6 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `fix/allow-list-reread` | A1 faz sonu denetimi: izinli listenin atlatılması kapandı | bitti; PR açılmadı |
+
 | `fix/flow-service-hardening` | A1 sonu incelemesi: servis, depo, komut ve rota bulguları | bitti; PR açılmadı |
 | `feat/a1.5-flow-service` | A1.5: servis, rotalar, komutlar | bitti; PR açılmadı. MySQL testi ve imajın duman testi CI'da koşacak |
 | `feat/a1.4-flow-store` | A1.4: depo, parmak izi, yerleşim | `main`'de (PR #23) |
@@ -14,6 +16,39 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — İzinli listenin atlatılması kapandı (`fix/allow-list-reread`)
+
+Dayandığı deneme `spike/allowlist/` (eşikler denemeden önce), sonucu `evidence/allowlist-trial.txt`; kodu alınmadı. İzinli liste ağaca bakıyordu, veritabanına giden ise ağaçtan yazılan metin. Artık yargılanan, yazılanın kendisi: kabul edilen ifade yazılır, yeniden okunur, yeniden yargılanır. Dashboards profilleri de aynı denetimden geçer; açık orada akışlardan eskiydi.
+
+| Ölçü | Önce | Sonra |
+|---|---|---|
+| Kırk girdi × dört lehçe (160): işaret ham çıkan | 23 | 0 |
+| Yazarken bulunan üç girdi × dört lehçe (12): ham çıkan | 3 | 0 |
+| Çalışan saldırı: akışın 5 yeri × 4 lehçe × 2 derleyici | 40 kabul | 40 ret |
+| Çalışan saldırı: profilin yerleri (rol, koşul, ek kolon) × 4 lehçe | 12 kabul | 12 ret |
+| Gerçek PostgreSQL 16, `flow check` ve `certify`: kaçırılan metindeki dizi (`nextval`) | oynadı | oynamadı |
+| Bugüne dek kabul edilen 338 ifade | 338 | 338, yazılan metin aynı |
+
+**Sıra:** testler önce yazıldı, eski kodla koşuldu ve düştü (gerçek PostgreSQL'de dizi gerçekten oynadı). Sonra her kural ve ağ tek tek kör edildi; her birinde en az bir test düştü.
+
+**İkinci ağ:** akışın her bitmiş sorgusu ve profilin veri kümesi bir kez geri okunur; tanımın kendi tablolarından (ve sorgunun kendi adımlarından) başkasını okuyan verilmez. `:from` ad olarak okunamadığı için sorgu, geçidin kendi bağlayıcısından (`bind_named_params`) geçirilip sürücünün gördüğü yer tutucuyla okunur; adını söylemediği bir değer varsa reddedilir.
+
+**Yazarken bulunanlar** (üçü de kapandı, girdisi testte):
+
+- T-SQL'de `DATETRUNC('...', d)`: düz yazı olan birim tırnaksız yazılıyordu. Kırk girdide yalnız `DATE_TRUNC` vardı.
+- Oracle'da türün boyundan sonraki sözcük (`VARCHAR2(10 "...")`) ham çıkıyordu; denemenin G3'ü yalnız boyun kendisine bakıyor, bunu yeniden okuma yakalıyor.
+- Tırnaksız bir adın içinde denetim karakteri: ayrıştırıcı tek ad sayıyor, bir motor boşluk sayabilir. Şema verilince "böyle kolon yok" diye zaten düşüyordu. **Gerçek SQL Server ya da Oracle'da denenmedi.** Tırnaksız ad artık tek sözcük olmak zorunda.
+
+**Artık reddedilen, zararsız olanlar** (testlerde ve 338 içinde yok; sahibin kararına açık):
+
+- (Kabul ediliyor, sonradan eklendi) SQL Server'da `VARCHAR`, `NVARCHAR` ve `VARBINARY` için boy olarak tırnaksız, tek başına `MAX`; `MAX` ile yazıldığı için `CAST(x AS TEXT)` de. Gerçek SQL Server'da koşmadı.
+- Veritabanının kendi tanımladığı türler (`citext`), yazı olarak verilen birim (`EXTRACT('epoch' FROM d)`), hedef lehçede olmayıp çevrilen yazımlar (MySQL'de `DATE_TRUNC`, T-SQL'de `CURRENT_DATE`).
+- Bunlardan birini taşıyan onaylı bir akış artık okunmaz; söylenen söz ise "şema değişmiş", çünkü parmak izi derlenemeyen tanımı öyle sayıyor. Yanlış yönlendirebilir; değiştirilmedi.
+
+**Bedeli:** ağ, derlemeyi tedarik akışında 99 ms'den 152 ms'ye, müşteri akışında 108 ms'den 269 ms'ye çıkarıyor (bu makinede, on koşunun ortalaması; bir okuma iki kez derler).
+
+**Kapanmayan:** tırnaklı ama tek sözcük olan birim (`EXTRACT("epoch" FROM d)`) kabul ediliyor; ayrıştırıcı tırnağı atıyor, yazılan da çıplak sözcük. Bir ifade kendi tanımının tablolarını alt sorguyla okursa ağ bunu görmez; onu tutan yalnız ilk denetim. Kaynakta koşan testler yalnız PostgreSQL'de.
 
 ## 2026-12-22 — A1 sonu incelemesinin bulguları: servis, depo, komutlar, rotalar (`fix/flow-service-hardening`)
 
