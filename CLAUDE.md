@@ -84,7 +84,7 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
   `scripts/demo/catalogs` (written by `make_catalog.py`, held current by a test). `make demo-check` starts it, runs `scripts/demo/check.py` and tears it down; CI
   does that on every pull request. From source: `scripts/demo/README.md`.
 - Release: `make image`, `make wheelhouse` then `make image-offline` (no network), `make smoke`
-  (the built image in production mode against a real PostgreSQL, 29 checks; run it before
+  (the built image in production mode against a real PostgreSQL, 30 checks; run it before
   shipping), `make helm-check`, `make docs`.
 
 Always validate with `uv run --frozen ...`; locked tool versions are newer than system installs.
