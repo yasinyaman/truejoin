@@ -404,6 +404,15 @@ Yapılacak kural (kural 3 ve 4'ün yeni hali, kural 5 eklenir):
 
 Yapımın eşiği (denemenin gösteremediği): iki dünyanın `expected.yaml` sayıları **hiç değişmeden** tutmalı, on durum dört lehçede üreticiden aynı çıkmalı, `order_holds` aynı gün kesilmiş belgelerde durdurmamalı.
 
+**Yapımdan sonra (`93e3348`, kanıt `evidence/sameday-build.txt`).** Eşiklerin altısı da tuttu: iki dünyanın sayıları hiç değişmedi; on durum dört lehçenin metninde ve gerçek PostgreSQL 16'da elle çıkarılanı verdi; incelemenin üç senaryosu düzeldi (verilen 5 siparişin 5'i `placed`'e giriyor; aynı gün kesilmiş sipariş, fatura ve ödeme üç aşama, `quoted > paid` yok; iki bekleyen talep için `waiting` girişi 2, bekleme 3 gün). Kurallar tek tek kör edildi: kural 3 için 37, kural 4 için 34, kural 5 için 25 test düştü. Ayrıca elle çıkardığım beş yeni durum dört lehçede tuttu.
+
+Yapımın gösterdiği, denemenin göstermediği:
+
+- **Denemenin SQL'i bir biçimde kuraldan ayrılıyor:** aynı saniyede açılıp kaybedilen ve o gün teklif verilen kayıtta deneme teklifi kayıptan sonraya koyuyor, kural açılışın hemen ardına. On durumda bu yok. Kural yapıldı, deneme değiştirilmedi.
+- **Bir girişin iki anı var:** durduğu yer (pencere, stok, süre) ve kolonun söylediği (gecikme, saat kontrolü). Gecikme durduğu yerden okunsaydı, vadesinde ödenen bir belge geç görünürdü.
+- **İlk yazım yanlış değil ama yavaştı:** kendine join ile 50.000 kayıtta sayı başına DuckDB'de 50 ila 60 sn. Dünyalar bunu göstermedi; pencere fonksiyonuyla yeniden yazıldı. Büyük veride bir sayı öncekinin 1,5 ila 3 katı sürüyor (50.000 kayıt ve yaklaşık 160.000 günlük satırı: DuckDB 0,62 sn → 1,56 sn, PostgreSQL 4,0 sn → 7,8 sn; 7 sayı ve `order_holds`).
+- **Hiçbir şey değiştirmeyen satır, araya tarihli bir aşama girmişse nesneyi geri götürür** (açık, tarihle teklif, yeniden "açık" diyen satır). Kural 5 bunu kapsamaz; yeni kural uydurulmadı. Günlüğe bir koşul (`eski IS NULL OR eski <> yeni`) çözer; A1T'nin ayarlarına aday.
+
 Denenmedi: DuckDB dışındaki lehçelerde ifadenin kendisi; anları saat dilimi taşıyan kolonlar (gece yarısı hangi dilimde); bir günde ikiden çok yalnız-gün aşaması ile araya giren birden çok günlük satırı (on durumda en çok biri var); büyük veride pencere fonksiyonlarının süresi.
 
 ### 5.5 Canlı değerler
