@@ -14,8 +14,19 @@ Every figure is read from the same few steps, each a common table expression:
   It leaves a stage when it enters the next; on equal moments the stage earlier
   in the definition comes first.
 
+A measure of another object than the followed one is read from its documents:
+
+- ``documents``: each document, on each way it reaches a followed object, with the
+  part of its measure that goes that way. Each step gives the next record the weight
+  of the lines to it over the weight of all the lines of the record being left; a
+  record that leaves by several links, where its routes part, is first divided
+  evenly among those. Parts multiply along the way and add up over its lines. What
+  leads to a record that does not count is in no row, and so is nobody's.
+- ``dates``: the moment each document counts from.
+- ``totals``: what each followed object has by the moment asked about.
+
 The rules were tried on two worlds worked out by hand before this was written
-(docs/plans/flows/ANALIZ.md 5.4, and spike/measures beside it).
+(docs/plans/flows/ANALIZ.md 5.4, and spike/measures and spike/decisions beside it).
 
 A flow's expressions are held to the dataset compiler's allow list, and by its
 checker: a column stands bare in them, and here gets the alias of its table.
@@ -28,7 +39,7 @@ steps and their columns are this module's own words, none of them reserved.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 
 import sqlglot
@@ -40,7 +51,7 @@ from truejoin.adapters.outbound.sqlglot_dataset import (
     quoted,
     table_as,
 )
-from truejoin.domain.flows.flow import Condition, Flow, Link, Stage
+from truejoin.domain.flows.flow import Condition, Flow, FlowMeasure, Link, Stage
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
 from truejoin.ports.flow_sql import CompiledFlow, Figure, FlowQuery, FlowSqlError
 
@@ -52,29 +63,38 @@ _MOMENT = {
     "oracle": "TIMESTAMP",
 }
 
-#: The median days of each move: the steps before the last, and the last. Days are
+#: What a line's weight is divided as: a number with a fraction, whatever the column is,
+#: since a division of decimals keeps four digits on one engine and six on another.
+_WEIGHT = {
+    "postgres": "DOUBLE PRECISION",
+    "mysql": "DOUBLE",
+    "tsql": "FLOAT",
+    "oracle": "DOUBLE PRECISION",
+}
+
+#: The median days of each of ``moves``: the steps before the last, and the last. Days are
 #: elapsed time, so half a day is 0.5 on every engine.
 _DAYS: dict[str, tuple[tuple[tuple[str, str], ...], str]] = {
     "postgres": (
         (),
         "SELECT stage, next_stage, PERCENTILE_CONT(0.5) WITHIN GROUP "
         "(ORDER BY EXTRACT(EPOCH FROM left_at - entered) / 86400) "
-        "FROM visits WHERE next_stage IS NOT NULL GROUP BY stage, next_stage",
+        "FROM moves GROUP BY stage, next_stage",
     ),
     # MySQL has no percentile: the middle row, or the two in the middle. Divided last,
     # because its division keeps four more decimals than what it divides and no more.
     "mysql": (
         (
             (
-                "moves",
+                "timed",
                 "SELECT stage, next_stage, TIMESTAMPDIFF(SECOND, entered, left_at) AS secs "
-                "FROM visits WHERE next_stage IS NOT NULL",
+                "FROM moves",
             ),
             (
                 "placed",
                 "SELECT stage, next_stage, secs, "
                 "ROW_NUMBER() OVER (PARTITION BY stage, next_stage ORDER BY secs) AS place, "
-                "COUNT(*) OVER (PARTITION BY stage, next_stage) AS n FROM moves",
+                "COUNT(*) OVER (PARTITION BY stage, next_stage) AS n FROM timed",
             ),
         ),
         "SELECT stage, next_stage, AVG(secs) / 86400 FROM placed "
@@ -84,21 +104,20 @@ _DAYS: dict[str, tuple[tuple[tuple[str, str], ...], str]] = {
     "tsql": (
         (
             (
-                "moves",
+                "timed",
                 "SELECT stage, next_stage, PERCENTILE_CONT(0.5) WITHIN GROUP "
                 "(ORDER BY DATEDIFF_BIG(SECOND, entered, left_at) / 86400.0) "
-                "OVER (PARTITION BY stage, next_stage) AS days "
-                "FROM visits WHERE next_stage IS NOT NULL",
+                "OVER (PARTITION BY stage, next_stage) AS days FROM moves",
             ),
         ),
-        "SELECT stage, next_stage, MAX(days) FROM moves GROUP BY stage, next_stage",
+        "SELECT stage, next_stage, MAX(days) FROM timed GROUP BY stage, next_stage",
     ),
     # Two dates of Oracle's differ by days and their fraction, two timestamps by an interval.
     "oracle": (
         (),
         "SELECT stage, next_stage, PERCENTILE_CONT(0.5) WITHIN GROUP "
         "(ORDER BY CAST(left_at AS DATE) - CAST(entered AS DATE)) "
-        "FROM visits WHERE next_stage IS NOT NULL GROUP BY stage, next_stage",
+        "FROM moves GROUP BY stage, next_stage",
     ),
 }
 
@@ -161,6 +180,10 @@ class _Checked:
             for own, table, column, other in _pairs(link, table_of):
                 check.known(own, column, place)
                 check.known(table, other, place)
+            if link.share is not None:
+                check.known(table_of[link.from_], link.share, f"{place}.share")
+            if link.through is not None and link.through.share is not None:
+                check.known(link.through.table, link.through.share, f"{place}.share")
         for name, log in flow.logs.items():
             place = f"logs.{name}"
             for column in (log.at, log.old, log.new, *log.match):
@@ -179,10 +202,11 @@ class _Checked:
             held.measures[name] = check.scalar(measure.expr, f"{place}.expr", table)
             if measure.unit is not None:
                 check.scalar(measure.unit, f"{place}.unit", table)
+            for date in measure.at:
+                check.known(table_of[date.object], date.column, f"{place}.at")
         for late in flow.late:
-            if sum(other.stage == late.stage for other in flow.late) > 1:
-                raise FlowSqlError(f"late.{late.stage}: written twice, and a stage has one share")
-            check.known(table_of[late.after.object], late.after.column, f"late.{late.stage}")
+            for date in late.after:
+                check.known(table_of[date.object], date.column, f"late.{late.stage}")
         held.touched.update({table: frozenset(names) for table, names in check.touched.items()})
         return held
 
@@ -197,6 +221,16 @@ def _pairs(link: Link, table_of: Mapping[str, str]) -> Iterator[tuple[str, str, 
         for match, table in ((link.through.from_, start), (link.through.to, end)):
             for column, other in match.items():
                 yield link.through.table, table, column, other
+
+
+@dataclass(frozen=True)
+class _Lines:
+    """The rows a record is divided along: their columns that name it, and the next one."""
+
+    table: str
+    near: Mapping[str, str]
+    far: Mapping[str, str]
+    share: str | None
 
 
 class _Writer:
@@ -238,33 +272,60 @@ class _Writer:
             self._query(visits, went, ["from_stage", "to_stage", "objects"], window),
         )
 
-        for name in self._flow.measures:
-            amounts = [("documents", self._documents(name)), ("totals", self._parsed(_TOTALS))]
+        for name, measure in self._flow.measures.items():
+            documents = [("documents", self._documents(measure, self._checked.measures[name]))]
+            totals = self._parsed(_TOTALS)
+            if measure.at:
+                turns = range(1, len(measure.at) + 1)
+                first = _first_of([f"MIN(at_{turn})" for turn in turns])
+                documents.append(("dates", self._parsed(_DATES.format(first=first))))
+                undated = self._parsed("SELECT COUNT(*) FROM dates WHERE moment IS NULL")
+                yield ("undated", name), self._query(documents, undated, ["documents"], [])
+                totals = self._parsed(_TOTALS_BY).where(_before("moment", "at", "m"))
             amount = self._parsed(_AMOUNT).where(*_standing("v"))
             yield (
                 ("amount", name),
-                self._query([*visits, *amounts], amount, ["stage", "amount"], ["at"]),
+                self._query(
+                    [*visits, *documents, ("totals", totals)], amount, ["stage", "amount"], ["at"]
+                ),
             )
 
+        # What was left in a window was left for a next stage.
+        moves = self._parsed("SELECT stage, next_stage, entered, left_at FROM visits").where(
+            *_within("left_at")
+        )
         steps, last = _DAYS[self._flow.dialect]
-        moves = [(name, self._parsed(text)) for name, text in steps]
+        timed = [(name, self._parsed(text)) for name, text in steps]
         yield (
             ("days", None),
             self._query(
-                [*visits, *moves], self._parsed(last), ["from_stage", "to_stage", "days"], []
+                [*visits, ("moves", moves), *timed],
+                self._parsed(last),
+                ["from_stage", "to_stage", "days"],
+                window,
             ),
         )
 
         for late in self._flow.late:
-            after = self._moment(late.after.column, "x")
+            due: list[exp.Select] = []
+            for turn, after in enumerate(late.after, 1):
+                what = [
+                    exp.alias_(exp.Literal.number(turn), "turn"),
+                    exp.alias_(self._moment(after.column, "x"), "due"),
+                ]
+                due += self._reaching(after.object, what)
+            turns = range(1, len(late.after) + 1)
+            first = _first_of([f"MIN(CASE WHEN turn = {turn} THEN due END)" for turn in turns])
             limits = [
-                ("limits", _all(self._reaching(late.after.object, [exp.alias_(after, "due")]))),
-                ("earliest", self._parsed(_EARLIEST)),
+                ("limits", _all(due)),
+                ("earliest", self._parsed(_EARLIEST.format(first=first))),
             ]
             share = self._parsed(_LATE).where(
-                exp.column("stage", table="v").eq(exp.Literal.string(late.stage))
+                exp.column("stage", table="v").eq(exp.Literal.string(late.stage)),
+                *_within("entered", "v"),
             )
-            yield ("late", late.stage), self._query([*visits, *limits], share, ["late_share"], [])
+            columns = ["late_share", "judged", "undated"]
+            yield ("late", late.stage), self._query([*visits, *limits], share, columns, window)
 
     def _entries(self) -> list[tuple[str, exp.Query]]:
         """The steps up to every entry an object made, each as the rules leave it."""
@@ -310,15 +371,124 @@ class _Writer:
         moment = exp.alias_(self._moment(log.at, "l"), "moment")
         return self._reaching(stage.object, [*entered, moment], (log.table, "l", said))
 
-    def _documents(self, measure: str) -> exp.Query:
-        """Each document a measure reads, once for each followed object it reaches."""
-        name = self._flow.measures[measure].object
-        what = [
-            exp.alias_(_column(self._flow.objects[name].key, "x"), "document"),
-            exp.alias_(_under(self._checked.measures[measure], "x"), "amount"),
-        ]
-        reached = [query.distinct() for query in self._reaching(name, what)]
-        return _all(reached, distinct=True)
+    def _documents(self, measure: FlowMeasure, checked: exp.Expr) -> exp.Query:
+        """Each document of a measure on each way to a followed object, with the part that goes it.
+
+        Beside each part are the dates the document may count from: ``at_1``, then ``at_2``.
+        """
+        name, followed = measure.object, self._flow.objects[self._flow.follows]
+        # A route written twice is one route.
+        routes = [list(r) for r in dict.fromkeys(map(tuple, self._flow.objects[name].via))]
+        queries: list[exp.Select] = []
+        for route in routes if name != self._flow.follows else [[]]:
+            query = exp.select().from_(table_as(self._flow.objects[name].table, "x"))
+            query, aliases, parts = self._divided(query, name, route, routes)
+            conditions = _holding(self._checked.objects[name], "x")
+            if conditions:
+                query = query.where(*conditions, copy=False)
+            amount = _under(checked, "x")
+            for part in parts:
+                amount = exp.Mul(this=_bracketed(amount), expression=part)
+            query = query.select(
+                exp.alias_(_column(followed.key, aliases[self._flow.follows]), "id"),
+                exp.alias_(_column(self._flow.objects[name].key, "x"), "document"),
+                exp.alias_(amount, "amount"),
+                *(
+                    exp.alias_(self._moment(date.column, aliases[date.object]), f"at_{turn}")
+                    for turn, date in enumerate(measure.at, 1)
+                ),
+            )
+            queries.append(query)
+        return _all(queries)
+
+    def _divided(
+        self, query: exp.Select, name: str, route: list[str], routes: list[list[str]]
+    ) -> tuple[exp.Select, dict[str, str], list[exp.Expr]]:
+        """``query`` joined along ``route``, each object's alias, and the parts to multiply.
+
+        As :meth:`_walk`, with the lines of each step weighed. ``routes`` are all
+        the object has: a record they part at is divided among the links it leaves by.
+        """
+        at, aliases, parts = name, {name: "x"}, list[exp.Expr]()
+        for index, step in enumerate(route):
+            link, alias = self._flow.links[step], aliases[at]
+            others = {r[index] for r in routes if r[:index] == route[:index]} - {step}
+            if others:
+                # It leaves by this one, or it would not be joined: never a division by zero.
+                ways: exp.Expr = exp.Literal.number(1)
+                for other in sorted(others):
+                    ways = exp.Add(this=ways, expression=self._leaves(other, at, alias))
+                parts.append(exp.Div(this=self._weight(None, ""), expression=exp.paren(ways)))
+            reached = link.to if at == link.from_ else link.from_
+            table, new = self._flow.objects[reached].table, f"r{index}"
+            lines = self._lines(link, at)
+            if lines is None:
+                on = _equal(alias, new, link.match or {})
+            else:
+                between = f"t{index}"
+                on = _numbered(between, "near", alias, lines.near.values())
+                query = query.join(
+                    self._weighed(lines).subquery(bare_alias(between)),
+                    on=exp.and_(*on),
+                    join_type="inner",
+                )
+                parts.append(exp.column("part", table=between))
+                on = _numbered(between, "far", new, lines.far.values())
+            on += _holding(self._checked.objects[reached], new)
+            query = _joined(query, table, new, on)
+            at, aliases[reached] = reached, new
+        return query, aliases, parts
+
+    def _lines(self, link: Link, at: str) -> _Lines | None:
+        """What a record of ``at`` is divided along; nothing where it names the next one itself."""
+        if link.through is not None:
+            near, far = link.through.from_, link.through.to
+            if at != link.from_:
+                near, far = far, near
+            return _Lines(link.through.table, near, far, link.through.share)
+        if at == link.from_:
+            return None
+        rows = self._flow.objects[link.from_]
+        return _Lines(rows.table, link.match or {}, {rows.key: rows.key}, link.share)
+
+    def _weighed(self, lines: _Lines) -> exp.Select:
+        """Each line, and its part of all the lines of the record it is of.
+
+        All of them, whatever they lead to. Lines that weigh nothing in all have no
+        part to give (NULL, which no sum adds), so what they lead to is nobody's.
+        """
+        whole = exp.Window(
+            this=exp.Sum(this=self._weight(lines.share, "l")),
+            partition_by=[_column(column, "l") for column in lines.near],
+        )
+        part = exp.Div(
+            this=self._weight(lines.share, "l"),
+            expression=exp.Nullif(this=whole, expression=exp.Literal.number(0)),
+        )
+        return exp.select(
+            *(exp.alias_(_column(c, "l"), f"near_{n}") for n, c in enumerate(lines.near)),
+            *(exp.alias_(_column(c, "l"), f"far_{n}") for n, c in enumerate(lines.far)),
+            exp.alias_(part, "part"),
+        ).from_(table_as(lines.table, "l"))
+
+    def _weight(self, share: str | None, alias: str) -> exp.Expr:
+        """What a line weighs: its share, or 1."""
+        weight = exp.Literal.number(1) if share is None else _column(share, alias)
+        kind = exp.DataType.build(_WEIGHT[self._flow.dialect], dialect=self._flow.dialect)
+        return exp.Cast(this=weight, to=kind)
+
+    def _leaves(self, step: str, at: str, alias: str) -> exp.Expr:
+        """1 when the record ``alias`` of ``at`` names a next one by the link ``step``, else 0."""
+        lines = self._lines(self._flow.links[step], at)
+        if lines is None:
+            named = _given(self._flow.links[step].match or {}, alias)
+        else:
+            on = [*_equal("w", alias, lines.near), *_given(lines.far, "w")]
+            any_line = exp.select("1").from_(table_as(lines.table, "w")).where(*on)
+            named = [exp.Exists(this=any_line)]
+        return exp.paren(
+            exp.case().when(exp.and_(*named), exp.Literal.number(1)).else_(exp.Literal.number(0))
+        )
 
     def _reaching(
         self,
@@ -415,11 +585,13 @@ class _Writer:
                     f"the name '{identifier.name}' cannot be told from a value when the "
                     "statement's values are bound"
                 )
+        named = {value.name for value in last.find_all(exp.Var)}
         return FlowQuery(
             sql=last.sql(dialect=self._flow.dialect, pretty=True, comments=False),
             columns=tuple(columns),
             moments=tuple(moments),
-            values=dict(self._values),
+            # Only what it names: the gateway's binder refuses a value nothing asks for.
+            values={name: said for name, said in self._values.items() if f":{name}" in named},
         )
 
     def _parsed(self, text: str) -> exp.Select:
@@ -447,16 +619,27 @@ _VISITS = (
     "LEAD(stage) OVER (PARTITION BY id ORDER BY moment, step) AS next_stage FROM entries"
 )
 _TOTALS = "SELECT id, SUM(amount) AS amount FROM documents GROUP BY id"
+# A document's earliest, over the records it passes on every way it goes.
+_DATES = "SELECT document, {first} AS moment FROM documents GROUP BY document"
+_TOTALS_BY = (
+    "SELECT d.id, SUM(d.amount) AS amount FROM documents d "
+    "JOIN dates m ON m.document = d.document GROUP BY d.id"
+)
 _AMOUNT = (
     "SELECT v.stage, COALESCE(SUM(t.amount), 0) FROM visits v "
     "LEFT JOIN totals t ON t.id = v.id GROUP BY v.stage"
 )
-_EARLIEST = "SELECT id, MIN(due) AS due FROM limits GROUP BY id"
-# An entry with no date to be late after is an entry, and not a late one.
+_EARLIEST = "SELECT id, {first} AS due FROM limits GROUP BY id"
+# An entry with no date to be late after is neither late nor in time: left out, and counted.
 _LATE = (
-    "SELECT AVG(CASE WHEN v.entered > e.due THEN 1.0 ELSE 0.0 END) FROM visits v "
-    "LEFT JOIN earliest e ON e.id = v.id"
+    "SELECT AVG(CASE WHEN v.entered > e.due THEN 1.0 WHEN v.entered <= e.due THEN 0.0 END), "
+    "COUNT(e.due), COUNT(*) - COUNT(e.due) FROM visits v LEFT JOIN earliest e ON e.id = v.id"
 )
+
+
+def _first_of(dates: Sequence[str]) -> str:
+    """The first of some dates that there is. COALESCE takes two or more on two of the engines."""
+    return dates[0] if len(dates) == 1 else f"COALESCE({', '.join(dates)})"
 
 
 def _placeholder_of(stage: Stage) -> str:
@@ -493,14 +676,30 @@ def _equal(own: str, other: str, match: Mapping[str, str]) -> list[exp.Expr]:
     ]
 
 
+def _numbered(lines: str, end: str, alias: str, columns: Iterable[str]) -> list[exp.Expr]:
+    """``near_0``, ``near_1`` of some weighed lines, each equal to its column of a record."""
+    return [
+        exp.EQ(this=exp.column(f"{end}_{n}", table=lines), expression=_column(column, alias))
+        for n, column in enumerate(columns)
+    ]
+
+
+def _given(columns: Iterable[str], alias: str) -> list[exp.Expr]:
+    return [exp.Is(this=_column(column, alias), expression=exp.Null()).not_() for column in columns]
+
+
+def _bracketed(tree: exp.Expr) -> exp.Expr:
+    return tree if isinstance(tree, exp.Column | exp.Literal | exp.Mul) else exp.paren(tree)
+
+
 def _joined(query: exp.Select, table: str, alias: str, on: list[exp.Expr]) -> exp.Select:
     return query.join(table_as(table, alias), on=exp.and_(*on), join_type="inner")
 
 
-def _all(queries: Sequence[exp.Select], *, distinct: bool = False) -> exp.Query:
+def _all(queries: Sequence[exp.Select]) -> exp.Query:
     if len(queries) == 1:
         return queries[0]
-    return exp.union(*queries, distinct=distinct)
+    return exp.union(*queries, distinct=False)
 
 
 def _selects(query: exp.Query) -> list[exp.Select]:
@@ -528,6 +727,6 @@ def _standing(alias: str | None = None) -> list[exp.Expr]:
     ]
 
 
-def _within(column: str) -> list[exp.Expr]:
+def _within(column: str, alias: str | None = None) -> list[exp.Expr]:
     """In the window: its start is in it and its end is not."""
-    return [_from(column, "from"), _before(column, "to")]
+    return [_from(column, "from", alias), _before(column, "to", alias)]

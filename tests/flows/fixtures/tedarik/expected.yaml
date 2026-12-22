@@ -144,7 +144,8 @@ amount:
   gives:
     as_of: {requested: "400.00", approved: "400.00", received: "0.00", stored: "1800.00", produced: "900.00", delivered: "3800.00", returned: "2000.00"}
 # Days between entering one stage and moving on to the next, over every such move there is.
-# The median is the middle one, or halfway between the middle two.
+# The median is the middle one, or halfway between the middle two. `within` is the same over the
+# moves made in a window: a move belongs to the one its stage was left in.
 median_days:
   # P001 2, P002 4, P003 4, P004 5, P006 5 (22:30 to 22:30), P007 7, P008 14
   received > stored:
@@ -152,12 +153,26 @@ median_days:
       SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM left_at - entered) / 86400)
       FROM visits WHERE stage = 'received' AND next_stage = 'stored'
     gives: "5.00"
+    within:
+      # May: P002 4, P003 4. June: P004 5, P006 5, P007 7, P008 14.
+      sql: >
+        SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM left_at - entered) / 86400)
+        FROM visits WHERE stage = 'received' AND next_stage = 'stored'
+          AND left_at >= :from AND left_at < :to
+      gives: {may: "4.00", june: "6.00"}
   # P006 11 and a half, P001 12, P002 21, P003 22, P004 22
   approved > received:
     sql: >
       SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM left_at - entered) / 86400)
       FROM visits WHERE stage = 'approved' AND next_stage = 'received'
     gives: "21.00"
+    within:
+      # May: P002 21, P003 22, P004 22. June: P006, 11 days and 14.5 hours.
+      sql: >
+        SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM left_at - entered) / 86400)
+        FROM visits WHERE stage = 'approved' AND next_stage = 'received'
+          AND left_at >= :from AND left_at < :to
+      gives: {may: "22.00", june: "11.60"}
 # Of the orders that entered `received`, the share that did so after the order's date_planned.
 # Late: P002 (05-05), P004 (05-25), P007 (06-01). In time: P001, P003, P006, P008. 3 of 7.
 late:
@@ -166,6 +181,17 @@ late:
       SELECT AVG(CASE WHEN v.entered > o.date_planned THEN 1.0 ELSE 0.0 END)
       FROM visits v JOIN purchase_order o ON o.id = v.order_id WHERE v.stage = 'received'
     gives: "0.43"
+    # Of the entries of a window: the share, how many had a date to be held against, how many none.
+    # May: P002 late, P003, P004 late, P008. June: P006, P007 late.
+    within:
+      sql: >
+        SELECT AVG(CASE WHEN v.entered > o.date_planned THEN 1.0 ELSE 0.0 END), COUNT(o.date_planned),
+               SUM(CASE WHEN o.date_planned IS NULL THEN 1 ELSE 0 END)
+        FROM visits v JOIN purchase_order o ON o.id = v.order_id
+        WHERE v.stage = 'received' AND v.entered >= :from AND v.entered < :to
+      gives:
+        may:  {late_share: "0.50", judged: 4, undated: 0}
+        june: {late_share: "0.50", judged: 2, undated: 0}
 # Work orders keep only the state of today: a stock at the reading moment, no moves, no days.
 # Waiting 9 10 11, running 8, finished 1 to 6; 7 is cancelled.
 snapshots:

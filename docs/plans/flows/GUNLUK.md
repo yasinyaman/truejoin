@@ -4,10 +4,59 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | bitti, yerelde; gerçek MySQL testi koşmadı |
+| `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | bitti, PR açılmadı; MySQL testi CI'da koşacak |
+| `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | `main`'de (PR #19); MySQL testi CI'da geçti |
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.2b: dört karar üreticide (`feat/a1.2b-flow-decisions`)
+
+Dayandığı deneme `spike/decisions/` ve `evidence/decisions-trial.txt`; denemenin kodu alınmadı. Bir belgenin payı satır satır yazılıyor (`documents`), belgenin anı ayrı bir adım (`dates`), izlenen nesnenin toplamı üçüncüsü (`totals`). Sayıları henüz hiçbir şey sunmuyor.
+
+| Koşu | Sonuç |
+|---|---|
+| DuckDB, `hand.yaml` | kararlara göre olan bütün sayılar; bırakılan okumanınkiler (`whole`, `today`) üretilmiyor |
+| DuckDB, `expected.yaml` | müşteri 27, siparişler 22, iş emirleri 2 sayı kümesi; var olanların hiçbiri değişmedi |
+| Gerçek PostgreSQL 16, test | tedarik 22 + 2; teslimatlar satırla ve miktarla bölünmüş, iki anda; ağırlığı sıfır satırlar |
+| Gerçek PostgreSQL 16, müşteri (PostgreSQL'e çevrilerek, elle, test değil) | 27'nin 27'si; faturalar satırla ve payla; vadesi ve fatura tarihi silinmiş hâller |
+| Gerçek MySQL | **koşmadı**: bu ortamda yok; test yazıldı, CI'da koşar |
+| T-SQL, Oracle | metin; motorda **denenmedi** |
+
+**Sıra:** testler önce yazıldı. Eski üreticiyle (yalnız `late.after`'ın ilk tarihini okuyacak kadar uyarlanıp) 50 test düştü: INV-01 iki adaya da 3000, Haziran'da LEAD-07'ye 900, `days` pencere almıyor. Sonra üretici yazıldı. Kararlar tek tek koddan çıkarıldı; düşen test sayısı: bölme 24, pay kolonu 12, yollar arası bölme 2, tutarın anı 12, sürenin penceresi 6, geç payının penceresi 7, tarihsiz girişi zamanında saymak 1, `late.after`'ın ikinci tarihi 1, `at`'in ikincisi 1, tarihsiz belgeyi saymak 1.
+
+**Seçilen varsayılanlar:**
+
+- Ağırlıklarının toplamı sıfır (ya da hepsi boş) olan satırların belgesi kimsenin değildir: payı `NULL` çıkar, hiçbir toplama girmez, hata vermez. Belge yine belgedir; tarihsizse tarihsiz sayılır.
+- Hiç kimseyi göstermeyen satırın payı da kimsenindir. Ama bütün satırları boş gösteren bir belge o yoldan ayrılmış sayılmaz (deneme sayıyordu).
+- Başka nesneden alınan tarih, belgenin **izlenen nesneye varan** yollarındaki kayıtların en erkenidir. Deneme yalnız o nesneye kadar yürüyordu; ileride sayılmayan bir kayda çıkan sipariş orada tarih verirdi.
+- `undated`, izlenen bir nesneye varan belgeler arasında sayılır.
+- Bölünen tutar kayan noktalı sayıdır (MySQL ondalık bölmede dört, SQL Server altı hane tutabiliyor). Bölünmeyen ölçü (kaydın kendisi bir sonrakini gösteriyorsa) veritabanının kendi sayısıyla kalır.
+- İzlenen nesnenin kendi ölçüsünde `at` reddedilir: iki ayrı "ne zamandan beri" olurdu.
+- `late` üç kolon verir: `late_share`, `judged`, `undated`.
+
+### §5.4'te belirsiz ya da yanlış çıkanlar
+
+1. **"Birden çok yolla ayrılan belge önce yolları arasında eşit bölünür" yetmiyor.** Tedarikin iadesinin iki yolu da aynı bağla başlar (`return_of_delivery`) ve teslimatta ayrılır. Sözüne uyulursa RET31, teslimat 23'ün yalnız bir yolu olduğu hâlde yarıya bölünür ve P002 1 yerine 0,50 alır; denemenin kodu da 0,50 veriyor (koşuldu). Bu, bölmenin kendi eşiğini (a) bozar. Üretici **yolların ayrıldığı kayıtta** böler. İlk bağda ayrılan yollarda iki okuma aynıdır; `hand.yaml`'ın bütün sayıları değişmez. Sahibin onayına açık.
+2. **`hand.yaml`'daki `whole` ve `today` üretilemez;** bırakılan okumanın sayıları. `billed_whenever` ve `deliveries_whenever` ise belge adayın ya da siparişin tarihiyle tarihlenince çıkıyor ve öyle sınanıyor.
+3. **Tutar, dağıtılmayan payı söylemiyor.** SO-02 taslakken 5400'ün 2000'i sessizce yok. A1.3 raporlayana kadar bir tutarın yanında görünmez.
+4. **`due_date` yalnız gün tutuyorsa** o günün başıdır: aynı gün saat 10'daki giriş geç çıkar. A1.2'den beri açık, kararlar bunu kapsamıyor.
+5. **Biçim değişince denemeler koşmaz oldu:** `spike/measures/trial.py` ve `spike/decisions/trial.py` `late.after`'ı tek kolon diye okuyor, tanımlarda artık liste. `spike/format/` da eski biçimde. Kanıtlar `b99873b`'deki tanımlarla koşmuştu; betiklere dokunulmadı.
+6. §5.4'teki süre ve geç payı tanımları ("bütün geçişler üzerinden", "yoksa paydada") artık kararların tablosuyla çelişiyor; geçerli olan tablo.
+
+**Denenmedi:** gerçek MySQL, SQL Server ve Oracle; büyük veri (pay, satır tablosunun bütünü üzerinden hesaplanıyor); ikiden çok yol; eksi ağırlıklı satır; yüzde 90.
+
+**Sıradaki:** A1.3.
+
+## 2026-12-22 — Sahibin dört kararı, yapılmadan önce denendi (`feat/a1.2b-flow-decisions`)
+
+A1.2'nin açık bıraktığı dört soruya sahibi yanıt verdi: paylaşılan belge bölüştürülür; tutar bir ana aittir; süre ve geç payı tarih aralığı alır; tarih olmalıdır, olmayan kaydınki ilgili kayıtlarından alınabilir.
+
+Sayılar önce elle çıkarıldı ve commit edildi (`spike/decisions/hand.yaml`, `c40f24c`), sonra `spike/decisions/trial.py` aynılarını tanımdan kurdu: 45'in 45'i ilk koşuda, eklenen bir durumla 47'nin 47'si (`evidence/decisions-trial.txt`). Ayrıntı, çizim ve tablo `ANALIZ.md` §5.4'ün sonunda.
+
+**Bulunan:** bugünkü okuma faturalanan 5400'ü adaylara 8400 diye yazıyor; vadesi silinen bir faturanın iki geç ödemesi "zamanında" görünüyor; 1 Haziran'ın stokuna 22 Haziran'ın faturası giriyor. Üçü de kararlarla düzeliyor.
+
+**Benim seçtiklerim** (sahibin sözünde yok): pay kolonu yoksa satır sayısı; sayılmayana giden pay kimsenin; hiçbir yerde tarihi olmayan dışarıda ve sayılır; izlenen nesnenin kendi ölçüsü tarih istemez; geçiş çıkış anının penceresine aittir.
 
 ## 2026-12-22 — A1.2: ölçü SQL üretici (`feat/a1.2-flow-sql`)
 

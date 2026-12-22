@@ -23,6 +23,14 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   many stand in each stage, what entered, left and moved in a window, a
   measure's amount, the median days of a move and a stage's late share. A
   flow of today's states gives the first two and says why it has no others.
+  A document several followed objects share is divided among them, by the
+  column a link names as its lines' share or by the number of lines; a part
+  that leads to a record that does not count is nobody's. A measure of
+  another object says which date its documents count from (`at`), and an
+  amount holds only those dated before its moment. The median days and the
+  late share take a window. A date may be looked for in several places in
+  turn (`at`, and `late.after`, now lists); what has none is left out and
+  counted beside the figure, never read as in time.
   Moments and log values are bound, never written into the text, and its
   expressions are held to a profile's allow list. Nothing serves these
   figures yet: there is no command, route or screen for them.

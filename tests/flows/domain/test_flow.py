@@ -39,6 +39,7 @@ RAW = {
             "from": "shipment",
             "to": "order",
             "match": {"order_id": "id"},
+            "share": "weight",
             "evidence": {"source": "data", "confidence": 0.9},
         },
         "shipment_of_invoice": {
@@ -53,6 +54,7 @@ RAW = {
                 "table": "invoice_lines",
                 "from": {"invoice_id": "id"},
                 "to": {"order_id": "id"},
+                "share": "amount",
             },
         },
     },
@@ -79,8 +81,26 @@ RAW = {
             "title": {"en": "Cancelled"},
         },
     ],
-    "measures": {"amount": {"object": "order", "expr": "total", "unit": "currency"}},
-    "late": [{"stage": "shipped", "after": {"object": "order", "column": "due"}}],
+    "measures": {
+        "amount": {"object": "order", "expr": "total", "unit": "currency"},
+        "freight": {
+            "object": "shipment",
+            "expr": "cost",
+            "at": [
+                {"object": "shipment", "column": "sent_on"},
+                {"object": "order", "column": "placed_on"},
+            ],
+        },
+    },
+    "late": [
+        {
+            "stage": "shipped",
+            "after": [
+                {"object": "order", "column": "due"},
+                {"object": "order", "column": "placed_on"},
+            ],
+        }
+    ],
     "layout": {"positions": {"placed": [0, 0], "shipped": [240, 0]}},
     "drill": {"shipped": {"profile": "postgres-shipments-1a2b3c4d5e6f"}},
 }
@@ -247,8 +267,35 @@ class TestAFlowThatDoesNotHoldTogether:
             ),
             # what names a stage or an object
             ({"late.0.stage": "lost"}, "late: no stage 'lost'"),
-            ({"late.0.after.object": "parcel"}, "late.shipped: no object 'parcel'"),
+            ({"late.0.after.0.object": "parcel"}, "late.shipped: no object 'parcel'"),
+            ({"late.0.after.1.object": "parcel"}, "late.shipped: no object 'parcel'"),
+            ({"late.0.after": []}, "late.0.after"),
+            ({"late.0.after": {"object": "order", "column": "due"}}, "valid list"),
+            ({"late": RAW["late"] * 2}, "late.shipped: written twice, and a stage has one share"),
             ({"measures.amount.object": "parcel"}, "measures.amount: no object 'parcel'"),
+            # the moment a measure's document counts from
+            (
+                {"measures.freight.at": None},
+                "measures.freight: 'shipment' is not the followed object: at must say",
+            ),
+            ({"measures.freight.at": []}, "measures.freight: .* at must say"),
+            (
+                {"measures.amount.at": [{"object": "order", "column": "placed_on"}]},
+                "measures.amount: takes no at: 'order' is what is followed, and is there from",
+            ),
+            ({"measures.freight.at.1.object": "parcel"}, "measures.freight.at: no object 'parcel'"),
+            (
+                # On one of the two routes only: a document of the other has none of it.
+                {"measures.freight.at.1.object": "invoice"},
+                "measures.freight.at: 'invoice' is not on every route of 'shipment'",
+            ),
+            # the column that is a line's share
+            ({"links.shipment_of_order.share": ""}, "links.shipment_of_order.share"),
+            ({"links.invoice_of_order.through.share": ""}, "links.invoice_of_order.through.share"),
+            (
+                {"links.invoice_of_order.share": "amount"},
+                "links.invoice_of_order: the share of a line stands in through",
+            ),
             ({"logs.order_log.of": "parcel"}, "logs.order_log: no object 'parcel'"),
             # expressions with nothing in them
             ({"objects.order.counts.0.expr": " "}, "objects.order.counts: an empty expression"),
@@ -268,7 +315,7 @@ class TestAFlowThatDoesNotHoldTogether:
             ({"stages.0.where": " "}, "stages.waiting: an empty expression"),
             ({"stages.0.at": "placed_on"}, "stages.waiting: snapshots takes no at"),
             (
-                {"late": [{"stage": "waiting", "after": {"object": "order", "column": "due"}}]},
+                {"late": [{"stage": "waiting", "after": [{"object": "order", "column": "due"}]}]},
                 "late.waiting: snapshots have no moment to be late at",
             ),
         ],
@@ -280,8 +327,14 @@ class TestAFlowThatDoesNotHoldTogether:
     @pytest.mark.parametrize(
         "read_by",
         [
-            {"measures.owed": {"object": "invoice", "expr": "owed"}},
-            {"late.0.after": {"object": "invoice", "column": "due"}},
+            {
+                "measures.owed": {
+                    "object": "invoice",
+                    "expr": "owed",
+                    "at": [{"object": "invoice", "column": "posted"}],
+                }
+            },
+            {"late.0.after": [{"object": "invoice", "column": "due"}]},
         ],
     )
     def test_an_object_only_a_measure_or_a_date_reads_is_of_use(self, read_by):
@@ -307,7 +360,8 @@ class TestCertifying:
             {"follows": "invoice", "objects.invoice.via": None,
              "objects.order.via": [["invoice_of_order"]],
              "objects.shipment.via": [["shipment_of_invoice"]],
-             "stages": [CHAIN, {**CHAIN, "id": "placed", "object": "order"}], "late": None},
+             "stages": [CHAIN, {**CHAIN, "id": "placed", "object": "order"}], "late": None,
+             "measures": None},
             {"dialect": "mysql"},
             {"objects.order.table": "old_orders"},
             {"objects.order.key": "number"},
@@ -316,6 +370,10 @@ class TestCertifying:
             {"objects.shipment.via.0": None},
             {"links.shipment_of_order.match": {"parent_id": "id"}},
             {"links.shipment_of_order.from": "order", "links.shipment_of_order.to": "shipment"},
+            {"links.shipment_of_order.share": None},
+            {"links.shipment_of_order.share": "pieces"},
+            {"links.invoice_of_order.through.share": None},
+            {"links.invoice_of_order.through.share": "pieces"},
             {"links.invoice_of_order.through.table": "other_lines"},
             {"links.invoice_of_order.through.from": {"parent": "id"}},
             {"links.invoice_of_order.through.to": {"parent": "id"}},
@@ -333,10 +391,16 @@ class TestCertifying:
             {"stages": [RAW["stages"][i] for i in (1, 0, 2)]},
             {"measures.amount.expr": "total_net"},
             {"measures.amount.unit": None},
-            {"measures.amount.object": "invoice"},
+            {"measures.freight.object": "invoice",
+             "measures.freight.at": [{"object": "order", "column": "placed_on"}]},
+            {"measures.freight.at.0.column": "packed_on"},
+            {"measures.freight.at.1": None},
+            {"measures.freight.at": RAW["measures"]["freight"]["at"][::-1]},
             {"late": None},
             {"late.0.stage": "placed"},
-            {"late.0.after.column": "promised"},
+            {"late.0.after.0.column": "promised"},
+            {"late.0.after.1": None},
+            {"late.0.after": RAW["late"][0]["after"][::-1]},
         ],
     )  # fmt: skip
     def test_changing_what_it_reads_makes_it_a_draft_again(self, changes):

@@ -103,22 +103,30 @@ class FlowObject(_Strict):
 
 
 class Through(_Strict):
-    """A table between two objects: its columns that name the one, and the other."""
+    """A table between two objects: its columns that name the one, and the other.
+
+    ``share`` is its column that says what a line weighs when a record is
+    divided among the ones its lines lead to. Without it each line weighs 1.
+    """
 
     table: str = Field(min_length=1)
     from_: Match = Field(alias="from")
     to: Match
+    share: str | None = Field(default=None, min_length=1)
 
 
 class Link(_Strict):
     """How two objects are tied: ``match`` maps a column of ``from`` to one of ``to``.
 
     Where a table of lines stands between them, ``through`` names it instead.
+    Walked from its ``to`` end, the ``from`` rows that name a record are its
+    lines, and ``share`` is their column that says what each weighs.
     """
 
     from_: str = Field(alias="from")
     to: str
     match: Match | None = None
+    share: str | None = Field(default=None, min_length=1)
     through: Through | None = None
     evidence: Vouched = Field(default_factory=Evidence)
 
@@ -152,15 +160,6 @@ class Stage(_Strict):
     evidence: Vouched = Field(default_factory=Evidence)
 
 
-class FlowMeasure(_Strict):
-    """What is added up over the objects in a stage, and the expression of its unit."""
-
-    object: str
-    expr: str
-    unit: str | None = None
-    title: Text = Field(default_factory=LocalizedText)
-
-
 class ObjectColumn(_Strict):
     """A column, and the object it belongs to."""
 
@@ -168,11 +167,25 @@ class ObjectColumn(_Strict):
     column: str = Field(min_length=1)
 
 
+class FlowMeasure(_Strict):
+    """What is added up over the objects in a stage, and the expression of its unit.
+
+    Read from another object than the followed one, its documents count from a
+    date on: the first of ``at`` that gives one.
+    """
+
+    object: str
+    expr: str
+    unit: str | None = None
+    at: list[ObjectColumn] = Field(default_factory=list)
+    title: Text = Field(default_factory=LocalizedText)
+
+
 class Late(_Strict):
-    """A stage entered after this date was entered late."""
+    """A stage entered after a date was entered late: the first of ``after`` that gives one."""
 
     stage: str
-    after: ObjectColumn
+    after: list[ObjectColumn] = Field(min_length=1)
     evidence: Vouched = Field(default_factory=Evidence)
 
 
@@ -242,10 +255,14 @@ class Flow(_Strict):
         for name, measure in self.measures.items():
             self._object(measure.object, f"measures.{name}")
             _written(f"measures.{name}", measure.expr, measure.unit)
+            self._check_moment(name, measure)
         for late in self.late:
             if late.stage not in ids:
                 raise FlowError(f"late: no stage '{late.stage}'")
-            self._object(late.after.object, f"late.{late.stage}")
+            if sum(other.stage == late.stage for other in self.late) > 1:
+                raise FlowError(f"late.{late.stage}: written twice, and a stage has one share")
+            for after in late.after:
+                self._object(after.object, f"late.{late.stage}")
             if any(stage.id == late.stage and stage.kind == "snapshots" for stage in self.stages):
                 raise FlowError(f"late.{late.stage}: snapshots have no moment to be late at")
         return self
@@ -263,6 +280,8 @@ class Flow(_Strict):
                 raise FlowError(f"{place}: ties '{link.to}' to itself")
             if (link.match is None) == (link.through is None):
                 raise FlowError(f"{place}: needs either match or through")
+            if link.through is not None and link.share is not None:
+                raise FlowError(f"{place}: the share of a line stands in through, with its table")
 
     def _check_stage(self, stage: Stage) -> None:
         place = f"stages.{stage.id}"
@@ -293,6 +312,34 @@ class Flow(_Strict):
             )
         _written(place, stage.where)
 
+    def _check_moment(self, name: str, measure: FlowMeasure) -> None:
+        """Every document a measure adds up has a moment it counts from.
+
+        The followed object needs none: it is counted where it stands, and it
+        stands somewhere from the moment it enters its first stage.
+        """
+        place = f"measures.{name}"
+        if measure.object == self.follows:
+            if measure.at:
+                raise FlowError(
+                    f"{place}: takes no at: '{self.follows}' is what is followed, and is there "
+                    "from the moment it enters its first stage"
+                )
+            return
+        if not measure.at:
+            raise FlowError(
+                f"{place}: '{measure.object}' is not the followed object: at must say "
+                "which date its documents count from"
+            )
+        routes = [self._walk(measure.object, route) for route in self.objects[measure.object].via]
+        for entry in measure.at:
+            self._object(entry.object, f"{place}.at")
+            if not all(entry.object in passed for passed in routes):
+                raise FlowError(
+                    f"{place}.at: '{entry.object}' is not on every route of '{measure.object}' "
+                    f"to '{self.follows}'"
+                )
+
     def _check_kinds(self) -> None:
         """A stage with no moment stands in a flow of its own.
 
@@ -310,7 +357,7 @@ class Flow(_Strict):
             self.follows,
             *(stage.object for stage in self.stages),
             *(measure.object for measure in self.measures.values()),
-            *(late.after.object for late in self.late),
+            *(after.object for late in self.late for after in late.after),
         }
         for name, one in self.objects.items():
             if name != self.follows and not one.via:
@@ -373,7 +420,7 @@ class Flow(_Strict):
                 for name, one in self.objects.items()
             },
             "links": {
-                name: [link.from_, link.to, link.match, _through(link.through)]
+                name: [link.from_, link.to, link.match, link.share, _through(link.through)]
                 for name, link in self.links.items()
             },
             "logs": {
@@ -394,10 +441,11 @@ class Flow(_Strict):
                 name: [
                     measure.object, even_spacing(measure.expr),
                     None if measure.unit is None else even_spacing(measure.unit),
+                    _in_turn(measure.at),
                 ]
                 for name, measure in self.measures.items()
             },
-            "late": sorted([late.stage, late.after.object, late.after.column] for late in self.late),
+            "late": sorted([late.stage, _in_turn(late.after)] for late in self.late),
         }  # fmt: skip
         text = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -445,4 +493,11 @@ def _conditions(counts: list[Condition]) -> list[str]:
 
 
 def _through(through: Through | None) -> list[Any] | None:
-    return None if through is None else [through.table, through.from_, through.to]
+    if through is None:
+        return None
+    return [through.table, through.from_, through.to, through.share]
+
+
+def _in_turn(dates: list[ObjectColumn]) -> list[list[str]]:
+    """Dates tried one after another: their order is part of what they mean."""
+    return [[date.object, date.column] for date in dates]

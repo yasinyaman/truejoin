@@ -292,6 +292,75 @@ Kural 2 ilk koşuda **hiçbir** sayıyı değiştirmedi: A1.0'ın verisi ilk ile
 
 Denenmedi: DuckDB dışındaki lehçeler (ortanca ve gün farkı her motorda ayrı yazılır), anların parametre olarak bağlanması, ifadelerin izinli listeden geçmesi, aynı ana düşen iki giriş (kural 4'ün ikinci cümlesi veride yok), yüzde 90 (dünyalarda yalnız ortanca var), büyük veri.
 
+#### Sahibin dört kararı ve denemesi (2026-12-22)
+
+A1.2 dört soruyu açık bırakmıştı; sahibi dördünü de karara bağladı:
+
+1. İki nesnenin paylaştığı belge **bölüştürülür** (bütünüyle ikisine de yazılmaz).
+2. **Tarihsellik önemli:** tutar bir ana aittir; belge kendi tarihinden itibaren sayılır.
+3. Ortanca süre ve geç payı **tarih aralığı alır**.
+4. **Tarih olmalı;** tarihi olmayan kaydın tarihi **ilgili kayıtlarından** alınabilir.
+
+Kural 11 gereği yapılmadan önce denendi. `spike/decisions/hand.yaml` iki dünyanın verisinden elle çıkarıldı ve denemeden **önce** commit edildi (`c40f24c`); `spike/decisions/trial.py` aynı sayıları tanımdan kurup DuckDB'de çalıştırdı. İlk koşuda 45 sayının 45'i tuttu; ardından bir durum daha eklendi (bir payın kimseye gitmemesi), 47'nin 47'si: `evidence/decisions-trial.txt`. Yanlış yazılmış bir el sayısı yakalanıyor (bir sayı bozulup koşuldu: 1 "NOT MET").
+
+**Bir belge nasıl bölünür.** Yol boyunca her adım, bırakılan kaydı vardığı kayıtlara paylaştırır: o kayda giden satırların ağırlığı bölü kaydın bütün satırlarının ağırlığı. Satırın ağırlığı pay kolonudur (`share`), yoksa 1. Paylar yol boyunca çarpılır, satırlar üzerinden toplanır. Sayılmayan bir kayda giden satırın payı **kimseye gitmez** (yeniden dağıtılmaz). Birden çok yolu olan belge, yolların **ayrıldığı kayıtta** aralarında eşit bölünür. (İlk yazımda "önce yolları arasında" diyordu ve deneme de öyle yapıyordu; yapım sırasında yanlış çıktı: iade nesnesinin iki yolu aynı bağla başlayıp teslimatta ayrılıyor, sözüne uyulunca P002 kendi iadesinin yarısını alıyor ve toplam tutmuyor. Yolları ilk bağda ayrılan belgede iki okuma aynıdır; `hand.yaml`'ın hiçbir sayısı buna bağlı değil.)
+
+```mermaid
+flowchart LR
+  INV["INV-01<br/>3000"] -- "satır 1000<br/>pay 1/3" --> SO1["SO-01"]
+  INV -- "satır 2000<br/>pay 2/3" --> SO2["SO-02"]
+  SO1 -- "satır 1000<br/>pay 1/1" --> Q1["QTN-01"] --> L1["LEAD-01<br/>1000"]
+  SO2 -- "satır 2000<br/>pay 1/1" --> Q2["QTN-02"] --> L2["LEAD-02<br/>2000"]
+```
+
+| Karar | Denenen | Sonuç |
+|---|---|---|
+| 1 | Faturalanan tutar, aday başına: bütün (bugünkü) / satır sayısıyla / satırın tutarıyla | 3000+3000+1500+900 = **8400** (belgeler 5400) / 1500+1500+1500+900 = 5400 / **1000+2000**+1500+900 = 5400 |
+| 1 | Teslimatlar, sipariş başına (iki siparişin malzemesini kullanan üretim; satır tablosu yok) | bütün **8** (siparişe varan 6) / satırla 6 / miktarla (15:5) 1,5 + 0,5, toplam 6 |
+| 1 | İki yolu birden olan teslimat (25'e üretim de yazıldı) | iki yola yarım yarım, toplam yine 6 |
+| 1 | Bir satırı sayılmayan siparişe giden fatura (SO-02 taslak) | LEAD-01 1000'ini korur; 2000 kimsenin değil (5400'ün 3400'ü dağıtıldı) |
+| 2 | Faturalanan tutar aşamaya göre, 1 Haziran | anla: faturalandı 1500, ödendi 3000. Ansız: ayrıca **açık 900** (22 Haziran'ın faturası) |
+| 2 | Teslimatlar aşamaya göre, okuma anı | anla: teslim 4 (6 Temmuz'un teslimi yok). Ansız: 5 |
+| 3 | Ortanca gün, pencereyle (geçiş, yapıldığı pencereye aittir) | teklif→sipariş: Mayıs 7, Haziran 6,5 (bütün geçmiş 7). onay→teslim alma: Mayıs 22, Haziran 11,6 (bütün geçmiş 21) |
+| 3 | Geç payı, pencereyle (giriş, olduğu pencereye aittir) | ödeme: Mayıs 1,00, Haziran 0,00 (bütün geçmiş 0,67). teslim alma: 0,50 ve 0,50 (0,43) |
+| 4 | Vadesi olmayan fatura (INV-01) | bugün: 3 girişin 0'ı geç (**iki geç ödeme zamanında görünüyor**). Dışarıda: 1'in 0'ı, tarihsiz 2. Siparişin tarihinden: 3'ün 2'si, tarihsiz 0 |
+| 4 | Planlanan tarihi olmayan sipariş (P002) | bugün 0,29 (7'nin 2'si); dışarıda 0,33 (6'nın 2'si), tarihsiz 1 |
+| 4 | Tarihi olmayan fatura (INV-02), tutarın anı | dışarıda: 1500 hiçbir anda sayılmaz, tarihsiz 1. Siparişin tarihinden: 1 Haziran'da "sipariş" aşamasında 1500 |
+
+**Eşikler** (`hand.yaml`'ın sonunda, koşudan önce): bir bölme yolu, (a) nesnelerin aldıkları bir nesneye varan belgelerin toplamını kuruşu kuruşuna veriyorsa (iki dünyada ve iki yolda) ve (b) satırlar tutar taşıyorsa her nesne satırlarının dediğini alıyorsa geçer. "Bütün" (a)'yı, "satır sayısı" (b)'yi tutmuyor; "pay kolonu" ikisini de tutuyor, pay kolonu olmayan yerde satır sayısına düşüyor.
+
+**Biçime gelenler** (`truejoin-flow/0`, hâlâ taslak):
+
+```yaml
+links:
+  invoice_of_order:
+    from: invoice
+    to: order
+    through: {table: tabSales Invoice Item, from: {parent: name}, to: {sales_order: name}, share: amount}
+  material_of_production: {from: move, to: production, match: {raw_material_production_id: id}, share: product_uom_qty}
+measures:
+  billed:
+    object: invoice
+    expr: grand_total
+    at: [{object: invoice, column: posting_date}, {object: order, column: transaction_date}]   # sırayla: ilk tarihi olan
+late:
+  - {stage: paid, after: [{object: invoice, column: due_date}, {object: order, column: transaction_date}]}
+```
+
+**Benim seçtiğim varsayılanlar** (sahibin dediğinin içinde değil; itiraz edilirse değişir):
+
+- Pay kolonu yazılmamışsa her satır 1 sayılır (satır sayısıyla bölünür).
+- Sayılmayan bir kayda giden pay kimseye yazılmaz, kalanlara dağıtılmaz; ne kadarının dağıtılmadığını A1.3 raporlar.
+- Sıradaki hiçbir kayıtta tarih yoksa giriş (ya da belge) hesabın **dışında** kalır ve "tarihsiz" diye sayılıp yanında verilir; zamanında sayılmaz.
+- İzlenen nesnenin kendi ölçüsü (siparişin tutarı) tarih istemez: nesne ilk aşamasına girdiği andan beri vardır. Başka nesnedeki ölçü `at` olmadan kabul edilmez.
+- Bir geçiş yapıldığı pencereye (çıkış anı), bir giriş olduğu pencereye aittir.
+
+Bu kararlarla §5.4'ün yukarıdaki "süre: bütün geçişler üzerinden" ve "geç payı: aşamaya girenlerde" tanımları eskidi: ikisi de pencere alır, geç payı tarihsiz girişi dışarıda bırakır.
+
+Deneme `b99873b`'de koştu (2026-12-22, `.venv/bin/python docs/plans/flows/spike/decisions/trial.py`). Yapım tanım biçimini değiştirdiği için (`late.after` artık liste) deneme sonraki commit'lerde olduğu gibi koşmaz; yeniden koşmak için o commit'e dönülür. Aynı sayıları artık `tests/flows/adapters/test_flow_decisions.py` üreticiden okuyor.
+
+Denenmedi: DuckDB dışındaki lehçeler; ileri yönde yürünen bir bağda pay kolonu (kayıt tek bir kayda gider, pay hep 1); ikiden çok yol; bölünen payların çok satırlı gerçek veride yuvarlanması; pencereyle yüzde 90.
+
 ### 5.5 Canlı değerler
 
 - **Kaynak:** zamanlanmış toplama. `Scheduler` her `flows.refresh_interval` saniyede ölçü sorgularını kaynakta koşturur. CDC varsayılan değil (G3).

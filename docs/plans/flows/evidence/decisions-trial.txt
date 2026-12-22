@@ -1,0 +1,58 @@
+1. Dividing a shared document
+  as by hand  billed, whole: {'LEAD-01': '3000.00', 'LEAD-02': '3000.00', 'LEAD-03': '1500.00', 'LEAD-07': '900.00'}
+              adds up to 8400.00 of 5400.00 billed
+  as by hand  billed, lines: {'LEAD-01': '1500.00', 'LEAD-02': '1500.00', 'LEAD-03': '1500.00', 'LEAD-07': '900.00'}
+              adds up to 5400.00 of 5400.00 billed
+  as by hand  billed, shares: {'LEAD-01': '1000.00', 'LEAD-02': '2000.00', 'LEAD-03': '1500.00', 'LEAD-07': '900.00'}
+              adds up to 5400.00 of 5400.00 billed
+  as by hand  deliveries, whole: {'P001': '2.00', 'P002': '1.00', 'P003': '2.00', 'P004': '2.00', 'P005': '1.00'}
+              adds up to 8.00 of 6.00 that reach an order
+  as by hand  deliveries, lines: {'P001': '2.00', 'P002': '1.00', 'P003': '1.00', 'P004': '1.00', 'P005': '1.00'}
+              adds up to 6.00 of 6.00 that reach an order
+  as by hand  deliveries, shares: {'P001': '2.00', 'P002': '1.00', 'P003': '1.50', 'P004': '0.50', 'P005': '1.00'}
+              adds up to 6.00 of 6.00 that reach an order
+  as by hand  billed, lines: adds up to the documents: 5400.00
+  as by hand  billed, shares: adds up to the documents: 5400.00
+  as by hand  deliveries, lines: adds up to those that reach: 6.00
+  as by hand  deliveries, shares: adds up to those that reach: 6.00
+  as by hand  deliveries, lines, delivery 25 with two routes: {'P001': '2.50', 'P002': '1.00', 'P003': '1.00', 'P004': '1.00', 'P005': '0.50'}
+  as by hand    and still adds up: 6.00
+  as by hand  billed, shares, SO-02 a draft: its part is nobody's: {'LEAD-01': '1000.00', 'LEAD-03': '1500.00', 'LEAD-07': '900.00'}
+  as by hand    what is left adds up: 3400.00
+2. An amount at a moment
+  as by hand  billed at may_start: {}
+  as by hand  billed, no moment, read at may_start: {'open': '1500.00', 'ordered': '3000.00'}
+  as by hand  billed at june_start: {'paid': '3000.00', 'invoiced': '1500.00'}
+  as by hand  billed, no moment, read at june_start: {'paid': '3000.00', 'invoiced': '1500.00', 'open': '900.00'}
+  as by hand  billed at as_of: {'paid': '4500.00', 'invoiced': '900.00'}
+  as by hand  billed, no moment, read at as_of: {'paid': '4500.00', 'invoiced': '900.00'}
+  as by hand  deliveries at june_start: {'delivered': '2.00'}
+  as by hand  deliveries, no moment, read at june_start: {'stored': '1.00', 'delivered': '2.00', 'produced': '1.00', 'received': '1.00', 'approved': '1.00'}
+  as by hand  deliveries at as_of: {'delivered': '4.00', 'returned': '1.00'}
+  as by hand  deliveries, no moment, read at as_of: {'delivered': '5.00', 'returned': '1.00'}
+3. A window for the days and the late share
+  as by hand  musteri, days quoted > ordered, may: 7.00
+  as by hand  musteri, days quoted > ordered, june: 6.50
+  as by hand  musteri, days ordered > invoiced, may: 14.00
+  as by hand  musteri, days ordered > invoiced, june: 14.00
+  as by hand  musteri, late paid, may: 1.00
+  as by hand  musteri, late paid, june: 0.00
+  as by hand  tedarik, days received > stored, may: 4.00
+  as by hand  tedarik, days received > stored, june: 6.00
+  as by hand  tedarik, days approved > received, may: 22.00
+  as by hand  tedarik, days approved > received, june: 11.60
+  as by hand  tedarik, late received, may: 0.50
+  as by hand  tedarik, late received, june: 0.50
+4. A date that is not there
+  as by hand  P002 without a planned date, today: 0.29
+  as by hand    left out: {'share': '0.33', 'undated': 1}
+  as by hand  INV-01 without a due date, today: 0.00
+  as by hand    left out: {'share': '0.00', 'undated': 2}
+  as by hand    the order's date instead: {'share': '0.67', 'undated': 0}
+  as by hand  INV-02 without a posting date, left_out, june_start: {'paid': '3000.00'}
+  as by hand  INV-02 without a posting date, left_out, as_of: {'invoiced': '900.00', 'paid': '3000.00'}
+  as by hand    left_out: documents with no date: 1
+  as by hand  INV-02 without a posting date, from_the_order, june_start: {'paid': '3000.00', 'ordered': '1500.00'}
+  as by hand  INV-02 without a posting date, from_the_order, as_of: {'paid': '4500.00', 'invoiced': '900.00'}
+  as by hand    from_the_order: documents with no date: 0
+47 figures as worked out by hand, 0 not met
