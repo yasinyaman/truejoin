@@ -428,6 +428,13 @@ Soru üçtü: aşamalar nereye konur; yeni bir aşama gelince eskiler yerinde ka
 - **Tablo adı büyük harfle gelirse tanınmıyor** (`none`). `fingerprint_of` kolon adlarını harf büyüklüğüne bakmadan karşılaştırıyor, tablo adlarını öyle değil. Dashboards'ta da böyle; tanım tabloyu veritabanının bildirdiği adla yazdığı sürece (ADR 15) sorun çıkmaz. Değiştirilmedi, yazıldı.
 - **Atlayan geçiş düz çizilirse aradaki kutuların içinden geçer** (talep → teslim alma, onayın içinden). Çizimde yay olmalı (A2.2); resimlerdeki yaylar denemenin, ürünün değil.
 
+Yapımın (A1.4) eklediği ve gösterdiği:
+
+- İki aşama, yatayda bir katman genişliğinden **ve** düşeyde bir şerit yüksekliğinden yakınsa üst üste biner. Deneme yalnız aynı şeritteki aşamalara bakıyordu; kişinin sürüklediği, ızgaraya oturmayan konumları kapsamıyordu.
+- Kişi bir hedefi kaynağının soluna sürüklemişse, ikisinin arasına konan yeni aşama yine ortaya gider ve ileri geçiş sola bakar. Düzeltilmedi; kişinin koyduğu yer oynatılmaz.
+- Tanım değişip yeniden onaylanınca eski dosya depoda kalır (dosya adı özetten gelir). Aynı adla iki akış olunca hangisinin gösterileceği A1.5'in kuralıdır.
+- **Depo klasörü imajda ve Helm'de yazılabilir bir yerde değil** (okuyarak, çalıştırmadan): varsayılan `./flows` `/app/flows` eder; Helm kök dosya sistemini salt okunur bağlıyor ve yalnız `/app/catalogs`, `/app/data`, `/app/logs`, `/tmp` yazılabilir. Dashboards'ın `./profiles`'ı da aynı durumda. Depo A1.5'te açılmadan önce çözülmeli ve imajın duman testiyle gösterilmeli.
+
 Denenmedi: depo (dosyaya yazıp okuma: `FileProfileStore`'un kalıbı, ayrıca denenecek bir öneri yok; testleri yapımla gelir); kişinin sürükleyip sakladığı konumlar; gerçek bir akışta kesişmeler (A2.1); geri geçişlerin çok olduğu akış.
 
 ### 5.7 Superset'e derinleşme

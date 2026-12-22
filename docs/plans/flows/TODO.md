@@ -127,6 +127,7 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - **Sonraya kalan (A1.5):** depoyu henüz hiçbir şey açmıyor, `settings.flows.storage_path`'i okuyan yok. Tanımı değişip yeniden onaylanan akışın eskisi de depoda kalır; aynı adlı iki akıştan hangisinin gösterileceğine A1.5 karar vermeli. İmajda ve Helm'de `./flows`'un kalıcı birimi yok (`./profiles`'ın da): kabı yenileyince gider, salt okunur kökte yazılamaz; yol `data` ya da `catalogs` altına verilmeli. Belirsiz çıkanlar `GUNLUK.md`'de.
 
 ### [ ] A1.5 Servis, rotalar, komutlar (O)
+- **Önce çözülecek (A1.4'ün bulguları):** depo klasörü imajda ve Helm'de yazılabilir bir yerde olmalı ve bu, imajın duman testiyle gösterilmeli (`./flows` ve dashboards'ın `./profiles`'ı bugün yazılabilir bir bağlamda değil; okuyarak bulundu, çalıştırılmadı). Aynı adla iki onaylı akış varken hangisinin gösterileceği. Onay yolu `domain/flows/checks.py::blocking`'i çağırır, raporun kendi `blocking`'ini değil. Depodan okunan akışın `status`'una bakılır (elle değiştirilmiş dosya taslak okunur).
 ```
 truejoin flow check   -d <db> -f akis.yaml
 truejoin flow certify -d <db> -f akis.yaml [--by] [--accept KONTROL]
