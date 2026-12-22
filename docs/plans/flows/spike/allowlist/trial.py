@@ -234,7 +234,15 @@ def tables_read() -> None:
                 'OR EXTRACT(epoch" FROM date_order) >= 0',
         "evidence": "human",
     }]
-    n, extra = beyond(read_flow(yaml.safe_dump(written, sort_keys=False), "trial"))
+    from truejoin.ports.flow_sql import FlowSqlError
+
+    try:
+        n, extra = beyond(read_flow(yaml.safe_dump(written, sort_keys=False), "trial"))
+    except FlowSqlError as refused:
+        # after the fix (3a95294) the compiler no longer lets it through: the run kept in
+        # evidence/allowlist-trial.txt is of 01c9dac, where it read RES_PARTNER
+        print(f"  the attack is refused by the compiler: {str(refused).split(':', 1)[0]}: not accepted")
+        return
     print(f"  the attack, as today's checker lets it through: {n} statements, beyond the definition: {sorted(extra)}")
 
 
