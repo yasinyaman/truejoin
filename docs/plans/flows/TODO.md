@@ -93,6 +93,13 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - **Koşmayan:** müşteri dünyasının gerçek MySQL testi yazıldı, bu ortamda MySQL olmadığı için koşmadı (CI'da koşacak). T-SQL ve Oracle yalnız metin.
 - **Sonraya kalan:** sayıları henüz hiçbir şey sunmuyor. A1.3 `stages_cover` için sayılan nesneyi ayrı saymalı: üreticinin `counted`'ı aynı girişlerden okuyor, toplam kendiliğinden tutar. §5.3–5.4'te belirsiz çıkanlar `GUNLUK.md`'de.
 
+### [ ] A1.2b Sahibin dört kararı: bölüştürme, an, pencere, tarih (O)
+- Dayandığı deneme: `spike/decisions/` (`hand.yaml` denemeden önce commit edildi), `evidence/decisions-trial.txt`; kurallar, biçim ve varsayılanlar `ANALIZ.md` §5.4'ün sonunda.
+- Model: `through.share` ve `match` bağında `share`; ölçüde `at` (nesne ve kolon listesi, sırayla); `late.after` liste olur; başka nesnedeki ölçü `at` olmadan reddedilir; aynı aşamaya iki `late` reddedilir (A1.2'den kalan).
+- Üretici: tutar belgeyi yol boyunca paylaştırır ve yalnız `:at`'ten önce tarihlenmiş belgeyi sayar; `days` ve `late` `:from`, `:to` alır; `late` tarihsiz girişi dışarıda bırakır ve sayısını verir; ölçünün tarihsiz belgeleri ayrı bir sayıdır.
+- Dünyalar: müşteri akışına faturadan okunan bir ölçü ve pay kolonları; `expected.yaml`'a `hand.yaml`'daki sayılar. Var olan sayıların hiçbiri değişmez.
+- Ölçüt: `hand.yaml`'daki her sayı üretilen SQL'den çıkar (DuckDB; gerçek PostgreSQL ve MySQL'de dünyanın kendi akışı); dört lehçede metin.
+
 ### [ ] A1.3 Kontroller (O)
 - `domain/flows/checks.py`, `application/flows/checker.py`: `has_objects`, `stages_cover`, `conserved`, `order_holds`, `link_fans`, `small_groups`, `clock_shift` (tek kaynakta da olur: yerel günü değişen an), `excluded_share` (her `counts` koşulunun dışarıda bıraktığı pay).
 - A1.0'ın bulgusu: yanlış bir satır koşulu nesneyi bütünüyle başka aşamaya geçirir ve toplamlar yine tutar. Bunu hiçbir kontrol yakalayamaz; `excluded_share` onu kişinin gözüne koyar. O iki tuzak adıyla raporlanır. Her biri tek satır dönen toplam sorgusu; sonuç `pass / info / warn / stop`.

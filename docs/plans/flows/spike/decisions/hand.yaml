@@ -31,6 +31,13 @@ deliveries:
   # production. Halved between its two routes: P001 2.5, P005 0.5.
   two_routes: {P001: "2.50", P002: "1.00", P003: "1.00", P004: "1.00", P005: "0.50"}
 
+# Added after the first run (which met all 45), by hand, before this one was run: a part
+# that goes to nobody. SO-02 made a draft: INV-01's line of 2000 leads to an order that does
+# not count, so LEAD-01 keeps its 1000 and 2000 of the 5400 billed is nobody's.
+part_to_nobody:
+  shares: {LEAD-01: "1000.00", LEAD-03: "1500.00", LEAD-07: "900.00"}
+  assigned: "3400.00"
+
 # ---- 2. an amount at a moment ------------------------------------------------------------
 # Billed by stage, divided by shares; a document counts when its posting_date is before :at.
 billed_at:

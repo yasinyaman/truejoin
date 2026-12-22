@@ -4,10 +4,21 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | bitti, yerelde; gerçek MySQL testi koşmadı |
+| `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | deneme bitti; yapım sürüyor |
+| `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | `main`'de (PR #19); MySQL testi CI'da geçti |
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — Sahibin dört kararı, yapılmadan önce denendi (`feat/a1.2b-flow-decisions`)
+
+A1.2'nin açık bıraktığı dört soruya sahibi yanıt verdi: paylaşılan belge bölüştürülür; tutar bir ana aittir; süre ve geç payı tarih aralığı alır; tarih olmalıdır, olmayan kaydınki ilgili kayıtlarından alınabilir.
+
+Sayılar önce elle çıkarıldı ve commit edildi (`spike/decisions/hand.yaml`, `c40f24c`), sonra `spike/decisions/trial.py` aynılarını tanımdan kurdu: 45'in 45'i ilk koşuda, eklenen bir durumla 47'nin 47'si (`evidence/decisions-trial.txt`). Ayrıntı, çizim ve tablo `ANALIZ.md` §5.4'ün sonunda.
+
+**Bulunan:** bugünkü okuma faturalanan 5400'ü adaylara 8400 diye yazıyor; vadesi silinen bir faturanın iki geç ödemesi "zamanında" görünüyor; 1 Haziran'ın stokuna 22 Haziran'ın faturası giriyor. Üçü de kararlarla düzeliyor.
+
+**Benim seçtiklerim** (sahibin sözünde yok): pay kolonu yoksa satır sayısı; sayılmayana giden pay kimsenin; hiçbir yerde tarihi olmayan dışarıda ve sayılır; izlenen nesnenin kendi ölçüsü tarih istemez; geçiş çıkış anının penceresine aittir.
 
 ## 2026-12-22 — A1.2: ölçü SQL üretici (`feat/a1.2-flow-sql`)
 
