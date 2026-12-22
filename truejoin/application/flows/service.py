@@ -18,16 +18,18 @@ import asyncio
 import logging
 import math
 import re
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Coroutine, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from truejoin.application.dashboards.service import DIALECT_OF, facts_of
 from truejoin.application.flows.checker import FlowChecker
+from truejoin.application.flows.patience import in_time
 from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusable_here
+from truejoin.application.flows.statements import Statements
 from truejoin.application.settings import DatabaseConfig, Settings
 from truejoin.domain.flows.checks import CheckReport, CheckResult, blocking
 from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given
@@ -45,15 +47,25 @@ logger = logging.getLogger(__name__)
 #: read is some ten aggregates over whole tables, and what that costs a source has not been
 #: measured (docs/plans/flows/ANALIZ.md 5.10).
 READS_AT_ONCE = 2
+#: How many lists of flows and looks at one read a source's catalog at once. Places of their
+#: own, so that figures that take minutes do not keep a list from being shown, nor a list the
+#: figures; each has a connection of its own, so they are few as well.
+LOOKS_AT_ONCE = 4
 #: How long one more waits for its turn before it is told the server is busy.
 WAIT_SECONDS = 5.0
-#: How long one figure may take before the read gives up.
+#: How long one thing asked of a source may take before it is given up: connecting, what its
+#: catalog says of the tables, one figure, and letting go.
 QUERY_SECONDS = 30.0
 
 #: From before any row to after any: every move a source has seen.
 _EVER = (datetime(1900, 1, 1), datetime(2100, 1, 1))
 #: A flow's name is the last part of its address.
 _ADDRESS = re.compile(r"\w[\w .-]{0,99}")
+
+
+def is_address(name: str) -> bool:
+    """Whether a flow may be called ``name``."""
+    return _ADDRESS.fullmatch(name) is not None
 
 
 class FlowRefusedError(RuntimeError):
@@ -108,11 +120,26 @@ class FlowBlockedError(FlowRefusedError):
 
 
 @dataclass(frozen=True, slots=True)
+class Unfinished:
+    """A step that failed after the flow was kept, and so after it took effect."""
+
+    step: Literal["remove"]
+    #: The kept flow the step was about.
+    stored: StoredFlow
+    #: The kind of the error.
+    kind: str
+    #: What to tell a person: the store's own words, or the kind again.
+    why: str
+
+
+@dataclass(frozen=True, slots=True)
 class CertifiedFlow:
     stored: StoredFlow
     checked: Checked
     #: The kept flows it took the place of: others of its name, or its definition under another.
     replaced: tuple[StoredFlow, ...] = ()
+    #: What could not be done once it was kept: it is certified all the same.
+    unfinished: tuple[Unfinished, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,15 +162,26 @@ class Flows:
     #: The moment a check reads the stages at, by this server's clock.
     clock: Callable[[], datetime] = datetime.now
     slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(READS_AT_ONCE))
+    looks: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(LOOKS_AT_ONCE))
     wait_seconds: float = WAIT_SECONDS
     query_seconds: float = QUERY_SECONDS
+    #: What the compiler made of the kept flows: this service's own, and gone with it.
+    statements: Statements = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "statements", Statements(self.compiler))
 
     # -- what is kept --------------------------------------------------------------
 
     def kept(self) -> list[StoredFlow]:
-        """The certified flows, newest first: one of each name, the newest."""
+        """The certified flows, newest first: one of each name, the newest.
+
+        Reads every kept file: a caller on the server's loop asks from a thread.
+        """
         newest: dict[str, StoredFlow] = {}
-        for stored in self.store.all():
+        found = self.store.all()
+        self.statements.keep_only(stored.flow for stored in found)
+        for stored in found:
             newest.setdefault(stored.flow.name, stored)
         return list(newest.values())
 
@@ -187,16 +225,22 @@ class Flows:
     async def _opened(self, config: DatabaseConfig) -> AsyncIterator[DatabaseGateway]:
         """A connection to ``config``, let go on the way out.
 
+        Flows only read: with the read-only account when there is one.
+
         Raises:
             FlowSourceError: Whatever goes wrong at the source, here or while it is used.
         """
         with _naming(config.name):
-            gateway = self.gateways.create(config)
-            await gateway.connect()
+            gateway = self.gateways.create(config.readonly_config() or config)
             try:
+                await self._in_time(gateway.connect())
                 yield gateway
             finally:
-                await gateway.disconnect()
+                await self._in_time(gateway.disconnect())
+
+    async def _in_time[T](self, asked: Coroutine[Any, Any, T]) -> T:
+        """What a source answers, given up when it takes too long."""
+        return await in_time(asked, self.query_seconds)
 
     def _refuse_withheld(self, flow: Flow, config: DatabaseConfig) -> None:
         """Refuse a flow over a table this server serves to nobody: its figures would."""
@@ -229,14 +273,16 @@ class Flows:
 
         Every stage gets a place: the one the file brings, else the one it had in the
         kept flow of the same name, else a free one among those. Every other kept flow of
-        the name is then removed: a name stands for one certified definition.
+        the name is then removed: a name stands for one certified definition. What
+        fails from there on is told (``unfinished``) and not raised, since the flow is
+        kept by then and whoever asked has to record that.
 
         Raises:
             FlowBlockedError: A check says stop and is not accepted, or was not answered.
             FlowRefusedError, FlowSqlError: As :meth:`check`.
             FlowStoreError: It cannot be kept.
         """
-        if not _ADDRESS.fullmatch(flow.name):
+        if not is_address(flow.name):
             raise FlowRefusedError(
                 "A flow's name is part of its address: letters, digits, spaces, '_', '-' and "
                 "'.', starting with a letter or digit, at most 100"
@@ -248,12 +294,14 @@ class Flows:
             blocked_by = blocking(checked.report, accepted)
             if blocked_by:
                 raise FlowBlockedError(checked, blocked_by)
-            here = await fingerprint_here(self.compiler, self.profiler_for(gateway, config), flow)
+            here = await self._in_time(
+                fingerprint_here(self.statements, self.profiler_for(gateway, config), flow)
+            )
             if here is None:
                 raise FlowMisfitError(
                     f"The flow '{flow.name}' reads what is no longer in the database"
                 )
-            moves = await self._moves(self.compiler.compile(flow), gateway)
+            moves = await self._moves(await self.statements.of(flow), gateway)
         others = [*self.store.all(), *self.store.altered()]
         before = next((s.flow for s in self.kept() if s.flow.name == flow.name), None)
         now = datetime.now(UTC)
@@ -261,9 +309,15 @@ class Flows:
             by=by, at=now, accepted=tuple(r.name for r in checked.report.stops)
         )
         stored = self.store.save(certified, here, now)
+        unfinished = []
         for other in others:
             if other.name != stored.name and other.flow.name == flow.name:
-                self.store.remove(other.name)
+                try:
+                    self.store.remove(other.name)
+                except Exception as error:
+                    kind = type(error).__name__
+                    why = str(error) if isinstance(error, FlowStoreError) else kind
+                    unfinished.append(Unfinished("remove", other, kind, why))
         # Another definition of this name, or this definition under another name: the store
         # keeps one file for a definition. Both the same is this flow, certified before.
         replaced = tuple(
@@ -271,7 +325,7 @@ class Flows:
             for other in others
             if (other.name == stored.name) != (other.flow.name == flow.name)
         )
-        return CertifiedFlow(stored, checked, replaced)
+        return CertifiedFlow(stored, checked, replaced, tuple(unfinished))
 
     def _for(self, flow: Flow, database: str) -> DatabaseConfig:
         config = self.database(database)
@@ -286,13 +340,14 @@ class Flows:
 
     async def _checked(self, flow: Flow, gateway: DatabaseGateway) -> Checked:
         at = self.clock()
+        schema = await self._in_time(facts_of(gateway, flow.tables))
         report = await FlowChecker(self.checks).check(
             flow,
             gateway,
             at=at,
             offset_minutes=0,
             least=self.settings.settings.flows.min_group,
-            schema=await facts_of(gateway, flow.tables),
+            schema=schema,
         )
         return Checked(report, at)
 
@@ -306,47 +361,67 @@ class Flows:
     # -- reading -------------------------------------------------------------------
 
     async def fitting(self, database: str) -> list[Reusable]:
-        """The certified flows that fit ``database``, exact matches first, then newest."""
+        """The certified flows that fit ``database``, exact matches first, then newest.
+
+        Raises:
+            FlowRefusedError: Too busy, or no answer.
+        """
         config = self.database(database)
         dialect = DIALECT_OF.get(config.type.lower())
-        current = {stored.name for stored in self.kept()}
-        if dialect is None or not current:
+        kept = await asyncio.to_thread(self.kept)
+        if dialect is None or not kept:
             return []
-        async with self._opened(config) as gateway:
-            found = await reusable_here(
-                self.store, self.compiler, self.profiler_for(gateway, config), dialect
+        async with self._turn(self.looks), self._opened(config) as gateway:
+            found = await self._in_time(
+                reusable_here(kept, self.statements, self.profiler_for(gateway, config), dialect)
             )
         excluded = self.settings.settings.excluded_tables
         return [
             one
             for one in found
-            if one.stored.name in current
-            and set(one.stored.flow.tables)
+            if set(one.stored.flow.tables)
             == set(select_tables(one.stored.flow.tables, config.included_tables, excluded))
         ]
 
     async def look(self, name: str, database: str) -> Reusable:
         """The certified flow called ``name``, and how it fits ``database``.
 
+        A stage its file has no place for is given one among the others, by the
+        definition's order alone: the data's moves are asked for when it is certified.
+
         Raises:
-            FlowRefusedError: There is none, its file was changed, or it does not fit.
+            FlowRefusedError: There is none, its file was changed, or it does not fit;
+                or too busy, or no answer.
         """
-        stored = self.kept_as(name)
+        stored = await asyncio.to_thread(self.kept_as, name)
         config = self._for(stored.flow, database)
-        async with self._opened(config) as gateway:
-            return await self._fit(stored, config, gateway)
+        async with self._turn(self.looks), self._opened(config) as gateway:
+            found = await self._fit(stored, config, gateway)
+        return replace(found, stored=replace(stored, flow=_placed(stored.flow, None, [])))
 
     async def _fit(
         self, stored: StoredFlow, config: DatabaseConfig, gateway: DatabaseGateway
     ) -> Reusable:
-        here = await fingerprint_here(
-            self.compiler, self.profiler_for(gateway, config), stored.flow
+        try:
+            await self.statements.of(stored.flow)
+        except FlowSqlError:
+            raise FlowMisfitError(
+                f"The SQL of the flow '{stored.flow.name}' cannot be written by this version: "
+                "it has to be looked at and certified again"
+            ) from None
+        here = await self._in_time(
+            fingerprint_here(self.statements, self.profiler_for(gateway, config), stored.flow)
         )
+        if here is None:
+            raise FlowMisfitError(
+                f"The database '{config.name}' is not one the flow '{stored.flow.name}' is for: a "
+                "table or a column the flow reads is not in it, or its account may not see it"
+            )
         match = stored.fingerprint.against(here)
         if match == "none":
             raise FlowMisfitError(
                 f"The schema is not the one the flow '{stored.flow.name}' was certified on: a "
-                "table or a column it reads has changed. It has to be certified again"
+                "column it reads has changed its type. It has to be certified again"
             )
         return Reusable(stored, match)
 
@@ -354,7 +429,7 @@ class Flows:
         """The figures of one window: what stands where at its end, and what moved in it.
 
         Raises:
-            FlowRefusedError: As :meth:`look`; or no window, too busy, or no answer.
+            FlowRefusedError: As :meth:`look`; or no window.
         """
         if start.tzinfo is not None or end.tzinfo is not None:
             raise FlowWindowError(
@@ -362,28 +437,26 @@ class Flows:
             )
         if start >= end:
             raise FlowWindowError("A window's start has to come before its end")
-        stored = self.kept_as(name)
+        stored = await asyncio.to_thread(self.kept_as, name)
         config = self._for(stored.flow, database)
-        async with self._turn(), self._opened(config) as gateway:
+        async with self._turn(self.slots), self._opened(config) as gateway:
             await self._fit(stored, config, gateway)
-            compiled = self.compiler.compile(stored.flow)
+            compiled = await self.statements.of(stored.flow)
             ask = _Asking(compiled, gateway, start, end, self.query_seconds)
             figures = await _figures(stored.flow, ask, self.settings.settings.flows.min_group)
         return FlowReading(stored, figures)
 
     @asynccontextmanager
-    async def _turn(self) -> AsyncIterator[None]:
-        """One of the few places to read from, waited for a while and always given back."""
+    async def _turn(self, places: asyncio.Semaphore) -> AsyncIterator[None]:
+        """One of the few ``places`` to read from, waited for a while and always given back."""
         try:
-            await asyncio.wait_for(self.slots.acquire(), self.wait_seconds)
+            await asyncio.wait_for(places.acquire(), self.wait_seconds)
         except TimeoutError:
-            raise FlowBusyError(
-                "Other reads of flow figures are running: ask again in a moment"
-            ) from None
+            raise FlowBusyError("Other reads of flows are running: ask again in a moment") from None
         try:
             yield
         finally:
-            self.slots.release()
+            places.release()
 
 
 @contextmanager
@@ -416,7 +489,7 @@ class _Asking:
         query = self.compiled.query(figure, of)
         moments = {"at": self.end, "from": self.start, "to": self.end}
         values = query.bind({name: moments[name] for name in query.moments})
-        rows = await asyncio.wait_for(self.gateway.execute_query(query.sql, values), self.seconds)
+        rows = await in_time(self.gateway.execute_query(query.sql, values), self.seconds)
         # Oracle and others hand column names back in their own case.
         return [{str(name).lower(): value for name, value in row.items()} for row in rows]
 

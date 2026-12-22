@@ -13,10 +13,45 @@ import pytest
 from bench.discovery.worlds import Speaking
 from tests.e2e.test_flows import tables_held
 from tests.flows.support import check_served, load_world
+from truejoin.application.flows.service import FlowMisfitError
 from truejoin.application.settings import Settings
 from truejoin.bootstrap import build_container
 
 pytestmark = pytest.mark.integration
+
+
+async def test_a_read_only_account_reads_every_figure_and_a_blind_one_is_told_so(
+    postgres_config, pg_gateway, tmp_path
+):
+    # What its catalog shows an account that may only SELECT is not what it shows an owner.
+    world, reader = load_world("tedarik"), "flows_reader"
+    tables = ", ".join(f'"{table}"' for table in world.tables)
+    schema = postgres_config.options.get("schema", "public")
+    database = Speaking(pg_gateway)
+    owner = Settings(
+        databases=[postgres_config],
+        settings={"flows": {"storage_path": str(tmp_path / "flows"), "min_group": 1}},
+    )
+    read_only = postgres_config.model_copy(
+        update={"readonly_username": reader, "readonly_password": "reader"}
+    )
+    held_back = owner.model_copy(update={"databases": [read_only]})
+    await database.hold(world)
+    await pg_gateway.execute_query(f"CREATE ROLE {reader} LOGIN PASSWORD 'reader'")
+    try:
+        await pg_gateway.execute_query(f"GRANT USAGE ON SCHEMA {schema} TO {reader}")
+        await pg_gateway.execute_query(f"GRANT SELECT ON {tables} TO {reader}")
+        await build_container(owner).flows.certify(world.flow, read_only.name, by="owner")
+        flows = build_container(held_back).flows
+        assert (await flows.look(world.flow.name, read_only.name)).match == "exact"
+        assert len(await check_served(world, flows, read_only.name)) == 24
+        await pg_gateway.execute_query(f"REVOKE SELECT ON {tables} FROM {reader}")
+        with pytest.raises(FlowMisfitError, match="its account may not see it"):
+            await flows.look(world.flow.name, read_only.name)
+    finally:
+        await pg_gateway.execute_query(f"DROP OWNED BY {reader}")
+        await pg_gateway.execute_query(f"DROP ROLE {reader}")
+        await database.forget(world)
 
 
 async def _served(world, config, gateway, tmp_path) -> list[str]:

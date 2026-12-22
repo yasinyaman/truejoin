@@ -394,12 +394,12 @@ databases:
   procedure's name is checked at load.
 
 **What runs as the caller, and what as the service.** The REST routes (tables,
-raw SQL, export) run as the signed-in caller. The OLAP side and MCP, catalog
-analysis, history mining, discovery and refresh run as the service, with every
+raw SQL, export) run as the signed-in caller. The OLAP side and MCP, the
+certified flows, catalog analysis, history mining, discovery and refresh run as the service, with every
 value NULL: what the OLAP side loads is served to every caller who asks the
 same thing (Truejoin's own rules then restrict it per caller), and a catalog
 describes the table, not one person's rows of it. So a policy must let the
-service read when its context is NULL, or the OLAP side reads through
+service read when its context is NULL, or the OLAP side and the flows read through
 `readonly_username`, a user the policy exempts. For example, SQL Server:
 
 ```sql
@@ -815,7 +815,7 @@ not match across a restart.
 1. Authentication on, real keys from files, `public_paths: ["/health"]`.
 2. `CORS_ORIGINS` an explicit list.
 3. A database account that can read what the API should read and nothing else;
-   the read-only credentials set, so the OLAP side cannot write.
+   the read-only credentials set, so the OLAP side and the flows cannot write.
 4. Row rules on the keys that need them; masking rules for the semantic types
    the catalog labels; the catalog approved.
 5. Auditing on, the file on a volume or collected from stdout.
