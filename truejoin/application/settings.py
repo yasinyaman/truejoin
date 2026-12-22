@@ -614,6 +614,12 @@ class DashboardsConfig(BaseModel):
     storage_path: str = "./profiles"
 
 
+class FlowsConfig(BaseModel):
+    """Where certified flows are kept, each with where its stages are drawn."""
+
+    storage_path: str = "./flows"
+
+
 class SettingsConfig(BaseModel):
     """Application settings."""
 
@@ -634,6 +640,7 @@ class SettingsConfig(BaseModel):
     settings_store: SettingsStoreConfig = Field(default_factory=SettingsStoreConfig)
     catalog: CatalogConfig = Field(default_factory=CatalogConfig)
     dashboards: DashboardsConfig = Field(default_factory=DashboardsConfig)
+    flows: FlowsConfig = Field(default_factory=FlowsConfig)
     masking: MaskingConfig = Field(default_factory=MaskingConfig)
     audit: AuditConfig = Field(default_factory=AuditConfig)
     analysis: AnalysisConfig = Field(default_factory=AnalysisConfig)

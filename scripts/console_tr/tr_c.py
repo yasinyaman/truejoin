@@ -2,6 +2,7 @@ SECTIONS = {
     "API": "API",
     "Dashboards": "Dashboard'lar",
     "Dashboards (Superset)": "Dashboard'lar (Superset)",
+    "Flows": "Akışlar",
     "Export": "Dışa aktarma",
     "Masking": "Maskeleme",
     "Audit": "Denetim",

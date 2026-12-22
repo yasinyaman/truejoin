@@ -401,6 +401,7 @@ const TR = {
  "Finding the tables": "Tabloları bulmak",
  "first {0} shown": "ilk {0} satır gösteriliyor",
  "Fit": "Sığdır",
+ "Flows": "Akışlar",
  "Follow up on the last answer": "Son yanıtın devamı olarak sor",
  "For a question, **Understood as** writes the reading out as a sentence: which measure, by what, under which conditions. Check it says what you meant before you trust the numbers.": "Bir soru için **Şöyle anlaşıldı**, okumayı bir cümle olarak yazar: hangi ölçü, neye göre, hangi koşullarla. Sayılara güvenmeden önce kastettiğinizi söylediğine bakın.",
  "For an account made here. A directory account changes its password at the directory.": "Burada oluşturulan hesaplar içindir. Dizin hesabının şifresi dizinde değiştirilir.",

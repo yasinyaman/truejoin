@@ -106,6 +106,10 @@ class TestCatalog:
         assert section_of("olap.cache_ttl") == "Analytics engine"
         assert section_of("settings.excluded_tables") == "API"
         assert section_of("settings.auth.enabled") == "Startup (file only)"
+        # Where what a person approved is kept is the file's to say, for each kind alike.
+        for kind in ("dashboards", "flows"):
+            assert section_of(f"settings.{kind}.storage_path") == "Startup (file only)"
+            assert split_label(f"settings.{kind}.storage_path") == ("", "Storage path")
         assert split_label("settings.llm.reasoning.model") == ("Reasoning", "Model")
         assert split_label("settings.pagination.max_limit") == ("", "Max limit")
 

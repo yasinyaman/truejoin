@@ -392,6 +392,51 @@ Denenmedi: DuckDB dışındaki lehçeler; ileri yönde yürünen bir bağda pay 
 - Erişilebilirlik: `prefers-reduced-motion` açıksa jeton yok, sayılar var; her düğüm klavyeyle seçilir; gecikme yalnız renkle değil etiketle de söylenir; grafiğin altında aynı verinin tablosu.
 - Referans görseldeki izometrik çizim işlev için gerekmez ve ikon seti ister; ilk sürüm Carbon'un düz dili. Tasarım onayı (🛑) ekran kodundan önce.
 
+#### Yerleşim ve yeniden tanıma denemesi (A1.4'ten önce, 2026-12-22)
+
+Soru üçtü: aşamalar nereye konur; yeni bir aşama gelince eskiler yerinde kalır mı; bir veritabanı, akışın ondan okuduklarıyla yeniden tanınır mı. `spike/store/hand.yaml` elle çıkarılıp denemeden önce commit edildi (`8d1a566`); `spike/store/trial.py` geçişleri ürünün üreticisinden (iki dünya, DuckDB), akışın okuduklarını üreticinin `touched`'ından, parmak izini dashboards'ın kendi `fingerprint_of`'undan aldı.
+
+**Yerleşim kuralı.** Bir aşamanın katmanı, nesnelerin ona geldiği aşamaların en uzağından bir sonrasıdır; yalnız tanımın sırasında ileri giden geçişler sayılır. Henüz hiçbir şeyin gelmediği aşama, tanımda kendinden önceki aşamanın ardına konur. Aynı katmandakiler, geldikleri aşamaların şeridine göre, eşitlikte tanımın sırasıyla şeritlere dizilir. Tanımın sırasına ters giden geçiş (kayıptan yeniden açığa) geri geçiştir: katmanı etkilemez, ayrı çizilir. Katman 240, şerit 120 birim.
+
+**Yeni aşama.** Konumu olan hiçbir aşama oynamaz. Yeni aşama kaynaklarının bir katman sağına konur; orası bir hedefinin soluna düşmüyorsa ikisinin ortasına. Bir şerit, bir katman genişliğinden yakın bir aşama varsa doludur.
+
+| Çizim (bu koşunun çıktısı) | |
+|---|---|
+| Müşteri akışı: `lost` ve `cancelled` yan şeritte, kesikli çizgi geri geçiş | ![](evidence/store-layout-lead-to-payment.svg) |
+| Tedarik akışı: tek şerit, iki atlayan geçiş | ![](evidence/store-layout-supply-chain.svg) |
+| Araya giren aşama, **ilk koşu**: kutu iki komşusunun üstünde | ![](evidence/store-layout-a-stage-in-between-first-run.svg) |
+| Araya giren aşama, düzeltilmiş kuralla | ![](evidence/store-layout-a-stage-in-between.svg) |
+
+| Koşu | Sonuç | Kanıt |
+|---|---|---|
+| İlk | 32'nin 32'si, **ama kural yanlıştı** | `evidence/store-trial-first-run.txt` |
+| Düzeltilmiş kuralla | 32'nin 32'si | `evidence/store-trial.txt` |
+
+İlk koşuda bütün sayılar tuttu ve yanlışı hiçbiri göstermedi; **resim gösterdi.** Araya giren aşama iki katmanın ortasına, onların şeridine konuyordu ve kutusu iki komşusunun üstüne biniyordu. "İki aşama aynı konumda olmasın" eşiği bunu görmüyordu, çünkü üst üste binen iki kutunun konumu aynı değildir. Eşik "üst üste binmesin" oldu, kural yukarıdaki "bir katman genişliğinden yakın" halini aldı; düzeltme `hand.yaml`'da tarihiyle yazılı.
+
+| Denenen | Sonuç |
+|---|---|
+| İki dünyanın yerleşimi | elle çıkarılan konumlarla aynı; ileri geçişlerin hepsi sağa gidiyor; kesişen geçiş 0 |
+| Sona eklenen aşama; yana eklenen iki aşama | eskilerden oynayan 0; yeni aşama, baştan yerleşimin koyacağı yerde |
+| Araya giren aşama | eskilerden oynayan 0 (baştan yerleşim 4 aşamayı oynatırdı); yeni aşama alt şeritte |
+| 50 aşamalı uydurma akış, beşer beşer büyütülerek | baştan yerleşim 0,4 ms; hiçbir eski aşama oynamadı, üst üste binen yok, sola bakan ileri geçiş yok |
+| Aynı akışta kesişen geçiş (eşiksiz, yalnız rapor) | 68 geçişin 55'i baştan, 59'u büyütülerek kesişiyor: şerit sıralaması tek geçişli, büyük akışta kötü |
+| Yeniden tanıma (tedarik akışı 4 tablonun 23 kolonunu okuyor) | değişmemiş şema: `exact`. Okumadığı kolon eklenmiş ya da türü değişmiş: `compatible`. Okuduğu kolonun (pay kolonu dahil) türü değişmiş ya da kolon gitmiş: `none`. Kolon adları büyük harfle: `exact` |
+
+**Bulunan iki sınır:**
+
+- **Tablo adı büyük harfle gelirse tanınmıyor** (`none`). `fingerprint_of` kolon adlarını harf büyüklüğüne bakmadan karşılaştırıyor, tablo adlarını öyle değil. Dashboards'ta da böyle; tanım tabloyu veritabanının bildirdiği adla yazdığı sürece (ADR 15) sorun çıkmaz. Değiştirilmedi, yazıldı.
+- **Atlayan geçiş düz çizilirse aradaki kutuların içinden geçer** (talep → teslim alma, onayın içinden). Çizimde yay olmalı (A2.2); resimlerdeki yaylar denemenin, ürünün değil.
+
+Yapımın (A1.4) eklediği ve gösterdiği:
+
+- İki aşama, yatayda bir katman genişliğinden **ve** düşeyde bir şerit yüksekliğinden yakınsa üst üste biner. Deneme yalnız aynı şeritteki aşamalara bakıyordu; kişinin sürüklediği, ızgaraya oturmayan konumları kapsamıyordu.
+- Kişi bir hedefi kaynağının soluna sürüklemişse, ikisinin arasına konan yeni aşama yine ortaya gider ve ileri geçiş sola bakar. Düzeltilmedi; kişinin koyduğu yer oynatılmaz.
+- Tanım değişip yeniden onaylanınca eski dosya depoda kalır (dosya adı özetten gelir). Aynı adla iki akış olunca hangisinin gösterileceği A1.5'in kuralıdır.
+- **Depo klasörü imajda ve Helm'de yazılabilir bir yerde değil** (okuyarak, çalıştırmadan): varsayılan `./flows` `/app/flows` eder; Helm kök dosya sistemini salt okunur bağlıyor ve yalnız `/app/catalogs`, `/app/data`, `/app/logs`, `/tmp` yazılabilir. Dashboards'ın `./profiles`'ı da aynı durumda. Depo A1.5'te açılmadan önce çözülmeli ve imajın duman testiyle gösterilmeli.
+
+Denenmedi: depo (dosyaya yazıp okuma: `FileProfileStore`'un kalıbı, ayrıca denenecek bir öneri yok; testleri yapımla gelir); kişinin sürükleyip sakladığı konumlar; gerçek bir akışta kesişmeler (A2.1); geri geçişlerin çok olduğu akış.
+
 ### 5.7 Superset'e derinleşme
 
 Superset iki yoldan okuyabilir:

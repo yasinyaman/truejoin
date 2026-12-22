@@ -4,13 +4,59 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | deneme ve yapım bitti; PR açılmadı; MySQL testi CI'da koşacak |
+| `feat/a1.4-flow-store` | A1.4: depo, parmak izi, yerleşim | bitti; PR bekliyor |
+| `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | `main`'de (PR #22); MySQL testi CI'da geçti |
 | `feat/a0.2-adr-18-accepted` | A0.1 ve A0.2: onaylar, ADR 18 kabul | `main`'de (PR #21) |
 | `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | `main`'de (PR #20); MySQL testi CI'da geçti |
 | `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | `main`'de (PR #19); MySQL testi CI'da geçti |
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.4: depo, parmak izi, yerleşim (`feat/a1.4-flow-store`)
+
+Dayandığı deneme `spike/store/`, `evidence/store-trial.txt`, `store-trial-first-run.txt` ve `store-layout-*.svg`; denemenin kodu alınmadı. Yerleşim `domain/flows/layout.py`'de ve saf; depo dashboards'ınkinin kalıbı; yeniden tanıma `application/flows/reuse.py`'de, yalnız katalogdan okur. Bunları henüz hiçbir şey sunmuyor.
+
+| `hand.yaml` | Sonuç |
+|---|---|
+| İki dünyanın konumları ve geri geçişleri (geçişler DuckDB'de üretilen SQL'den) | aynı; ileri geçişlerin hepsi sağa, üst üste binen 0 |
+| Yerinde kalma: üç durum | aynı; oynayan 0 (araya giren aşamada baştan yerleşim 4'ünü oynatırdı) |
+| Yeniden tanıma: sekiz durum | aynı |
+| 50 aşamalı uydurma akış, beşer beşer | oynayan 0, üst üste binen 0, sola bakan ileri geçiş 0; baştan yerleşim 0,1 ms |
+
+**Sıra:** testler önce yazıldı ve boş bir yerleşim, boş bir depo ve hiçbir şey tanımayan bir parmak iziyle koşuldu: 265'i düştü (194'ü aynı özellik testinin tohumları; o test sonra `hypothesis`'e çevrildi). Sonra yazıldı. Kurallar tek tek kör edildi, düşen test sayısı: katman (en uzak kaynak yerine bir önceki aşama) 5, şerit sırası 2, "yerleşen oynamaz" 8, ilk koşunun şerit kuralı 3, ortaya koyma 2, parmak izinin `needed`'ı 2, `whole`'u 3, taslağın reddi 1. Şerit sırasını yalnız uydurma akışlar tutuyor: iki dünyada bu kural hiçbir konumu değiştirmiyor.
+
+**Seçilen varsayılanlar:**
+
+- Üst üste binmek, yatayda 240'tan **ve** dikeyde 120'den yakın olmaktır. Deneme yalnız aynı şeride bakıyordu; kişinin sürüklediği bir aşama şeridin üstünde durmak zorunda değil.
+- "Geldikleri aşamaların şeridine göre": şeritlerin ortalaması; eşitlikte tanımın sırası. Aynı geçişin iki kez verilmesi ağırlığı değiştirmez.
+- Yeni aşama, komşularının (kaynakları ve hedefleri) ortalamasına en yakın boş şeride konur, eşitlikte üsttekine; sıfırın üstüne şerit açılmaz.
+- Henüz hiçbir şeyin gelmediği aşama, şeridini de ardına konduğu aşamadan alır. Deneme onu ilk şeride çekiyordu; `hand.yaml`'da böyle bir aşama yok.
+- Tanımın başına eklenen aşamanın kaynağı yoktur: 0'a, hedefi orada ya da daha soldaysa hedefinin bir katman soluna konur (konum eksi olabilir). Deneme onu hedefinin altına koyuyordu.
+- Tanımda artık olmayan bir aşamanın saklanmış konumu atılır; görünmeyen bir kutu yer tutmaz.
+- Deponun dosya adı lehçe, izlenen tablo ve özettir; akışın kendi adı değil. Ad özetin dışında olduğu için adı değişen akış aynı dosyadır.
+
+### ANALIZ'de belirsiz ya da eksik çıkanlar
+
+1. §5.6 yukarıdaki varsayılanların hiçbirini söylemiyor: iki kutunun ne zaman üst üste bindiği yalnız yatayda yazılı, tanımın başına eklenen ve henüz kimsenin gelmediği aşamanın şeridi hiç yazılı değil.
+2. **Araya giren aşamada "yarı yol" yalnız hedef kaynağın sağındaysa anlamlı.** Kişi hedefi kaynağın soluna sürüklediyse yeni aşama yine ikisinin ortasına konur ve ileri geçiş sola bakar. Var olan oynamadığı sürece çaresi yok; ekran ileri geçişi yönüyle göstermeli (A2.2).
+3. **Aynı tanımın iki akışı saklanamaz:** ad, başlık ve `drill` özetin dışında; yalnız bunlarda ayrılan ikinci akış birincinin yerine geçer. Profilde de böyle.
+4. **Tanımı değişen akışın eskisi depoda kalır.** Profilde sorun değildi; akışın adresi adıyla (`#flows/<ad>`), o yüzden A1.5 aynı adlılardan hangisini göstereceğine karar vermeli.
+5. Akış modeli konumların sonlu sayı olduğunu ve bir aşamaya ait olduğunu denetlemiyor. Konumu dışarıdan alan yol (A2.3) denetlemeli.
+
+**Denenmedi:** gerçek bir akış; aynı dosyaya aynı anda iki sürecin yazması (son yazan kalır).
+
+**Sıradaki:** A1.5.
+
+## 2026-12-22 — A1.4 öncesi: yerleşim ve yeniden tanıma (deneme, `feat/a1.4-flow-store`)
+
+El sayıları önce commit edildi (`8d1a566`), sonra `spike/store/trial.py` koştu.
+
+- **İlk koşu 32'nin 32'si, ama kural yanlıştı.** Araya giren aşamanın kutusu iki komşusunun üstüne biniyordu; bunu hiçbir sayı göstermedi, koşunun yazdığı resim gösterdi. Eşik ("aynı konumda olmasın") ve kural düzeltildi; ikinci koşu yine 32'nin 32'si. İki çıktı ve iki resim de `evidence/` altında.
+- **Yerinde kalma:** üç durumda ve 50 aşamalı uydurma akışta eski aşamalardan oynayan 0. Baştan yerleşim, araya giren tek aşama için 4 aşamayı oynatırdı.
+- **Yeniden tanıma** dashboards'ın parmak iziyle olduğu gibi çalışıyor; pay kolonu da okunanların içinde. Bulunan sınır: tablo adı büyük harfle gelirse tanınmıyor (dashboards'ta da öyle; değiştirilmedi).
+- **Rapor edilen, eşiği olmayan:** 50 aşamalı akışta 68 geçişin 55'i kesişiyor. Gerçek akışlar küçük; A2.1 gerçek akışta ölçecek.
+- Depo denenmedi: `FileProfileStore`'un kalıbı, denenecek bir öneri yok.
 
 ## 2026-12-22 — A1.3: on üç kontrol (`feat/a1.3-flow-checks`)
 
