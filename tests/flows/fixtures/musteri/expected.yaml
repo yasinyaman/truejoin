@@ -139,8 +139,34 @@ amount:
     WHERE v.entered < :at AND (v.left_at IS NULL OR v.left_at >= :at) GROUP BY v.stage
   gives:
     as_of: {new: "0.00", open: "400.00", quoted: "700.00", ordered: "1200.00", invoiced: "900.00", paid: "4500.00", lost: "1100.00", cancelled: "600.00"}
+  # Every opportunity's lead has a date.
+  undated:
+    sql: >
+      SELECT COUNT(*) FROM `tabOpportunity` p JOIN `tabLead` l ON l.name = p.party_name
+      WHERE l.creation IS NULL
+    gives: 0
+# What was billed, each invoice divided among the leads its lines lead to, from its posting
+# date on. INV-01 (05-08) is 1000 of LEAD-01's and 2000 of LEAD-02's, INV-02 (05-26) 1500 of
+# LEAD-03's, INV-03 (06-22) 900 of LEAD-07's: 5400 in all, and no more. On June 1 LEAD-07
+# stands in `open` and is billed later. The query reads what each line says, and divides nothing.
+billed:
+  sql: >
+    SELECT v.stage, SUM(i.amount) FROM visits v
+    JOIN ordered o ON o.lead_id = v.lead_id
+    JOIN `tabSales Invoice Item` i ON i.sales_order = o.order_id
+    JOIN `tabSales Invoice` b ON b.name = i.parent
+    WHERE b.docstatus = 1 AND b.posting_date < :at
+      AND v.entered < :at AND (v.left_at IS NULL OR v.left_at >= :at) GROUP BY v.stage
+  gives:
+    may_start:  {new: "0.00", open: "0.00", quoted: "0.00", ordered: "0.00", invoiced: "0.00", paid: "0.00", lost: "0.00", cancelled: "0.00"}
+    june_start: {new: "0.00", open: "0.00", quoted: "0.00", ordered: "0.00", invoiced: "1500.00", paid: "3000.00", lost: "0.00", cancelled: "0.00"}
+    as_of:      {new: "0.00", open: "0.00", quoted: "0.00", ordered: "0.00", invoiced: "900.00", paid: "4500.00", lost: "0.00", cancelled: "0.00"}
+  undated:
+    sql: SELECT COUNT(*) FROM `tabSales Invoice` WHERE docstatus = 1 AND posting_date IS NULL
+    gives: 0
 # Days between entering one stage and moving on to the next, over every such move there is.
-# The median is the middle one, or halfway between the middle two.
+# The median is the middle one, or halfway between the middle two. `within` is the same over the
+# moves made in a window: a move belongs to the one its stage was left in.
 median_days:
   # LEAD-07 6, LEAD-01 7, LEAD-03 7, LEAD-05 7, LEAD-06 7, LEAD-02 12
   quoted > ordered:
@@ -152,6 +178,17 @@ median_days:
         FROM visits WHERE stage = 'quoted' AND next_stage = 'ordered'
       ) AS d WHERE place IN (FLOOR((n + 1) / 2), FLOOR((n + 2) / 2))
     gives: "7.00"
+    within:
+      # May: LEAD-03 7, LEAD-06 7. June: LEAD-07 6, LEAD-05 7.
+      sql: >
+        SELECT AVG(days) FROM (
+          SELECT DATEDIFF(left_at, entered) AS days,
+                 ROW_NUMBER() OVER (ORDER BY DATEDIFF(left_at, entered)) AS place,
+                 COUNT(*) OVER () AS n
+          FROM visits WHERE stage = 'quoted' AND next_stage = 'ordered'
+            AND left_at >= :from AND left_at < :to
+        ) AS d WHERE place IN (FLOOR((n + 1) / 2), FLOOR((n + 2) / 2))
+      gives: {may: "7.00", june: "6.50"}
   # LEAD-02 10, LEAD-03 14, LEAD-07 14, LEAD-01 17
   ordered > invoiced:
     sql: >
@@ -162,6 +199,17 @@ median_days:
         FROM visits WHERE stage = 'ordered' AND next_stage = 'invoiced'
       ) AS d WHERE place IN (FLOOR((n + 1) / 2), FLOOR((n + 2) / 2))
     gives: "14.00"
+    within:
+      # May: LEAD-02 10, LEAD-03 14, LEAD-01 17. June: LEAD-07 14.
+      sql: >
+        SELECT AVG(days) FROM (
+          SELECT DATEDIFF(left_at, entered) AS days,
+                 ROW_NUMBER() OVER (ORDER BY DATEDIFF(left_at, entered)) AS place,
+                 COUNT(*) OVER () AS n
+          FROM visits WHERE stage = 'ordered' AND next_stage = 'invoiced'
+            AND left_at >= :from AND left_at < :to
+        ) AS d WHERE place IN (FLOOR((n + 1) / 2), FLOOR((n + 2) / 2))
+      gives: {may: "14.00", june: "14.00"}
 # Of the leads that entered `paid`, the share that did so after the invoice's due_date.
 # Late: LEAD-01 and LEAD-02 (due 05-15, paid 05-20). In time: LEAD-03. 2 of 3.
 late:
@@ -172,6 +220,18 @@ late:
         ON b.lead_id = v.lead_id
       WHERE v.stage = 'paid'
     gives: "0.67"
+    # Of the entries of a window: the share, how many had a date to be held against, how many none.
+    # May: LEAD-01 and LEAD-02, both late. June: LEAD-03, in time.
+    within:
+      sql: >
+        SELECT AVG(CASE WHEN v.entered > b.due_date THEN 1.0 ELSE 0.0 END), COUNT(b.due_date),
+               SUM(CASE WHEN b.due_date IS NULL THEN 1 ELSE 0 END)
+        FROM visits v JOIN (SELECT lead_id, MIN(due_date) AS due_date FROM invoiced GROUP BY lead_id) AS b
+          ON b.lead_id = v.lead_id
+        WHERE v.stage = 'paid' AND v.entered >= :from AND v.entered < :to
+      gives:
+        may:  {late_share: "1.00", judged: 2, undated: 0}
+        june: {late_share: "0.00", judged: 1, undated: 0}
 # Each trap is a way to get a figure wrong that looks reasonable. The query is the naive one;
 # `gives` is the wrong figure it returns; `corrupts` is the right one above; `caught_by` is
 # the check of ANALIZ 5.9 that must stop it.

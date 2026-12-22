@@ -48,7 +48,7 @@ objects:
 links:
   receipt_of_order: {from: receipt, to: order, match: {purchase_id: id}, evidence: schema}
   move_of_receipt: {from: move, to: receipt, match: {picking_id: id}, evidence: schema}
-  material_of_production: {from: move, to: production, match: {raw_material_production_id: id}, evidence: schema}
+  material_of_production: {from: move, to: production, match: {raw_material_production_id: id}, share: product_uom_qty, evidence: schema}
   delivery_of_production: {from: delivery, to: production, match: {production_id: id}, evidence: schema}
   delivery_of_order: {from: delivery, to: order, match: {purchase_id: id}, evidence: schema}
   return_of_delivery: {from: return, to: delivery, match: {return_id: id}, evidence: schema}
@@ -65,4 +65,4 @@ stages:
 measures:
   amount: {object: order, expr: amount_total, unit: currency}
 late:
-  - {stage: received, after: {object: order, column: date_planned}, evidence: human}
+  - {stage: received, after: [{object: order, column: date_planned}], evidence: human}

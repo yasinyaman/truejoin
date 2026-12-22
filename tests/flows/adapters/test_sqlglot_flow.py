@@ -11,7 +11,7 @@ from sqlglot import exp
 
 from bench.discovery.worlds import ENGINE_OF
 from tests.dashboards.adapters.test_sqlglot_dataset import ATTACKS
-from tests.flows.support import WORLDS, BindingDuckDb, ask, check_flow, load_world
+from tests.flows.support import EVER, WORLDS, BindingDuckDb, ask, check_flow, load_world
 from truejoin.adapters.outbound.db.params import bind_named_params
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.domain.flows.flow import Flow
@@ -51,6 +51,8 @@ class Asked:
         else:
             moments = expected["windows"].get(when, {})
         query = compiler.compile(flow or self.world.flow).query(figure, of)
+        if figure in ("days", "late") and not when:
+            moments = EVER
         got = await ask(self.database, query, **moments)
         return {name: float(value) for name, value in got.items()}
 
@@ -62,7 +64,7 @@ class Asked:
 async def test_every_figure_comes_out_as_worked_out_by_hand(name, flow) -> None:
     world = load_world(name)
     held = await check_flow(world, world.flows[flow], BindingDuckDb.holding(world))
-    assert len(held) == (2 if flow == "work-orders" else 16), held
+    assert len(held) == {"work-orders": 2, "supply-chain": 22, "lead-to-payment": 27}[flow], held
 
 
 @pytest.mark.parametrize("dialect", ["tsql", "oracle"])
@@ -85,9 +87,53 @@ async def test_the_text_for_the_other_engines_asks_the_same_question(dialect) ->
     assert await got("stock", **at) == by_hand("stock", "as_of")
     assert await got("transitions", **window) == by_hand("transitions", "june")
     assert await got("amount", "amount", **at) == by_hand("amount", "as_of")
-    days = await got("days")
+    days = await got("days", **EVER)
     assert (days["received > stored"], days["approved > received"]) == (5, 21)
-    assert await got("late", "received") == {"": 0.43}
+    days = await got("days", **window)
+    # 11 days and 14.5 hours. A DATE of Oracle's keeps the time of day; DuckDB's does not.
+    half = 11 if dialect == "oracle" else 11.6
+    assert (days["received > stored"], days["approved > received"]) == (6, half)
+    late = await got("late", "received", **EVER)
+    assert late == {"late_share": 0.43, "judged": 7, "undated": 0}
+    late = await got("late", "received", **window)
+    assert late == {"late_share": 0.5, "judged": 2, "undated": 0}
+
+
+@pytest.mark.parametrize("dialect", ["tsql", "oracle"])
+async def test_a_divided_amount_asks_the_same_question_in_the_other_engines(dialect) -> None:
+    async def got(world, flow, figure, of, **moments):
+        database = BindingDuckDb.holding(world)
+        database.dialect = dialect
+        compiled = compiler.compile(changed(flow, dialect=dialect))
+        return {
+            k: float(v)
+            for k, v in (await ask(database, compiled.query(figure, of), **moments)).items()
+        }
+
+    world = load_world("musteri")
+    june = {"at": world.expected["moments"]["june_start"]}
+    assert await got(world, world.flow, "amount", "billed", **june) == {
+        "invoiced": 1500,
+        "paid": 3000,
+    }
+    assert await got(world, world.flow, "undated", "billed") == {"": 0}
+    # Two routes, a link walked from the end its lines name, and two dates in turn.
+    world = load_world("tedarik")
+    flow = changed(
+        world.flow,
+        measures={
+            "sent": {
+                "object": "delivery",
+                "expr": "1",
+                "at": [
+                    {"object": "delivery", "column": "date_done"},
+                    {"object": "order", "column": "date_order"},
+                ],
+            }
+        },
+    )
+    now = {"at": world.expected["moments"]["as_of"]}
+    assert await got(world, flow, "amount", "sent", **now) == {"delivered": 4, "returned": 1}
 
 
 # -- the four rules --------------------------------------------------------------------
@@ -214,17 +260,14 @@ async def test_a_window_takes_its_start_and_not_its_end() -> None:
     assert got["invoiced"] == 2 and "paid" not in got
 
 
-async def test_a_measure_of_another_object_is_added_up_once_for_each_document() -> None:
-    # INV-02 is reached through both lines of SO-03: its total is 1500, not 3000. A measure
-    # has no moment of its own: the 900 of LEAD-07, open on June 1, was billed on June 22.
+async def test_a_measure_has_a_row_for_every_stage_somebody_stands_in() -> None:
+    # INV-02 is reached through both lines of SO-03: its total is 1500, not 3000. The 900 of
+    # LEAD-07, open on June 1, was billed on June 22.
     asked = Asked("musteri")
-    flow = changed(
-        asked.world.flow, measures={"billed": {"object": "invoice", "expr": "grand_total"}}
-    )
-    query = compiler.compile(flow).query("amount", "billed")
+    query = compiler.compile(asked.world.flow).query("amount", "billed")
     rows = await asked.database.execute_query(query.sql, query.bind({"at": datetime(2026, 6, 1)}))
     assert {r["stage"]: float(r["amount"]) for r in rows} == {
-        "new": 0, "open": 900, "ordered": 0, "invoiced": 1500, "paid": 6000, "lost": 0,
+        "new": 0, "open": 0, "ordered": 0, "invoiced": 1500, "paid": 3000, "lost": 0,
     }  # fmt: skip
 
 
@@ -235,18 +278,15 @@ async def test_the_date_it_is_late_after_is_the_earliest_on_the_way() -> None:
         "INSERT INTO `tabSales Invoice` VALUES ('INV-04', 1, '2026-05-26', '2026-06-01', 1)",
         "INSERT INTO `tabSales Invoice Item` VALUES ('sii-5', 'INV-04', 'SO-03', 1)",
     )
-    assert await asked("late", of="paid") == {"": 1.0}
-
-
-async def test_an_entry_with_no_date_to_be_late_after_is_not_late() -> None:
-    asked = Asked("tedarik", "UPDATE purchase_order SET date_planned = NULL WHERE name = 'P002'")
-    assert await asked("late", of="received") == {"": 0.29}  # 2 of 7, not 2 of 6
+    assert await asked("late", of="paid") == {"late_share": 1, "judged": 3, "undated": 0}
 
 
 # -- a flow of today's states ----------------------------------------------------------
 
 
-@pytest.mark.parametrize("figure", ["inflow", "outflow", "transitions", "days", "late", "amount"])
+@pytest.mark.parametrize(
+    "figure", ["inflow", "outflow", "transitions", "days", "late", "amount", "undated"]
+)
 def test_a_flow_of_today_has_no_moves_and_says_why(figure) -> None:
     compiled = compiler.compile(load_world("tedarik").flows["work-orders"])
     with pytest.raises(FlowSqlError, match=f"{figure}: .*only today's state"):
@@ -272,7 +312,12 @@ def test_a_query_takes_its_own_moments_and_no_others() -> None:
         with pytest.raises(FlowSqlError, match="it takes at"):
             compiled.query("stock").bind(given)
     with pytest.raises(FlowSqlError, match="it takes no moment, not at"):
-        compiled.query("days").bind({"at": now})
+        compiled.query("undated", "billed").bind({"at": now})
+    for figure, of in (("days", None), ("late", "paid")):
+        with pytest.raises(FlowSqlError, match="it takes from, to, not at"):
+            compiled.query(figure, of).bind({"at": now})
+    # Only what a statement names is bound: the gateway's binder refuses the rest.
+    assert compiled.query("undated", "billed").bind() == {}
 
 
 # -- the text --------------------------------------------------------------------------
@@ -288,6 +333,7 @@ def test_each_dialect_reads_back_what_is_written_for_it(world, name, dialect) ->
         {"counted", "stock"}
         if name == "work-orders"
         else {"counted", "stock", "inflow", "outflow", "transitions", "amount", "days", "late"}
+        | ({"undated"} if name == "lead-to-payment" else set())
     )
     now = datetime(2026, 7, 1)
     for query in compiled.queries.values():
@@ -335,13 +381,6 @@ def test_a_log_value_is_never_text_whatever_it_holds() -> None:
     stages[1]["becomes"] = "x' OR 'a'='a\\"
     query = compiler.compile(changed(flow, stages=stages)).query("stock")
     assert "OR 'a'" not in query.sql and query.values["becomes_open"] == "x' OR 'a'='a\\"
-
-
-def test_two_late_dates_for_one_stage_are_refused() -> None:
-    flow = load_world("tedarik").flow
-    late = [entry.model_dump() for entry in flow.late] * 2
-    with pytest.raises(FlowSqlError, match="late.received: written twice"):
-        compiler.compile(changed(flow, late=late))
 
 
 # -- expressions, held to the profile's own list ---------------------------------------
@@ -441,6 +480,13 @@ def test_it_says_which_columns_it_needs(world, name) -> None:
         assert touched["tabOpportunity"] == {
             "name", "party_name", "opportunity_amount", "currency",
         }  # fmt: skip
+        assert touched["tabSales Invoice Item"] == {"parent", "sales_order", "amount"}
+        assert touched["tabPayment Entry Reference"] == {
+            "parent", "reference_name", "allocated_amount",
+        }  # fmt: skip
+        assert touched["tabSales Invoice"] == {
+            "name", "docstatus", "posting_date", "due_date", "grand_total",
+        }  # fmt: skip
 
 
 @pytest.mark.parametrize(
@@ -454,6 +500,34 @@ def test_it_says_which_columns_it_needs(world, name) -> None:
             r"objects.order.counts\[0\]: .*'stat'",
         ),
         ({"measures__amount__unit": "money"}, "measures.amount.unit: .*'money'"),
+        (
+            {"links__material_of_production__share": "SUM(qty)"},
+            r"links.material_of_production.share: .*'SUM\(qty\)'",
+        ),
+        (
+            {
+                "measures__sent": {
+                    "object": "delivery",
+                    "expr": "1",
+                    "at": [{"object": "order", "column": "sent"}],
+                }
+            },
+            "measures.sent.at: table 'purchase_order' has no column 'sent'",
+        ),
+        (
+            {
+                "late": [
+                    {
+                        "stage": "received",
+                        "after": [
+                            {"object": "order", "column": "date_planned"},
+                            {"object": "order", "column": "promised"},
+                        ],
+                    }
+                ]
+            },
+            "late.received: .*'promised'",
+        ),
     ],
 )
 def test_a_name_the_database_lacks_is_refused_with_its_place(change, said) -> None:
@@ -461,3 +535,12 @@ def test_a_name_the_database_lacks_is_refused_with_its_place(change, said) -> No
     schema = {table: TableFacts(columns) for table, columns in held.columns.items()}
     with pytest.raises(FlowSqlError, match=said):
         compiler.compile(changed(held.flow, **change), schema)
+
+
+def test_a_share_in_a_table_of_lines_is_held_to_that_table() -> None:
+    held = load_world("musteri")
+    schema = {table: TableFacts(columns) for table, columns in held.columns.items()}
+    data = held.flow.model_dump(by_alias=True)
+    data["links"]["invoice_of_order"]["through"]["share"] = "grand_total"  # the invoice's own
+    with pytest.raises(FlowSqlError, match="links.invoice_of_order.share: .*Item' has no column"):
+        compiler.compile(Flow.model_validate(data), schema)

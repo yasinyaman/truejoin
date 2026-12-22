@@ -63,6 +63,19 @@ async def test_what_stands_in_each_stage(world, database, measure) -> None:
         assert await by_name(database, sql) == figures(expected), moment
 
 
+async def test_what_was_billed_to_whoever_stands_in_each_stage() -> None:
+    world = load_world("musteri")
+    database = DuckDbSpeaking.holding(world)
+    billed = world.expected["billed"]
+    assert billed["gives"].keys() == world.expected["moments"].keys()
+    for moment, expected in billed["gives"].items():
+        sql = world.reference(billed["sql"], at=world.expected["moments"][moment])
+        assert await by_name(database, sql) == figures(expected), moment
+    for measure in ("amount", "billed"):
+        undated = world.expected[measure]["undated"]
+        assert await database.scalar(undated["sql"]) == undated["gives"], measure
+
+
 @pytest.mark.parametrize("measure", ["inflow", "outflow", "transitions"])
 async def test_what_moved_in_each_window(world, database, measure) -> None:
     written = world.expected[measure]
@@ -85,6 +98,19 @@ async def test_days_and_late_shares(world, database, measure) -> None:
     for name, written in world.expected[measure].items():
         got = await database.scalar(world.reference(written["sql"]))
         assert money(got) == money(written["gives"]), name
+
+
+@pytest.mark.parametrize("measure", ["median_days", "late"])
+async def test_days_and_late_shares_of_a_window(world, database, measure) -> None:
+    windows = world.expected["windows"]
+    for name, written in world.expected[measure].items():
+        within = written["within"]
+        assert within["gives"].keys() == windows.keys()
+        for window, expected in within["gives"].items():
+            by_hand = list(expected.values()) if isinstance(expected, dict) else [expected]
+            (row,) = await database.execute_query(world.reference(within["sql"], **windows[window]))
+            got = [money(value) for value in row.values()]
+            assert got == [money(value) for value in by_hand], (name, window)
 
 
 async def test_a_table_that_keeps_only_today_gives_a_stock() -> None:
@@ -221,10 +247,11 @@ def names_only_what_the_schema_has(flow: Flow, world: FlowWorld) -> None:
     for link in flow.links.values():
         start, end = table_of[link.from_], table_of[link.to]
         if link.through is None:
-            read(start, *link.match.keys())
+            read(start, *link.match.keys(), *([link.share] if link.share else []))
             read(end, *link.match.values())
         else:
             read(link.through.table, *link.through.from_.keys(), *link.through.to.keys())
+            read(link.through.table, *([link.through.share] if link.through.share else []))
             read(start, *link.through.from_.values())
             read(end, *link.through.to.values())
     for log in flow.logs.values():
@@ -234,6 +261,10 @@ def names_only_what_the_schema_has(flow: Flow, world: FlowWorld) -> None:
     for stage in flow.stages:
         read(table_of[stage.object], *(text for text in (stage.at, stage.where) if text))
     for measure in flow.measures.values():
-        read(table_of[measure.object], measure.expr, measure.unit)
+        said = (text for text in (measure.expr, measure.unit) if text)
+        read(table_of[measure.object], *said)
+        for date in measure.at:
+            read(table_of[date.object], date.column)
     for late in flow.late:
-        read(table_of[late.after.object], late.after.column)
+        for date in late.after:
+            read(table_of[date.object], date.column)

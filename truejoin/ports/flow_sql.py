@@ -24,15 +24,21 @@ from truejoin.ports.dataset_sql import TableFacts
 #: - ``transitions``: how many went from one stage to the next in a window
 #:   (``from_stage``, ``to_stage``, ``objects``);
 #: - ``amount``: one of the flow's measures over the objects standing in each
-#:   stage at a moment (``stage``, ``amount``);
+#:   stage at a moment (``stage``, ``amount``). A document of another object
+#:   counts when it is dated before that moment, and is divided among the
+#:   followed objects it reaches; a part that leads to none is nobody's;
+#: - ``undated``: how many documents of such a measure reach a followed object
+#:   and have no date, and so are in no ``amount`` (``documents``);
 #: - ``days``: the median days between entering one stage and the next, over
-#:   every such move there is (``from_stage``, ``to_stage``, ``days``);
-#: - ``late``: the share of the entries into one stage that came after its
-#:   date (``late_share``; no value where nothing entered).
+#:   the moves made in a window (``from_stage``, ``to_stage``, ``days``);
+#: - ``late``: of the entries into one stage in a window, the share that came
+#:   after its date, how many had a date to be held against, and how many had
+#:   none and are in neither (``late_share``, with no value where none was
+#:   judged; ``judged``; ``undated``).
 #:
 #: A stage or a move with nothing in it may have no row.
 Figure = Literal[
-    "counted", "stock", "inflow", "outflow", "transitions", "amount", "days", "late"
+    "counted", "stock", "inflow", "outflow", "transitions", "amount", "undated", "days", "late"
 ]  # fmt: skip
 
 
@@ -68,8 +74,8 @@ class FlowQuery:
 class CompiledFlow:
     """A flow's figures as SELECTs, by figure and by what it is of.
 
-    ``amount`` is of a measure and ``late`` of a stage; the others are of the
-    whole flow (``None``).
+    ``amount`` and ``undated`` are of a measure and ``late`` of a stage; the
+    others are of the whole flow (``None``).
     """
 
     queries: Mapping[tuple[Figure, str | None], FlowQuery]

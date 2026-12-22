@@ -29,6 +29,8 @@ from truejoin.ports.flow_sql import FlowQuery
 
 FIXTURES = Path(__file__).parent / "fixtures"
 WORLDS = ("tedarik", "musteri")
+#: A window that holds everything there is.
+EVER = {"from": "1900-01-01", "to": "2100-01-01"}
 
 
 @dataclass(frozen=True)
@@ -113,18 +115,25 @@ def moments_of(written: dict[str, str]) -> dict[str, datetime]:
 async def ask(database: Any, query: FlowQuery, **moments: str) -> dict[str, Decimal | None]:
     """What a compiled query returns, by stage or move, without the zeros.
 
-    A query of one figure answers under the name ``""``.
+    A query of one figure answers under the name ``""``, and one of several
+    figures of one thing (the late share) under the names of its columns.
     """
     rows = await database.execute_query(query.sql, query.bind(moments_of(moments)))
     got: dict[str, Decimal | None] = {}
     for row in rows:
         # Oracle and others hand column names back in their own case.
         assert tuple(str(name).lower() for name in row) == query.columns
+        if query.columns[0] == "late_share":
+            return _several(query.columns, row)
         *names, figure = row.values()
         name = " > ".join(names)
         assert name not in got, (name, query.sql)
         got[name] = money(figure)
     return {name: figure for name, figure in got.items() if figure or not name}
+
+
+def _several(columns: tuple[str, ...], row: dict[str, Any]) -> dict[str, Decimal | None]:
+    return {name: money(value) for name, value in zip(columns, row.values(), strict=True)}
 
 
 async def _hand_written(database: Any, sql: str) -> dict[str, Decimal | None]:
@@ -180,13 +189,33 @@ async def check_flow(world: FlowWorld, flow: Flow, database: Any) -> list[str]:
             at = {"at": world.expected["moments"][name]}
             query = compiled.query("amount", measure)
             await same(f"{measure}.{name}", query, gives, by_hand(measure, **at), **at)
-    days = await ask(database, compiled.query("days"))
-    for move, written in world.expected["median_days"].items():
-        reference = await _hand_written(database, world.reference(written["sql"]))
-        assert days[move] == money(written["gives"]) == reference[""], move
-        held.append(f"days.{move}")
+        if flow.measures[measure].at:
+            written = world.expected[measure]["undated"]
+            query = compiled.query("undated", measure)
+            await same(f"{measure}.undated", query, written["gives"], written["sql"])
+
+    # Each written over everything there is, and again (``within``) over each window.
+    windows = world.expected["windows"]
+    for name, window in {"": EVER, **windows}.items():
+        days = await ask(database, compiled.query("days"), **window)
+        for move, written in world.expected["median_days"].items():
+            said = written["within"] if name else written
+            gives = said["gives"][name] if name else said["gives"]
+            reference = await _hand_written(database, world.reference(said["sql"], **window))
+            assert days[move] == money(gives) == reference[""], (move, name)
+            held.append(f"days.{move}.{name}")
     for late in flow.late:
         written = world.expected["late"][late.stage]
         query = compiled.query("late", late.stage)
-        await same(f"late.{late.stage}", query, written["gives"], world.reference(written["sql"]))
+        share = await ask(database, query, **EVER)
+        reference = await _hand_written(database, world.reference(written["sql"]))
+        assert share["late_share"] == money(written["gives"]) == reference[""], late.stage
+        held.append(f"late.{late.stage}")
+        for name, window in windows.items():
+            within = written["within"]
+            got = await ask(database, query, **window)
+            assert got == {key: money(value) for key, value in within["gives"][name].items()}, name
+            (row,) = await database.execute_query(world.reference(within["sql"], **window))
+            assert got == _several(query.columns, row), f"{late.stage}.{name}: the reference query"
+            held.append(f"late.{late.stage}.{name}")
     return held

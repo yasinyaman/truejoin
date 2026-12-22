@@ -34,20 +34,21 @@ links:
   opportunity_of_lead: {from: opportunity, to: lead, match: {party_name: name}, evidence: human}
   quotation_of_opportunity: {from: quotation, to: opportunity, match: {opportunity: name}, evidence: human}
   # Through a table of lines: one order may hold lines of several quotations, and the other way.
+  # What a document is worth is divided among the ones its lines lead to, by the lines' share.
   order_of_quotation:
     from: order
     to: quotation
-    through: {table: tabSales Order Item, from: {parent: name}, to: {prevdoc_docname: name}}
+    through: {table: tabSales Order Item, from: {parent: name}, to: {prevdoc_docname: name}, share: amount}
     evidence: human
   invoice_of_order:
     from: invoice
     to: order
-    through: {table: tabSales Invoice Item, from: {parent: name}, to: {sales_order: name}}
+    through: {table: tabSales Invoice Item, from: {parent: name}, to: {sales_order: name}, share: amount}
     evidence: human
   payment_of_invoice:
     from: payment
     to: invoice
-    through: {table: tabPayment Entry Reference, from: {parent: name}, to: {reference_name: name}}
+    through: {table: tabPayment Entry Reference, from: {parent: name}, to: {reference_name: name}, share: allocated_amount}
     evidence: human
 # A log of changes: which object it is about, when, and what the value was and became.
 logs:
@@ -77,6 +78,15 @@ stages:
   - {id: lost, object: opportunity, kind: history, log: opportunity_log, becomes: Lost, evidence: human}
   - {id: cancelled, object: order, kind: history, log: order_log, becomes: Cancelled, evidence: human}
 measures:
-  amount: {object: opportunity, expr: opportunity_amount, unit: currency}
+  # An opportunity keeps no date of its own: it counts from its lead's.
+  amount:
+    object: opportunity
+    expr: opportunity_amount
+    unit: currency
+    at: [{object: lead, column: creation}]
+  billed:
+    object: invoice
+    expr: grand_total
+    at: [{object: invoice, column: posting_date}]
 late:
-  - {stage: paid, after: {object: invoice, column: due_date}, evidence: human}
+  - {stage: paid, after: [{object: invoice, column: due_date}], evidence: human}
