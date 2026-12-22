@@ -1,0 +1,91 @@
+# Worked out by hand from the two worlds' data.sql before trial.py was run; nothing here
+# was copied from a run. The thresholds are at the end. Days and stocks are the ones in the
+# header of each world's expected.yaml.
+#
+# The owner's four decisions (2026-12-22):
+#   1. a document shared by several followed objects is divided among them;
+#   2. an amount has a moment: a document counts from its own date on;
+#   3. the median days and the late share take a window;
+#   4. a date must be there; where a record has none, it may come from a related record.
+
+# ---- 1. dividing a shared document -------------------------------------------------------
+# Customer world: what was billed (tabSales Invoice.grand_total) for each lead.
+#   INV-01 3000 bills SO-01 (line 1000, LEAD-01) and SO-02 (line 2000, LEAD-02).
+#   INV-02 1500 bills SO-03, which has two lines to QTN-03 (LEAD-03).  INV-03 900: LEAD-07.
+billed:
+  documents: "5400.00"            # 3000 + 1500 + 900
+  whole:  {LEAD-01: "3000.00", LEAD-02: "3000.00", LEAD-03: "1500.00", LEAD-07: "900.00"}   # today
+  lines:  {LEAD-01: "1500.00", LEAD-02: "1500.00", LEAD-03: "1500.00", LEAD-07: "900.00"}   # every line weighs 1
+  shares: {LEAD-01: "1000.00", LEAD-02: "2000.00", LEAD-03: "1500.00", LEAD-07: "900.00"}   # a line weighs its amount
+# Supply world: deliveries (1 for each done outgoing picking) for each order.
+#   21, 22: production 1, P001.  23: production 2, P002.  24, 27: production 3, which used
+#   move 4 (P003, 15 units) and move 5 (P004, 5 units).  25: P005, straight.
+#   26: production 5, whose material came with P009, cancelled: nobody's.
+deliveries:
+  documents: "7.00"
+  reaching: "6.00"                # all but 26
+  whole:  {P001: "2.00", P002: "1.00", P003: "2.00", P004: "2.00", P005: "1.00"}            # today: 8
+  lines:  {P001: "2.00", P002: "1.00", P003: "1.00", P004: "1.00", P005: "1.00"}
+  shares: {P001: "2.00", P002: "1.00", P003: "1.50", P004: "0.50", P005: "1.00"}            # by product_uom_qty
+  # Delivery 25 given production 1 as well: it reaches P005 straight and P001 through the
+  # production. Halved between its two routes: P001 2.5, P005 0.5.
+  two_routes: {P001: "2.50", P002: "1.00", P003: "1.00", P004: "1.00", P005: "0.50"}
+
+# ---- 2. an amount at a moment ------------------------------------------------------------
+# Billed by stage, divided by shares; a document counts when its posting_date is before :at.
+billed_at:
+  may_start:  {}                                          # no invoice before May 1
+  june_start: {invoiced: "1500.00", paid: "3000.00"}      # INV-01 05-08, INV-02 05-26
+  as_of:      {invoiced: "900.00", paid: "4500.00"}
+# The same with no moment (what today's reading would say of June 1 and May 1):
+billed_whenever:
+  may_start:  {open: "1500.00", ordered: "3000.00"}       # invoices of 05-08 and 05-26
+  june_start: {open: "900.00", invoiced: "1500.00", paid: "3000.00"}   # LEAD-07's invoice of 06-22
+  as_of:      {invoiced: "900.00", paid: "4500.00"}
+# Deliveries by stage, divided by lines; a delivery counts when its date_done is before :at.
+deliveries_at:
+  june_start: {delivered: "2.00"}                         # 21 and 22
+  as_of:      {delivered: "4.00", returned: "1.00"}       # 27 is of 07-06
+deliveries_whenever:
+  june_start: {approved: "1.00", received: "1.00", stored: "1.00", produced: "1.00", delivered: "2.00"}
+  as_of:      {delivered: "5.00", returned: "1.00"}
+
+# ---- 3. a window for the days and the late share -----------------------------------------
+# A move belongs to the window it was made in (left_at); an entry to the one it happened in.
+days:
+  musteri:
+    "quoted > ordered":   {may: "7.00", june: "6.50"}     # May: LEAD-03 7, LEAD-06 7. June: LEAD-05 7, LEAD-07 6
+    "ordered > invoiced": {may: "14.00", june: "14.00"}   # May: 10, 14, 17. June: LEAD-07 14
+  tedarik:
+    "received > stored":   {may: "4.00", june: "6.00"}    # May: P002 4, P003 4. June: P004 5, P006 5, P007 7, P008 14
+    "approved > received": {may: "22.00", june: "11.60"}  # May: 21, 22, 22. June: P006, 11 days 14.5 hours
+late:
+  musteri: {paid: {may: "1.00", june: "0.00"}}            # May: LEAD-01, LEAD-02 late. June: LEAD-03 in time
+  tedarik: {received: {may: "0.50", june: "0.50"}}        # May: P002 L, P003, P004 L, P008. June: P006, P007 L
+
+# ---- 4. a date that is not there ---------------------------------------------------------
+# P002's date_planned taken away.
+no_planned_date:
+  today: "0.29"                   # 2 late of 7: P002 counted as in time
+  left_out: {share: "0.33", undated: 1}                   # 2 late of 6
+# INV-01's due_date taken away (LEAD-01 and LEAD-02 paid on 05-20).
+no_due_date:
+  today: "0.00"                   # 0 late of 3: two late payments read as in time
+  left_out: {share: "0.00", undated: 2}                   # 0 late of 1
+  from_the_order: {share: "0.67", undated: 0}             # the order's date instead: both late, 2 of 3
+# INV-02's posting_date taken away: LEAD-03 never enters `invoiced` (ordered 05-12, paid 06-09).
+no_posting_date:
+  left_out:
+    june_start: {paid: "3000.00"}
+    as_of: {invoiced: "900.00", paid: "3000.00"}
+    undated: 1
+  from_the_order:                 # INV-02 dated as its order, 05-12
+    june_start: {ordered: "1500.00", paid: "3000.00"}
+    as_of: {invoiced: "900.00", paid: "4500.00"}
+    undated: 0
+
+# ---- thresholds, written before the run --------------------------------------------------
+# A way of dividing passes when (a) what the followed objects get adds up to the documents
+# that reach one, to the cent, in both worlds and with two routes, and (b) where the lines
+# carry an amount, each object gets what its lines say. Every other figure above must come
+# out exactly. A figure that does not is reported as not met.
