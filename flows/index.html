@@ -1383,6 +1383,10 @@ dates that are missing) and prints what it found, never a row's value. No
 check sees a condition that was never written: an order that should not count
 moves from stage to stage like any other, and everything still adds up. Read
 the conditions the report lists and ask what is missing from them.</p>
+<p>The checks and the figures are asked with the database's read-only account
+(<code>readonly_username</code>) when it has one, and with the main account otherwise. It
+has to see every row a figure is about: what a policy in the database hides from
+it is in no figure.</p>
 <p>The checks read the database's dates by this server's clock, with no offset:
 which time zone a database keeps cannot be said yet.</p>
 <p><strong>Certify</strong> runs the checks again. A <code>STOP</code> keeps the flow from being
@@ -1393,8 +1397,14 @@ with the rest of <code>/app/data</code>), with a place for every stage and a fin
 of the tables it reads. The file you gave is only read.</p>
 <p>A name stands for one certified definition: certifying another under the same
 name removes the one before, also when the two were certified on different
-databases. A kept file that was changed by hand is a draft, and is refused
-until it is certified again.</p>
+databases. If the one before cannot be removed, the command says so and exits 1:
+the new one is kept and certified all the same, and the audit event names the
+step that failed. A kept file that was changed by hand is a draft, and is
+refused until it is certified again. A file that cannot be read is skipped, with
+a line in the log, and the other flows are served; so is a file somebody put in
+the folder under a name of their own. A definition is not a secret: a kept file
+is as readable as the umask of whoever ran the command makes it, and the
+server's user has to be able to read it.</p>
 <h2 id="read-the-figures">Read the figures<a class="headerlink" href="#read-the-figures" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>GET {api_prefix}/flows                          the certified flows that fit the database
 GET {api_prefix}/flows/{name}                   the definition, its evidence, where stages are drawn
@@ -1413,9 +1423,16 @@ the window, and says why it has no more.</p>
 <span class="p">}</span>
 </code></pre></div>
 <p>Before each read the tables are compared with what they were when the flow
-was certified. A column it reads that is gone or of another kind answers 409:
-certify the flow again. Two reads run at once in a server; one more waits
-five seconds for its turn and is then told 429.</p>
+was certified. A column it reads that is of another kind answers 409: the
+schema changed, and the flow has to be certified again. A database that lacks a
+table or a column the flow reads (or whose account may not see it) answers 409
+as well, and is said to be one the flow is not for.</p>
+<p>Two reads of figures run at once in a server, and beside them four of the list
+or of one flow, which read the database's catalog only; one more of either
+waits five seconds for its turn and is then told 429. A database that does not
+answer is given up and answers 502 with the kind of the error: thirty seconds
+each for connecting, for its catalog, for one figure and for letting go. What a
+question that was given up goes on costing the database has not been measured.</p>
 <h3 id="who-may-read">Who may read<a class="headerlink" href="#who-may-read" title="Permanent link">&para;</a></h3>
 <p>A key or user with the <code>read</code> permission from whom <strong>nothing</strong> is withheld.
 The figures are sums over every row, which a row rule or a mask cannot be put
@@ -1425,7 +1442,9 @@ only. A flow over a table this server does not serve
 (<code>settings.excluded_tables</code>, <code>included_tables</code>) is not certified and not
 served. <code>flows</code> is a reserved database name.</p>
 <p>Each list, look and read leaves one audit event: who, which flow, which
-tables and how many figures; never the SQL, a figure or a value.</p>
+tables and how many figures; never the SQL, a figure or a value. A read refused
+because the caller has row rules or masked columns leaves one too, with status
+403 and the flow and the database asked for.</p>
 <h3 id="small-groups">Small groups<a class="headerlink" href="#small-groups" title="Permanent link">&para;</a></h3>
 <p>A figure about fewer objects than <code>settings.flows.min_group</code> (5) is given as
 <code>{"value": null, "below": 5}</code>. What a figure is about:</p>

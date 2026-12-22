@@ -2186,12 +2186,12 @@ Truejoin reads, each statement's session has to say who it runs for.
   procedure's name is checked at load.</li>
 </ul>
 <p><strong>What runs as the caller, and what as the service.</strong> The REST routes (tables,
-raw SQL, export) run as the signed-in caller. The OLAP side and MCP, catalog
-analysis, history mining, discovery and refresh run as the service, with every
+raw SQL, export) run as the signed-in caller. The OLAP side and MCP, the
+certified flows, catalog analysis, history mining, discovery and refresh run as the service, with every
 value NULL: what the OLAP side loads is served to every caller who asks the
 same thing (Truejoin's own rules then restrict it per caller), and a catalog
 describes the table, not one person's rows of it. So a policy must let the
-service read when its context is NULL, or the OLAP side reads through
+service read when its context is NULL, or the OLAP side and the flows read through
 <code>readonly_username</code>, a user the policy exempts. For example, SQL Server:</p>
 <div class="highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="n">sec</span><span class="p">.</span><span class="n">tenant_rows</span><span class="p">(</span><span class="o">@</span><span class="n">tenant</span><span class="w"> </span><span class="n">nvarchar</span><span class="p">(</span><span class="mi">64</span><span class="p">))</span><span class="w"> </span><span class="k">RETURNS</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SCHEMABINDING</span><span class="w"> </span><span class="k">AS</span>
 <span class="k">RETURN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ok</span>
@@ -2583,7 +2583,7 @@ not match across a restart.</p>
 <li>Authentication on, real keys from files, <code>public_paths: ["/health"]</code>.</li>
 <li><code>CORS_ORIGINS</code> an explicit list.</li>
 <li>A database account that can read what the API should read and nothing else;
-   the read-only credentials set, so the OLAP side cannot write.</li>
+   the read-only credentials set, so the OLAP side and the flows cannot write.</li>
 <li>Row rules on the keys that need them; masking rules for the semantic types
    the catalog labels; the catalog approved.</li>
 <li>Auditing on, the file on a volume or collected from stdout.</li>
