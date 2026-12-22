@@ -429,6 +429,13 @@ mcp:
 #   dashboards:
 #     storage_path: "./profiles"
 
+# Certified flow definitions will be kept in settings.flows.storage_path
+# ("./flows" by default) in the same way, each with where its stages are drawn.
+# Nothing keeps one there yet: no command, route or screen makes a flow.
+# settings:
+#   flows:
+#     storage_path: "./flows"
+
 # Apache Superset, to publish dashboards to (see docs: Dashboards in Superset).
 # File only: none of this can be changed from the console. Superset must
 # already have a connection to the database; no database password is sent.

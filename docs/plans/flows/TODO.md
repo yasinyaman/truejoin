@@ -116,12 +116,15 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - Gerçek PostgreSQL 16'da tedarikin iki akışı ve bölünmüş teslimatlar koştu. **Koşmayan:** müşteri dünyasının gerçek MySQL testi (burada MySQL yok; CI'da koşacak). T-SQL ve Oracle yalnız metin.
 - **Sonraya kalan:** raporu henüz hiçbir şey sunmuyor (A1.5). `clock_shift`'in farkını çağıran verir; saat dilimi ve yaz saati A0.4'te. Belirsiz çıkanlar `GUNLUK.md`'de.
 
-### [ ] A1.4 Depo, parmak izi, yerleşim (O)
+### [x] A1.4 Depo, parmak izi, yerleşim (O) — bitti 2026-12-22
 - Dayandığı deneme: `spike/store/` (`hand.yaml` denemeden önce commit edildi), `evidence/store-trial.txt`, `store-trial-first-run.txt` ve dört çizim; kurallar `ANALIZ.md` §5.6'nın sonunda.
 - `domain/flows/layout.py`: baştan yerleşim ve "yalnız konumu olmayanı yerleştir"; saf, girdi aşamalar (tanımın sırasıyla) ve görülen geçişler. Ölçüt: iki dünyanın konumları `hand.yaml`'daki gibi; var olan konumlar verilince eski aşamalardan oynayan 0; üst üste binen 0.
 - `ports/flow_store.py`, `adapters/outbound/flows/flow_store.py` (`FileProfileStore` kalıbı): yalnız onaylı tanım saklanır, parmak iziyle; aynı tanım yeniden kaydedilince yerine geçer; yalnız konumu değişen tanım onayını yitirmez (konum özetin dışında).
 - Yeniden tanıma `domain/dashboards/fingerprint.py` ile, akışın okuduklarından (`touched`); dashboards'ın `reuse.py` kalıbı.
 - `settings.flows.storage_path` (yalnız dosyadan ayarlanır; konsolun ayar kataloğu ve Türkçesi dahil). Servise bağlanması A1.5.
+- **Sonuç:** `domain/flows/layout.py` (`laid_out`, `placed`, `moves_back`, `overlap`), `ports/flow_store.py`, `adapters/outbound/flows/flow_store.py`, `application/flows/reuse.py` (`fingerprint_here`, `reusable_here`). `hand.yaml`'daki her konum ve her sözcük ürün kodundan çıkıyor (`tests/flows/test_kept_and_known.py`); 50 aşamalı uydurma akışta oynayan ve üst üste binen 0, baştan yerleşim 0,1 ms. İlk koşunun yanlışı (araya giren kutunun komşularının üstüne binmesi) testle tutuluyor. Her kural kör edilince testi düşüyor.
+- Yerleştirme rastgele konumlarla da sınandı (ızgara dışına sürüklenmiş olanlar dahil): var olan hiçbir konum değişmiyor, yeni aşama var olanın üstüne binmiyor. Bunun için "dolu şerit" yükseklikte de ölçülüyor: 240'tan yakın **ve** 120'den yakın.
+- **Sonraya kalan (A1.5):** depoyu henüz hiçbir şey açmıyor, `settings.flows.storage_path`'i okuyan yok. Tanımı değişip yeniden onaylanan akışın eskisi de depoda kalır; aynı adlı iki akıştan hangisinin gösterileceğine A1.5 karar vermeli. İmajda ve Helm'de `./flows`'un kalıcı birimi yok (`./profiles`'ın da): kabı yenileyince gider, salt okunur kökte yazılamaz; yol `data` ya da `catalogs` altına verilmeli. Belirsiz çıkanlar `GUNLUK.md`'de.
 
 ### [ ] A1.5 Servis, rotalar, komutlar (O)
 ```

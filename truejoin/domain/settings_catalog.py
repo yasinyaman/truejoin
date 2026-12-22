@@ -27,6 +27,7 @@ BOOTSTRAP: tuple[str, ...] = (
     "settings.settings_store.",
     "settings.catalog.storage_path",
     "settings.dashboards.storage_path",
+    "settings.flows.storage_path",
     "settings.audit.enabled",
     "settings.audit.file",
     # The SIEM copy: whoever reaches the console must not be able to switch it off.
@@ -85,6 +86,7 @@ SECTIONS: tuple[tuple[str, str], ...] = (
     ("settings.audit.", "Audit"),
     ("settings.catalog.", "Catalog"),
     ("settings.dashboards.", "Dashboards"),
+    ("settings.flows.", "Flows"),
     ("settings.analysis.", "Analysis"),
     ("settings.llm.", "Models"),
     ("settings.i18n.", "Language"),

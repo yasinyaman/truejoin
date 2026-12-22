@@ -44,7 +44,17 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   profile's does (`pass`, `info`, `warn`, `stop`) and a stop blocks until it is
   accepted by name; a question the source does not answer is a stop nobody can
   accept, and has to be asked again. A condition that was never written shows
-  in none of them. Nothing serves these figures or checks yet: there is no
+  in none of them.
+  Its stages are laid out on the server, from their order and the moves the
+  data has made: a stage stands a layer after the furthest it was come to
+  from, and a move against the order goes back and changes nothing. A stage
+  added later is placed among the others without moving one, and never over
+  one, wherever a person dragged them. A certified flow is kept as a file in
+  `settings.flows.storage_path` (`./flows`, set in the file only) with a
+  fingerprint of the tables it reads, by which a database it fits is known
+  again; one whose stages only moved replaces the one kept and stays
+  certified.
+  Nothing serves these figures or checks or keeps a flow yet: there is no
   command, route or screen.
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**
   A pattern says what a dashboard over one kind of table is made of, before
