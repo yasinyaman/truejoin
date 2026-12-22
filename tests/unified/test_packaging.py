@@ -9,12 +9,17 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import sqlglot
 import yaml
+from sqlglot import exp
 
 from truejoin import __version__
 from truejoin.adapters.outbound.catalog_store.file_store import CatalogFileStore
+from truejoin.adapters.outbound.flows.flow_files import read_flow
+from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.adapters.outbound.yaml_config import load_config
-from truejoin.application.settings import validate_production_config
+from truejoin.application.settings import FlowsConfig, validate_production_config
+from truejoin.ports.dataset_sql import TableFacts
 
 ROOT = Path(__file__).resolve().parents[2]
 CHART = ROOT / "helm" / "truejoin"
@@ -189,6 +194,25 @@ class TestSmokeStack:
         api = compose["services"]["api"]
         assert api["read_only"] is True and api["cap_drop"] == ["ALL"]
         assert api["environment"]["APP_ENV"] == "production"
+
+    def test_its_flow_reads_the_smoke_database_and_is_mounted_where_the_check_looks(self):
+        schema = {}
+        for tree in sqlglot.parse((self.SMOKE / "init.sql").read_text(), dialect="postgres"):
+            if isinstance(tree, exp.Create):
+                columns = frozenset(column.name for column in tree.find_all(exp.ColumnDef))
+                schema[tree.find(exp.Table).name] = TableFacts(columns)
+        text = (self.SMOKE / "flows" / "payments.yaml").read_text()
+        flow = read_flow(text)
+        assert flow.status == "draft"
+        assert SqlglotFlowCompiler().compile(flow, schema).queries
+        compose = yaml.safe_load((self.SMOKE / "docker-compose.yml").read_text())
+        assert "./flows:/app/definitions:ro" in compose["services"]["api"]["volumes"]
+        assert "/app/definitions/payments.yaml" in (ROOT / "scripts" / "smoke.py").read_text()
+        # Kept where the default says, which has to be a place the image may write.
+        config = yaml.safe_load((self.SMOKE / "config.yaml").read_text())
+        assert "storage_path" not in config["settings"]["flows"]
+        assert FlowsConfig().storage_path == "./data/flows"
+        assert "data:/app/data" in compose["services"]["api"]["volumes"]
 
 
 class TestImageBuild:

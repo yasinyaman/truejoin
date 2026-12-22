@@ -17,6 +17,7 @@ SECTIONS = {
     "Startup (file only)": "Açılış (yalnızca dosya)",
 }
 HELP = {
+    "settings.flows.min_group": "Bir akışın bundan az nesneyle ilgili sayısı, sayı verilmeden eşiğin altında diye gösterilir. Koruma değil, gösterim kuralıdır: verilmeyen sayı çoğu zaman yanındakilerden hesaplanabilir.",
     "settings.auto_discover_tables": "Veritabanının tüm tablolarını bul ve sun. Kapalıyken veritabanlarına bağlanılır ama tablo sunulmaz.",
     "settings.excluded_tables": "Hiç sunulmayan ve analiz edilmeyen tablolar, adlarıyla.",
     "settings.pagination.default_limit": "Limit belirtmeyen bir liste isteğinin döndürdüğü satır sayısı.",
@@ -211,6 +212,7 @@ LABELS = {
     "Max tokens": "En çok token",
     "Member of attr": "Üyelik özniteliği",
     "Memory limit": "Bellek sınırı",
+    "Min group": "En küçük grup",
     "Min password length": "En kısa şifre uzunluğu",
     "Model": "Model",
     "Openapi enrichment lang": "OpenAPI zenginleştirme dili",

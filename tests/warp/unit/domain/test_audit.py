@@ -180,3 +180,11 @@ class TestToolCallVia:
         made = ToolCall("query_data", "answered", actor="a", via="assistant")
         assert made.as_dict()["via"] == "assistant"
         assert made.summary().endswith("via assistant")
+
+
+class TestWhichFlow:
+    def test_an_event_about_a_flow_names_it_and_others_do_not_mention_one(self):
+        named = event(flow="supply-chain")
+        assert named.as_dict()["flow"] == "supply-chain"
+        assert "flow=supply-chain" in named.summary()
+        assert "flow" not in event().as_dict() and "flow=" not in event().summary()

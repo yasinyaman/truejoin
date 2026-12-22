@@ -100,10 +100,11 @@ make smoke
 ```
 
 builds the image, starts that stack and runs `scripts/smoke.py` against it:
-twenty-four checks that a tenant reads its own rows over REST, MCP and metrics
+twenty-nine checks that a tenant reads its own rows over REST, MCP and metrics
 with the personal column masked and never another tenant's from the cache,
 that joins follow the declared keys, that a wrong join is repaired, that a
-question in words is answered, and that each read left one audit event with no
+question in words is answered, that a flow is certified and read on the
+read-only root, and that each read left one audit event with no
 SQL in it. It is the release check; run it from a clean checkout.
 
 For Claude Desktop or another stdio client:
@@ -806,6 +807,7 @@ not match across a restart.
 | `database_store.path` | The databases added from the console, passwords encrypted | They are gone; add them again (the key alone is not enough) |
 | `settings_store.path` | The settings changed from the console | They fall back to the file; set them again |
 | `auth.users.store` | Every local user, as password hashes | They are gone; make them again |
+| `settings.flows.storage_path` (`/app/data/flows` in the image) | The certified [flows](flows.md), with where their stages are drawn | Certify them again from their files |
 | `/app/data` | DuckDB spill, backups and, when put there, the stores above | The stores as above; the data itself is reloaded from the sources |
 
 ## Checklist

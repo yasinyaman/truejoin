@@ -1,0 +1,236 @@
+"""Flows from the command line.
+
+    truejoin flow check   -d <database> -f flow.yaml
+    truejoin flow certify -d <database> -f flow.yaml [--by NAME] [--accept CHECK ...]
+    truejoin flow list
+    truejoin flow show <name>
+
+``-d`` names a database of the configuration: the checks are asked of it. What is
+certified is kept (``settings.flows.storage_path``) and served by the server's ``/flows``
+routes; the file given here is only read. No output holds a value of a row.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import getpass
+import sys
+from collections.abc import Callable, Coroutine
+from pathlib import Path
+from typing import Any
+
+import click
+
+from truejoin.application.container import Container
+from truejoin.application.flows.service import (
+    CertifiedFlow,
+    Checked,
+    FlowBlockedError,
+    FlowRefusedError,
+    Flows,
+)
+from truejoin.domain.dashboards.checks import CheckReport
+from truejoin.domain.flows.checks import CHECKS, blocking
+from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
+from truejoin.domain.governance.audit import AuditEvent
+from truejoin.ports.flow_store import FlowStoreError
+
+_MARKS = {"pass": "ok  ", "info": "info", "warn": "WARN", "stop": "STOP"}
+
+_database = click.option("-d", "--database", required=True, help="Database config name")
+_file = click.option(
+    "-f",
+    "--file",
+    "path",
+    required=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="The flow's definition (YAML)",
+)
+
+
+@click.group()
+@click.option(
+    "-c",
+    "--config",
+    "config_path",
+    envvar="CONFIG_PATH",
+    default="config/database.yaml",
+    show_default=True,
+    type=click.Path(),
+    help="Config file (YAML); also read from CONFIG_PATH",
+)
+@click.pass_context
+def flow(ctx: click.Context, config_path: str) -> None:
+    """Check and certify a flow: where the objects of a database stand, stage by stage."""
+    ctx.obj = {**(ctx.obj or {}), "config_path": config_path}
+
+
+def _container(ctx: click.Context) -> tuple[Container, Flows]:
+    factory = ctx.obj.get("container_factory")
+    if factory is None:
+        raise click.UsageError("No container factory configured; run through `truejoin`.")
+    container: Container = factory(ctx.obj["config_path"])
+    if container.flows is None:
+        raise click.ClickException("This build has no flows.")
+    return container, container.flows
+
+
+def _run(work: Callable[[], Coroutine[Any, Any, None]], database: str) -> None:
+    """Run a command; what it may fail with is said in one line, not a traceback."""
+    try:
+        asyncio.run(work())
+    except DatabaseNotConfiguredError:
+        raise click.ClickException(f"Database config '{database}' not found") from None
+    # ValueError: a definition that does not hold together, or whose SQL cannot be written.
+    except (FlowRefusedError, FlowStoreError, ValueError) as error:
+        raise click.ClickException(str(error)) from None
+
+
+def _show(checked: Checked, accepted: frozenset[str] = frozenset()) -> None:
+    click.echo(
+        f"  read at {checked.at:%Y-%m-%d %H:%M} by this server's clock, with no offset to the "
+        "database's (its time zone is not known here)"
+    )
+    report: CheckReport = checked.report
+    stopping = blocking(report, accepted)
+    for result in report.results:
+        taken = result.outcome == "stop" and result not in stopping
+        about = f" [{result.subject}]" if result.subject else ""
+        mark = "acpt" if taken else _MARKS[result.outcome]
+        click.echo(f"  {mark}  {result.name}{about}: {result.message}")
+
+
+@flow.command()
+@_database
+@_file
+@click.pass_context
+def check(ctx: click.Context, database: str, path: Path) -> None:
+    """Ask the database whether the definition reads it right. Changes nothing.
+
+    No check sees a condition that was never written: read the conditions the report
+    lists, and ask what is missing from them.
+    """
+
+    async def work() -> None:
+        _, flows = _container(ctx)
+        asked = flows.read_flow(path.read_text(encoding="utf-8"), str(path))
+        checked = await flows.check(asked, database)
+        click.echo(f"{path}: {asked.name}, {asked.status}, on {database} ({asked.digest})")
+        _show(checked)
+        stops = checked.report.stops
+        if stops:
+            click.echo(f"{len(stops)} check(s) say stop.", err=True)
+            sys.exit(1)
+        click.echo(f"Nothing stops it ({len(checked.report.warnings)} warning(s)).")
+
+    _run(work, database)
+
+
+@flow.command()
+@_database
+@_file
+@click.option(
+    "--accept",
+    multiple=True,
+    metavar="CHECK",
+    type=click.Choice(CHECKS),
+    help="Accept a check that says stop, by name",
+)
+@click.option("--by", default=None, help="Who certifies (default: the login name)")
+@click.pass_context
+def certify(
+    ctx: click.Context, database: str, path: Path, accept: tuple[str, ...], by: str | None
+) -> None:
+    """Certify the definition as it reads now, once its checks pass, and keep it.
+
+    It takes the place of the kept flow of the same name. The file is not changed.
+    """
+
+    async def work() -> None:
+        container, flows = _container(ctx)
+        asked = flows.read_flow(path.read_text(encoding="utf-8"), str(path))
+        who, accepted = by or getpass.getuser(), frozenset(accept)
+        try:
+            done = await flows.certify(asked, database, by=who, accepted=accepted)
+        except FlowBlockedError as blocked:
+            _show(blocked.checked, accepted)
+            _say_blocked(blocked)
+            sys.exit(1)
+        _show(done.checked, accepted)
+        _record(container, database, done)
+        kept = done.stored.flow
+        click.echo(f"Certified by {who}: {kept.name} ({kept.digest})")
+        for old in done.replaced:
+            click.echo(f"Replaced: {old.flow.name} ({old.flow.digest})")
+
+    _run(work, database)
+
+
+def _say_blocked(blocked: FlowBlockedError) -> None:
+    unanswered = sorted({r.name for r in blocked.blocking if "failed" in r.detail})
+    stops = sorted({r.name for r in blocked.blocking if "failed" not in r.detail})
+    click.echo(f"Not certified: {', '.join([*stops, *unanswered])}.", err=True)
+    if stops:
+        accepting = " ".join(f"--accept {name}" for name in stops)
+        click.echo(f"Fix the definition, or accept by name: {accepting}", err=True)
+    if unanswered:
+        click.echo(
+            f"The database has not answered {', '.join(unanswered)}: ask again. A check that "
+            "was not answered cannot be accepted.",
+            err=True,
+        )
+
+
+def _record(container: Container, database: str, done: CertifiedFlow) -> None:
+    """Audit what was certified here: names and digests only, never the definition's text."""
+    try:
+        actor = f"cli:{getpass.getuser()}"
+    except Exception:  # no login name in this environment
+        actor = "cli"
+    kept, old = done.stored.flow, ",".join(one.flow.digest for one in done.replaced)
+    certification = kept.certification
+    assert certification is not None  # noqa: S101 - just certified
+    container.audit.record(
+        AuditEvent(
+            action="update" if done.replaced else "create",
+            database=database,
+            table=",".join(kept.tables),
+            actor=actor,
+            change=f"flow certify {kept.digest}" + (f" replacing {old}" if old else ""),
+            flow=kept.name,
+        )
+    )
+
+
+@flow.command(name="list")
+@click.pass_context
+def list_flows(ctx: click.Context) -> None:
+    """List the certified flows kept on this installation."""
+    _, flows = _container(ctx)
+    kept, altered = flows.kept(), flows.altered()
+    if not kept and not altered:
+        click.echo("No flow is kept yet.")
+    for stored in kept:
+        one = stored.flow
+        certification = one.certification
+        assert certification is not None  # noqa: S101 - the store keeps certified flows only
+        click.echo(
+            f"{one.name}  follows {one.objects[one.follows].table} ({one.dialect}), "
+            f"{len(one.stages)} stages, certified by {certification.by} on "
+            f"{certification.at:%Y-%m-%d} ({one.digest})"
+        )
+    for stored in altered:
+        click.echo(f"{stored.flow.name}: changed by hand since it was certified, not served")
+
+
+@flow.command()
+@click.argument("name")
+@click.pass_context
+def show(ctx: click.Context, name: str) -> None:
+    """Print a certified flow as the file it can be certified from again."""
+    _, flows = _container(ctx)
+    try:
+        stored = flows.kept_as(name)
+    except FlowRefusedError as error:
+        raise click.ClickException(str(error)) from None
+    click.echo(flows.write_flow(stored.flow), nl=False)

@@ -44,6 +44,14 @@ class FlowStore(Protocol):
         """Every flow kept, newest first. One that cannot be read is skipped."""
         ...
 
+    def altered(self) -> list[StoredFlow]:
+        """Kept flows that read back as drafts, newest first: their files were changed by hand.
+
+        None of them is what was approved. They are told apart so that whoever asks
+        for one by its name hears that, and not that there is none.
+        """
+        ...
+
     def get(self, name: str) -> StoredFlow:
         """
         Raises:
@@ -52,5 +60,9 @@ class FlowStore(Protocol):
         ...
 
     def remove(self, name: str) -> bool:
-        """Forget a flow; False when there was none."""
+        """Forget a flow; False when there was none.
+
+        Raises:
+            FlowStoreError: When it is there and cannot be removed.
+        """
         ...

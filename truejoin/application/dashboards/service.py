@@ -6,7 +6,7 @@ profile files and Superset through this object and never names an adapter.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
@@ -34,6 +34,22 @@ DIALECT_OF = {
     "sqlserver": "tsql",
     "oracle": "oracle",
 }
+
+
+async def facts_of(gateway: DatabaseGateway, tables: Iterable[str]) -> dict[str, TableFacts]:
+    """What the database's catalog says of each of ``tables``; one it does not have is left out."""
+    there = set(await gateway.get_tables())
+    facts: dict[str, TableFacts] = {}
+    for table in tables:
+        if table not in there:
+            continue
+        schema = await gateway.get_table_schema(table)
+        key = schema.get("primary_key")
+        facts[table] = TableFacts(
+            columns=frozenset(column["name"] for column in schema.get("columns", [])),
+            primary_key=(key,) if isinstance(key, str) else tuple(key or ()),
+        )
+    return facts
 
 
 class DashboardsNotConfiguredError(RuntimeError):
@@ -143,18 +159,7 @@ class Dashboards:
         A table the database does not have is left out, so that compiling
         refuses it by name.
         """
-        there = set(await gateway.get_tables())
-        facts: dict[str, TableFacts] = {}
-        for table in tables_read(profile):
-            if table not in there:
-                continue
-            schema = await gateway.get_table_schema(table)
-            key = schema.get("primary_key")
-            facts[table] = TableFacts(
-                columns=frozenset(column["name"] for column in schema.get("columns", [])),
-                primary_key=(key,) if isinstance(key, str) else tuple(key or ()),
-            )
-        return facts
+        return await facts_of(gateway, tables_read(profile))
 
     def checker(self) -> ProfileChecker:
         return ProfileChecker(self.compiler)

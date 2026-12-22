@@ -59,6 +59,9 @@ class AuditEvent:
     #: (``audit.sql_fingerprint``): the same query asked with other values has
     #: the same one, and nothing of the SQL or its values can be read from it.
     sql_fingerprint: str = ""
+    #: The certified flow whose figures or definition this was about, by its name;
+    #: several, with commas, when they were listed. Empty for everything else.
+    flow: str = ""
     at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     @property
@@ -92,6 +95,7 @@ class AuditEvent:
             "restricted": self.restricted,
             "is_write": self.is_write,
             **({"sql_fingerprint": self.sql_fingerprint} if self.sql_fingerprint else {}),
+            **({"flow": self.flow} if self.flow else {}),
         }
 
     def summary(self) -> str:
@@ -101,6 +105,8 @@ class AuditEvent:
         if self.change:
             return f"{who} {self.subject} {self.change} {where} status={self.status}"
         rows = "" if self.row_count is None else f" rows={self.row_count}"
+        if self.flow:
+            rows = f" flow={self.flow}{rows}"
         marks = []
         if self.row_filtered:
             marks.append("row-filtered")

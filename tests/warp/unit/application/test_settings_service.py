@@ -4,9 +4,10 @@ from contextlib import nullcontext
 
 import pytest
 from cryptography.fernet import Fernet
+from pydantic import ValidationError
 
 from truejoin.adapters.outbound.settings_store.encrypted_json import EncryptedJsonSettingsStore
-from truejoin.application.settings import Settings
+from truejoin.application.settings import FlowsConfig, Settings
 from truejoin.application.settings_service import SettingsError, SettingsService, model_paths
 from truejoin.domain.settings_catalog import (
     BOOTSTRAP,
@@ -112,6 +113,17 @@ class TestCatalog:
             assert split_label(f"settings.{kind}.storage_path") == ("", "Storage path")
         assert split_label("settings.llm.reasoning.model") == ("Reasoning", "Model")
         assert split_label("settings.pagination.max_limit") == ("", "Max limit")
+
+    def test_the_least_group_of_a_flow_is_shown_and_lowered_only_by_its_name(self):
+        rows = {r["path"]: r for r in service().effective(Settings())}
+        least = rows["settings.flows.min_group"]
+        assert (least["value"], least["dangerous"], least["locked"]) == (5, True, "")
+        with pytest.raises(SettingsError, match="confirm it by its name"):
+            service().prepare(
+                {"settings.flows.min_group": 1}, (), by="admin", app_env="development"
+            )
+        with pytest.raises(ValidationError):
+            FlowsConfig(min_group=0)
 
     def test_every_setting_the_console_changes_says_what_it_does(self):
         rows = service().effective(Settings())

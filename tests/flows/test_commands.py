@@ -1,0 +1,128 @@
+"""``truejoin flow``: check, certify, list and show, on the worlds' data on DuckDB."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner, Result
+
+from tests.flows.support import FIXTURES, Served
+from truejoin.adapters.inbound.cli import flows as cli
+from truejoin.adapters.outbound.flows.flow_files import read_flow
+
+FLOWS = FIXTURES / "tedarik" / "flows"
+
+
+class Desk:
+    def __init__(self, folder: Path) -> None:
+        self.served = Served(folder, "tedarik")
+        self.file = folder / "flow.yaml"
+        self.file.write_text((FLOWS / "supply-chain.yaml").read_text(encoding="utf-8"))
+
+    def run(self, *args: str) -> Result:
+        factory = {"container_factory": lambda path: self.served.container}
+        return CliRunner().invoke(cli.flow, list(args), obj=factory)
+
+    def on(self, command: str, *args: str) -> Result:
+        return self.run(command, "-d", "tedarik", "-f", str(self.file), *args)
+
+
+@pytest.fixture
+def desk(tmp_path: Path) -> Desk:
+    return Desk(tmp_path)
+
+
+def test_check_says_what_it_found_and_changes_nothing(desk: Desk) -> None:
+    before = desk.file.read_text()
+    said = desk.on("check")
+    assert said.exit_code == 0, said.output
+    assert "supply-chain, draft, on tedarik" in said.output
+    assert "ok    has_objects: 11 objects count, and every stage was entered" in said.output
+    assert "info  routes_reach [delivery]" in said.output
+    assert "no offset" in said.output and "Nothing stops it (0 warning(s))." in said.output
+    assert desk.file.read_text() == before
+    assert desk.served.events() == [] and desk.served.flows.kept() == []
+
+
+def test_check_fails_on_a_stop(desk: Desk) -> None:
+    desk.served.change("UPDATE purchase_order SET currency = 'XXX' WHERE id = 1")
+    said = desk.on("check")
+    assert said.exit_code == 1
+    assert "STOP  units [amount]: It adds up 2 different units" in said.output
+    assert "1 check(s) say stop." in said.output and "XXX" not in said.output
+
+
+def test_certify_keeps_it_and_records_who_and_what(desk: Desk) -> None:
+    before = desk.file.read_text()
+    said = desk.on("certify", "--by", "ayse")
+    assert said.exit_code == 0, said.output
+    digest = read_flow(before).digest
+    assert f"Certified by ayse: supply-chain ({digest})" in said.output
+    assert desk.file.read_text() == before  # the file is the person's, and may be read-only
+    (event,) = desk.served.events()
+    assert (event["action"], event["event"]) == ("create", "catalog_change")
+    assert event["change"] == f"flow certify {digest}"
+    assert (event["flow"], event["database"]) == ("supply-chain", "tedarik")
+    assert event["actor"].startswith("cli") and "purchase_order" in event["table"]
+
+    desk.file.write_text(before.replace("expr: amount_total", "expr: amount_total * 1"))
+    again = desk.on("certify", "--by", "ayse")
+    assert f"Replaced: supply-chain ({digest})" in again.output
+    new = read_flow(desk.file.read_text()).digest
+    event = desk.served.events()[-1]
+    assert event["change"] == f"flow certify {new} replacing {digest}"
+    assert event["action"] == "update"
+    assert "cancel" not in str(desk.served.events())
+
+
+def test_certify_refuses_a_stop_until_it_is_accepted_by_name(desk: Desk) -> None:
+    desk.served.change("UPDATE purchase_order SET currency = 'XXX' WHERE id = 1")
+    refused = desk.on("certify")
+    assert refused.exit_code == 1
+    assert "Not certified: units." in refused.output and "--accept units" in refused.output
+    assert desk.served.flows.kept() == [] and desk.served.events() == []
+    unknown = desk.on("certify", "--accept", "unit")
+    assert unknown.exit_code == 2 and "unit" in unknown.output
+    accepted = desk.on("certify", "--accept", "units")
+    assert accepted.exit_code == 0, accepted.output
+    assert "acpt  units" in accepted.output
+
+
+def test_a_check_that_could_not_be_asked_is_not_offered_for_accepting(desk: Desk) -> None:
+    async def broken(statement: str) -> None:
+        if "COUNT(DISTINCT" in statement:
+            raise RuntimeError("the row 4711 is broken")
+
+    desk.served.factory.before = broken
+    refused = desk.on("certify", "--accept", "units")
+    assert refused.exit_code == 1 and "STOP  units" in refused.output
+    assert "not answered" in refused.output and "--accept" not in refused.output
+    assert "4711" not in refused.output
+
+
+def test_list_and_show(desk: Desk) -> None:
+    assert "No flow is kept yet." in desk.run("list").output
+    desk.on("certify", "--by", "ayse")
+    (line,) = desk.run("list").output.splitlines()
+    assert line.startswith("supply-chain  follows purchase_order (postgres), 7 stages")
+    assert "certified by ayse on " in line
+    shown = desk.run("show", "supply-chain")
+    assert shown.exit_code == 0
+    assert read_flow(shown.output).status == "certified"
+    assert desk.run("show", "nope").exit_code == 1
+
+    (file,) = desk.served.folder.glob("*.yaml")
+    file.write_text(file.read_text().replace("state <> 'cancel'", "state = 'done'"))
+    assert "supply-chain: changed by hand" in desk.run("list").output
+    refused = desk.run("show", "supply-chain")
+    assert refused.exit_code == 1 and "by hand" in refused.output
+
+
+def test_what_it_cannot_do_is_one_line_and_no_traceback(desk: Desk) -> None:
+    nowhere = desk.run("check", "-d", "nope", "-f", str(desk.file))
+    assert nowhere.exit_code == 1 and "'nope' not found" in nowhere.output
+    desk.file.write_text("format: other")
+    for wrong in (desk.on("check"), desk.on("certify")):
+        assert wrong.exit_code == 1 and "Error: " in wrong.output
+        assert isinstance(wrong.exception, SystemExit)

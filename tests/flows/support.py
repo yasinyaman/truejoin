@@ -11,6 +11,8 @@ figures.
 
 from __future__ import annotations
 
+import json
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -21,13 +23,18 @@ import sqlglot
 import yaml
 from sqlglot import exp
 
-from bench.discovery.worlds import ENGINE_OF, DuckDbSpeaking, money
+from bench.discovery.worlds import ENGINE_OF, DuckDbSpeaking, WorldGateway, money
 from truejoin.adapters.outbound.db.params import bind_named_params
 from truejoin.adapters.outbound.flows.flow_files import read_flow
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.adapters.outbound.sqlglot_flow_checks import SqlglotFlowCheckCompiler
+from truejoin.application.container import Container
 from truejoin.application.flows.checker import FlowChecker
+from truejoin.application.flows.service import Flows
+from truejoin.application.settings import Settings
+from truejoin.bootstrap import build_container
 from truejoin.domain.flows.checks import CheckReport, Outcome
+from truejoin.domain.flows.figures import FlowFigures, LateGiven
 from truejoin.domain.flows.flow import Flow
 from truejoin.ports.flow_sql import FlowQuery
 
@@ -42,6 +49,8 @@ CHECKS_BY_HAND: dict[str, Any] = yaml.safe_load(
         Path(__file__).parents[2] / "docs" / "plans" / "flows" / "spike" / "checks" / "hand.yaml"
     ).read_text(encoding="utf-8")
 )
+#: The last columns of an amount: the figure, and how many objects have a part in it.
+PARTED = ("amount", "objects")
 #: The outcomes, from the one that says least.
 SAYS: tuple[Outcome, ...] = ("pass", "info", "warn", "stop")
 
@@ -138,7 +147,7 @@ async def ask(database: Any, query: FlowQuery, **moments: str) -> dict[str, Deci
         assert tuple(str(name).lower() for name in row) == query.columns
         if query.columns[0] == "late_share":
             return _several(query.columns, row)
-        *names, figure = row.values()
+        *names, figure = list(row.values())[:-1] if query.columns[-2:] == PARTED else row.values()
         name = " > ".join(names)
         assert name not in got, (name, query.sql)
         got[name] = money(figure)
@@ -319,3 +328,185 @@ async def check_the_checks(world: FlowWorld, flow: Flow, database: Any) -> list[
     loud = [result for result in report.results if result.outcome in ("warn", "stop")]
     assert not loud
     return list(by_hand)
+
+
+# -- the service -----------------------------------------------------------------------
+
+
+class Connection(WorldGateway):
+    """A world on DuckDB as the product reaches a database: connected, asked, let go."""
+
+    def __init__(self, world: FlowWorld, factory: WorldsFactory) -> None:
+        super().__init__(world, factory.databases[world.name])
+        self._factory, self.name = factory, world.name
+
+    is_connected = False
+
+    async def connect(self) -> None:
+        self._factory.open += 1
+        self.is_connected = True
+
+    async def disconnect(self) -> None:
+        self._factory.open -= self.is_connected
+        self.is_connected = False
+
+    async def get_table_schema(self, table: str) -> dict[str, Any]:
+        schema = await super().get_table_schema(table)
+        # What the served app documents a column by, beside what a flow asks for.
+        columns = [{**column, "nullable": True} for column in schema["columns"]]
+        for (changed, name), became in self._factory.since.items():
+            for column in [c for c in columns if (changed, name) == (table, c["name"])]:
+                column["type"] = became
+        columns = [column for column in columns if column["type"] is not None]
+        return {**schema, "table_name": table, "columns": columns, "indexes": []}
+
+    async def execute_query(
+        self, query: str, params: dict[str, Any] | None = None
+    ) -> list[dict[str, Any]]:
+        if self._factory.before is not None:
+            await self._factory.before(query)
+        return await super().execute_query(query, params)
+
+
+class WorldsFactory:
+    """Gives each configured database the world its ``database`` names."""
+
+    def __init__(self, *worlds: FlowWorld) -> None:
+        self.worlds = {world.name: world for world in worlds}
+        self.databases = {world.name: BindingDuckDb.holding(world) for world in worlds}
+        self.open = 0
+        #: What a column has become since, by table and name: another type, or None for gone.
+        self.since: dict[tuple[str, str], str | None] = {}
+        #: Awaited before each statement, with its text: to hold it up, or to fail.
+        self.before: Callable[[str], Awaitable[None]] | None = None
+
+    def create(self, config: Any) -> Connection:
+        name = config["database"] if isinstance(config, dict) else config.database
+        return Connection(self.worlds[name], self)
+
+    def get_supported_types(self) -> list[str]:
+        return ["postgresql", "mysql"]
+
+
+class Served:
+    """The product's own container over the flow worlds, its flows kept in a folder."""
+
+    def __init__(self, folder: Path, *names: str, least: int | None = 5, **core: Any) -> None:
+        worlds = [load_world(name) for name in names]
+        self.world, self.factory = worlds[0], WorldsFactory(*worlds)
+        self.folder = folder / "flows"
+        self.trail = folder / "audit.jsonl"
+        self.settings = Settings(
+            databases=[
+                {
+                    "name": world.name,
+                    "type": ENGINE_OF[world.dialect],
+                    "database": world.name,
+                    "username": "u",
+                }
+                for world in worlds
+            ],
+            settings={
+                "catalog": {"storage_path": str(folder / "catalogs")},
+                "flows": {
+                    "storage_path": str(self.folder),
+                    # Not written, it is the default, which the console may change.
+                    **({} if least is None else {"min_group": least}),
+                },
+                "audit": {"enabled": True, "file": str(self.trail)},
+                **core,
+            },
+        )
+        self.container: Container = build_container(self.settings, gateway_factory=self.factory)
+
+    @property
+    def flows(self) -> Flows:
+        assert self.container.flows is not None
+        return self.container.flows
+
+    @property
+    def database(self) -> BindingDuckDb:
+        return self.factory.databases[self.world.name]
+
+    def change(self, statement: str) -> None:
+        self.database._run(statement)
+
+    def events(self) -> list[dict[str, Any]]:
+        if not self.trail.exists():
+            return []
+        lines = self.trail.read_text(encoding="utf-8").splitlines()
+        return [json.loads(line) for line in lines if line.strip()]
+
+
+async def check_served(world: FlowWorld, flows: Flows, database: str) -> list[str]:
+    """Certify each flow of ``world`` and hold what the service gives to ``expected.yaml``.
+
+    ``flows`` gives every figure (a least group of one). Returns the names it held.
+    """
+    held: list[str] = []
+    for flow in world.flows.values():
+        await flows.certify(flow, database, by="ayse")
+        held += [f"{flow.name}: {name}" for name in await _served(world, flow, flows, database)]
+    return held
+
+
+async def _served(world: FlowWorld, flow: Flow, flows: Flows, database: str) -> list[str]:
+    held: list[str] = []
+
+    async def read(window: dict[str, str]) -> FlowFigures:
+        moments = moments_of(window)
+        return (await flows.read(flow.name, database, moments["from"], moments["to"])).figures
+
+    def same(name: str, got: Any, by_hand: Any) -> None:
+        if not isinstance(by_hand, dict):
+            got, by_hand = {"": got}, {"": by_hand}
+        assert all(one.below is None for one in got.values()), name
+        said = {str(key): money(one.value) for key, one in got.items()}
+        expected = {key: money(value) for key, value in by_hand.items()}
+        # A move nobody made is not listed; everything else is, at zero.
+        assert {k: v for k, v in said.items() if v} == {k: v for k, v in expected.items() if v}
+        held.append(name)
+
+    if flow.follows != world.expected["follows"]:
+        figures, today = await read(EVER), world.expected["snapshots"]
+        same("counted", figures.counted, today["counted"]["gives"])
+        same("stock", figures.stock, today["stock"]["gives"])
+        assert "only today's state" in figures.without and not figures.inflow
+        return held
+
+    expected = world.expected
+    for when, moment in expected["moments"].items():
+        figures = await read({"from": EVER["from"], "to": moment})
+        for name, got in (("counted", figures.counted), ("stock", figures.stock)):
+            same(f"{name}.{when}", got, expected[name]["gives"][when])
+        for measure in flow.measures:
+            if when in expected[measure]["gives"]:
+                same(
+                    f"{measure}.{when}", figures.amounts[measure], expected[measure]["gives"][when]
+                )
+    for measure, undated in figures.undated.items():
+        same(f"{measure}.undated", undated, expected[measure]["undated"]["gives"])
+
+    def late(name: str, got: LateGiven, by_hand: dict[str, Any]) -> None:
+        parts = {"late_share": got.share, "judged": got.judged, "undated": got.undated}
+        same(name, parts, by_hand)
+
+    for when, window in expected["windows"].items():
+        figures = await read(window)
+        same(f"inflow.{when}", figures.inflow, expected["inflow"]["gives"][when])
+        same(f"outflow.{when}", figures.outflow, expected["outflow"]["gives"][when])
+        moves = {" > ".join(move): one for move, one in figures.transitions.items()}
+        same(f"transitions.{when}", moves, expected["transitions"]["gives"][when])
+        for move, written in expected["median_days"].items():
+            a, b = move.split(" > ")
+            same(f"days.{move}.{when}", figures.days[a, b], written["within"]["gives"][when])
+        for stage, got in figures.late.items():
+            late(f"late.{stage}.{when}", got, expected["late"][stage]["within"]["gives"][when])
+
+    figures = await read(EVER)
+    for move, written in expected["median_days"].items():
+        a, b = move.split(" > ")
+        same(f"days.{move}", figures.days[a, b], written["gives"])
+    for stage, got in figures.late.items():
+        same(f"late.{stage}", got.share, expected["late"][stage]["gives"])
+    return held

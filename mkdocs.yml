@@ -36,6 +36,7 @@ nav:
   - The built-in assistant: assistant.md
   - Running a pilot: pilot.md
   - Dashboards in Superset: dashboards.md
+  - Flows: flows.md
   - Beside the alternatives: compare.md
   - Architecture Decisions:
       - Overview: adr/README.md
