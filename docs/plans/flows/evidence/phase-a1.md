@@ -2,7 +2,7 @@
 
 Plan kuralı 12 (`CLAUDE.md`, "A phase ends with a check of the whole"). Kontrol edilen: `main`, `654c75d` (PR #25'in birleşmesi, A1.5), 2026-12-22. Fazın başladığı commit: `69ba159`.
 
-Sonuç: **bir yüksek güvenlik bulgusu, iki önemli, altı küçük bulgu, üç not ve bütüne bakışta üç tutarsızlık.** Yüksek bulgu ve servis bulguları kapandı ve `main`'de; aynı-gün kuralı AYNI-GUN-DURUMU. Bir tutarsızlık (S1) sahibin kararını bekliyor. Kontrol edilmeyenler en sonda.
+Sonuç: **bir yüksek güvenlik bulgusu, iki önemli, altı küçük bulgu, üç not ve bütüne bakışta üç tutarsızlık.** Yüksek bulgu ve servis bulguları kapandı ve `main`'de; aynı-gün kuralı PR #29'da. Bir tutarsızlık (S1) sahibin kararını bekliyor. Kontrol edilmeyenler en sonda.
 
 ## 1. Entegrasyon
 
@@ -44,13 +44,13 @@ Fazın bütün farkını (`69ba159..654c75d`) yazmamış bir inceleyici okudu. B
 
 | # | Önem | Bulgu | Ne kapattı |
 |---|---|---|---|
-| 1 | önemli | Aynı güne düşen iki aşamadan önceki kayboluyor; `order_holds` haksız yere durduruyor | AYNI-GUN-SATIRI |
+| 1 | önemli | Aynı güne düşen iki aşamadan önceki kayboluyor; `order_holds` haksız yere durduruyor | PR #29 |
 | 2 | önemli | Bağlantı ya da katalog okumasında takılan kaynak iki okuma yerini süresiz tutuyor | PR #27 |
 | 3 | küçük | Her okuma sunucunun döngüsünde ~0,2 sn derliyor | PR #27 (330 ms → 29 ms) |
 | 4 | küçük | Depo klasöründeki yabancı kopya, onay geçerli olduktan sonra komutu düşürüyor, olay yazılmıyor | PR #27 |
 | 5 | küçük | Saat farksız bir `saved_at` bütün akış rotalarını 500'e düşürüyor | PR #27 (profil deposunda da) |
 | 6 | küçük | Dosya `0600`: başka kullanıcının onayladığı akış sunulmuyor | PR #27 |
-| 7 | küçük | Aynı aşamayı yeniden söyleyen günlük satırı yeni giriş sayılıyor | AYNI-GUN-SATIRI |
+| 7 | küçük | Aynı aşamayı yeniden söyleyen günlük satırı yeni giriş sayılıyor | PR #29 |
 | 8 | küçük | Akışlar ana hesapla okuyor, salt okunur hesap varken | PR #27 |
 | not | | Oturum adı yokken `certify` hata dökümü; `.nan` konum `null` sunuluyor; `CLAUDE.md` yerleşim sayıları | PR #27 |
 
@@ -76,7 +76,7 @@ Tutan (ayrıntı `findings.md`): kim neyi çağırabilir (401/403 tablosu), kıs
 |---|---|---|
 | #27 | Servis bulguları (2, 3, 4, 5, 6, 8, notlar, S2, S3) | 6/6; smoke 30 kontrol (ret olayı ayrı sayılıyor) |
 | #28 | YÜKSEK-1 | 6/6 |
-| AYNI-GUN-PR | Bulgu 1 ve 7 | AYNI-GUN-CI |
+| #29 | Bulgu 1 ve 7 (sayma kuralı 3 ve 4 değişti, kural 5 eklendi; deneme `spike/sameday/`, `evidence/sameday-trial.txt`, yapım `evidence/sameday-build.txt`) | AYNI-GUN-CI |
 
 İki onarım bir arada, yerelde (`ec78b6d`): akışlar, dashboards, birleşik, uçtan uca ve `bench/tests` 2017 geçti; PostgreSQL entegrasyonu 10 geçti, 8 atlandı.
 
