@@ -7,6 +7,14 @@ tried first and is not enough: `pg_read_file('/etc/passwd')`,
 `UTL_HTTP.REQUEST(...)` all parse as an ordinary function call, with no
 subquery or table in sight. What is not on the list is refused by name.
 
+What is judged is what is written. The parser keeps some operands (a unit, a
+type, a character set) as one node whatever was inside their quotes, and the
+writer puts them out bare, so a tree of allowed nodes can be written as SQL
+that is none of them. An accepted expression is therefore written, read again
+and judged again, and an operand that is not a column is a bare word, a number
+or a string. A new kind of operand on the list needs an attack input in
+``tests/dashboards/adapters/test_allow_list.py``.
+
 Identifiers inside an expression keep the quoting their author gave them
 (Oracle folds an unquoted name, so quoting one would change which column it
 is). Table names and the join columns come from the profile as the catalog
@@ -16,7 +24,7 @@ spells them and are always quoted, as are the output columns.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 
 import sqlglot
 from sqlglot import exp
@@ -61,6 +69,12 @@ _ALLOWED_FUNCTIONS: dict[str, frozenset[str]] = {
 
 _EXTRA_NAME = re.compile(r"[a-z][a-z0-9_]{0,40}")
 
+#: What is written without quotes is one word to the database as well. The parser takes any
+#: character it does not know into a name, and an engine may read a control character as a space.
+_BARE_NAME = re.compile(r"[\w$#]+")
+#: A unit, a character set, what a size is counted in.
+_BARE_WORD = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+
 
 class SqlglotDatasetCompiler:
     """Implements :class:`truejoin.ports.dataset_sql.DatasetSqlCompiler`."""
@@ -103,8 +117,10 @@ class SqlglotDatasetCompiler:
         if conditions and filtered:
             query = query.where(exp.and_(*conditions))
 
+        sql = query.sql(dialect=profile.dialect, pretty=True, comments=False)
+        reads_only(sql, profile.dialect, profile.tables)
         return CompiledDataset(
-            sql=query.sql(dialect=profile.dialect, pretty=True, comments=False),
+            sql=sql,
             columns=tuple(columns),
             unproven_joins=tuple(j.alias for j in profile.joins if not check.reaches_one_row(j)),
             touched={table: frozenset(columns) for table, columns in check.touched.items()},
@@ -123,6 +139,45 @@ def bare_alias(alias: str) -> exp.Identifier:
 
 def table_as(table: str, alias: str) -> exp.Table:
     return exp.table_(quoted(table), alias=bare_alias(alias))
+
+
+def reads_only(
+    sql: str, dialect: str, tables: Collection[str], steps: Collection[str] = ()
+) -> None:
+    """Hold a finished statement to the tables it was written over.
+
+    The second net under :class:`ExpressionChecker`: whatever an expression got past
+    it, a statement that reads another table is not handed out. ``steps`` are the
+    names of the statement's own common table expressions.
+
+    Raises:
+        DatasetSqlError: It is not one query over those. The statement is not in the message.
+    """
+    try:
+        trees = sqlglot.parse(sql, dialect=dialect)
+    except Exception:  # noqa: BLE001 - sqlglot raises several kinds, and quotes the statement
+        trees = []
+    if len(trees) != 1 or not isinstance(trees[0], exp.Query):
+        raise DatasetSqlError("the statement written does not read back as one query")
+    tree = trees[0]
+    made = [step.alias for step in tree.find_all(exp.CTE)]
+    if sorted(made) != sorted(steps):
+        raise DatasetSqlError("the statement written has a step the definition did not make")
+    for source in tree.find_all(exp.From, exp.Join, exp.Table, exp.Lateral, exp.Unnest):
+        if isinstance(source, exp.From | exp.Join):
+            ours = isinstance(source.this, exp.Table | exp.Subquery)
+        else:
+            ours = (
+                isinstance(source, exp.Table)
+                and isinstance(source.this, exp.Identifier)
+                and not source.args.get("db")
+                and not source.args.get("catalog")
+                and (source.name in tables or source.name in steps)
+            )
+        if not ours:
+            raise DatasetSqlError(
+                "the statement written reads something other than the definition's own tables"
+            )
 
 
 class ExpressionChecker:
@@ -156,6 +211,8 @@ class ExpressionChecker:
 
         With ``own``, it is over that one table, whose columns it names with
         no alias; whoever writes it into a statement puts one before each.
+
+        What is returned is what the accepted expression reads back as once written.
         """
         try:
             trees = sqlglot.parse(text, dialect=self._dialect)
@@ -166,7 +223,23 @@ class ExpressionChecker:
         tree = trees[0]
         for node in tree.walk():
             self._allowed(node, place, own)
-        return tree
+        return self._read_back(tree, place, own)
+
+    def _read_back(self, tree: exp.Expr, place: str, own: str | None) -> exp.Expr:
+        """``tree`` as the database will read it: written, read again and judged again."""
+        written = tree.sql(dialect=self._dialect, comments=False)
+        try:
+            trees = sqlglot.parse(written, dialect=self._dialect)
+        except Exception as e:  # noqa: BLE001 - sqlglot raises several kinds
+            raise DatasetSqlError(f"{place}: as SQL it does not read back") from e
+        if len(trees) != 1 or trees[0] is None:
+            raise DatasetSqlError(f"{place}: as SQL it does not read back as one expression")
+        again = trees[0]
+        for node in again.walk():
+            self._allowed(node, f"{place}: read back from its SQL", own)
+        if again.sql(dialect=self._dialect, comments=False) != written:
+            raise DatasetSqlError(f"{place}: as SQL it reads back as something else")
+        return again
 
     def _allowed(self, node: exp.Expr, place: str, own: str | None) -> None:
         if isinstance(node, exp.Anonymous):
@@ -187,6 +260,54 @@ class ExpressionChecker:
             )
         if isinstance(node, exp.Column):
             self._column(node, place, own)
+        elif isinstance(node, exp.Identifier):
+            self._name(node, place)
+        elif isinstance(node, exp.DataType | exp.DataTypeParam):
+            self._type(node, place)
+        elif isinstance(node, exp.Var | exp.Extract):
+            self._word(node, place)
+
+    def _name(self, name: exp.Identifier, place: str) -> None:
+        """A quoted name only names a column, and one with no quotes is one word."""
+        if name.quoted and not isinstance(name.parent, exp.Column):
+            raise DatasetSqlError(
+                f"{place}: {self._shown(name)} is a quoted name, which only a column may have"
+            )
+        if not name.quoted and not _BARE_NAME.fullmatch(name.name):
+            raise DatasetSqlError(f"{place}: {self._shown(name)} is a name only in quotes")
+
+    def _type(self, node: exp.DataType | exp.DataTypeParam, place: str) -> None:
+        """A type is one the engine has built in, and its size is a number."""
+        if isinstance(node, exp.DataTypeParam):
+            if not (isinstance(node.this, exp.Literal) and node.this.is_number):
+                raise DatasetSqlError(
+                    f"{place}: a type's size is a number, not {self._shown(node)}"
+                )
+            return
+        kind = node.args.get("kind")
+        built_in = isinstance(node.this, exp.DataType.Type) and (
+            node.this != exp.DataType.Type.USERDEFINED
+        )
+        if node.this == exp.DataType.Type.CHARACTER_SET:
+            built_in = isinstance(kind, exp.Var)  # which is held to a bare word
+        elif kind is not None:
+            built_in = False
+        if not built_in or any(
+            not isinstance(part, exp.DataType | exp.DataTypeParam) for part in node.expressions
+        ):
+            raise DatasetSqlError(f"{place}: {self._shown(node)} is not a built-in type")
+
+    def _word(self, node: exp.Var | exp.Extract, place: str) -> None:
+        """A unit is a bare word, as is any other operand that is written as it stands."""
+        word = node.this if isinstance(node, exp.Extract) else node
+        if not (isinstance(word, exp.Var) and _BARE_WORD.fullmatch(word.name)):
+            raise DatasetSqlError(
+                f"{place}: {self._shown(word)} must be a bare word, "
+                "as a unit or a character set is, with no quotes"
+            )
+
+    def _shown(self, node: exp.Expr) -> str:
+        return f"'{node.sql(dialect=self._dialect)[:60]}'"
 
     def _column(self, column: exp.Column, place: str, own: str | None) -> None:
         written = column.sql(dialect=self._dialect)

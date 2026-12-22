@@ -35,6 +35,9 @@ binds. The names in these statements are of three kinds: what the database
 reports is quoted, what an expression's author wrote keeps its quoting, and the
 steps and their columns are this module's own words, none of them reserved.
 
+Each finished statement is read back once, with its values bound as the gateway
+binds them, and reads the definition's own tables or is not handed out.
+
 What a definition is checked with is written from the same steps, beside this in
 ``sqlglot_flow_checks.py``.
 """
@@ -48,10 +51,12 @@ from dataclasses import dataclass, field
 import sqlglot
 from sqlglot import exp
 
+from truejoin.adapters.outbound.db.params import bind_named_params
 from truejoin.adapters.outbound.sqlglot_dataset import (
     ExpressionChecker,
     bare_alias,
     quoted,
+    reads_only,
     table_as,
 )
 from truejoin.domain.flows.flow import Condition, Flow, FlowMeasure, Late, Link, Stage
@@ -616,14 +621,37 @@ class FlowWriter:
                     "statement's values are bound"
                 )
         named = {value.name for value in last.find_all(exp.Var)}
+        sql = last.sql(dialect=self._flow.dialect, pretty=True, comments=False)
+        # Only what it names: the gateway's binder refuses a value nothing asks for.
+        values = {name: said for name, said in self._values.items() if f":{name}" in named}
+        self._own_tables(sql, [*moments, *values, *numbers], [name for name, _ in steps])
         return FlowQuery(
-            sql=last.sql(dialect=self._flow.dialect, pretty=True, comments=False),
+            sql=sql,
             columns=tuple(columns),
             moments=tuple(moments),
-            # Only what it names: the gateway's binder refuses a value nothing asks for.
-            values={name: said for name, said in self._values.items() if f":{name}" in named},
+            values=values,
             numbers=tuple(numbers),
         )
+
+    def _own_tables(self, sql: str, names: Sequence[str], steps: Sequence[str]) -> None:
+        """Hold a finished statement to the definition's tables (``reads_only``).
+
+        ``:from`` is a keyword to a parser, not a name. So the statement is read as a
+        driver gets it: the gateway's own binder puts a placeholder where it would bind
+        a value, for exactly the names the statement says it takes, and refuses any other.
+        """
+        # MySQL's %s is no SQL; to the parser a ? is the same value.
+        style = "postgresql" if self._flow.dialect == "postgres" else "mssql"
+        try:
+            bound, _ = bind_named_params(sql, dict.fromkeys(names, 0), style)
+        except ValueError:
+            raise FlowSqlError(
+                "a statement written for the flow names a value it does not take"
+            ) from None
+        try:
+            reads_only(bound, self._flow.dialect, self._flow.tables, steps)
+        except DatasetSqlError as e:
+            raise FlowSqlError(f"a statement of the flow is not handed out: {e}") from None
 
     def _parsed(self, text: str) -> exp.Select:
         """A step of this module's own, as the flow's dialect reads it."""

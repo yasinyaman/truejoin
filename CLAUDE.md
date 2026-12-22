@@ -430,6 +430,11 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
 - **Small groups are display, not protection** (`domain/flows/figures.py::given`, the one place):
   most of what is held back can be worked out from what is shown. Say so wherever it is described.
   Every new figure says what it is about; an amount's is the `objects` column beside it.
+- **The allow list judges what is written, not only what was parsed** (`ExpressionChecker`, flows and
+  dashboard profiles both): an accepted expression is written, read back and judged again, and
+  `reads_only` holds each finished statement to the definition's tables. A new operand on the list
+  that takes a name, a type or a word needs an attack input in
+  `tests/dashboards/adapters/test_allow_list.py`.
 - A refusal and an audit event never hold SQL, a source's error text, a figure or a value.
 - Trials and evidence: `docs/plans/flows/ANALIZ.md`, `spike/`, `evidence/`. The figures of both
   worlds are held by `tests/flows/support.py::check_flow` (SQL) and `check_served` (service).

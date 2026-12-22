@@ -1386,6 +1386,25 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **An expression could pass the allow list and be written as other SQL.**
+  Dashboard profiles and flows hold every expression to a list of what a
+  scalar over their own tables is made of. The list judged the parsed
+  expression, and some operands (the unit of a date part, a type, a type's
+  size, a character set) kept whatever was inside their quotes as one node
+  and were written without them. Whoever could bring a definition to be
+  checked or certified could so have the database run a subquery over a table
+  the definition does not name, under the server's own account. What is judged
+  now is what is written: an accepted expression is written, read again and
+  judged again. A quoted name is a column's and nothing else's, a name with no
+  quotes is one word, a type is a built-in one with a number for its size, and
+  a unit is a bare word. Under that, every finished statement of a flow, and a
+  profile's dataset, is read back once, and one that reads a table the
+  definition does not name is not handed out.
+  Refused from now on, though harmless: `VARCHAR(MAX)` (and `TEXT` on SQL
+  Server, which is written as that), a type a database defines itself
+  (`citext`), and a unit written as a string (`EXTRACT('epoch' FROM d)`). A
+  certified profile or flow that uses one no longer compiles and has to be
+  written otherwise and certified again.
 - **A table whose name is outside the strict alphabet could not be read.**
   Every identifier written into SQL had to be letters, digits and underscores,
   so an application's `tabSales Order` (614 of the 707 tables of a stock

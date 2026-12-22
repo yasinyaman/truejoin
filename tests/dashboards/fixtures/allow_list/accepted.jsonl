@@ -1,0 +1,338 @@
+{"dialect": "mysql", "text": "CASE WHEN d.docstatus = 1 THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "CASE WHEN f.parenttype = 'Sales Order' THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "CASE WHEN i.parenttype = 'Sales Order' THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "CASE WHEN s.docstatus = 1 THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "CAST('2025-01-01' AS DATE)", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "amount", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "amount_total", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "c.date_commande", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "c.fk_statut > 0", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "c.rowid", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "co.label", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "currency", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "d.base_net_total", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.currency", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.docstatus", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.docstatus = 0", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.docstatus = 1", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.docstatus = 2", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.name", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.product_type <> 9", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.qty", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.rowid", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.status = 'Cancelled'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.status = 'Completed'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.status = 'Draft'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.status = 'To Bill'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.status = 'To Deliver'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.status IN ('Completed', 'To Bill', 'To Deliver')", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.territory", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.total_ht", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "d.transaction_date", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "docstatus = 1", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "docstatus IN (1, 2)", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "f.base_net_amount", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.item_group", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.item_group = 'Aksesuar'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.item_group = 'Mobilya'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.item_name", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.item_name = 'Lamba'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.item_name = 'Masa'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.item_name = 'Sandalye'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.name", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.net_amount", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.parenttype", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.parenttype = 'Sales Order'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "f.stock_qty", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "grand_total", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "h.ordered_on", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "h.state = 'done'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "i.base_net_amount", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "i.item_group", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "i.item_name", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "i.name", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "i.net_amount", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "i.net_amount / s.conversion_rate", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "i.parenttype = 'Sales Order'", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "i.stock_qty", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "l.amount", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "l.id", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-01'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-02'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-03'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-04'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-05'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-06'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-07'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-08'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-09'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-10'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-11'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "name = 'LEAD-12'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "opportunity_amount", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "p.label", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "picking_type_code = 'incoming'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "picking_type_code = 'outgoing'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "ref_doctype = 'Opportunity'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "ref_doctype = 'Sales Order'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "return_id IS NOT NULL", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "return_id IS NULL", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "s.base_net_total", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "s.company", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "s.docstatus = 1", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "s.name", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "s.nom", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "s.territory", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "s.transaction_date", "own": false, "accepted": true}
+{"dialect": "mysql", "text": "state <> 'cancel'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "state = 'done'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "state = 'progress'", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "state = 1", "own": true, "accepted": true}
+{"dialect": "mysql", "text": "state IN ('pending', 'ready')", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "1", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "TRUNC(h.ordered_on)", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "USER = 'SYS'", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "a.WGR", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "amount", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "amount_total", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "currency", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "d.ORT", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "docstatus = 1", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "docstatus IN (1, 2)", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "grand_total", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "h.ordered_on", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "h.state = 'done'", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "k.BELART = 'RE'", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "k.BELDAT", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "k.BELID", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "k.STAT = 'G'", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "l.\"Net Amount\" * 2", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "l.AMOUNT", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "l.amount", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "l.id", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "opportunity_amount", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "p.BELID * 1000 + p.POSNR", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "p.MENGE", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "p.MENGE * p.EPREIS / p.PREINH * (1 - p.RABATT / 100)", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "p.POSART = 'A'", "own": false, "accepted": true}
+{"dialect": "oracle", "text": "picking_type_code = 'incoming'", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "picking_type_code = 'outgoing'", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "ref_doctype = 'Opportunity'", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "ref_doctype = 'Sales Order'", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "return_id IS NOT NULL", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "return_id IS NULL", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "state <> 'cancel'", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "state = 'done'", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "state = 'progress'", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "state = 1", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "state IN ('pending', 'ready')", "own": true, "accepted": true}
+{"dialect": "oracle", "text": "v.VTRNAME", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "(k.brut_kg - k.dara_kg) * k.kg_fiyati * (1 - k.iskonto_yuzde / 100)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "(l.price_subtotal) / (CASE WHEN s.currency_rate = 0 THEN 1 ELSE s.currency_rate END)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "+0.0", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "1", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "7", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "8", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN d.state = 'sale' THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN d.state IN ('cancel') THEN -(f.price_subtotal / COALESCE(NULLIF(d.currency_rate, 0), 1)) ELSE f.price_subtotal / COALESCE(NULLIF(d.currency_rate, 0), 1) END", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN d.state IN ('sale') THEN -(f.price_subtotal / COALESCE(NULLIF(d.currency_rate, 0), 1)) ELSE f.price_subtotal / COALESCE(NULLIF(d.currency_rate, 0), 1) END", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN d.state IN ('sale', 'cancel') THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN f.display_type IS NULL THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN id = 1 THEN -500 ELSE 500 END", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN l.display_type IS NULL THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN l.product_id IS NOT NULL THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN s.state = 'no such state' THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CASE WHEN s.state = 'sale' THEN 1 ELSE 0 END", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST('2025-01-01' AS DATE)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(0 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(1 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(2 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(3 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(4 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(5 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(6 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(7 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(8 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(9 AS VARCHAR)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(d.date_order AS DATE)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CAST(s.date_order AS DATE)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "COALESCE(t.name->>'tr_TR', t.name->>'en_US')", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "COALESCE(t2.name->>'tr_TR', t2.name->>'en_US')", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "COALESCE(t5.name->>'tr_TR', t5.name->>'en_US')", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "COALESCE(t6.name->>'tr_TR', t6.name->>'en_US')", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "COALESCE(tm.name->>'tr_TR', tm.name->>'en_US')", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CONCAT(CAST(d.order_id AS VARCHAR), '-', CAST(d.product_id AS VARCHAR))", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CONCAT(CAST(f.basket_id AS VARCHAR), '-', CAST(f.item_no AS VARCHAR))", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CONCAT(CAST(f.invoice_id AS VARCHAR), '-', CAST(f.line_no AS VARCHAR))", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "CONCAT(CAST(f.order_id AS VARCHAR), '-', CAST(f.id AS VARCHAR))", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "NOT f.iptal", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "TRUNC(l.amount)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "amount", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "amount_total", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "amount_total * 1", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "c.category_name", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "c.complete_name", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "c.il", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "co.currency", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "currency", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "d.amount_untaxed", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.amount_untaxed * COALESCE(NULLIF(d.currency_rate, 0), 1)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.amount_untaxed / COALESCE(NULLIF(d.currency_rate, 0), 1)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.channel", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.company_id = 1", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.company_id = 2", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.currency", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.id", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.issued", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.name = 'S001'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.name = 'S002'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.name = 'S003'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.name = 'S004'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.name = 'S005'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.name = 'S006'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.name = 'S007'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.name = 'S008'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.name IN ('S001', 'S002', 'S003', 'S007', 'S008')", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.placed", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.quantity", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.region", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.region_code", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.state", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.state = 'cancel'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.state = 'draft'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.state = 'sale'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.state = 'sent'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.state IN ('sale', 'cancel')", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.town", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "d.unit_price * d.quantity * (1 - d.discount)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "docstatus = 1", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "docstatus IN (1, 2)", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "f.display_type IS NULL", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.fis_tarihi", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.fis_turu = 'SAT'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.id", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.kind", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.kind = 'A'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.pieces", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.price * f.qty / NULLIF(f.per_units, 0) * (1 - COALESCE(f.discount, 0) / 100)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.price_subtotal", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.price_subtotal * COALESCE(NULLIF(d.currency_rate, 0), 1)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.price_subtotal / COALESCE(NULLIF(d.currency_rate, 0), 1)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.product_uom_qty", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.qty", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "f.unit_price * f.pieces * (1 - COALESCE(f.discount, 0))", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "false", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "grand_total", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "h.ordered_on", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "h.state = 'done'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "id = 1 OR id = 2", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "id = 3", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "k.brut_kg - k.dara_kg", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "k.id", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "k.kalem_tipi = 'MAL'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.a = 1 OR l.b = 2", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.amount", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.amount /* x */ -- y", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.c = 3", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.display_type", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.display_type IS NULL", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.id", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.price_subtotal", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.price_subtotal * s.currency_rate", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.price_subtotal / COALESCE(NULLIF(s.currency_rate, 0), 1)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.product_id IS NOT NULL", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "l.product_uom_qty", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P001'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P002'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P003'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P004'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P005'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P006'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P007'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P008'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P009'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P010'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P011'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "name = 'P012'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "o.order_date", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "o.order_id", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "o.ship_country", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "opportunity_amount", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "p.ad_soyad", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "p.product_name", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "picking_type_code = 'incoming'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "picking_type_code = 'outgoing'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "ref_doctype = 'Opportunity'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "ref_doctype = 'Sales Order'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "return_id IS NOT NULL", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "return_id IS NULL", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "s.amount_untaxed / COALESCE(NULLIF(s.currency_rate, 0), 1)", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "s.id", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "s.state = 'no such state'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "s.state = 'sale'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "state <> 'cancel'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "state = 'done'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "state = 'nope'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "state = 'progress'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "state = 'ready'", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "state = 1", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "state IN ('pending', 'ready')", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "state IN ('pending', 'ready', 'progress')", "own": true, "accepted": true}
+{"dialect": "postgres", "text": "t.name->>'tr_TR'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t1.name", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t1.name->>'en_US'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t2.name->>'en_US'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t3.complete_name", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t4.complete_name", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t4.currency", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t4.name", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t5.currency", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t5.name", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "t6.name->>'en_US'", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "true", "own": false, "accepted": true}
+{"dialect": "postgres", "text": "u.urun_grubu", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "1", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "CASE WHEN i.TRCODE = 3 THEN -l.AMOUNT ELSE l.AMOUNT END", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "CASE WHEN i.TRCODE = 3 THEN -l.LINENET ELSE l.LINENET END", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "CAST(c.dtmArrived AS DATE)", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "CAST(i.DATE_ AS DATE)", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "amount", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "amount_total", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "c.CITY", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "c.bitVoid = 0", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "c.chrConsultType <> 'Q'", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "c.intConsultID", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "currency", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "docstatus = 1", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "docstatus IN (1, 2)", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "grand_total", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "h.ordered_on", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "h.state = 'done'", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "i.CANCELLED = 0", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "i.LOGICALREF", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "i.TRCODE IN (3, 7, 8)", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "i.strItemGroup", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "l.LINETYPE = 0", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "l.LOGICALREF", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "l.amount", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "l.chrLineType = 'C'", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "l.curLineNet", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "l.decQty", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "l.id", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "l.intLineID", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "opportunity_amount", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "p.strSpecies", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "picking_type_code = 'incoming'", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "picking_type_code = 'outgoing'", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "ref_doctype = 'Opportunity'", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "ref_doctype = 'Sales Order'", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "return_id IS NOT NULL", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "return_id IS NULL", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "s.strClinicName", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "state <> 'cancel'", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "state = 'done'", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "state = 'progress'", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "state = 1", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "state IN ('pending', 'ready')", "own": true, "accepted": true}
+{"dialect": "tsql", "text": "t.NAME", "own": false, "accepted": true}
+{"dialect": "tsql", "text": "t.STGRPCODE", "own": false, "accepted": true}
