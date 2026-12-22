@@ -82,11 +82,14 @@ class FileProfileStore:
                 yaml.safe_dump(content["profile"], allow_unicode=True), str(path)
             )
             marks = content["fingerprint"]
+            saved_at = datetime.fromisoformat(str(content["saved_at"]))
+            if saved_at.utcoffset() is None:  # it could not be ordered among the others
+                raise ValueError("saved_at has no offset")
             return StoredProfile(
                 name=path.stem,
                 profile=profile,
                 fingerprint=Fingerprint(str(marks["needed"]), str(marks["whole"])),
-                saved_at=datetime.fromisoformat(str(content["saved_at"])),
+                saved_at=saved_at,
             )
         except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
             raise ProfileStoreError(f"{path.name} cannot be read: {error}") from None
