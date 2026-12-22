@@ -1,0 +1,88 @@
+The definitions as they are
+ supply-chain
+  as by hand  has_objects: {'objects': 11, 'stages_never_entered': 0}
+  says pass    has_objects
+  as by hand  stages_cover: {'in_no_stage': 0}
+  says pass    stages_cover
+  as by hand  order_holds: {'approved': {'entries': 8, 'dropped': 1}}
+  says info    order_holds
+  as by hand  link_fans: {'material_of_production': 2}
+  says info    link_fans
+  as by hand  routes_reach: {'receipt': {'documents': 8, 'no_route': 0, 'not_counting': 1}, 'move': {'documents': 9, 'no_route': 0, 'not_counting': 1}, 'production': {'documents': 5, 'no_route': 0, 'not_counting': 1}, 'delivery': {'documents': 7, 'no_route': 0, 'not_counting': 1}, 'return': {'documents': 1, 'no_route': 0, 'not_counting': 0}}
+  says info    routes_reach
+  as by hand  excluded: {"order: state <> 'cancel'": [1, 12], "move: state = 'done'": [1, 10], "production: state = 'done'": [2, 7]}
+  NOT MET     unclaimed: {'purchase_order': [1, 12], 'stock_picking': [1, 17], 'stock_move': [1, 10], 'mrp_production': [2, 7]}   (by hand: {'stock_picking': [1, 17]})
+  as by hand  undated received: 0
+  says pass    undated
+  as by hand  units amount: 1
+  says pass    units
+  as by hand  small_groups: 6
+  as by hand  clock_shift shifted: 2
+  as by hand  clock_shift entries: 43
+  says info    clock_shift
+ work-orders
+  as by hand  has_objects: {'objects': 10, 'stages_never_entered': 0}
+  says pass    has_objects
+  as by hand  stages_cover: {'in_no_stage': 0, 'in_several': 0}
+  says pass    stages_cover
+ lead-to-payment
+  as by hand  has_objects: {'objects': 12, 'stages_never_entered': 0}
+  says pass    has_objects
+  as by hand  stages_cover: {'in_no_stage': 0}
+  says pass    stages_cover
+  as by hand  order_holds: {}
+  says pass    order_holds
+  as by hand  link_fans: {'invoice_of_order': 2}
+  says info    link_fans
+  as by hand  routes_reach: {'opportunity': {'documents': 10, 'no_route': 0, 'not_counting': 0}, 'quotation': {'documents': 8, 'no_route': 0, 'not_counting': 0}, 'order': {'documents': 6, 'no_route': 0, 'not_counting': 0}, 'invoice': {'documents': 3, 'no_route': 0, 'not_counting': 0}, 'payment': {'documents': 2, 'no_route': 0, 'not_counting': 0}}
+  says pass    routes_reach
+  as by hand  log_orphans: {'opportunity_log': [2, 16], 'order_log': [0, 1]}
+  says info    log_orphans
+  as by hand  nobodys billed: ['0.00', '5400.00']
+  says pass    nobodys
+  as by hand  excluded: {'quotation: docstatus = 1': [1, 9], 'order: docstatus IN (1, 2)': [0, 6], 'payment: docstatus = 1': [1, 3]}
+  NOT MET     unclaimed: {'tabQuotation': [1, 9], 'tabPayment Entry': [1, 3]}   (by hand: {})
+  as by hand  undated paid: 0
+  says pass    undated
+  as by hand  units amount: 1
+  says pass    units
+  as by hand  small_groups: 8
+  as by hand  clock_shift shifted: 0
+  says pass    clock_shift
+One mistake planted
+  as by hand  no straight route: deliveries of June: 3
+  as by hand    routes_reach delivery: {'documents': 7, 'no_route': 1, 'not_counting': 1}
+  says warn      routes_reach
+  as by hand  no share: link_fans: {'invoice_of_order': 2}
+  says warn      link_fans
+  as by hand  stages swapped: order_holds: {'received': {'entries': 7, 'dropped': 5}}
+  says stop      order_holds
+  as by hand  no first date: stages_cover: {'in_no_stage': 1}
+  says warn      stages_cover
+  as by hand  state not covered: stages_cover: {'in_no_stage': 1, 'in_several': 0}
+  says warn      stages_cover
+  as by hand  wrong log value: has_objects: {'objects': 12, 'stages_never_entered': 1}
+  says warn      has_objects
+  as by hand  nothing counts: has_objects: {'objects': 0}
+  says stop      has_objects
+  as by hand  part to nobody: nobodys billed: ['2000.00', '5400.00']
+  says warn      nobodys
+  as by hand  no due date: undated paid: {'paid': 2, 'of': 3}
+  says warn      undated
+  as by hand  two currencies: units amount: 2
+  says stop      units
+What no arithmetic can say
+  as by hand  narrow condition: orders of May: 1
+  as by hand    excluded: {'order: docstatus = 1': [1, 6]}
+  the checks that add things up say: warn
+  as by hand  missing stage: delivered at the reading moment: 5
+  NOT MET       unclaimed: {'purchase_order': [1, 12], 'stock_picking': [2, 17], 'stock_move': [1, 10], 'mrp_production': [2, 7]}   (by hand: {'stock_picking': [2, 17]})
+  the checks that add things up say: info
+  as by hand  missing condition (cancelled_after_shipping): deliveries of June: 5
+  as by hand    excluded has nothing of the order to show: []
+  NOT MET       unclaimed is as it was: {'stock_picking': [1, 17], 'stock_move': [1, 10], 'mrp_production': [2, 7]}   (by hand: {'stock_picking': [1, 17]})
+  the checks that add things up say: info
+  as by hand  missing condition (draft_payment): payments of June: 2
+  as by hand    excluded has nothing of the payment to show: []
+  the checks that add things up say: info
+73 as worked out by hand or as required, 4 not met

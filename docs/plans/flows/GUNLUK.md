@@ -4,12 +4,23 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | deneme bitti; yapım sürüyor |
 | `feat/a0.2-adr-18-accepted` | A0.1 ve A0.2: onaylar, ADR 18 kabul | PR açık |
 | `feat/a1.2b-flow-decisions` | A1.2b: sahibin dört kararı (bölüştürme, an, pencere, tarih) | `main`'de (PR #20); MySQL testi CI'da geçti |
 | `feat/a1.2-flow-sql` | A1.2: ölçü SQL üretici; sayma kuralları denemesi | `main`'de (PR #19); MySQL testi CI'da geçti |
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — A1.3 öncesi: bir tanım hangi tuzağa hâlâ düşebilir (deneme, `feat/a1.3-flow-checks`)
+
+A1.0 her tuzağa bir kontrol yazmıştı; biçim o günden beri değişti. El sayıları önce commit edildi (`29733df`), sonra `spike/checks/trial.py` kontrolleri tek toplam sorgu olarak yazıp koştu.
+
+- **İlk koşu 77'nin 73'ü.** Tutmayan dördü benim el hatamdı (`unclaimed`'ı tek nesneli tablolarda saymamıştım); düzeltilince 79'un 79'u. İki çıktı da `evidence/` altında.
+- **On üç tuzaktan yedisi üreticide artık olamaz,** ikisini bir kontrol warn ile yakalıyor, ikisi yalnız info ile görünüyor, ikisini hiçbir şey göstermiyor: `cancelled_after_shipping` ve `draft_payment`. İkisi de yazılmamış bir koşul; yeri keşfin sorusu (A5.5).
+- **Koşunun bulduğu:** dar yazılmış sipariş koşulu, `cancelled` aşamasına hiç giren kalmadığı için `has_objects`'te görünüyor. Elle bunu öngörmemiştim.
+- **`conserved` kontrol olmaktan çıktı:** kendiliğinden tutuyor, hiçbir yanlışı yakalayamaz.
+- Eşikler (beşte bir warn, yarı stop) benim seçimim; dünyalar çok küçük olduğu için gerçek veride sınanmadı.
 
 ## 2026-12-22 — Sahibi bekleyen kararları onayladı; ADR 18 kabul edildi (`feat/a0.2-adr-18-accepted`)
 

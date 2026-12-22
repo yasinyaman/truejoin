@@ -27,7 +27,12 @@ supply-chain:
     "order: state <> 'cancel'": [1, 12]
     "move: state = 'done'": [1, 10]
     "production: state = 'done'": [2, 7]
-  unclaimed: {stock_picking: [1, 17]}                            # picking 10, not done: nobody's object
+  # CORRECTED AFTER THE FIRST RUN. By hand this said only {stock_picking: [1, 17]}: I had
+  # counted the one table several objects share and left out the tables with one object,
+  # where a row nobody claims is simply a row the object's conditions leave out. The first
+  # run counted those too and was right (evidence/checks-trial-first-run.txt: 4 not met,
+  # all of them this). The figures below are the same rows `excluded` already names.
+  unclaimed: {purchase_order: [1, 12], stock_picking: [1, 17], stock_move: [1, 10], mrp_production: [2, 7]}
   undated: {received: 0}
   units: {amount: 1}                                             # TRY only
   small_groups: 6                                                # as_of: 2, 1, 0, 2, 1, 4, 1; the empty one is not small
@@ -52,6 +57,7 @@ lead-to-payment:
     "quotation: docstatus = 1": [1, 9]
     "order: docstatus IN (1, 2)": [0, 6]
     "payment: docstatus = 1": [1, 3]
+  unclaimed: {tabQuotation: [1, 9], tabPayment Entry: [1, 3]}    # corrected after the first run, as above
   undated: {paid: 0, billed: 0}
   units: {amount: 1}
   small_groups: 8
@@ -110,10 +116,13 @@ unseen:
     figure: {inflow_may_ordered: 1}                              # the trap's wrong figure; right is 2
     excluded: {"order: docstatus = 1": [1, 6]}
     says: info
+    # FOUND BY THE FIRST RUN, not foreseen by hand: with the cancelled order left out nothing
+    # ever enters `cancelled`, so has_objects warns. This mistake is seen after all.
+    found: {has_objects: {objects: 12, stages_never_entered: 1}, says: warn}
   # `return`: no returned stage and no return object. The only sign is a row nobody claims.
   missing_stage:
     figure: {stock_as_of_delivered: 5}                           # the trap's wrong figure; right is 4
-    unclaimed: {stock_picking: [2, 17]}                          # picking 10 and RET31
+    unclaimed: {purchase_order: [1, 12], stock_picking: [2, 17], stock_move: [1, 10], mrp_production: [2, 7]}   # picking 10 and RET31; the rest corrected as above
     says: info
   # `cancelled_after_shipping`, `draft_payment`: a condition that is not there at all.
   # No check has anything to show. Both must be reported by name as unseen.

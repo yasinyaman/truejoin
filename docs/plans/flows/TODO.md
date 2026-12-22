@@ -104,10 +104,12 @@ Amaç keşif ya da ekran değil, **sayıların doğruluğu**. Tanımları biz ya
 - **Sonraya kalan:** kimseye gitmeyen payı A1.3 raporlar (`amount` söylemez). Yolların ortak başlayıp sonra ayrıldığı durumda §5.4'ün sözü yetmedi; seçilen okuma `GUNLUK.md`'de, sahibin onayına açık.
 
 ### [ ] A1.3 Kontroller (O)
-- `domain/flows/checks.py`, `application/flows/checker.py`: `has_objects`, `stages_cover`, `conserved`, `order_holds`, `link_fans`, `small_groups`, `clock_shift` (tek kaynakta da olur: yerel günü değişen an), `excluded_share` (her `counts` koşulunun dışarıda bıraktığı pay).
-- A1.0'ın bulgusu: yanlış bir satır koşulu nesneyi bütünüyle başka aşamaya geçirir ve toplamlar yine tutar. Bunu hiçbir kontrol yakalayamaz; `excluded_share` onu kişinin gözüne koyar. O iki tuzak adıyla raporlanır. Her biri tek satır dönen toplam sorgusu; sonuç `pass / info / warn / stop`.
-- `stop` varken onaylanmaz (adıyla kabul edilmedikçe).
-- Her tuzak en az bir kontrolle yakalanmalı; yakalanmayan tuzak adıyla raporlanır.
+- Dayandığı deneme: `spike/checks/` (`hand.yaml` denemeden önce commit edildi), `evidence/checks-trial.txt` ve `checks-trial-first-run.txt`; kontroller, eşikler ve tuzakların bugünkü yeri `ANALIZ.md` §5.9.
+- `domain/flows/checks.py`, `application/flows/checker.py`; sorgular üreticide (`sqlglot_flow.py`), dört lehçede, değerler parametre. On iki kontrol: `has_objects`, `stages_cover`, `order_holds`, `link_fans`, `routes_reach`, `log_orphans`, `nobodys`, `excluded`, `unclaimed`, `undated`, `units`, `small_groups`, `clock_shift` (sabit dakika farkı; yaz saati A0.4 ile).
+- `conserved` kontrol değildir (kendiliğinden tutar); üreticinin özellik testi olur.
+- `stop` varken onaylanmaz (adıyla kabul edilmedikçe). Rapor dili dashboards'ınkiyle aynı.
+- Dünyaların `expected.yaml`'ındaki `caught_by` bugünkü yere çekilir: bir kontrol, "üreticide olamaz", "yalnız info", "hiçbir şey". Sayılar değişmez.
+- Ölçüt: `spike/checks/hand.yaml`'daki her sayı ve her "ne der" üretilen sorgudan çıkar; olduğu gibi tanımlarda warn ve stop yok; hiçbir şey göstermeyen iki tuzak adıyla raporlanır.
 
 ### [ ] A1.4 Depo, parmak izi, yerleşim (O)
 - `ports/flow_store.py`, `adapters/outbound/flows/flow_store.py`; `settings.flows.storage_path` (yalnız dosyadan). Parmak izi `domain/dashboards/fingerprint.py` ile.
