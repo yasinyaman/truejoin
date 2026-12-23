@@ -29,10 +29,12 @@ THEMES = {
 TR = {
     "tedarik": {"requested": "Talep", "approved": "Onay", "received": "Kabul", "stored": "Depo",
                 "produced": "Üretim", "delivered": "Teslim", "returned": "İade"},
+    "tedarik_places": {"vendor": "Satıcı", "warehouse": "Depo", "factory": "Fabrika",
+                       "customer": "Müşteri", "returned": "İade"},
     "musteri": {"new": "Yeni", "open": "Açık", "quoted": "Teklif", "ordered": "Sipariş",
                 "invoiced": "Fatura", "paid": "Ödeme", "lost": "Kayıp", "cancelled": "İptal"},
 }  # fmt: skip
-THING = {"tedarik": "sipariş", "musteri": "aday"}
+THING = {"tedarik": "sipariş", "tedarik_places": "sipariş", "musteri": "aday"}
 
 SCALE, NODE_W, NODE_H, LEFT, TOP = 0.86, 108, 52, 28, 104
 TOKEN = 1  # the objects one token stands for: the server says it, the legend writes it
@@ -164,7 +166,8 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str) -> str:
             f"<span>{line.format(back='', w=7)} {most} {THING[world]}</span>",
             f"<span>çizgide: geçen {THING[world]} · ortanca gün</span>",
         ]
-    parts.append(f"<span>{line.format(back=' back', w=1.5)} geri dönüş</span>")
+    if any(order[m["to"]] < order[m["from"]] and at[m["from"]][0] > at[m["to"]][0] for m in moves):
+        parts.append(f"<span>{line.format(back=' back', w=1.5)} geri dönüş</span>")
     if figures["least"] > 1:
         parts.append(f'<span class="held">&lt; {figures["least"]}</span><span>eşiğin altında</span>')
     legend = '<div class="legend">' + "".join(parts) + "</div>"
@@ -231,11 +234,12 @@ def main() -> None:
     sheets = [
         ("tedarik", "tedarik", "light", "received"),
         ("tedarik", "tedarik", "dark", "received"),
+        ("tedarik-yerler", "tedarik_places", "light", "warehouse"),
         ("musteri", "musteri", "light", "ordered"),
         ("musteri-esik", "musteri_least5", "light", "ordered"),
     ]
     for name, key, theme, picked in sheets:
-        world = key.split("_")[0]
+        world = key if key in TR else key.split("_")[0]
         page = sheet(world, data[key], theme, picked)
         (out / f"{name}-{theme}.html").write_text(page, encoding="utf-8")
         print(out / f"{name}-{theme}.html")

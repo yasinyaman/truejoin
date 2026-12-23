@@ -473,6 +473,21 @@ Bir öneridir, ekran değildir: konsolun kodu kullanılmadı, yalnız yazı tipi
 - **Zaman denetimi** (pencere, yeniden oynatma): A2.4; kovaların verisi yokken kaydırıcı çizilmedi. Pencere başlıkta tarih olarak duruyor.
 - **Hareket:** resim durağan; jetonlar yerlerinde duruyor.
 
+**Daha soyut adımlar (satıcı, depo, fabrika, müşteri): sahibinin sorusu, 2026-12-23.** İki yol denendi, tedarik dünyasında, en küçük grup 1 iken (`spike/design/places.py`; hangi aşamanın hangi yere ait olduğu koşudan önce yazıldı):
+
+| | A: daha kaba bir tanım | B: yedi aşamayı yerlere toplamak |
+|---|---|---|
+| Ne ister | Hiçbir şey: aynı nesneler ve bağlarla beş aşamalı ikinci bir tanım; ürün onu olduğu gibi onaylıyor ve okuyor | Aşamaya bir "yer" alanı ve sunucuda yere göre sayılar |
+| Bekleyen (satıcı, depo, fabrika, müşteri, iade) | 3, 2, 1, 4, 1 | 3, 2, 1, 4, 1 |
+| Tutar | 800, 1.800, 900, 3.800, 2.000 | aynı |
+| Yerler arası geçiş | 2, 3, 3, 1, 1 nesne; ortanca 14,3 / 21 / 7 / 28 / 14 gün | nesne sayıları aynı; **ortanca süre çıkarılamaz** (ortancaların ortancası ortanca değildir) |
+| Eşiğin altındaki sayılar | sunucu yerin kendi sayısını yargılar | toplanamaz: `< 5` ile `< 5` ne eder bilinmez |
+| Ayrıntıya inmek | iki ayrı akış: özet ve ayrıntı, birbirine bağlı değil | tek akış: bir yere tıklanınca aşamaları açılır |
+
+İkisi de aynı sayıları verdi. A bugün çalışıyor; B, özetten ayrıntıya tek akışta inmeyi sağlar ama yapım ister. Çizim A'nın sayılarıyla: ![](evidence/design/flow-screen-tedarik-places-light.png)
+
+Simge (fabrika, depo, mağaza) çizilmedi: konsol bu simgeleri taşımıyor; Carbon'un simge seti (Apache-2.0) eklenebilir, sahibine soruldu.
+
 Denenmedi: gerçek boyutta bir akış (50 aşama); dar ekran; klavyeyle gezinme; çizimin Design Slop Cop ile denetimi (hangi araç olduğu ve kurulumu sahibine soruldu).
 
 #### Yerleşim ve yeniden tanıma denemesi (A1.4'ten önce, 2026-12-22)
