@@ -2,7 +2,7 @@
 
 Plan kuralı 12 (`CLAUDE.md`, "A phase ends with a check of the whole"). Kontrol edilen: `main`, `654c75d` (PR #25'in birleşmesi, A1.5), 2026-12-22. Fazın başladığı commit: `69ba159`.
 
-Sonuç: **bir yüksek güvenlik bulgusu, iki önemli, altı küçük bulgu, üç not ve bütüne bakışta üç tutarsızlık.** Bulguların hepsi kapandı ve `main`'de (PR #27, #28, #29; `690429f`). Bir tutarsızlık (S1) sahibin kararını bekliyor. Kontrol edilmeyenler en sonda.
+Sonuç: **bir yüksek güvenlik bulgusu, iki önemli, altı küçük bulgu, üç not ve bütüne bakışta üç tutarsızlık.** Bulguların hepsi kapandı ve `main`'de (PR #27, #28, #29; `690429f`). Kalan tutarsızlık (S1) sahibin kararıyla ve denemeyle kapandı (2026-12-23, `fix/flows-under-masking`). Kontrol edilmeyenler en sonda.
 
 ## 1. Entegrasyon
 
@@ -34,7 +34,7 @@ Uymayan:
 
 | # | Ne | Ne oldu |
 |---|---|---|
-| S1 | Maskeleme açıkken, akış hiçbir maskeli kolonu okumasa bile, maskeden muaf olmayan yönetici anahtarı dahil herkes bütün veritabanlarında akışlardan reddediliyor (ret çağıran bazında; dashboards da aynı kontrolü kullanıyor) | **Açık: sahibin kararı.** Seçenekler denenip kanıtla getirilecek (ret yalnız akışın okuduğu tablolara bakabilir) |
+| S1 | Maskeleme açıkken, akış hiçbir maskeli kolonu okumasa bile, maskeden muaf olmayan yönetici anahtarı dahil herkes bütün veritabanlarında akışlardan reddediliyor (ret çağıran bazında; dashboards da aynı kontrolü kullanıyor) | **Kapandı** (2026-12-23). Sahibin sözü: "akışı oluştururken maskelemeyi hariç tut." Dört kural denendi (`spike/masking/`, `evidence/masking-trial.txt`): maskeyi hiç saymamak, tutarı maskeli 60 siparişin 57'sini kuruşu kuruşuna geri verdi ve **yapılmadı**; okurken akış ve çağıran başına bakan kural altı eşiği de tuttu ve yapıldı. Maskeli kolon okumayan akış herkese açık; okuyan, yalnız o kolonu göremeyene kapalı |
 | S2 | Reddedilen akış okuması denetim izi bırakmıyordu; reddedilen `/olap` okuması bırakıyor | Kapandı, PR #27: 403'lü `read` olayı |
 | S3 | Tabloları hiç olmayan veritabanında akış için "şema değişti, yeniden onayla" deniyordu | Kapandı, PR #27: "bu akışın veritabanı değil" |
 
@@ -90,7 +90,8 @@ Sahibin kabulü bekleniyor; hiçbiri bir çağıranın okuyamayacağını okumas
 
 | Ne | Neden bırakıldı |
 |---|---|
-| S1: maskeleme açıkken akışların herkese kapalı olması | Davranış kararı; seçenekler denenip getirilecek |
+| Dashboards, maskelenen çağıranı hâlâ çağıran bazında reddediyor (akışlar artık akış bazında bakıyor: S1) | Ayrı karar; denenmedi |
+| Kapalı bir akış adıyla sorulunca 403 dönüyor, 404 değil: varlığı öğrenilebilir | Akışın adı ve okuduğu kolonlar sır sayılmıyor; `/olap` da böyle |
 | İkinci ağ, tanımın **kendi** tabloları üzerindeki bir alt sorguyu görmez | Onu yalnız birinci koruma durdurur; bugün durduruyor |
 | T-SQL `TO_CHAR(d, 'biçim')` cast olarak yazılıyor, biçim hatasız düşüyor | Bu fazdan eski; sayı yazarının istediğinden başka biçimlenebilir |
 | `FlowChecker`'ın kontrol başına 60 sn sınırı (yalnız komutlar) sessiz bağlantıda aşılabilir | Sunucuyu etkilemiyor |

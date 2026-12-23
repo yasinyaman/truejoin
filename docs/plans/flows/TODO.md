@@ -166,7 +166,7 @@ Durum (2026-12-22): servisten, `min_group` 1 ile, `expected.yaml`'daki her sayı
 
 Kontrol noktası MySQL koşusu CI'da görülünce **kapandı** (2026-12-23). MariaDB koşmadı.
 
-**Faz sonu doğrulaması (kural 12):** ✅ yapıldı (2026-12-22/23). Rapor `evidence/phase-a1.md`: 1 yüksek güvenlik bulgusu, 2 önemli, 6 küçük, 3 tutarsızlık; PR #27, #28, #29 ile kapandı. Açık kalan tek karar S1 (maskeleme açıkken akışların herkese kapalı olması), sahibinde.
+**Faz sonu doğrulaması (kural 12):** ✅ yapıldı (2026-12-22/23). Rapor `evidence/phase-a1.md`: 1 yüksek güvenlik bulgusu, 2 önemli, 6 küçük, 3 tutarsızlık; PR #27, #28, #29 ile kapandı. S1 (maskeleme açıkken akışların herkese kapalı olması) sahibin kararı ve denemeyle kapandı (2026-12-23): maske, yalnız okuduğu kolon maskeli olan akışı kapatır.
 
 ---
 

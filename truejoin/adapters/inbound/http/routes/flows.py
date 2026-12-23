@@ -4,15 +4,19 @@ These routes read; nothing is written over HTTP. A flow is certified by command
 (``truejoin flow certify``), and only what was certified is served.
 
 The figures are sums over every row of the tables a flow reads, which no row rule and no
-mask can be put into. So every route needs ``read`` and a caller nothing is withheld from,
-whichever table it is withheld on, as ``/dashboards`` does; and with authentication off
-they are served in development only.
+mask can be put into. So every route needs ``read``, and refuses a caller row rules apply
+to, whichever table they are on. A caller columns are masked for is refused the flows that
+read one of those columns, and served the others: decided at each request, for the caller's
+roles, by the labels the database's approved catalog gives now. Where nothing is labelled
+such a caller is refused every flow. With authentication off the routes are served in
+development only.
 """
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any
@@ -34,18 +38,24 @@ from truejoin.application.flows.service import (
     FlowSourceError,
     FlowUnknownError,
     FlowWindowError,
+    FlowWithheldError,
+    MayRead,
     is_address,
 )
 from truejoin.domain.flows.figures import FlowFigures, Given
 from truejoin.domain.flows.flow import Flow
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
+from truejoin.domain.governance.access import AccessScope
 from truejoin.domain.governance.audit import AuditEvent
+from truejoin.domain.governance.masking import CatalogMasking
+from truejoin.domain.governance.row_policy import PolicyError
 from truejoin.ports.flow_store import StoredFlow
 
 #: Seconds a caller told that the server is busy should wait before asking again.
 RETRY_AFTER = 5
 
 _STATUS: dict[type[FlowRefusedError], int] = {
+    FlowWithheldError: 403,
     FlowUnknownError: 404,
     FlowAlteredError: 409,
     FlowMisfitError: 409,
@@ -140,11 +150,27 @@ def _definition(flow: Flow) -> dict[str, Any]:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _Asked:
+    """The database a request is about, and which of its flows the caller may have."""
+
+    name: str
+    #: None: every one.
+    may_read: MayRead | None
+
+
 def create_flows_router(
-    container: Container, auth_manager: AuthManager | None, app_env: str
+    container: Container,
+    auth_manager: AuthManager | None,
+    app_env: str,
+    maskings: Mapping[str, CatalogMasking],
 ) -> APIRouter:
     """List, look at and read the certified flows; every route needs ``read`` and a
-    caller without row rules or masked columns."""
+    caller without row rules, and gives no flow that reads what is masked for them.
+
+    ``maskings`` is the server's own, by database: it changes in place when a catalog is
+    approved or a database comes or goes, so it is asked at each request and never copied.
+    """
     enabled = auth_manager is not None and auth_manager.enabled
 
     def event(http: Request, database: str, **about: Any) -> None:
@@ -163,8 +189,8 @@ def create_flows_router(
         )
 
     def record_refused(http: Request) -> None:
-        """What a restricted caller asked for. Their words only where they are a name: a
-        database there is, and what a flow may be called."""
+        """What a caller something is withheld from asked for. Their words only where they
+        are a name: a database there is, and what a flow may be called."""
         named = http.query_params.get("database")
         try:
             database = flows().database(named).name
@@ -173,7 +199,10 @@ def create_flows_router(
         asked = http.path_params.get("name", "")
         event(http, database, table="", status=403, flow=asked if is_address(asked) else "")
 
-    def unrestricted(http: Request) -> None:
+    def scope_of(http: Request) -> AccessScope:
+        return scope_for(caller_of(http), container.settings.settings.masking, maskings)
+
+    def without_row_rules(http: Request) -> None:
         if not enabled and app_env != "development":
             raise HTTPException(
                 status_code=409,
@@ -182,15 +211,14 @@ def create_flows_router(
         caller = caller_of(http)
         if enabled and caller is None:  # a path made public: nobody is known, and so not enough
             raise HTTPException(status_code=403, detail="Flows are read by a known caller only")
-        if scope_for(caller, container.settings.settings.masking, {}).is_restricted:
+        if not scope_of(http).policy.is_empty:
             record_refused(http)
             raise HTTPException(
-                status_code=403,
-                detail="Flows are not available to a caller with row rules or masked columns",
+                status_code=403, detail="Flows are not available to a caller with row rules"
             )
 
     deps = [Depends(auth_manager.require(Permission.READ))] if enabled and auth_manager else []
-    deps.append(Depends(unrestricted))
+    deps.append(Depends(without_row_rules))
     router = APIRouter(prefix="/flows", tags=["Flows"], dependencies=deps)
 
     def flows() -> Flows:
@@ -199,10 +227,25 @@ def create_flows_router(
         return container.flows
 
     @asynccontextmanager
-    async def asked(database: str | None) -> AsyncIterator[str]:
-        """The name of the database asked about; what is refused, as its status and words."""
+    async def asked(http: Request, database: str | None) -> AsyncIterator[_Asked]:
+        """The database asked about and what of it the caller may have; what is refused, as
+        its status and words, and in the trail when it is for who asks."""
         try:
-            yield flows().database(database).name
+            name, scope = flows().database(database).name, scope_of(http)
+
+            def may_read(reads: Mapping[str, frozenset[str]]) -> bool:
+                return not scope.masked_of(name, reads)
+
+            may_read({})  # where nothing is labelled: refused, whatever is kept
+            yield _Asked(name, may_read if scope.masked else None)
+        except PolicyError:
+            record_refused(http)
+            raise HTTPException(
+                status_code=403,
+                detail="Column masking applies to this caller, and this database has no masking "
+                "labels (they come from its approved catalog): which flows read what is masked "
+                "is not known",
+            ) from None
         except DatabaseNotConfiguredError:
             raise HTTPException(
                 status_code=404, detail=f"No database called '{database}'"
@@ -212,6 +255,8 @@ def create_flows_router(
                 status_code=422, detail="Say which database the flow is read from: ?database="
             ) from None
         except FlowRefusedError as refused:
+            if isinstance(refused, FlowWithheldError):
+                record_refused(http)
             raise HTTPException(
                 status_code=_STATUS.get(type(refused), 409),
                 detail=str(refused),
@@ -235,22 +280,23 @@ def create_flows_router(
     async def certified(http: Request, database: Database = None) -> dict[str, Any]:
         """Each with its certification, and how the database fits it: ``exact``, or
         ``compatible`` when the tables it reads have grown by what it does not read.
-        One whose tables have changed since is not listed; asked for by name, it says so."""
-        async with asked(database) as name:
-            found = await flows().fitting(name)
-        record(http, name, [one.stored for one in found], 0)
-        return {"database": name, "flows": [_about(one) for one in found]}
+        One whose tables have changed since is not listed; asked for by name, it says so.
+        Nor is one that reads a column masked for the caller."""
+        async with asked(http, database) as about:
+            found = await flows().fitting(about.name, about.may_read)
+        record(http, about.name, [one.stored for one in found], 0)
+        return {"database": about.name, "flows": [_about(one) for one in found]}
 
     @router.get("/{name}", summary="One certified flow: its definition and where it is drawn")
     async def look(http: Request, name: str, database: Database = None) -> dict[str, Any]:
         """The definition with the evidence each part rests on, a place for every stage,
         the tables it reads, and how the database fits it. No figures."""
-        async with asked(database) as where:
-            found = await flows().look(name, where)
-        record(http, where, [found.stored], 0)
+        async with asked(http, database) as about:
+            found = await flows().look(name, about.name, about.may_read)
+        record(http, about.name, [found.stored], 0)
         flow = found.stored.flow
         return {
-            "database": where,
+            "database": about.name,
             **_about(found),
             "tables": list(flow.tables),
             "positions": {stage: list(at) for stage, at in flow.layout.positions.items()},
@@ -284,11 +330,11 @@ def create_flows_router(
         A flow of today's states has only ``counted`` and ``stock``, as they are now
         whatever the window, and ``without`` says why.
         """
-        async with asked(database) as where:
-            reading = await flows().read(name, where, start, end)
-        record(http, where, [reading.stored], reading.figures.count)
+        async with asked(http, database) as about:
+            reading = await flows().read(name, about.name, start, end, about.may_read)
+        record(http, about.name, [reading.stored], reading.figures.count)
         return {
-            "database": where,
+            "database": about.name,
             "name": name,
             "digest": reading.stored.flow.digest,
             "from": start.isoformat(),

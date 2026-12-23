@@ -62,6 +62,13 @@ it is in no figure.
 The checks read the database's dates by this server's clock, with no offset:
 which time zone a database keeps cannot be said yet.
 
+When masking is on and the flow reads a column that is masked for a caller with
+no role, by the database's approved catalog as it is now, both commands say so
+in one line: how many such columns, and that such callers will be refused the
+flow ([Who may read](#who-may-read)). It stops nothing: for those who may see the
+column the flow is as good as any. With masking off, or no approved catalog,
+nothing is said.
+
 **Certify** runs the checks again. A `STOP` keeps the flow from being
 certified until it is fixed or accepted by name; a check the database did not
 answer cannot be accepted and has to be asked again. The certified flow is
@@ -172,18 +179,40 @@ question that was given up goes on costing the database has not been measured.
 
 ### Who may read
 
-A key or user with the `read` permission from whom **nothing** is withheld.
-The figures are sums over every row, which a row rule or a mask cannot be put
-into, so a caller with row rules (on any table) or with masked columns is
-refused with 403. While authentication is off the routes answer in development
-only. A flow over a table this server does not serve
+A key or user with the `read` permission, and then by what is withheld from
+them. The figures are sums over every row, which a row rule or a mask cannot be
+put into, so a flow is given whole or refused with 403:
+
+| The caller | Is given |
+|---|---|
+| has row rules, on any table | no flow |
+| has no masked columns (masking is off, or a role lifts it) | every flow |
+| has masked columns | the flows that read **none of the columns masked for them** |
+| has masked columns, and the database has no masking labels | no flow |
+
+What a flow reads is every column its definition names, in a condition, a link,
+a date, a share or a unit as much as in an amount. Which of them are masked is
+decided at each request, for the caller's roles as on the table routes, by the
+labels the database's approved catalog gives at that moment: approve a catalog
+that labels one more column and the next read is judged by it, with no restart
+and nothing certified again. A name is matched without regard to case. A table
+the catalog labels nothing of, beside others it does, has nothing masked. A
+database with no approved catalog, or one that labels no column, is another
+matter: what should be masked there is not known, so it is not taken for nothing.
+
+The list leaves out the flows the caller may not have. Asked for by name such a
+flow answers 403, so that it exists can be learnt; which column closed it is not
+said.
+
+While authentication is off the routes answer in development
+only, and what is masked for a caller with no role is masked for everybody. A flow over a table this server does not serve
 (`settings.excluded_tables`, `included_tables`) is not certified and not
 served. `flows` is a reserved database name.
 
 Each list, look and read leaves one audit event: who, which flow, which
 tables and how many figures; never the SQL, a figure or a value. A read refused
-because the caller has row rules or masked columns leaves one too, with status
-403 and the flow and the database asked for.
+because of the caller's row rules or masks leaves one too, with status
+403 and the flow and the database asked for, and no column.
 
 ### Small groups
 

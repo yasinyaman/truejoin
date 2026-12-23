@@ -176,6 +176,38 @@ has to be certified again; the figures of a flow certified before change where
 its data has such days or rows. The price is that a real moment at exactly
 midnight is read as a day. Both worlds' figures are unchanged.
 
+## Added on 2026-12-23: a mask closes the flows that read what it masks
+
+The end check of phase A1 found that with masking on, nobody but an exempt role
+could read any flow, the administrator's key included, and a flow over no masked
+column no less than another. The refusal was of the caller; what is withheld
+from them is columns.
+
+Four rules were tried on the supply world against thresholds written first
+(`docs/plans/flows/spike/masking/`, `evidence/masking-trial.txt`):
+
+- Not counting masks at all gave 57 of 60 masked order amounts back to the cent,
+  from the difference between one day's window and the next, with small groups
+  held back all along.
+- Refusing to certify a flow that reads a masked column goes stale: a column
+  labelled later is served, and a role that may see the amount cannot have it.
+- Refusing the caller, as built, was safe and closed what it need not.
+- Refusing a caller the flows that read a column masked **for them**, at each
+  read, met every threshold, and is what is built. Changing the masked values
+  changed none of the figures it serves; it changed those of the flow it closes
+  in three windows of three.
+
+So the last word of the small-groups consequence below, "no row rule and no
+mask", is to be read as: no row rule, and no mask on a column the flow reads.
+Which columns those are is the compiler's own list, the one the fingerprint is
+made of; which are masked is asked of the labels the table routes mask by, as
+they are at that moment. Where a database has no labels a masked caller is
+refused every flow. A caller with row rules is refused as before. Whoever
+certifies a flow that a caller with no role will be refused is told so, and not
+stopped.
+
+Dashboards (ADR 16) still refuse any caller with a mask. That was not looked at.
+
 ## Consequences
 
 - A flow over a table that keeps only its present state starts empty and

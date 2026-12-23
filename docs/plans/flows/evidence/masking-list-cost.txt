@@ -1,0 +1,13 @@
+ kept caller   listed     first    held     again    held
+    1 exempt        1    182 ms   16 ms     39 ms   23 ms
+    1 masked        0    483 ms  211 ms     21 ms    6 ms
+      judging alone, 1 labelled table(s): 0.1 ms
+      judging alone, 1000 labelled table(s): 0.2 ms
+   20 exempt       20   5408 ms  225 ms    595 ms  214 ms
+   20 masked       10   5266 ms  227 ms    439 ms  144 ms
+      judging alone, 1 labelled table(s): 1.6 ms
+      judging alone, 1000 labelled table(s): 3.0 ms
+  100 exempt      100  25434 ms  305 ms   2450 ms 1237 ms
+  100 masked       50  20366 ms  381 ms   2187 ms  620 ms
+      judging alone, 1 labelled table(s): 5.8 ms
+      judging alone, 1000 labelled table(s): 10.6 ms

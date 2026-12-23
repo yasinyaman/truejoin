@@ -84,7 +84,7 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
   `scripts/demo/catalogs` (written by `make_catalog.py`, held current by a test). `make demo-check` starts it, runs `scripts/demo/check.py` and tears it down; CI
   does that on every pull request. From source: `scripts/demo/README.md`.
 - Release: `make image`, `make wheelhouse` then `make image-offline` (no network), `make smoke`
-  (the built image in production mode against a real PostgreSQL, 30 checks; run it before
+  (the built image in production mode against a real PostgreSQL, 33 checks; run it before
   shipping), `make helm-check`, `make docs`.
 
 Always validate with `uv run --frozen ...`; locked tool versions are newer than system installs.
@@ -431,9 +431,15 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   source did not answer is accepted by nobody. A name stands for one certified definition:
   certifying removes the others of the name, and a stage that has a place keeps it. What fails
   once the flow is kept is told (`CertifiedFlow.unfinished`) and recorded, never raised.
-- **A restricted caller is refused** (`unrestricted` in `routes/flows.py`): the figures are sums over
-  every row, and no rule or mask is written into them. The refusal is an audit event (403), as
-  `/olap`'s is. A new route on a flow takes the same dependencies. A flow over a table the server does not serve is refused by the service.
+- **Row rules close every flow, a mask only the flows that read what it masks** (`routes/flows.py`):
+  the figures are sums over every row, and no rule or mask is written into them. A masked caller is
+  refused a flow when a column it reads (`CompiledFlow.touched`) is masked for their roles on that
+  database (`AccessScope.masked_of`, over the live `runtime.maskings`: never a copy), and every flow
+  where nothing is labelled. A new route on a flow takes the router's dependencies, goes through
+  `asked(http, database)` and hands its `may_read` to `Flows`, which judges the very definition it
+  then reads; a call without `may_read` is unrestricted, as the commands' are. A refusal is an audit
+  event (403) and names no column. `flow check` and `certify` tell the certifier (`_say_masked`).
+  `/dashboards` still refuses any masked caller. A flow over a table the server does not serve is refused by the service.
 - **The counting rules are five** (`docs/docs/flows.md`, "How an object's way is counted"), written
   once as steps in `sqlglot_flow.py`. A moment at exactly midnight keeps only the day (read from the
   value: the definition's format and digest do not say it), equality drops nothing, and an entry has

@@ -925,7 +925,8 @@ async def _build(  # noqa: C901, PLR0912, PLR0915
         )
     if container.flows is not None:
         shadow.include_router(
-            create_flows_router(container, auth_manager, env.app_env), prefix=prefix
+            create_flows_router(container, auth_manager, env.app_env, runtime.maskings),
+            prefix=prefix,
         )
     runtime.admin_routes = shadow.router.routes[before_admin:]
     _admin_routes_first(shadow, before_admin, runtime.schemas)

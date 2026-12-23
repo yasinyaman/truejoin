@@ -66,10 +66,11 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   serve them: the kept, certified flow, while the tables it reads are still as
   they were, one aggregate at the source for each figure of one window.
   Nothing is loaded into the analytics store. They need `read` and refuse a
-  caller with row rules or masked columns, and, outside development, everyone
-  while authentication is off. Each read leaves one audit event, which names
-  the flow (`flow`), and so does one refused to a caller with row rules or
-  masks. Two reads run at once, and four of the list or of one flow; what a
+  caller with row rules, and, outside development, everyone
+  while authentication is off. A caller with masked columns is refused the
+  flows that read one of them (see *Changed*). Each read leaves one audit event,
+  which names the flow (`flow`), and so does one refused to a caller for their
+  row rules or masks. Two reads run at once, and four of the list or of one flow; what a
   read costs a source has not been measured. A source that stalls is given up
   (30 s for each thing asked) and answers 502, also when its driver does not
   let go. The source is asked with its read-only account when it has one. A
@@ -608,6 +609,22 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Flows: masking closes only the flows that read a masked column. More callers
+  can read flows with this version.** With masking on, every caller not exempt
+  from it was refused every flow. **Who gains access:** any key or user with
+  `read`, no row rules and masked columns, the administrator's key without an
+  exempt role among them, is now listed and served every flow that reads no
+  column masked for their roles. **Who does not:** a caller with row rules (no
+  flow, as before); a masked caller, for a flow that names a column masked for
+  them anywhere, in a condition, a link or a date as much as in an amount; and a
+  masked caller on a database whose approved catalog labels nothing, or that has
+  none (no flow). Exempt callers see what they saw. It is decided at each read by
+  the labels then live: approving a catalog that labels a column closes the flows
+  that read it at once. If a column a flow reads should be masked and is not
+  labelled, it is not protected here either: look at the labels before upgrading.
+  A refusal is still a 403 and an audit event, and names no column. `truejoin
+  flow check` and `certify` say when callers with no role will be refused the
+  flow. No figure, definition or certification changes.
 - **Flows: stages on one day are all counted, and a log row that changes nothing
   is no entry. Figures change without a new certification.** An order invoiced
   and paid the day it was placed was counted as paid only: a date was dropped by a

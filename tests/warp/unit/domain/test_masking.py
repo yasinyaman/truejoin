@@ -8,6 +8,7 @@ from truejoin.domain.catalog.catalog import (
     DatabaseCatalog,
     TableCatalogEntry,
 )
+from truejoin.domain.governance.access import AccessScope
 from truejoin.domain.governance.masking import (
     NO_MASKING,
     REDACTED,
@@ -21,6 +22,7 @@ from truejoin.domain.governance.masking import (
     unsafe_rules,
     validate_strategy,
 )
+from truejoin.domain.governance.row_policy import PolicyError
 
 #: A fixed key, so the pinned digest below means something.
 KEY = b"benchmark-key-for-tests-32-chars!"
@@ -254,3 +256,42 @@ class TestCatalogMasking:
         unlabelled = CatalogMasking(policy=MaskingPolicy(rules={"email": "redact"}))
         assert unlabelled.is_empty
         assert unlabelled.masks_for("users") == {}
+
+
+class TestWhatOfAReadIsMasked:
+    """``AccessScope.masked_of``: for a figure over whole tables, which takes no mask."""
+
+    READS = {"orders": {"id", "amount"}, "people": {"name"}, "codes": {"code"}}
+    POLICY = MaskingPolicy(
+        rules={"money": "null", "person_name": "redact"},
+        by_role={"finance": {"person_name": "redact"}},
+    )
+
+    def scope(self, labels, *roles: str, **more) -> AccessScope:
+        masking = {"shop": CatalogMasking(self.POLICY, labels)}
+        return AccessScope(roles=roles, masked=True, masking=masking, **more)
+
+    def test_it_is_the_columns_read_that_are_masked_for_the_callers_roles(self):
+        labels = {"orders": {"amount": "money", "note": "money"}, "people": {"name": "person_name"}}
+        both = {("orders", "amount"), ("people", "name")}
+        assert self.scope(labels).masked_of("shop", self.READS) == both
+        finance = self.scope(labels, "finance")
+        assert finance.masked_of("shop", self.READS) == {("people", "name")}
+        # Under the default masks, as a run whose rows leave the process is, no role counts.
+        assert finance.under_default_masks().masked_of("shop", self.READS) == both
+
+    def test_the_case_of_a_name_does_not_open_it(self):
+        labels = {"ORDERS": {"AMOUNT": "money"}, "orders": {"id": "code"}}
+        assert self.scope(labels).masked_of("shop", self.READS) == {("orders", "amount")}
+        # The other way round: a flow written as Oracle reports its names.
+        lower = {"orders": {"amount": "money"}}
+        assert self.scope(lower).masked_of("shop", {"ORDERS": {"ID", "AMOUNT"}}) == {
+            ("ORDERS", "AMOUNT")
+        }
+
+    def test_nothing_labelled_is_not_nothing_masked(self):
+        for source, labels in (("shop", {}), ("elsewhere", {"orders": {"amount": "money"}})):
+            for reads in (self.READS, {}):
+                with pytest.raises(PolicyError):
+                    self.scope(labels).masked_of(source, reads)
+        assert AccessScope().masked_of("shop", self.READS) == frozenset()

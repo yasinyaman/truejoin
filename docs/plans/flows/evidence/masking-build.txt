@@ -1,0 +1,158 @@
+# The build of "a mask closes the flows that read what it masks" (THRESHOLDS.md, rule R2), 2026-12-23.
+# tests/flows/test_masking.py on the code before it (494a2d1), then on the build with one condition
+# blinded at a time. The file had 40 tests for the first three runs and 43 for the rest; the second
+# and third ran tests/flows/test_routes.py (36 tests) beside it, and none of those failed.
+
+## OLD CODE
+FAILED tests/flows/test_masking.py::test_who_is_served_which_flow[okur-may0]
+FAILED tests/flows/test_masking.py::test_who_is_served_which_flow[finans-may1]
+FAILED tests/flows/test_masking.py::test_several_roles_are_resolved_as_on_the_table_routes[finance-clerk-True]
+FAILED tests/flows/test_masking.py::test_several_roles_are_resolved_as_on_the_table_routes[clerk-finance-False]
+FAILED tests/flows/test_masking.py::test_masking_that_no_flow_meets_closes_none
+FAILED tests/flows/test_masking.py::test_a_table_the_catalog_labels_nothing_of_has_nothing_masked
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels0]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels1]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels2]
+FAILED tests/flows/test_masking.py::test_a_catalog_approved_later_closes_a_flow_at_the_next_read
+FAILED tests/flows/test_masking.py::test_a_database_added_later_is_judged_by_its_own_labels
+FAILED tests/flows/test_masking.py::test_a_database_added_with_no_catalog_opens_once_one_is_approved
+FAILED tests/flows/test_masking.py::test_masked_values_change_no_figure_that_is_served
+FAILED tests/flows/test_masking.py::test_a_refusal_for_want_of_labels_is_an_event_too
+FAILED tests/flows/test_masking.py::test_the_list_records_the_flows_it_named_and_no_other
+FAILED tests/flows/test_masking.py::test_a_list_writes_no_statement_on_the_servers_loop
+FAILED tests/flows/test_masking.py::test_a_certifier_is_told_who_will_be_refused_the_flow[check]
+FAILED tests/flows/test_masking.py::test_a_certifier_is_told_who_will_be_refused_the_flow[certify]
+18 failed, 22 passed, 2 warnings in 53.26s
+## caller-wide again
+FAILED tests/flows/test_masking.py::test_who_is_served_which_flow[okur-may0]
+FAILED tests/flows/test_masking.py::test_who_is_served_which_flow[finans-may1]
+FAILED tests/flows/test_masking.py::test_several_roles_are_resolved_as_on_the_table_routes[finance-clerk-True]
+FAILED tests/flows/test_masking.py::test_several_roles_are_resolved_as_on_the_table_routes[clerk-finance-False]
+FAILED tests/flows/test_masking.py::test_masking_that_no_flow_meets_closes_none
+FAILED tests/flows/test_masking.py::test_a_table_the_catalog_labels_nothing_of_has_nothing_masked
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels0]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels1]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels2]
+FAILED tests/flows/test_masking.py::test_a_catalog_approved_later_closes_a_flow_at_the_next_read
+FAILED tests/flows/test_masking.py::test_a_database_added_later_is_judged_by_its_own_labels
+FAILED tests/flows/test_masking.py::test_a_database_added_with_no_catalog_opens_once_one_is_approved
+FAILED tests/flows/test_masking.py::test_masked_values_change_no_figure_that_is_served
+FAILED tests/flows/test_masking.py::test_a_refusal_and_its_event_name_no_column_and_no_value
+FAILED tests/flows/test_masking.py::test_a_refusal_for_want_of_labels_is_an_event_too
+FAILED tests/flows/test_masking.py::test_the_list_records_the_flows_it_named_and_no_other
+FAILED tests/flows/test_masking.py::test_a_list_writes_no_statement_on_the_servers_loop
+17 failed, 59 passed, 2 warnings in 128.17s (0:02:08)
+## masks ignored for a flow (no-labels still refused)
+FAILED tests/flows/test_masking.py::test_who_is_served_which_flow[okur-may0]
+FAILED tests/flows/test_masking.py::test_several_roles_are_resolved_as_on_the_table_routes[clerk-finance-False]
+FAILED tests/flows/test_masking.py::test_no_window_gives_a_masked_caller_a_figure_of_a_flow_over_what_is_masked
+FAILED tests/flows/test_masking.py::test_a_flow_closed_to_a_caller_is_not_asked_of_the_source
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels0]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels1]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels2]
+FAILED tests/flows/test_masking.py::test_a_catalog_approved_later_closes_a_flow_at_the_next_read
+FAILED tests/flows/test_masking.py::test_a_database_added_later_is_judged_by_its_own_labels
+FAILED tests/flows/test_masking.py::test_a_database_added_with_no_catalog_opens_once_one_is_approved
+FAILED tests/flows/test_masking.py::test_what_was_judged_is_what_is_read
+FAILED tests/flows/test_masking.py::test_masked_values_change_no_figure_that_is_served
+FAILED tests/flows/test_masking.py::test_a_refusal_and_its_event_name_no_column_and_no_value
+FAILED tests/flows/test_masking.py::test_the_list_records_the_flows_it_named_and_no_other
+14 failed, 62 passed, 2 warnings in 149.47s (0:02:29)
+## no precheck of labels
+FAILED tests/flows/test_masking.py::test_a_masked_caller_is_refused_there_also_when_no_flow_is_kept
+1 failed, 42 passed, 2 warnings in 91.88s (0:01:31)
+## no labels: nothing masked
+FAILED tests/flows/test_masking.py::test_a_masked_caller_is_refused_where_nothing_is_labelled[none]
+FAILED tests/flows/test_masking.py::test_a_masked_caller_is_refused_where_nothing_is_labelled[draft]
+FAILED tests/flows/test_masking.py::test_a_masked_caller_is_refused_where_nothing_is_labelled[labels nothing]
+FAILED tests/flows/test_masking.py::test_a_masked_caller_is_refused_there_also_when_no_flow_is_kept
+FAILED tests/flows/test_masking.py::test_a_database_added_with_no_catalog_opens_once_one_is_approved
+FAILED tests/flows/test_masking.py::test_a_refusal_for_want_of_labels_is_an_event_too
+6 failed, 37 passed, 2 warnings in 82.07s (0:01:22)
+## copy of the mapping at start
+FAILED tests/flows/test_masking.py::test_a_database_added_later_is_judged_by_its_own_labels
+FAILED tests/flows/test_masking.py::test_a_database_added_with_no_catalog_opens_once_one_is_approved
+2 failed, 41 passed, 2 warnings in 84.25s (0:01:24)
+## deep copy of the labels at start
+FAILED tests/flows/test_masking.py::test_a_catalog_approved_later_closes_a_flow_at_the_next_read
+FAILED tests/flows/test_masking.py::test_a_database_added_later_is_judged_by_its_own_labels
+FAILED tests/flows/test_masking.py::test_a_database_added_with_no_catalog_opens_once_one_is_approved
+3 failed, 40 passed, 2 warnings in 81.98s (0:01:21)
+## list not filtered
+FAILED tests/flows/test_masking.py::test_who_is_served_which_flow[okur-may0]
+FAILED tests/flows/test_masking.py::test_several_roles_are_resolved_as_on_the_table_routes[clerk-finance-False]
+FAILED tests/flows/test_masking.py::test_no_window_gives_a_masked_caller_a_figure_of_a_flow_over_what_is_masked
+FAILED tests/flows/test_masking.py::test_a_table_the_catalog_labels_nothing_of_has_nothing_masked
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels0]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels1]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels2]
+FAILED tests/flows/test_masking.py::test_a_catalog_approved_later_closes_a_flow_at_the_next_read
+FAILED tests/flows/test_masking.py::test_a_database_added_later_is_judged_by_its_own_labels
+FAILED tests/flows/test_masking.py::test_a_database_added_with_no_catalog_opens_once_one_is_approved
+FAILED tests/flows/test_masking.py::test_masked_values_change_no_figure_that_is_served
+FAILED tests/flows/test_masking.py::test_the_list_records_the_flows_it_named_and_no_other
+12 failed, 31 passed, 2 warnings in 72.83s (0:01:12)
+## case kept: the mutation blinded nothing (the flows of the test are lower case); see below
+43 passed
+## refusal not recorded
+FAILED tests/flows/test_masking.py::test_a_refusal_and_its_event_name_no_column_and_no_value
+1 failed, 42 passed, 2 warnings in 95.55s (0:01:35)
+## row rules not asked
+FAILED tests/flows/test_masking.py::test_a_caller_with_row_rules_is_refused_whatever_the_flow_reads[ruled]
+FAILED tests/flows/test_masking.py::test_a_caller_with_row_rules_is_refused_whatever_the_flow_reads[ruled-exempt]
+2 failed, 41 passed, 2 warnings in 93.28s (0:01:33)
+## certify notice off
+FAILED tests/flows/test_masking.py::test_a_certifier_is_told_who_will_be_refused_the_flow[check]
+FAILED tests/flows/test_masking.py::test_a_certifier_is_told_who_will_be_refused_the_flow[certify]
+2 failed, 8 passed, 33 deselected, 2 warnings in 13.13s
+## case of the flow's names kept
+FAILED tests/warp/unit/domain/test_masking.py::TestWhatOfAReadIsMasked::test_the_case_of_a_name_does_not_open_it
+1 failed, 47 passed in 0.41s
+## case of the labels kept
+FAILED tests/warp/unit/domain/test_masking.py::TestWhatOfAReadIsMasked::test_the_case_of_a_name_does_not_open_it
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels0]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels1]
+FAILED tests/flows/test_masking.py::test_a_label_in_another_case_closes_the_flow_all_the_same[labels2]
+4 failed, 87 passed, 2 warnings in 85.59s (0:01:25)
+## judged, then looked up again
+FAILED tests/flows/test_masking.py::test_what_was_judged_is_what_is_read
+1 failed, 42 deselected, 2 warnings in 5.86s
+
+## scripts/smoke.py against the server run from source (docker/smoke/config.yaml, PostgreSQL 16;
+## docker replaced by a script that runs the command beside the server). Not the image.
+  ok  the service is healthy
+  ok  nobody gets in without a key
+  ok  REST: tenant a reads its own two customers, national id masked
+  ok  REST: the same SQL gives tenant b its own row, not a's cached answer
+  ok  REST: the exempt role sees everyone, unmasked
+  ok  MCP: query_data serves tenant a exactly what REST did
+  ok  metrics: tenant a's amounts per city, two keys away
+  ok  metrics: tenant b's are its own
+  ok  grounding: a join on the wrong column is repaired, and says so
+  ok  terms: a question in words is answered from the certified vocabulary
+  ok  terms: a follow-up keeps the breakdown and changes the condition, on the caller's rows
+  ok  examples: a restricted caller is offered only the certified one without a value
+  ok  examples: an unrestricted caller also gets the one that quotes a value, never a draft
+  ok  examples: the offered SQL runs, held to the caller's rows
+  ok  keys: an admin hands out a key, shown once
+  ok  keys: a caller without admin cannot hand one out
+  ok  keys: the handed-out key is held to its row rules, the national id masked
+  ok  keys: the store keeps a digest, never the key, readable by the server only
+  ok  keys: a revoked key is refused at once
+  ok  flows: one is certified by command and kept, on the read-only root
+  ok  flows: whoever certifies one over a masked column is told who will be refused it
+  ok  flows: the running server lists them, and the database fits them
+  ok  flows: its figures are read, and the one about too few is held back
+  ok  flows: a caller with masked columns is listed and served the one that reads none
+  ok  flows: the one that reads a masked column is refused them, and served an exempt role
+  ok  flows: a caller with row rules is refused
+  ok  audit: one event per analytical read, per caller
+  ok  audit: no event carries SQL or a value
+  ok  audit: tenant reads are marked as row-filtered
+  ok  audit: each certification, listing and read of a flow is one event
+  ok  audit: a refused read of a flow is an event too, by a mask or by a row rule
+  ok  audit: handing out and revoking a key are recorded by name, never the key
+FAILED: the container runs as a non-root user on a read-only filesystem
+  saw: 0
+touch: cannot touch '/app/x': No such file or directory
+
