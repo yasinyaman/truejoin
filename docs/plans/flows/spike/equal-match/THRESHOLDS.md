@@ -42,3 +42,45 @@ anahtar ayrı pay sayılıyor.
 
 G1, K1–K5'i tutarsa yapılır. K1 ya da K3'ü tutmazsa G2 yapılır (uyarı geri gelir, kılavuz
 düzeltilir). K5 tutmazsa süre raporda tutmadı diye yazılır ve sahibine sorulur.
+
+## Sonuç (2026-12-23, `trial.py`, çıktı `evidence/equal-match-trial.txt`)
+
+G1 pakete dokunmadan, derleyicinin iki yöntemi deneme dosyasında değiştirilerek koşuldu.
+Altı örnek, dört lehçe ve gerçek PostgreSQL 16: 60 okuma.
+
+| Eşik | G0 (bugün) | G1 |
+|---|---|---|
+| K1 elle bulunan sayılar | 20 okumada farklı (dört örnek, beş okuma) | **tuttu**: 30 okumanın 30'u |
+| K2 `by_line` cümleleri aynı | – | **tuttu**: dört lehçede, sayı ve kontrol cümleleri bayt bayt |
+| K3 paylar + kimsenin olmayan = tablo | tutmadı (950'nin 2750'si, 1200'ün 2400'ü) | **tuttu** |
+| K4 `link_fans` | `equal` iken bölünmediği halde `info` | **tuttu**: `equal` `info`, `by_line` `WARN` |
+| K5 süre | – | **tuttu**: `by_line` 0,68 sn, `equal` 0,74 sn (iki koşunun iyisi); 15.000.000'un tamamı dağıtıldı |
+
+Karar kuralına göre **G1 yapılır**.
+
+Denemenin kendi iki hatası, ikisi de kanıt olarak duruyor:
+
+- İlk koşu (`evidence/equal-match-trial-first-run.txt`) `hand.yaml`'ı okurken durdu: YAML 1.1
+  çıplak `no` anahtarını `False` okuyor. `hand.yaml` değişmedi; deneme anahtarı kastedildiği
+  gibi okuyor.
+- İkinci koşu (`evidence/equal-match-trial-second-run.txt`) altı örneği bitirdi, büyütülmüş
+  örneğin tablo cümlesinde (`//`) durdu. Altı örneğin sonuçları ikinci ve üçüncü koşuda aynı.
+
+Denenmeyen: SQL Server, Oracle ve MySQL'in kendileri (yalnız metinleri, DuckDB okuyarak);
+`through.to` tekil olmayan bir kolonu adlandırdığında ne olduğu (inceleyicinin şüphesi,
+yeniden üretilmedi).
+
+## Yapımın eşikleri (yapımdan önce, 2026-12-23)
+
+- **Y1.** `hand.yaml`'ın her sayısı, derleyicinin kendisiyle, dört lehçede: önce başarısız
+  olan test budur (bugün dört örnekte başarısız).
+- **Y2.** Kuralları `equal` demeyen akışların bütün cümleleri `main`'dekiyle bayt bayt aynı
+  (iki dünyanın akışları, dört lehçe); `equal` diyen ama böyle bir bağı ve bileşik anahtarı
+  olmayan akışların cümleleri de aynı.
+- **Y3.** `link_fans`: `equal` iken `info`, `by_line` iken `WARN`; `walked`'ın belge yazısı
+  yapılanı söyler.
+- **Y4.** Gerçek PostgreSQL'de `hand.yaml`'ın sayıları (`-m integration`).
+- **Y5.** Büyütülmüş örnekte `equal`, `by_line`'ın en çok 3 katı ve 10 saniyenin altında.
+- **Y6.** Kılavuz (`flows.md`), CHANGELOG (onaylı akışların sayıları değişebilir: `equal`
+  diyen ve böyle bir bağı olanlar) ve CLAUDE.md yapılanı söyler.
+- **Y7.** Bütün takım, ruff, biçim, mypy, belge derlemesi yeşil.
