@@ -1,0 +1,8 @@
+# node try_dashboard.mjs http://127.0.0.1:8765/dashboard.html, 2026-12-23 (the one error is the test server's missing favicon)
+tokens move: [438.2,473.5] -> [447.9,483.3] | tokens: 10
+picked: Satıcı | focus on: Satıcı: 3 bekleyen
+played: 5 May – 12 May 2026 | 12 May – 19 May 2026 | 19 May – 26 May 2026 | 26 May – 2 Haz 2026 | 2 Haz – 9 Haz 2026 | 9 Haz – 16 Haz 2026 | 16 Haz – 23 Haz 2026 | 23 Haz – 30 Haz 2026
+button after the last week: Haftaları oynat
+errors: [
+  'Failed to load resource: the server responded with a status of 404 (File not found)'
+]

@@ -446,6 +446,150 @@ Denenmedi: DuckDB dışındaki lehçelerde ifadenin kendisi; anları saat dilimi
 - Erişilebilirlik: `prefers-reduced-motion` açıksa jeton yok, sayılar var; her düğüm klavyeyle seçilir; gecikme yalnız renkle değil etiketle de söylenir; grafiğin altında aynı verinin tablosu.
 - Referans görseldeki izometrik çizim işlev için gerekmez ve ikon seti ister; ilk sürüm Carbon'un düz dili. Tasarım onayı (🛑) ekran kodundan önce.
 
+#### Çizim: düğüm, kenar, kart, lejant (A2.0, 2026-12-23; sahibinin onayını bekliyor)
+
+Bir öneridir, ekran değildir: konsolun kodu kullanılmadı, yalnız yazı tipi ve renkleri (Carbon g10 ve g100). Çizimdeki her sayı, iki örnek dünya için `GET /flows/{ad}` ve `/metrics` rotalarının verdiği yanıttan gelir (`spike/design/dump.py` → `spike/design/data.json`, `main` `99f8d1b`); hiçbiri uydurulmadı. Çizen: `spike/design/draw.py`; resimler başsız Chrome ile alındı.
+
+| | |
+|---|---|
+| Tedarik akışı, açık tema (en küçük grup 1'e indirilerek: dünya 11 sipariş) | ![](evidence/design/flow-screen-tedarik-light.png) |
+| Aynısı, koyu tema | ![](evidence/design/flow-screen-tedarik-dark.png) |
+| Müşteri akışı: yan şerit ve geri dönüş | ![](evidence/design/flow-screen-musteri-light.png) |
+| Müşteri akışı, varsayılan en küçük grupla (5): her sayı eşiğin altında | ![](evidence/design/flow-screen-musteri-least5-light.png) |
+
+Önerilen:
+
+- **Düğüm:** aşamanın adı ve o an bekleyen sayı; gecikme varsa adın altında yazıyla (`geç %50`), yalnız renkle değil. Seçili düğümün çerçevesi vurgu rengi.
+- **Kenar:** kalınlık pencerede geçen nesne sayısıyla; üstünde "geçen · ortanca gün". Aşama atlayan geçiş kutuların üstünden yay; tanımın sırasına ters giden kesikli.
+- **Jeton:** kenar üstünde nokta; bir noktanın kaç nesne ettiği lejantta (`TOKEN`, sunucudan gelecek).
+- **Kart:** seçili aşamanın bekleyeni, gireni, çıkanı, tutarı, gecikme payı (kaç belgede yargılandığıyla) ve kanıtı; grafiğin altında, konsolun ontoloji ekranındaki ayrıntı kutusunun yerinde.
+- **Lejant:** yalnız çizimde görünenler; eşiğin altındaki sayı `< 5` diye yazılır ve lejantta söylenir.
+- **Tablo:** grafiğin altında aynı sayılar.
+
+Çizimde olmayan ve nedeni:
+
+- **Doluluk** ("kendi ortalamasına göre"): rota bir aşamanın ortalama stokunu vermiyor; uydurulmadı. Ekranda istenirse önce sayı gelmeli (A2.2'den önce karar).
+- **"Superset'te aç":** A3'ün işi; düğmesi olmayan bir şeyin düğmesi çizilmedi.
+- **Zaman denetimi** (pencere, yeniden oynatma): A2.4; kovaların verisi yokken kaydırıcı çizilmedi. Pencere başlıkta tarih olarak duruyor.
+- **Hareket:** resim durağan; jetonlar yerlerinde duruyor.
+
+**Daha soyut adımlar (satıcı, depo, fabrika, müşteri): sahibinin sorusu, 2026-12-23.** İki yol denendi, tedarik dünyasında, en küçük grup 1 iken (`spike/design/places.py`; hangi aşamanın hangi yere ait olduğu koşudan önce yazıldı):
+
+| | A: daha kaba bir tanım | B: yedi aşamayı yerlere toplamak |
+|---|---|---|
+| Ne ister | Hiçbir şey: aynı nesneler ve bağlarla beş aşamalı ikinci bir tanım; ürün onu olduğu gibi onaylıyor ve okuyor | Aşamaya bir "yer" alanı ve sunucuda yere göre sayılar |
+| Bekleyen (satıcı, depo, fabrika, müşteri, iade) | 3, 2, 1, 4, 1 | 3, 2, 1, 4, 1 |
+| Tutar | 800, 1.800, 900, 3.800, 2.000 | aynı |
+| Yerler arası geçiş | 2, 3, 3, 1, 1 nesne; ortanca 14,3 / 21 / 7 / 28 / 14 gün | nesne sayıları aynı; **ortanca süre çıkarılamaz** (ortancaların ortancası ortanca değildir) |
+| Eşiğin altındaki sayılar | sunucu yerin kendi sayısını yargılar | toplanamaz: `< 5` ile `< 5` ne eder bilinmez |
+| Ayrıntıya inmek | iki ayrı akış: özet ve ayrıntı, birbirine bağlı değil | tek akış: bir yere tıklanınca aşamaları açılır |
+
+İkisi de aynı sayıları verdi. A bugün çalışıyor; B, özetten ayrıntıya tek akışta inmeyi sağlar ama yapım ister. Çizim A'nın sayılarıyla: ![](evidence/design/flow-screen-tedarik-places-light.png)
+
+**Simgeli yerler (sahibi örnek olarak Palantir ürünlerindeki görselleştirmeyi gösterdi, 2026-12-23).** Alınan fikirdir, görünüm değil: yerler birer simgeyle, aralarındaki akışla ve bir yere inilebilmesiyle gösterilir; çizim konsolun kendi dilinde (Carbon, düz) kalır. Simgeler Carbon'un simge setinden (`@carbon/icons` 11.94.0, Apache-2.0): `delivery-truck`, `inventory-management`, `industry`, `customer`, `return`. Set çizim için geçici bir klasöre indirildi; **depoya eklenmedi**, eklenmesi (konsola vendor) sahibinin kararıdır.
+
+| | |
+|---|---|
+| Açık tema | ![](evidence/design/flow-screen-tedarik-places-icons-light.png) |
+| Koyu tema | ![](evidence/design/flow-screen-tedarik-places-icons-dark.png) |
+
+Çizilmeyen: bir yere tıklanınca aşamalarının açılması (B yolunu ister); harita ya da coğrafi yerleşim; mağaza gibi tanımda olmayan yerler (tedarik dünyasında mağaza yok).
+
+Denenmedi: gerçek boyutta bir akış (50 aşama).
+
+#### Genel durum panosu: hareketli öneri (A2.0, 2026-12-23; sahibinin onayını bekliyor)
+
+Sahibi çizimin "mümkün olduğunca etkileyici, genel durumu gösteren gösterişli bir pano" olmasını istedi ve doluluğun ilk sürümde olmasını onayladı. Öneri tek sayfadır ve hareket eder: `evidence/design/dashboard.html` (kendi içinde, ağ istemez; tarayıcıda açılır). Yine konsolun kodu değil; yazı tipi ve renkler konsolun (Carbon g10 ve g100, sistemin temasını izler).
+
+**Veri.** `spike/design/buckets.py` tedarik dünyasında iki onaylı akışı (yedi aşamalı `supply-chain` ve beş yerli `supply-places`, A yolu) rotalardan okur: son 30 gün için birer, sekiz haftanın her biri için birer `/metrics` çağrısı (toplam 18 çağrı, DuckDB'de 9 saniye; kaynağa yükü ölçülmedi). Sonuç `spike/design/buckets.json`; sayfayı ondan `spike/design/prototype.py` yazar. Sayfadaki her sayı bu yanıtlardandır. Sayfanın kendi hesapladığı iki şey vardır ve ikisi de sayfada söylenir: bir yerin sekiz hafta sonundaki bekleyeninin **ortalaması**, ve noktaların hızı (ortanca süreyi izler, 2,6 ile 9 saniye arasında; bir siparişin o anki yeri değildir).
+
+| | |
+|---|---|
+| Son 30 gün, koyu tema | ![](evidence/design/dashboard-dark.png) |
+| Aynısı, açık tema | ![](evidence/design/dashboard-light.png) |
+| Bir hafta seçilince (2–9 Haziran): sayılar, şeritler ve seçili sütun o haftanın | ![](evidence/design/dashboard-week.png) |
+| Telefon genişliği (412 px): tuval yana kayar | ![](evidence/design/dashboard-phone.png) |
+
+Önerilen:
+
+- **Üst sıra:** akıştaki sipariş, müşteriye teslim, depoya geç gelenlerin payı (kaç belgeden), teslim bekleyen tutar; her birinin yanında sekiz haftalık çizgisi, seçili hafta noktayla.
+- **Tuval:** yerler simgeleriyle; aralarında **kalınlığı geçen sipariş sayısı olan şeritler** ve şeridin içinde, her sipariş kendi kulvarında hareket eden noktalar. Şeridin üstünde geçen sayı, altında ortanca süre. Yer atlayan geçiş (satıcıdan müşteriye) yay. O hafta hiçbir şeyin geçmediği bağ ince noktalı çizgi.
+- **Doluluk:** her yerin içinde son sekiz haftanın bekleyeni sütunlarla, ortalaması kesik çizgiyle; büyük sayı o anki bekleyen, yanında `ort.`. "Kendi ortalamasına göre" böylece bir oranla değil, verinin kendisiyle görünür.
+- **Gecikme:** yerin altında uyarı simgesi ve yazıyla ("%50 geç, 2 belgeden"); yalnız renkle değil.
+- **Yer × hafta tablosu:** bekleyen sayılar, koyuluğu sayıyla artan tek renkle; aynı zamanda zaman denetimi: bir sütuna ya da hücreye basınca pano o haftaya geçer, "Haftaları oynat" sekiz haftayı sırayla gösterir.
+- **Seçili yer:** bekleyen, giren, çıkan, tutar ve **içindeki adımlar** (Depo: Kabul → Depo), ayrıntılı akışın sayılarıyla.
+
+Denenen (`evidence/design/dashboard-tried.txt`, `spike/design/try_dashboard.mjs`): noktalar hareket ediyor; bir yer seçilince kart değişiyor ve odak yerde kalıyor (klavyeyle Enter ve boşluk da seçer); "Haftaları oynat" sekiz haftayı gösterip duruyor; sayfa hatası yok. Hareketi azaltmayı isteyen sistemde noktalar durur.
+
+**Design Slop Cop** (`github.com/AdrianKrebs/design-slop-cop`, daha önce incelenen `e2fab6c` commit'inde; `spike/design/slopcop.mjs` onu bu makinenin Chrome'uyla çalıştırır, başka commit'te ya da değişmiş bir kopyada çalışmaz; yeni bir şey kurulmadı). Sonuç `evidence/design/slopcop.txt`: sistemin temasında **14 örüntünün 0'ı**. Koyu tema adresle zorlanınca 1 ("Perma dark"): **bırakıldı**, çünkü sayfa kalıcı koyu değildir, sistemin temasını izler; bayrak zorlamanın kendisinden gelir. Araç açılış sayfaları için yazılmıştır; bir panonun kötü olabileceği yerlerin çoğunu ölçmez.
+
+Bu denemenin bulduğu:
+
+- **Sonda duran yerde "ortalamaya göre doluluk" bir şey söylemez.** Müşteri ve İade'de bekleyen yalnız artar; son hafta hep ortalamanın üstündedir. Çizildi, ama ürüne böyle girmemeli: öneri, ortalama çizgisinin yalnız bir şeyin çıktığı yerlerde çizilmesi. Sahibin kararı.
+- **`/metrics` geçişleri her çağrıda aynı sırayla vermiyor.** `buckets.py` iki kez koşuldu; sayılar aynı, `transitions` listesinin sırası farklıydı (`evidence/design/buckets.txt` ikinci koşudur). Ekran sıraya güvenmemeli; rotanın sırayı sabitlemesi ayrı bir düzeltmedir (önce başarısız olan bir testle), A2.2'den önce.
+- **Haftalık seri 18 çağrı ister.** Ürün için tek çağrıda seri veren bir yol A2.4'te denenmeli; denenmedi.
+- **Özetten ayrıntıya inmek iki onaylı akışla yapıldı** (A yolu, yanına ayrıntılı akış). İkisinin birbirine ait olduğunu bugün yalnız bu betik biliyor; ürün için B yolu (aşamaya "yer" alanı) ya da iki akışı bağlayan bir alan gerekir. Sahibin kararı.
+
+Sayfada olmayan: eşiğin altındaki sayıların gösterimi (en küçük grup 1 iken çizildi; `< 5` hali yukarıdaki durağan çizimde); "Superset'te aç" (A3); müşteri akışı; kişinin sürüklediği konumlar; canlı değer (sayfa kayıtlı yanıtları gösterir).
+
+Denenmedi: gerçek boyutta bir akış; ekran okuyucu; Safari ve Firefox; gerçek bir kaynakta haftalık çağrıların süresi.
+
+#### Yerler: aşamaları yere toplayan adım (B yolu; A2.0a, 2026-12-23)
+
+Sahibi panoyu ve B yolunu onayladı. Öneri: bir aşama bir `place` adı taşır; yer görünümünde nesnenin girişleri yere çevrilir ve art arda aynı yere düşenlerin ilki kalır. Beş sayma kuralı bundan sonra aynen uygulanır; derleyiciye eklenen bir adımdır.
+
+```mermaid
+flowchart LR
+  E["entries<br/>(kurallardan sonra kalan girişler)"] --> P["in_place<br/>aşama → yer"]
+  P --> T["place_turns<br/>önceki giriş hangi yerdeydi"]
+  T --> N["entries<br/>yere ilk giriş"]
+  N --> V["visits ve ötesi<br/>(değişmez)"]
+  E -. yer verilmemişse .-> V
+```
+
+Eşikler ve elle sayılar ölçümden önce yazıldı (`spike/places/THRESHOLDS.md`, `hand.yaml`, commit `c8aa34a`); deneme paketin kodunu değiştirmeden adımı koşu için ekledi (`spike/places/trial.py`). Sonuç `evidence/places-trial.txt`:
+
+| | Sonuç |
+|---|---|
+| Yerin bekleyeni, tutarı = aşamalarınınkinin toplamı; geçişler = yerler arası ayrıntılı geçişlerin toplamı; giren ve çıkan, yer içi geçişler düşülünce (iki dünya, her an ve pencere) | tuttu (42 karşılaştırma) |
+| Yerler arası ortanca gün, girişlerden Python'da bağımsız okunanla | aynı |
+| Elle sayılar (bir yerin ilk aşamasını atlayan sipariş dahil), dört lehçe ve gerçek PostgreSQL 16 | aynı |
+| Yer verilmeyince yazılan SQL | bayt bayt aynı |
+| Büyütülmüş durumda süre (50.000 kayıt, PostgreSQL) | 1,07 kat (eşik 1,5) |
+| Dört lehçede aynı sayılar | **yazıldığı gibi tutmadı:** Oracle lehçesinin gün sayısı DuckDB'de tam güne iniyor; aşamaların kendi sayısı da aynı biçimde ayrışıyor (adımdan değil, denemenin DuckDB'sinden). Gerçek Oracle'da denenmedi |
+
+İki şey öğrenildi. **A yolu genel olarak yanlış:** yeri ilk aşamasından okuyan kaba tanım, o aşamayı atlayan siparişi yerde görmez (elle durumda bekleyen P 2, Q 1; doğrusu P 1, Q 2). Panonun önerisi tedarik dünyasında A'nın sayılarıyla çizildi ve orada B ile 17 sayının 17'si aynı, çünkü hiçbir sipariş bir yerin ilk aşamasını atlamıyor. **Yerden çıkıp dönmek** (kayıptan yeniden açılan aday) ayrı bir giriş olarak sayılıyor.
+
+Denenmedi: yalnız bugünü tutan akış; `place` alanının tanımdaki biçimi, özeti ve denetimleri; yerlerin konumu; gerçek SQL Server, Oracle, MySQL.
+
+#### Geçmiş: panonun sekiz haftası (A2.0a, 2026-12-23)
+
+Pano her yerde son sekiz haftanın bekleyenini gösterir. Dört yol ölçüldü (`spike/history/THRESHOLDS.md`, ölçümden önce; `spike/history/trial.py`; `evidence/history-trial.txt`), gerçek PostgreSQL 16'da, büyütülmüş durumda:
+
+| Yol | İfade | 50.000 kayıt | 200.000 kayıt |
+|---|---|---|---|
+| İlk görüntü: son 30 günün bütün sayıları (bugünkü `/metrics`) | 7 | 7,4 sn | 20,9 sn |
+| T: bugünkü rota sekiz kez | 56 | 52,3 sn | 182 sn |
+| Ö: yalnız bekleyen, sayılan, tutar; sekiz an | 24 | 24,6 sn | 86,8 sn |
+| K: sekiz an **bir ifadede** (bekleyen, sayılan, giren) | 3 | 4,6 sn | 12,6 sn |
+
+**Eşikler tutmadı:** ilk görüntü 2 saniyenin (7,4), geçmiş 3 ve 10 saniyenin (en iyisi K: 4,6 ve 12,6) üstünde. Tutanlar: K'nın sayıları T'ninkilerle aynı (48 karşılaştırma) ve dört lehçede iki dünyada bugünkü ifadelerle aynı (64).
+
+Süreyi ifade sayısı belirliyor: her ifade girişleri baştan hesaplıyor, 50.000 kayıtta ifade başına bir saniye kadar. İlk görüntünün 7 saniyesi panonun değil bugünkü rotanın bulgusudur. Geçmiş için K seçildi ve pano onu ilk görüntüden sonra doldurur. Sıradaki deneme, bütün sayıları adımları paylaşan tek ifadede okumaktır; denenmedi.
+
+Ölçülmedi: servisin aynı anda okuması; kaynağın başka bir makinede olması; SQL Server, Oracle, MySQL.
+
+**Tek ifade (aynı gün; `spike/single/`, eşikler ölçümden önce `2380593`, `evidence/single-trial.txt`).** Bütün sayılar, adımları paylaşan tek ifadede okundu: derleyicinin bugün yazdığı adımlar adlarıyla birleştirildi, son SELECT'ler alt alta kondu. Dört eşik de tuttu:
+
+| | Ayrı ifadeler | Tek ifade |
+|---|---|---|
+| İlk görüntü, 50.000 kayıt | 7,20 sn | **1,52 sn** (eşik 2) |
+| İlk görüntü, 200.000 kayıt | 23,68 sn | 5,06 sn |
+| Sekiz hafta, 50.000 kayıt | 4,35 sn (K) | **1,86 sn** (eşik 3) |
+| Sekiz hafta, 200.000 kayıt | 13,43 sn (K) | 9,31 sn (eşik 10) |
+
+Sayılar ayrı ifadelerinkiyle aynı (büyütülmüş durum ve iki dünya). PostgreSQL paylaşılan adımı bir kez hesaplıyor (`visits`: bir kez hesaplanır, altı kez okunur). Bu, "bir sayıya bir toplam ifade" kuralını "bir okumaya bir ifade" yapar: yapımı sahibin onayını ister. Denenmedi: MySQL, Oracle, SQL Server (adımı her okuyuşta yeniden hesaplar; kazanç olmayabilir).
+
 #### Yerleşim ve yeniden tanıma denemesi (A1.4'ten önce, 2026-12-22)
 
 Soru üçtü: aşamalar nereye konur; yeni bir aşama gelince eskiler yerinde kalır mı; bir veritabanı, akışın ondan okuduklarıyla yeniden tanınır mı. `spike/store/hand.yaml` elle çıkarılıp denemeden önce commit edildi (`8d1a566`); `spike/store/trial.py` geçişleri ürünün üreticisinden (iki dünya, DuckDB), akışın okuduklarını üreticinin `touched`'ından, parmak izini dashboards'ın kendi `fingerprint_of`'undan aldı.

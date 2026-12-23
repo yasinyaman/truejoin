@@ -1,0 +1,3297 @@
+{
+ "places": {
+  "vendor": [
+   "requested",
+   "approved"
+  ],
+  "warehouse": [
+   "received",
+   "stored"
+  ],
+  "factory": [
+   "produced"
+  ],
+  "customer": [
+   "delivered"
+  ],
+  "returned": [
+   "returned"
+  ]
+ },
+ "weeks": [
+  {
+   "from": "2026-05-05 21:00:00",
+   "to": "2026-05-12 21:00:00",
+   "supply-chain": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "digest": "395c3d32777d",
+    "from": "2026-05-05T21:00:00",
+    "to": "2026-05-12T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 5
+    },
+    "stock": {
+     "requested": {
+      "value": 1
+     },
+     "approved": {
+      "value": 2
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "requested": {
+      "value": 1
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 1
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 1
+     },
+     "delivered": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "requested": {
+      "value": 1
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 1
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 1
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "requested",
+      "to": "approved",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 2
+      }
+     },
+     {
+      "from": "received",
+      "to": "stored",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 4
+      }
+     },
+     {
+      "from": "stored",
+      "to": "produced",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 14
+      }
+     },
+     {
+      "from": "produced",
+      "to": "delivered",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 6
+      }
+     },
+     {
+      "from": "approved",
+      "to": "received",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 21
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "requested": {
+        "value": 800
+       },
+       "approved": {
+        "value": 2000
+       },
+       "received": {
+        "value": 0
+       },
+       "stored": {
+        "value": 2000
+       },
+       "produced": {
+        "value": 0
+       },
+       "delivered": {
+        "value": 1000
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "received": {
+      "share": {
+       "value": 1
+      },
+      "judged": {
+       "value": 1
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   },
+   "supply-places": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "digest": "77b45457b560",
+    "from": "2026-05-05T21:00:00",
+    "to": "2026-05-12T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 5
+    },
+    "stock": {
+     "vendor": {
+      "value": 3
+     },
+     "warehouse": {
+      "value": 1
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "vendor": {
+      "value": 1
+     },
+     "warehouse": {
+      "value": 1
+     },
+     "factory": {
+      "value": 1
+     },
+     "customer": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "vendor": {
+      "value": 1
+     },
+     "warehouse": {
+      "value": 1
+     },
+     "factory": {
+      "value": 1
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "vendor",
+      "to": "warehouse",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 23
+      }
+     },
+     {
+      "from": "warehouse",
+      "to": "factory",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 16
+      }
+     },
+     {
+      "from": "factory",
+      "to": "customer",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 6
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "vendor": {
+        "value": 2800
+       },
+       "warehouse": {
+        "value": 2000
+       },
+       "factory": {
+        "value": 0
+       },
+       "customer": {
+        "value": 1000
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "warehouse": {
+      "share": {
+       "value": 1
+      },
+      "judged": {
+       "value": 1
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  },
+  {
+   "from": "2026-05-12 21:00:00",
+   "to": "2026-05-19 21:00:00",
+   "supply-chain": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "digest": "395c3d32777d",
+    "from": "2026-05-12T21:00:00",
+    "to": "2026-05-19T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 7
+    },
+    "stock": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 2
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 2
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 1
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "requested": {
+      "value": 1
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 1
+     },
+     "stored": {
+      "value": 0
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "received",
+      "to": "stored",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 4
+      }
+     },
+     {
+      "from": "requested",
+      "to": "approved",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 2
+      }
+     },
+     {
+      "from": "approved",
+      "to": "received",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 22
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "requested": {
+        "value": 2100
+       },
+       "approved": {
+        "value": 1300
+       },
+       "received": {
+        "value": 0
+       },
+       "stored": {
+        "value": 3500
+       },
+       "produced": {
+        "value": 0
+       },
+       "delivered": {
+        "value": 1000
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "received": {
+      "share": {
+       "value": 0
+      },
+      "judged": {
+       "value": 1
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   },
+   "supply-places": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "digest": "77b45457b560",
+    "from": "2026-05-12T21:00:00",
+    "to": "2026-05-19T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 7
+    },
+    "stock": {
+     "vendor": {
+      "value": 4
+     },
+     "warehouse": {
+      "value": 2
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "vendor": {
+      "value": 2
+     },
+     "warehouse": {
+      "value": 1
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "vendor": {
+      "value": 1
+     },
+     "warehouse": {
+      "value": 0
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "vendor",
+      "to": "warehouse",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 24
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "vendor": {
+        "value": 3400
+       },
+       "warehouse": {
+        "value": 3500
+       },
+       "factory": {
+        "value": 0
+       },
+       "customer": {
+        "value": 1000
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "warehouse": {
+      "share": {
+       "value": 0
+      },
+      "judged": {
+       "value": 1
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  },
+  {
+   "from": "2026-05-19 21:00:00",
+   "to": "2026-05-26 21:00:00",
+   "supply-chain": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "digest": "395c3d32777d",
+    "from": "2026-05-19T21:00:00",
+    "to": "2026-05-26T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 8
+    },
+    "stock": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 3
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 1
+     },
+     "delivered": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "requested": {
+      "value": 1
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 0
+     },
+     "produced": {
+      "value": 1
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "requested": {
+      "value": 1
+     },
+     "approved": {
+      "value": 0
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "requested",
+      "to": "approved",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 2
+      }
+     },
+     {
+      "from": "stored",
+      "to": "produced",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 14
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "requested": {
+        "value": 1500
+       },
+       "approved": {
+        "value": 2500
+       },
+       "received": {
+        "value": 0
+       },
+       "stored": {
+        "value": 1500
+       },
+       "produced": {
+        "value": 2000
+       },
+       "delivered": {
+        "value": 1000
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "received": {
+      "share": {
+       "value": null
+      },
+      "judged": {
+       "value": 0
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   },
+   "supply-places": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "digest": "77b45457b560",
+    "from": "2026-05-19T21:00:00",
+    "to": "2026-05-26T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 8
+    },
+    "stock": {
+     "vendor": {
+      "value": 5
+     },
+     "warehouse": {
+      "value": 1
+     },
+     "factory": {
+      "value": 1
+     },
+     "customer": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "vendor": {
+      "value": 1
+     },
+     "warehouse": {
+      "value": 0
+     },
+     "factory": {
+      "value": 1
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "vendor": {
+      "value": 0
+     },
+     "warehouse": {
+      "value": 1
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "warehouse",
+      "to": "factory",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 18
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "vendor": {
+        "value": 4000
+       },
+       "warehouse": {
+        "value": 1500
+       },
+       "factory": {
+        "value": 2000
+       },
+       "customer": {
+        "value": 1000
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "warehouse": {
+      "share": {
+       "value": null
+      },
+      "judged": {
+       "value": 0
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  },
+  {
+   "from": "2026-05-26 21:00:00",
+   "to": "2026-06-02 21:00:00",
+   "supply-chain": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "digest": "395c3d32777d",
+    "from": "2026-05-26T21:00:00",
+    "to": "2026-06-02T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 10
+    },
+    "stock": {
+     "requested": {
+      "value": 3
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 2
+     },
+     "stored": {
+      "value": 2
+     },
+     "produced": {
+      "value": 1
+     },
+     "delivered": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 0
+     },
+     "received": {
+      "value": 3
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "requested": {
+      "value": 1
+     },
+     "approved": {
+      "value": 2
+     },
+     "received": {
+      "value": 1
+     },
+     "stored": {
+      "value": 0
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "requested",
+      "to": "received",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 4
+      }
+     },
+     {
+      "from": "received",
+      "to": "stored",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 5
+      }
+     },
+     {
+      "from": "approved",
+      "to": "received",
+      "objects": {
+       "value": 2
+      },
+      "median_days": {
+       "value": 16.802083333333332
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "requested": {
+        "value": 1400
+       },
+       "approved": {
+        "value": 800
+       },
+       "received": {
+        "value": 1800
+       },
+       "stored": {
+        "value": 2000
+       },
+       "produced": {
+        "value": 2000
+       },
+       "delivered": {
+        "value": 1000
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "received": {
+      "share": {
+       "value": 0.3333333333333333
+      },
+      "judged": {
+       "value": 3
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   },
+   "supply-places": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "digest": "77b45457b560",
+    "from": "2026-05-26T21:00:00",
+    "to": "2026-06-02T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 10
+    },
+    "stock": {
+     "vendor": {
+      "value": 4
+     },
+     "warehouse": {
+      "value": 4
+     },
+     "factory": {
+      "value": 1
+     },
+     "customer": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "vendor": {
+      "value": 2
+     },
+     "warehouse": {
+      "value": 3
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "vendor": {
+      "value": 3
+     },
+     "warehouse": {
+      "value": 0
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "vendor",
+      "to": "warehouse",
+      "objects": {
+       "value": 3
+      },
+      "median_days": {
+       "value": 13.604166666666666
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "vendor": {
+        "value": 2200
+       },
+       "warehouse": {
+        "value": 3800
+       },
+       "factory": {
+        "value": 2000
+       },
+       "customer": {
+        "value": 1000
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "warehouse": {
+      "share": {
+       "value": 0.3333333333333333
+      },
+      "judged": {
+       "value": 3
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  },
+  {
+   "from": "2026-06-02 21:00:00",
+   "to": "2026-06-09 21:00:00",
+   "supply-chain": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "digest": "395c3d32777d",
+    "from": "2026-06-02T21:00:00",
+    "to": "2026-06-09T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 10
+    },
+    "stock": {
+     "requested": {
+      "value": 1
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 2
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 2
+     },
+     "delivered": {
+      "value": 3
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "requested": {
+      "value": 0
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 1
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 2
+     },
+     "delivered": {
+      "value": 2
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 1
+     },
+     "stored": {
+      "value": 2
+     },
+     "produced": {
+      "value": 1
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "approved",
+      "to": "delivered",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 26
+      }
+     },
+     {
+      "from": "stored",
+      "to": "produced",
+      "objects": {
+       "value": 2
+      },
+      "median_days": {
+       "value": 14.5
+      }
+     },
+     {
+      "from": "received",
+      "to": "stored",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 5
+      }
+     },
+     {
+      "from": "requested",
+      "to": "received",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 15
+      }
+     },
+     {
+      "from": "produced",
+      "to": "delivered",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 10
+      }
+     },
+     {
+      "from": "requested",
+      "to": "approved",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 2
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "requested": {
+        "value": 100
+       },
+       "approved": {
+        "value": 400
+       },
+       "received": {
+        "value": 1500
+       },
+       "stored": {
+        "value": 1200
+       },
+       "produced": {
+        "value": 2000
+       },
+       "delivered": {
+        "value": 3800
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "received": {
+      "share": {
+       "value": 1
+      },
+      "judged": {
+       "value": 1
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   },
+   "supply-places": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "digest": "77b45457b560",
+    "from": "2026-06-02T21:00:00",
+    "to": "2026-06-09T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 10
+    },
+    "stock": {
+     "vendor": {
+      "value": 2
+     },
+     "warehouse": {
+      "value": 3
+     },
+     "factory": {
+      "value": 2
+     },
+     "customer": {
+      "value": 3
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "vendor": {
+      "value": 0
+     },
+     "warehouse": {
+      "value": 1
+     },
+     "factory": {
+      "value": 2
+     },
+     "customer": {
+      "value": 2
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "vendor": {
+      "value": 2
+     },
+     "warehouse": {
+      "value": 2
+     },
+     "factory": {
+      "value": 1
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "warehouse",
+      "to": "factory",
+      "objects": {
+       "value": 2
+      },
+      "median_days": {
+       "value": 19
+      }
+     },
+     {
+      "from": "factory",
+      "to": "customer",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 10
+      }
+     },
+     {
+      "from": "vendor",
+      "to": "customer",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 28
+      }
+     },
+     {
+      "from": "vendor",
+      "to": "warehouse",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 15
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "vendor": {
+        "value": 500
+       },
+       "warehouse": {
+        "value": 2700
+       },
+       "factory": {
+        "value": 2000
+       },
+       "customer": {
+        "value": 3800
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "warehouse": {
+      "share": {
+       "value": 1
+      },
+      "judged": {
+       "value": 1
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  },
+  {
+   "from": "2026-06-09 21:00:00",
+   "to": "2026-06-16 21:00:00",
+   "supply-chain": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "digest": "395c3d32777d",
+    "from": "2026-06-09T21:00:00",
+    "to": "2026-06-16T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 11
+    },
+    "stock": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 3
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 5
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "requested": {
+      "value": 1
+     },
+     "approved": {
+      "value": 0
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 2
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 2
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "requested": {
+      "value": 0
+     },
+     "approved": {
+      "value": 0
+     },
+     "received": {
+      "value": 2
+     },
+     "stored": {
+      "value": 0
+     },
+     "produced": {
+      "value": 2
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "produced",
+      "to": "delivered",
+      "objects": {
+       "value": 2
+      },
+      "median_days": {
+       "value": 7
+      }
+     },
+     {
+      "from": "received",
+      "to": "stored",
+      "objects": {
+       "value": 2
+      },
+      "median_days": {
+       "value": 10.5
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "requested": {
+        "value": 400
+       },
+       "approved": {
+        "value": 400
+       },
+       "received": {
+        "value": 0
+       },
+       "stored": {
+        "value": 2700
+       },
+       "produced": {
+        "value": 0
+       },
+       "delivered": {
+        "value": 5800
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "received": {
+      "share": {
+       "value": null
+      },
+      "judged": {
+       "value": 0
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   },
+   "supply-places": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "digest": "77b45457b560",
+    "from": "2026-06-09T21:00:00",
+    "to": "2026-06-16T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 11
+    },
+    "stock": {
+     "vendor": {
+      "value": 3
+     },
+     "warehouse": {
+      "value": 3
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 5
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "inflow": {
+     "vendor": {
+      "value": 1
+     },
+     "warehouse": {
+      "value": 0
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 2
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "vendor": {
+      "value": 0
+     },
+     "warehouse": {
+      "value": 0
+     },
+     "factory": {
+      "value": 2
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "factory",
+      "to": "customer",
+      "objects": {
+       "value": 2
+      },
+      "median_days": {
+       "value": 7
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "vendor": {
+        "value": 800
+       },
+       "warehouse": {
+        "value": 2700
+       },
+       "factory": {
+        "value": 0
+       },
+       "customer": {
+        "value": 5800
+       },
+       "returned": {
+        "value": 0
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "warehouse": {
+      "share": {
+       "value": null
+      },
+      "judged": {
+       "value": 0
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  },
+  {
+   "from": "2026-06-16 21:00:00",
+   "to": "2026-06-23 21:00:00",
+   "supply-chain": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "digest": "395c3d32777d",
+    "from": "2026-06-16T21:00:00",
+    "to": "2026-06-23T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 11
+    },
+    "stock": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 3
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 4
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "inflow": {
+     "requested": {
+      "value": 0
+     },
+     "approved": {
+      "value": 0
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 0
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "outflow": {
+     "requested": {
+      "value": 0
+     },
+     "approved": {
+      "value": 0
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 0
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "delivered",
+      "to": "returned",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 14
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "requested": {
+        "value": 400
+       },
+       "approved": {
+        "value": 400
+       },
+       "received": {
+        "value": 0
+       },
+       "stored": {
+        "value": 2700
+       },
+       "produced": {
+        "value": 0
+       },
+       "delivered": {
+        "value": 3800
+       },
+       "returned": {
+        "value": 2000
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "received": {
+      "share": {
+       "value": null
+      },
+      "judged": {
+       "value": 0
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   },
+   "supply-places": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "digest": "77b45457b560",
+    "from": "2026-06-16T21:00:00",
+    "to": "2026-06-23T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 11
+    },
+    "stock": {
+     "vendor": {
+      "value": 3
+     },
+     "warehouse": {
+      "value": 3
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 4
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "inflow": {
+     "vendor": {
+      "value": 0
+     },
+     "warehouse": {
+      "value": 0
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "outflow": {
+     "vendor": {
+      "value": 0
+     },
+     "warehouse": {
+      "value": 0
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "customer",
+      "to": "returned",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 14
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "vendor": {
+        "value": 800
+       },
+       "warehouse": {
+        "value": 2700
+       },
+       "factory": {
+        "value": 0
+       },
+       "customer": {
+        "value": 3800
+       },
+       "returned": {
+        "value": 2000
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "warehouse": {
+      "share": {
+       "value": null
+      },
+      "judged": {
+       "value": 0
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  },
+  {
+   "from": "2026-06-23 21:00:00",
+   "to": "2026-06-30 21:00:00",
+   "supply-chain": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "digest": "395c3d32777d",
+    "from": "2026-06-23T21:00:00",
+    "to": "2026-06-30T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 11
+    },
+    "stock": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 2
+     },
+     "produced": {
+      "value": 1
+     },
+     "delivered": {
+      "value": 4
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "inflow": {
+     "requested": {
+      "value": 0
+     },
+     "approved": {
+      "value": 0
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 0
+     },
+     "produced": {
+      "value": 1
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "requested": {
+      "value": 0
+     },
+     "approved": {
+      "value": 0
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 1
+     },
+     "produced": {
+      "value": 0
+     },
+     "delivered": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "stored",
+      "to": "produced",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 14
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "requested": {
+        "value": 400
+       },
+       "approved": {
+        "value": 400
+       },
+       "received": {
+        "value": 0
+       },
+       "stored": {
+        "value": 1800
+       },
+       "produced": {
+        "value": 900
+       },
+       "delivered": {
+        "value": 3800
+       },
+       "returned": {
+        "value": 2000
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "received": {
+      "share": {
+       "value": null
+      },
+      "judged": {
+       "value": 0
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   },
+   "supply-places": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "digest": "77b45457b560",
+    "from": "2026-06-23T21:00:00",
+    "to": "2026-06-30T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 11
+    },
+    "stock": {
+     "vendor": {
+      "value": 3
+     },
+     "warehouse": {
+      "value": 2
+     },
+     "factory": {
+      "value": 1
+     },
+     "customer": {
+      "value": 4
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "inflow": {
+     "vendor": {
+      "value": 0
+     },
+     "warehouse": {
+      "value": 0
+     },
+     "factory": {
+      "value": 1
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "outflow": {
+     "vendor": {
+      "value": 0
+     },
+     "warehouse": {
+      "value": 1
+     },
+     "factory": {
+      "value": 0
+     },
+     "customer": {
+      "value": 0
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "warehouse",
+      "to": "factory",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 21
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "vendor": {
+        "value": 800
+       },
+       "warehouse": {
+        "value": 1800
+       },
+       "factory": {
+        "value": 900
+       },
+       "customer": {
+        "value": 3800
+       },
+       "returned": {
+        "value": 2000
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "warehouse": {
+      "share": {
+       "value": null
+      },
+      "judged": {
+       "value": 0
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  }
+ ],
+ "flows": {
+  "supply-chain": {
+   "look": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "title": {},
+    "dialect": "postgres",
+    "digest": "395c3d32777d",
+    "fit": "exact",
+    "certified": {
+     "by": "ayse",
+     "at": "2026-12-23",
+     "accepted": []
+    },
+    "tables": [
+     "purchase_order",
+     "stock_picking",
+     "stock_move",
+     "mrp_production"
+    ],
+    "positions": {
+     "requested": [
+      0.0,
+      0.0
+     ],
+     "approved": [
+      240.0,
+      0.0
+     ],
+     "received": [
+      480.0,
+      0.0
+     ],
+     "stored": [
+      720.0,
+      0.0
+     ],
+     "produced": [
+      960.0,
+      0.0
+     ],
+     "delivered": [
+      1200.0,
+      0.0
+     ],
+     "returned": [
+      1440.0,
+      0.0
+     ]
+    },
+    "counted_by": {
+     "preset": null,
+     "rules": {
+      "entry": {
+       "value": "first",
+       "from": "default"
+      },
+      "backdated": {
+       "value": "dropped",
+       "from": "default"
+      },
+      "days": {
+       "value": "elapsed",
+       "from": "default"
+      },
+      "due_day": {
+       "value": "start",
+       "from": "default"
+      },
+      "grace_days": {
+       "value": 0,
+       "from": "default"
+      },
+      "shared": {
+       "value": "by_line",
+       "from": "default"
+      }
+     }
+    },
+    "definition": {
+     "follows": "order",
+     "objects": {
+      "order": {
+       "table": "purchase_order",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "state <> 'cancel'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ]
+      },
+      "receipt": {
+       "table": "stock_picking",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "picking_type_code = 'incoming'",
+         "evidence": {
+          "source": "human"
+         }
+        },
+        {
+         "expr": "return_id IS NULL",
+         "evidence": {
+          "source": "human"
+         }
+        },
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "receipt_of_order"
+        ]
+       ]
+      },
+      "move": {
+       "table": "stock_move",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "move_of_receipt",
+         "receipt_of_order"
+        ]
+       ]
+      },
+      "production": {
+       "table": "mrp_production",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "material_of_production",
+         "move_of_receipt",
+         "receipt_of_order"
+        ]
+       ]
+      },
+      "delivery": {
+       "table": "stock_picking",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "picking_type_code = 'outgoing'",
+         "evidence": {
+          "source": "human"
+         }
+        },
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "delivery_of_production",
+         "material_of_production",
+         "move_of_receipt",
+         "receipt_of_order"
+        ],
+        [
+         "delivery_of_order"
+        ]
+       ]
+      },
+      "return": {
+       "table": "stock_picking",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "return_id IS NOT NULL",
+         "evidence": {
+          "source": "human"
+         }
+        },
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "return_of_delivery",
+         "delivery_of_production",
+         "material_of_production",
+         "move_of_receipt",
+         "receipt_of_order"
+        ],
+        [
+         "return_of_delivery",
+         "delivery_of_order"
+        ]
+       ]
+      }
+     },
+     "links": {
+      "receipt_of_order": {
+       "from": "receipt",
+       "to": "order",
+       "match": {
+        "purchase_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "move_of_receipt": {
+       "from": "move",
+       "to": "receipt",
+       "match": {
+        "picking_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "material_of_production": {
+       "from": "move",
+       "to": "production",
+       "match": {
+        "raw_material_production_id": "id"
+       },
+       "share": "product_uom_qty",
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "delivery_of_production": {
+       "from": "delivery",
+       "to": "production",
+       "match": {
+        "production_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "delivery_of_order": {
+       "from": "delivery",
+       "to": "order",
+       "match": {
+        "purchase_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "return_of_delivery": {
+       "from": "return",
+       "to": "delivery",
+       "match": {
+        "return_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      }
+     },
+     "stages": [
+      {
+       "id": "requested",
+       "object": "order",
+       "kind": "milestones",
+       "at": "date_order",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "approved",
+       "object": "order",
+       "kind": "milestones",
+       "at": "date_approve",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "received",
+       "object": "receipt",
+       "kind": "chain",
+       "at": "date_done",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "stored",
+       "object": "move",
+       "kind": "chain",
+       "at": "date",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "produced",
+       "object": "production",
+       "kind": "chain",
+       "at": "date_finished",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "delivered",
+       "object": "delivery",
+       "kind": "chain",
+       "at": "date_done",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "returned",
+       "object": "return",
+       "kind": "chain",
+       "at": "date_done",
+       "evidence": {
+        "source": "human"
+       }
+      }
+     ],
+     "measures": {
+      "amount": {
+       "object": "order",
+       "expr": "amount_total",
+       "unit": "currency"
+      }
+     },
+     "late": [
+      {
+       "stage": "received",
+       "after": [
+        {
+         "object": "order",
+         "column": "date_planned"
+        }
+       ],
+       "evidence": {
+        "source": "human"
+       }
+      }
+     ],
+     "rules": {
+      "entry": "first",
+      "backdated": "dropped",
+      "days": "elapsed",
+      "due_day": "start",
+      "grace_days": 0,
+      "shared": "by_line"
+     }
+    }
+   },
+   "whole": {
+    "database": "tedarik",
+    "name": "supply-chain",
+    "digest": "395c3d32777d",
+    "from": "2026-05-31T21:00:00",
+    "to": "2026-06-30T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 11
+    },
+    "stock": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 0
+     },
+     "stored": {
+      "value": 2
+     },
+     "produced": {
+      "value": 1
+     },
+     "delivered": {
+      "value": 4
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "inflow": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 1
+     },
+     "received": {
+      "value": 2
+     },
+     "stored": {
+      "value": 4
+     },
+     "produced": {
+      "value": 3
+     },
+     "delivered": {
+      "value": 4
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "outflow": {
+     "requested": {
+      "value": 2
+     },
+     "approved": {
+      "value": 2
+     },
+     "received": {
+      "value": 4
+     },
+     "stored": {
+      "value": 3
+     },
+     "produced": {
+      "value": 3
+     },
+     "delivered": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "approved",
+      "to": "received",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 11.604166666666666
+      }
+     },
+     {
+      "from": "approved",
+      "to": "delivered",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 26
+      }
+     },
+     {
+      "from": "stored",
+      "to": "produced",
+      "objects": {
+       "value": 3
+      },
+      "median_days": {
+       "value": 14
+      }
+     },
+     {
+      "from": "produced",
+      "to": "delivered",
+      "objects": {
+       "value": 3
+      },
+      "median_days": {
+       "value": 7
+      }
+     },
+     {
+      "from": "received",
+      "to": "stored",
+      "objects": {
+       "value": 4
+      },
+      "median_days": {
+       "value": 6
+      }
+     },
+     {
+      "from": "delivered",
+      "to": "returned",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 14
+      }
+     },
+     {
+      "from": "requested",
+      "to": "received",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 15
+      }
+     },
+     {
+      "from": "requested",
+      "to": "approved",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 2
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "requested": {
+        "value": 400
+       },
+       "approved": {
+        "value": 400
+       },
+       "received": {
+        "value": 0
+       },
+       "stored": {
+        "value": 1800
+       },
+       "produced": {
+        "value": 900
+       },
+       "delivered": {
+        "value": 3800
+       },
+       "returned": {
+        "value": 2000
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "received": {
+      "share": {
+       "value": 0.5
+      },
+      "judged": {
+       "value": 2
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  },
+  "supply-places": {
+   "look": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "title": {},
+    "dialect": "postgres",
+    "digest": "77b45457b560",
+    "fit": "exact",
+    "certified": {
+     "by": "ayse",
+     "at": "2026-12-23",
+     "accepted": []
+    },
+    "tables": [
+     "purchase_order",
+     "stock_picking",
+     "stock_move",
+     "mrp_production"
+    ],
+    "positions": {
+     "vendor": [
+      0.0,
+      0.0
+     ],
+     "warehouse": [
+      240.0,
+      0.0
+     ],
+     "factory": [
+      480.0,
+      0.0
+     ],
+     "customer": [
+      720.0,
+      0.0
+     ],
+     "returned": [
+      960.0,
+      0.0
+     ]
+    },
+    "counted_by": {
+     "preset": null,
+     "rules": {
+      "entry": {
+       "value": "first",
+       "from": "default"
+      },
+      "backdated": {
+       "value": "dropped",
+       "from": "default"
+      },
+      "days": {
+       "value": "elapsed",
+       "from": "default"
+      },
+      "due_day": {
+       "value": "start",
+       "from": "default"
+      },
+      "grace_days": {
+       "value": 0,
+       "from": "default"
+      },
+      "shared": {
+       "value": "by_line",
+       "from": "default"
+      }
+     }
+    },
+    "definition": {
+     "follows": "order",
+     "objects": {
+      "order": {
+       "table": "purchase_order",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "state <> 'cancel'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ]
+      },
+      "receipt": {
+       "table": "stock_picking",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "picking_type_code = 'incoming'",
+         "evidence": {
+          "source": "human"
+         }
+        },
+        {
+         "expr": "return_id IS NULL",
+         "evidence": {
+          "source": "human"
+         }
+        },
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "receipt_of_order"
+        ]
+       ]
+      },
+      "move": {
+       "table": "stock_move",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "move_of_receipt",
+         "receipt_of_order"
+        ]
+       ]
+      },
+      "production": {
+       "table": "mrp_production",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "material_of_production",
+         "move_of_receipt",
+         "receipt_of_order"
+        ]
+       ]
+      },
+      "delivery": {
+       "table": "stock_picking",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "picking_type_code = 'outgoing'",
+         "evidence": {
+          "source": "human"
+         }
+        },
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "delivery_of_production",
+         "material_of_production",
+         "move_of_receipt",
+         "receipt_of_order"
+        ],
+        [
+         "delivery_of_order"
+        ]
+       ]
+      },
+      "return": {
+       "table": "stock_picking",
+       "key": "id",
+       "counts": [
+        {
+         "expr": "return_id IS NOT NULL",
+         "evidence": {
+          "source": "human"
+         }
+        },
+        {
+         "expr": "state = 'done'",
+         "evidence": {
+          "source": "human"
+         }
+        }
+       ],
+       "via": [
+        [
+         "return_of_delivery",
+         "delivery_of_production",
+         "material_of_production",
+         "move_of_receipt",
+         "receipt_of_order"
+        ],
+        [
+         "return_of_delivery",
+         "delivery_of_order"
+        ]
+       ]
+      }
+     },
+     "links": {
+      "receipt_of_order": {
+       "from": "receipt",
+       "to": "order",
+       "match": {
+        "purchase_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "move_of_receipt": {
+       "from": "move",
+       "to": "receipt",
+       "match": {
+        "picking_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "material_of_production": {
+       "from": "move",
+       "to": "production",
+       "match": {
+        "raw_material_production_id": "id"
+       },
+       "share": "product_uom_qty",
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "delivery_of_production": {
+       "from": "delivery",
+       "to": "production",
+       "match": {
+        "production_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "delivery_of_order": {
+       "from": "delivery",
+       "to": "order",
+       "match": {
+        "purchase_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      },
+      "return_of_delivery": {
+       "from": "return",
+       "to": "delivery",
+       "match": {
+        "return_id": "id"
+       },
+       "evidence": {
+        "source": "schema"
+       }
+      }
+     },
+     "stages": [
+      {
+       "id": "vendor",
+       "object": "order",
+       "kind": "milestones",
+       "at": "date_order",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "warehouse",
+       "object": "receipt",
+       "kind": "chain",
+       "at": "date_done",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "factory",
+       "object": "production",
+       "kind": "chain",
+       "at": "date_finished",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "customer",
+       "object": "delivery",
+       "kind": "chain",
+       "at": "date_done",
+       "evidence": {
+        "source": "human"
+       }
+      },
+      {
+       "id": "returned",
+       "object": "return",
+       "kind": "chain",
+       "at": "date_done",
+       "evidence": {
+        "source": "human"
+       }
+      }
+     ],
+     "measures": {
+      "amount": {
+       "object": "order",
+       "expr": "amount_total",
+       "unit": "currency"
+      }
+     },
+     "late": [
+      {
+       "stage": "warehouse",
+       "after": [
+        {
+         "object": "order",
+         "column": "date_planned"
+        }
+       ],
+       "evidence": {
+        "source": "human"
+       }
+      }
+     ],
+     "rules": {
+      "entry": "first",
+      "backdated": "dropped",
+      "days": "elapsed",
+      "due_day": "start",
+      "grace_days": 0,
+      "shared": "by_line"
+     }
+    }
+   },
+   "whole": {
+    "database": "tedarik",
+    "name": "supply-places",
+    "digest": "77b45457b560",
+    "from": "2026-05-31T21:00:00",
+    "to": "2026-06-30T21:00:00",
+    "least": 1,
+    "counted": {
+     "value": 11
+    },
+    "stock": {
+     "vendor": {
+      "value": 3
+     },
+     "warehouse": {
+      "value": 2
+     },
+     "factory": {
+      "value": 1
+     },
+     "customer": {
+      "value": 4
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "inflow": {
+     "vendor": {
+      "value": 2
+     },
+     "warehouse": {
+      "value": 2
+     },
+     "factory": {
+      "value": 3
+     },
+     "customer": {
+      "value": 4
+     },
+     "returned": {
+      "value": 1
+     }
+    },
+    "outflow": {
+     "vendor": {
+      "value": 3
+     },
+     "warehouse": {
+      "value": 3
+     },
+     "factory": {
+      "value": 3
+     },
+     "customer": {
+      "value": 1
+     },
+     "returned": {
+      "value": 0
+     }
+    },
+    "transitions": [
+     {
+      "from": "warehouse",
+      "to": "factory",
+      "objects": {
+       "value": 3
+      },
+      "median_days": {
+       "value": 21
+      }
+     },
+     {
+      "from": "factory",
+      "to": "customer",
+      "objects": {
+       "value": 3
+      },
+      "median_days": {
+       "value": 7
+      }
+     },
+     {
+      "from": "vendor",
+      "to": "warehouse",
+      "objects": {
+       "value": 2
+      },
+      "median_days": {
+       "value": 14.302083333333332
+      }
+     },
+     {
+      "from": "customer",
+      "to": "returned",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 14
+      }
+     },
+     {
+      "from": "vendor",
+      "to": "customer",
+      "objects": {
+       "value": 1
+      },
+      "median_days": {
+       "value": 28
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "amount": {
+       "vendor": {
+        "value": 800
+       },
+       "warehouse": {
+        "value": 1800
+       },
+       "factory": {
+        "value": 900
+       },
+       "customer": {
+        "value": 3800
+       },
+       "returned": {
+        "value": 2000
+       }
+      },
+      "undated": null
+     }
+    },
+    "late": {
+     "warehouse": {
+      "share": {
+       "value": 0.5
+      },
+      "judged": {
+       "value": 2
+      },
+      "undated": {
+       "value": 0
+      }
+     }
+    },
+    "without": ""
+   }
+  }
+ }
+}

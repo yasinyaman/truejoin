@@ -1,0 +1,9 @@
+# places trial, first run, 2026-12-23, on c8aa34a: two flaws of the trial itself.
+# 1. Y5 compared a median read through the tests' ask(), which rounds to two decimals, with the unrounded one.
+# 2. the added step was called 'placed', a name MySQL's median steps already use: duplicate CTE.
+tedarik: supply-chain, 7 stages in 5 places
+   Y5 NOT THE SAME: days.june: {'warehouse > factory': 21.0, 'factory > customer': 7.0, 'vendor > warehouse': 14.3, 'customer > returned': 14.0, 'vendor > customer': 28.0} against {'factory > customer': 7.0, 'customer > returned': 14.0, 'warehouse > factory': 21.0, 'vendor > customer': 28.0, 'vendor > warehouse': 14.302083333333332}
+   stock {'returned': Decimal('1.00'), 'customer': Decimal('4.00'), 'warehouse': Decimal('2.00'), 'vendor': Decimal('3.00'), 'factory': Decimal('1.00')}
+   moves in may: {'vendor > warehouse': Decimal('4.00'), 'warehouse > factory': Decimal('2.00'), 'factory > customer': Decimal('1.00')}
+   days in may:  {'vendor > warehouse': 23.5, 'warehouse > factory': 17.0, 'factory > customer': 6.0}
+_duckdb.ParserException: Parser Error: Duplicate CTE name "placed"

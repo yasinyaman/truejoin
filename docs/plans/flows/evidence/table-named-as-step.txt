@@ -1,0 +1,14 @@
+# a table called as one of the compiler's steps, on main's package (99f8d1b), 2026-12-23
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/places/step_name.py   (by hand: amount a 1, b 1)
+clinic     amount {'b': 1.0, 'a': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+visits     amount {'b': 2.0, 'a': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+entries    amount {'b': 2.0, 'a': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+documents  amount {'b': 1.0, 'a': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+totals     amount {'a': 1.0, 'b': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+dated      amount {'a': 2.0, 'b': 2.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+firsts     amount {'b': 2.0, 'a': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+kept       amount {'b': 2.0, 'a': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+still_in   amount {'b': 2.0, 'a': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+stands_at  amount {'b': 2.0, 'a': 1.0}  stock {'a': 1.0, 'b': 1.0}  counted {'': 2.0}
+in_turn    amount {'b': 2.0, 'a': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}
+moves      amount {'b': 1.0, 'a': 1.0}  stock {'b': 1.0, 'a': 1.0}  counted {'': 2.0}

@@ -1,0 +1,30 @@
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/history/trial.py
+# 2026-12-23, on 4099054 (the package unchanged), PostgreSQL 16 on 127.0.0.1:5544, two cores, nothing else running; started 16:15 UTC
+H5: held (64 compared: two worlds, four dialects, DuckDB)
+
+the grown case: 50000 records, 150000 log rows, PostgreSQL 16
+   first image (30 days, all)    7 statements     7.43 s   (median of 3 after one thrown away)
+   T (all, eight weeks)         56 statements    52.32 s   (median of 3 after one thrown away)
+   O (stock, counted, amount)   24 statements    24.61 s   (median of 3 after one thrown away)
+   O+ (and inflow)              32 statements    32.98 s   (median of 3 after one thrown away)
+   K (three statements)          3 statements     4.64 s   (median of 3 after one thrown away)
+   H4: held (24 compared)
+
+the grown case: 200000 records, 600000 log rows, PostgreSQL 16
+   first image (30 days, all)    7 statements    20.91 s   (median of 3 after one thrown away)
+   T (all, eight weeks)         56 statements   182.04 s   (ONE round, none thrown away)
+   O (stock, counted, amount)   24 statements    86.83 s   (ONE round, none thrown away)
+   O+ (and inflow)              32 statements   107.72 s   (ONE round, none thrown away)
+   K (three statements)          3 statements    12.55 s   (median of 3 after one thrown away)
+   H4: held (24 compared)
+
+thresholds
+   H1 (first image at 50,000 within 2 s): NOT HELD (7.43 s)
+   H2 (T (all, eight weeks): 3 s at 50,000, 10 s at 200,000): NOT HELD (52.32 s, 182.04 s)
+   H2 (O (stock, counted, amount): 3 s at 50,000, 10 s at 200,000): NOT HELD (24.61 s, 86.83 s)
+   H2 (O+ (and inflow): 3 s at 50,000, 10 s at 200,000): NOT HELD (32.98 s, 107.72 s)
+   H2 (K (three statements): 3 s at 50,000, 10 s at 200,000): NOT HELD (4.64 s, 12.55 s)
+   H3 (K at most half of T): held (0.089 of T at 50,000)
+   H4 (K's figures are T's): held
+   H5 (four dialects, two worlds): held
+# ended 16:34 UTC

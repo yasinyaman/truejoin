@@ -1,0 +1,2495 @@
+{
+ "tedarik": {
+  "look": {
+   "database": "tedarik",
+   "name": "supply-chain",
+   "title": {},
+   "dialect": "postgres",
+   "digest": "395c3d32777d",
+   "fit": "exact",
+   "certified": {
+    "by": "ayse",
+    "at": "2026-12-23",
+    "accepted": []
+   },
+   "tables": [
+    "purchase_order",
+    "stock_picking",
+    "stock_move",
+    "mrp_production"
+   ],
+   "positions": {
+    "requested": [
+     0.0,
+     0.0
+    ],
+    "approved": [
+     240.0,
+     0.0
+    ],
+    "received": [
+     480.0,
+     0.0
+    ],
+    "stored": [
+     720.0,
+     0.0
+    ],
+    "produced": [
+     960.0,
+     0.0
+    ],
+    "delivered": [
+     1200.0,
+     0.0
+    ],
+    "returned": [
+     1440.0,
+     0.0
+    ]
+   },
+   "counted_by": {
+    "preset": null,
+    "rules": {
+     "entry": {
+      "value": "first",
+      "from": "default"
+     },
+     "backdated": {
+      "value": "dropped",
+      "from": "default"
+     },
+     "days": {
+      "value": "elapsed",
+      "from": "default"
+     },
+     "due_day": {
+      "value": "start",
+      "from": "default"
+     },
+     "grace_days": {
+      "value": 0,
+      "from": "default"
+     },
+     "shared": {
+      "value": "by_line",
+      "from": "default"
+     }
+    }
+   },
+   "definition": {
+    "follows": "order",
+    "objects": {
+     "order": {
+      "table": "purchase_order",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "state <> 'cancel'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ]
+     },
+     "receipt": {
+      "table": "stock_picking",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "picking_type_code = 'incoming'",
+        "evidence": {
+         "source": "human"
+        }
+       },
+       {
+        "expr": "return_id IS NULL",
+        "evidence": {
+         "source": "human"
+        }
+       },
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "receipt_of_order"
+       ]
+      ]
+     },
+     "move": {
+      "table": "stock_move",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "move_of_receipt",
+        "receipt_of_order"
+       ]
+      ]
+     },
+     "production": {
+      "table": "mrp_production",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "material_of_production",
+        "move_of_receipt",
+        "receipt_of_order"
+       ]
+      ]
+     },
+     "delivery": {
+      "table": "stock_picking",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "picking_type_code = 'outgoing'",
+        "evidence": {
+         "source": "human"
+        }
+       },
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "delivery_of_production",
+        "material_of_production",
+        "move_of_receipt",
+        "receipt_of_order"
+       ],
+       [
+        "delivery_of_order"
+       ]
+      ]
+     },
+     "return": {
+      "table": "stock_picking",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "return_id IS NOT NULL",
+        "evidence": {
+         "source": "human"
+        }
+       },
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "return_of_delivery",
+        "delivery_of_production",
+        "material_of_production",
+        "move_of_receipt",
+        "receipt_of_order"
+       ],
+       [
+        "return_of_delivery",
+        "delivery_of_order"
+       ]
+      ]
+     }
+    },
+    "links": {
+     "receipt_of_order": {
+      "from": "receipt",
+      "to": "order",
+      "match": {
+       "purchase_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "move_of_receipt": {
+      "from": "move",
+      "to": "receipt",
+      "match": {
+       "picking_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "material_of_production": {
+      "from": "move",
+      "to": "production",
+      "match": {
+       "raw_material_production_id": "id"
+      },
+      "share": "product_uom_qty",
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "delivery_of_production": {
+      "from": "delivery",
+      "to": "production",
+      "match": {
+       "production_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "delivery_of_order": {
+      "from": "delivery",
+      "to": "order",
+      "match": {
+       "purchase_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "return_of_delivery": {
+      "from": "return",
+      "to": "delivery",
+      "match": {
+       "return_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     }
+    },
+    "stages": [
+     {
+      "id": "requested",
+      "object": "order",
+      "kind": "milestones",
+      "at": "date_order",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "approved",
+      "object": "order",
+      "kind": "milestones",
+      "at": "date_approve",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "received",
+      "object": "receipt",
+      "kind": "chain",
+      "at": "date_done",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "stored",
+      "object": "move",
+      "kind": "chain",
+      "at": "date",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "produced",
+      "object": "production",
+      "kind": "chain",
+      "at": "date_finished",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "delivered",
+      "object": "delivery",
+      "kind": "chain",
+      "at": "date_done",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "returned",
+      "object": "return",
+      "kind": "chain",
+      "at": "date_done",
+      "evidence": {
+       "source": "human"
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "object": "order",
+      "expr": "amount_total",
+      "unit": "currency"
+     }
+    },
+    "late": [
+     {
+      "stage": "received",
+      "after": [
+       {
+        "object": "order",
+        "column": "date_planned"
+       }
+      ],
+      "evidence": {
+       "source": "human"
+      }
+     }
+    ],
+    "rules": {
+     "entry": "first",
+     "backdated": "dropped",
+     "days": "elapsed",
+     "due_day": "start",
+     "grace_days": 0,
+     "shared": "by_line"
+    }
+   }
+  },
+  "metrics": {
+   "database": "tedarik",
+   "name": "supply-chain",
+   "digest": "395c3d32777d",
+   "from": "2026-05-31T21:00:00",
+   "to": "2026-06-30T21:00:00",
+   "least": 1,
+   "counted": {
+    "value": 11
+   },
+   "stock": {
+    "requested": {
+     "value": 2
+    },
+    "approved": {
+     "value": 1
+    },
+    "received": {
+     "value": 0
+    },
+    "stored": {
+     "value": 2
+    },
+    "produced": {
+     "value": 1
+    },
+    "delivered": {
+     "value": 4
+    },
+    "returned": {
+     "value": 1
+    }
+   },
+   "inflow": {
+    "requested": {
+     "value": 2
+    },
+    "approved": {
+     "value": 1
+    },
+    "received": {
+     "value": 2
+    },
+    "stored": {
+     "value": 4
+    },
+    "produced": {
+     "value": 3
+    },
+    "delivered": {
+     "value": 4
+    },
+    "returned": {
+     "value": 1
+    }
+   },
+   "outflow": {
+    "requested": {
+     "value": 2
+    },
+    "approved": {
+     "value": 2
+    },
+    "received": {
+     "value": 4
+    },
+    "stored": {
+     "value": 3
+    },
+    "produced": {
+     "value": 3
+    },
+    "delivered": {
+     "value": 1
+    },
+    "returned": {
+     "value": 0
+    }
+   },
+   "transitions": [
+    {
+     "from": "stored",
+     "to": "produced",
+     "objects": {
+      "value": 3
+     },
+     "median_days": {
+      "value": 14
+     }
+    },
+    {
+     "from": "produced",
+     "to": "delivered",
+     "objects": {
+      "value": 3
+     },
+     "median_days": {
+      "value": 7
+     }
+    },
+    {
+     "from": "received",
+     "to": "stored",
+     "objects": {
+      "value": 4
+     },
+     "median_days": {
+      "value": 6
+     }
+    },
+    {
+     "from": "requested",
+     "to": "received",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 15
+     }
+    },
+    {
+     "from": "requested",
+     "to": "approved",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 2
+     }
+    },
+    {
+     "from": "delivered",
+     "to": "returned",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 14
+     }
+    },
+    {
+     "from": "approved",
+     "to": "received",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 11.604166666666666
+     }
+    },
+    {
+     "from": "approved",
+     "to": "delivered",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 26
+     }
+    }
+   ],
+   "measures": {
+    "amount": {
+     "amount": {
+      "requested": {
+       "value": 400
+      },
+      "approved": {
+       "value": 400
+      },
+      "received": {
+       "value": 0
+      },
+      "stored": {
+       "value": 1800
+      },
+      "produced": {
+       "value": 900
+      },
+      "delivered": {
+       "value": 3800
+      },
+      "returned": {
+       "value": 2000
+      }
+     },
+     "undated": null
+    }
+   },
+   "late": {
+    "received": {
+     "share": {
+      "value": 0.5
+     },
+     "judged": {
+      "value": 2
+     },
+     "undated": {
+      "value": 0
+     }
+    }
+   },
+   "without": ""
+  },
+  "moments": {
+   "may_start": "2026-04-30 21:00:00",
+   "june_start": "2026-05-31 21:00:00",
+   "as_of": "2026-06-30 21:00:00"
+  }
+ },
+ "musteri": {
+  "look": {
+   "database": "musteri",
+   "name": "lead-to-payment",
+   "title": {},
+   "dialect": "mysql",
+   "digest": "6d24e73086c0",
+   "fit": "exact",
+   "certified": {
+    "by": "ayse",
+    "at": "2026-12-23",
+    "accepted": []
+   },
+   "tables": [
+    "tabLead",
+    "tabOpportunity",
+    "tabQuotation",
+    "tabSales Order",
+    "tabSales Invoice",
+    "tabPayment Entry",
+    "tabSales Order Item",
+    "tabSales Invoice Item",
+    "tabPayment Entry Reference",
+    "tabVersion"
+   ],
+   "positions": {
+    "new": [
+     0.0,
+     0.0
+    ],
+    "open": [
+     240.0,
+     0.0
+    ],
+    "quoted": [
+     480.0,
+     0.0
+    ],
+    "ordered": [
+     720.0,
+     0.0
+    ],
+    "invoiced": [
+     960.0,
+     0.0
+    ],
+    "paid": [
+     1200.0,
+     0.0
+    ],
+    "lost": [
+     720.0,
+     120.0
+    ],
+    "cancelled": [
+     960.0,
+     120.0
+    ]
+   },
+   "counted_by": {
+    "preset": null,
+    "rules": {
+     "entry": {
+      "value": "first",
+      "from": "default"
+     },
+     "backdated": {
+      "value": "dropped",
+      "from": "default"
+     },
+     "days": {
+      "value": "elapsed",
+      "from": "default"
+     },
+     "due_day": {
+      "value": "start",
+      "from": "default"
+     },
+     "grace_days": {
+      "value": 0,
+      "from": "default"
+     },
+     "shared": {
+      "value": "by_line",
+      "from": "default"
+     }
+    }
+   },
+   "definition": {
+    "follows": "lead",
+    "objects": {
+     "lead": {
+      "table": "tabLead",
+      "key": "name"
+     },
+     "opportunity": {
+      "table": "tabOpportunity",
+      "key": "name",
+      "via": [
+       [
+        "opportunity_of_lead"
+       ]
+      ]
+     },
+     "quotation": {
+      "table": "tabQuotation",
+      "key": "name",
+      "counts": [
+       {
+        "expr": "docstatus = 1",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "quotation_of_opportunity",
+        "opportunity_of_lead"
+       ]
+      ]
+     },
+     "order": {
+      "table": "tabSales Order",
+      "key": "name",
+      "counts": [
+       {
+        "expr": "docstatus IN (1, 2)",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "order_of_quotation",
+        "quotation_of_opportunity",
+        "opportunity_of_lead"
+       ]
+      ]
+     },
+     "invoice": {
+      "table": "tabSales Invoice",
+      "key": "name",
+      "counts": [
+       {
+        "expr": "docstatus = 1",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "invoice_of_order",
+        "order_of_quotation",
+        "quotation_of_opportunity",
+        "opportunity_of_lead"
+       ]
+      ]
+     },
+     "payment": {
+      "table": "tabPayment Entry",
+      "key": "name",
+      "counts": [
+       {
+        "expr": "docstatus = 1",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "payment_of_invoice",
+        "invoice_of_order",
+        "order_of_quotation",
+        "quotation_of_opportunity",
+        "opportunity_of_lead"
+       ]
+      ]
+     }
+    },
+    "links": {
+     "opportunity_of_lead": {
+      "from": "opportunity",
+      "to": "lead",
+      "match": {
+       "party_name": "name"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     },
+     "quotation_of_opportunity": {
+      "from": "quotation",
+      "to": "opportunity",
+      "match": {
+       "opportunity": "name"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     },
+     "order_of_quotation": {
+      "from": "order",
+      "to": "quotation",
+      "through": {
+       "table": "tabSales Order Item",
+       "from": {
+        "parent": "name"
+       },
+       "to": {
+        "prevdoc_docname": "name"
+       },
+       "share": "amount"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     },
+     "invoice_of_order": {
+      "from": "invoice",
+      "to": "order",
+      "through": {
+       "table": "tabSales Invoice Item",
+       "from": {
+        "parent": "name"
+       },
+       "to": {
+        "sales_order": "name"
+       },
+       "share": "amount"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     },
+     "payment_of_invoice": {
+      "from": "payment",
+      "to": "invoice",
+      "through": {
+       "table": "tabPayment Entry Reference",
+       "from": {
+        "parent": "name"
+       },
+       "to": {
+        "reference_name": "name"
+       },
+       "share": "allocated_amount"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     }
+    },
+    "logs": {
+     "opportunity_log": {
+      "table": "tabVersion",
+      "of": "opportunity",
+      "match": {
+       "docname": "name"
+      },
+      "at": "creation",
+      "old": "old_value",
+      "new": "new_value",
+      "counts": [
+       {
+        "expr": "ref_doctype = 'Opportunity'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ]
+     },
+     "order_log": {
+      "table": "tabVersion",
+      "of": "order",
+      "match": {
+       "docname": "name"
+      },
+      "at": "creation",
+      "old": "old_value",
+      "new": "new_value",
+      "counts": [
+       {
+        "expr": "ref_doctype = 'Sales Order'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ]
+     }
+    },
+    "stages": [
+     {
+      "id": "new",
+      "object": "lead",
+      "kind": "milestones",
+      "at": "creation",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "open",
+      "object": "opportunity",
+      "kind": "history",
+      "log": "opportunity_log",
+      "becomes": "Open",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "quoted",
+      "object": "quotation",
+      "kind": "chain",
+      "at": "transaction_date",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "ordered",
+      "object": "order",
+      "kind": "chain",
+      "at": "transaction_date",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "invoiced",
+      "object": "invoice",
+      "kind": "chain",
+      "at": "posting_date",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "paid",
+      "object": "payment",
+      "kind": "chain",
+      "at": "posting_date",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "lost",
+      "object": "opportunity",
+      "kind": "history",
+      "log": "opportunity_log",
+      "becomes": "Lost",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "cancelled",
+      "object": "order",
+      "kind": "history",
+      "log": "order_log",
+      "becomes": "Cancelled",
+      "evidence": {
+       "source": "human"
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "object": "opportunity",
+      "expr": "opportunity_amount",
+      "unit": "currency",
+      "at": [
+       {
+        "object": "lead",
+        "column": "creation"
+       }
+      ]
+     },
+     "billed": {
+      "object": "invoice",
+      "expr": "grand_total",
+      "at": [
+       {
+        "object": "invoice",
+        "column": "posting_date"
+       }
+      ]
+     }
+    },
+    "late": [
+     {
+      "stage": "paid",
+      "after": [
+       {
+        "object": "invoice",
+        "column": "due_date"
+       }
+      ],
+      "evidence": {
+       "source": "human"
+      }
+     }
+    ],
+    "rules": {
+     "entry": "first",
+     "backdated": "dropped",
+     "days": "elapsed",
+     "due_day": "start",
+     "grace_days": 0,
+     "shared": "by_line"
+    }
+   }
+  },
+  "metrics": {
+   "database": "musteri",
+   "name": "lead-to-payment",
+   "digest": "6d24e73086c0",
+   "from": "2026-06-01T00:00:00",
+   "to": "2026-07-01T00:00:00",
+   "least": 1,
+   "counted": {
+    "value": 12
+   },
+   "stock": {
+    "new": {
+     "value": 2
+    },
+    "open": {
+     "value": 1
+    },
+    "quoted": {
+     "value": 1
+    },
+    "ordered": {
+     "value": 1
+    },
+    "invoiced": {
+     "value": 1
+    },
+    "paid": {
+     "value": 3
+    },
+    "lost": {
+     "value": 2
+    },
+    "cancelled": {
+     "value": 1
+    }
+   },
+   "inflow": {
+    "new": {
+     "value": 2
+    },
+    "open": {
+     "value": 2
+    },
+    "quoted": {
+     "value": 3
+    },
+    "ordered": {
+     "value": 2
+    },
+    "invoiced": {
+     "value": 1
+    },
+    "paid": {
+     "value": 1
+    },
+    "lost": {
+     "value": 1
+    },
+    "cancelled": {
+     "value": 1
+    }
+   },
+   "outflow": {
+    "new": {
+     "value": 1
+    },
+    "open": {
+     "value": 4
+    },
+    "quoted": {
+     "value": 2
+    },
+    "ordered": {
+     "value": 2
+    },
+    "invoiced": {
+     "value": 1
+    },
+    "paid": {
+     "value": 0
+    },
+    "lost": {
+     "value": 1
+    },
+    "cancelled": {
+     "value": 0
+    }
+   },
+   "transitions": [
+    {
+     "from": "quoted",
+     "to": "ordered",
+     "objects": {
+      "value": 2
+     },
+     "median_days": {
+      "value": 6.5
+     }
+    },
+    {
+     "from": "new",
+     "to": "open",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 6.041666666666667
+     }
+    },
+    {
+     "from": "ordered",
+     "to": "cancelled",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 16.416666666666668
+     }
+    },
+    {
+     "from": "lost",
+     "to": "open",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 14
+     }
+    },
+    {
+     "from": "open",
+     "to": "quoted",
+     "objects": {
+      "value": 3
+     },
+     "median_days": {
+      "value": 6.583333333333333
+     }
+    },
+    {
+     "from": "ordered",
+     "to": "invoiced",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 14
+     }
+    },
+    {
+     "from": "invoiced",
+     "to": "paid",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 14
+     }
+    },
+    {
+     "from": "open",
+     "to": "lost",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 32
+     }
+    }
+   ],
+   "measures": {
+    "amount": {
+     "amount": {
+      "new": {
+       "value": 0
+      },
+      "open": {
+       "value": 400
+      },
+      "quoted": {
+       "value": 700
+      },
+      "ordered": {
+       "value": 1200
+      },
+      "invoiced": {
+       "value": 900
+      },
+      "paid": {
+       "value": 4500
+      },
+      "lost": {
+       "value": 1100
+      },
+      "cancelled": {
+       "value": 600
+      }
+     },
+     "undated": {
+      "value": 0
+     }
+    },
+    "billed": {
+     "amount": {
+      "new": {
+       "value": 0
+      },
+      "open": {
+       "value": 0
+      },
+      "quoted": {
+       "value": 0
+      },
+      "ordered": {
+       "value": 0
+      },
+      "invoiced": {
+       "value": 900
+      },
+      "paid": {
+       "value": 4500
+      },
+      "lost": {
+       "value": 0
+      },
+      "cancelled": {
+       "value": 0
+      }
+     },
+     "undated": {
+      "value": 0
+     }
+    }
+   },
+   "late": {
+    "paid": {
+     "share": {
+      "value": 0
+     },
+     "judged": {
+      "value": 1
+     },
+     "undated": {
+      "value": 0
+     }
+    }
+   },
+   "without": ""
+  },
+  "moments": {
+   "may_start": "2026-05-01",
+   "june_start": "2026-06-01",
+   "as_of": "2026-07-01"
+  }
+ },
+ "musteri_least5": {
+  "look": {
+   "database": "musteri",
+   "name": "lead-to-payment",
+   "title": {},
+   "dialect": "mysql",
+   "digest": "6d24e73086c0",
+   "fit": "exact",
+   "certified": {
+    "by": "ayse",
+    "at": "2026-12-23",
+    "accepted": []
+   },
+   "tables": [
+    "tabLead",
+    "tabOpportunity",
+    "tabQuotation",
+    "tabSales Order",
+    "tabSales Invoice",
+    "tabPayment Entry",
+    "tabSales Order Item",
+    "tabSales Invoice Item",
+    "tabPayment Entry Reference",
+    "tabVersion"
+   ],
+   "positions": {
+    "new": [
+     0.0,
+     0.0
+    ],
+    "open": [
+     240.0,
+     0.0
+    ],
+    "quoted": [
+     480.0,
+     0.0
+    ],
+    "ordered": [
+     720.0,
+     0.0
+    ],
+    "invoiced": [
+     960.0,
+     0.0
+    ],
+    "paid": [
+     1200.0,
+     0.0
+    ],
+    "lost": [
+     720.0,
+     120.0
+    ],
+    "cancelled": [
+     960.0,
+     120.0
+    ]
+   },
+   "counted_by": {
+    "preset": null,
+    "rules": {
+     "entry": {
+      "value": "first",
+      "from": "default"
+     },
+     "backdated": {
+      "value": "dropped",
+      "from": "default"
+     },
+     "days": {
+      "value": "elapsed",
+      "from": "default"
+     },
+     "due_day": {
+      "value": "start",
+      "from": "default"
+     },
+     "grace_days": {
+      "value": 0,
+      "from": "default"
+     },
+     "shared": {
+      "value": "by_line",
+      "from": "default"
+     }
+    }
+   },
+   "definition": {
+    "follows": "lead",
+    "objects": {
+     "lead": {
+      "table": "tabLead",
+      "key": "name"
+     },
+     "opportunity": {
+      "table": "tabOpportunity",
+      "key": "name",
+      "via": [
+       [
+        "opportunity_of_lead"
+       ]
+      ]
+     },
+     "quotation": {
+      "table": "tabQuotation",
+      "key": "name",
+      "counts": [
+       {
+        "expr": "docstatus = 1",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "quotation_of_opportunity",
+        "opportunity_of_lead"
+       ]
+      ]
+     },
+     "order": {
+      "table": "tabSales Order",
+      "key": "name",
+      "counts": [
+       {
+        "expr": "docstatus IN (1, 2)",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "order_of_quotation",
+        "quotation_of_opportunity",
+        "opportunity_of_lead"
+       ]
+      ]
+     },
+     "invoice": {
+      "table": "tabSales Invoice",
+      "key": "name",
+      "counts": [
+       {
+        "expr": "docstatus = 1",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "invoice_of_order",
+        "order_of_quotation",
+        "quotation_of_opportunity",
+        "opportunity_of_lead"
+       ]
+      ]
+     },
+     "payment": {
+      "table": "tabPayment Entry",
+      "key": "name",
+      "counts": [
+       {
+        "expr": "docstatus = 1",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "payment_of_invoice",
+        "invoice_of_order",
+        "order_of_quotation",
+        "quotation_of_opportunity",
+        "opportunity_of_lead"
+       ]
+      ]
+     }
+    },
+    "links": {
+     "opportunity_of_lead": {
+      "from": "opportunity",
+      "to": "lead",
+      "match": {
+       "party_name": "name"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     },
+     "quotation_of_opportunity": {
+      "from": "quotation",
+      "to": "opportunity",
+      "match": {
+       "opportunity": "name"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     },
+     "order_of_quotation": {
+      "from": "order",
+      "to": "quotation",
+      "through": {
+       "table": "tabSales Order Item",
+       "from": {
+        "parent": "name"
+       },
+       "to": {
+        "prevdoc_docname": "name"
+       },
+       "share": "amount"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     },
+     "invoice_of_order": {
+      "from": "invoice",
+      "to": "order",
+      "through": {
+       "table": "tabSales Invoice Item",
+       "from": {
+        "parent": "name"
+       },
+       "to": {
+        "sales_order": "name"
+       },
+       "share": "amount"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     },
+     "payment_of_invoice": {
+      "from": "payment",
+      "to": "invoice",
+      "through": {
+       "table": "tabPayment Entry Reference",
+       "from": {
+        "parent": "name"
+       },
+       "to": {
+        "reference_name": "name"
+       },
+       "share": "allocated_amount"
+      },
+      "evidence": {
+       "source": "human"
+      }
+     }
+    },
+    "logs": {
+     "opportunity_log": {
+      "table": "tabVersion",
+      "of": "opportunity",
+      "match": {
+       "docname": "name"
+      },
+      "at": "creation",
+      "old": "old_value",
+      "new": "new_value",
+      "counts": [
+       {
+        "expr": "ref_doctype = 'Opportunity'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ]
+     },
+     "order_log": {
+      "table": "tabVersion",
+      "of": "order",
+      "match": {
+       "docname": "name"
+      },
+      "at": "creation",
+      "old": "old_value",
+      "new": "new_value",
+      "counts": [
+       {
+        "expr": "ref_doctype = 'Sales Order'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ]
+     }
+    },
+    "stages": [
+     {
+      "id": "new",
+      "object": "lead",
+      "kind": "milestones",
+      "at": "creation",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "open",
+      "object": "opportunity",
+      "kind": "history",
+      "log": "opportunity_log",
+      "becomes": "Open",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "quoted",
+      "object": "quotation",
+      "kind": "chain",
+      "at": "transaction_date",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "ordered",
+      "object": "order",
+      "kind": "chain",
+      "at": "transaction_date",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "invoiced",
+      "object": "invoice",
+      "kind": "chain",
+      "at": "posting_date",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "paid",
+      "object": "payment",
+      "kind": "chain",
+      "at": "posting_date",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "lost",
+      "object": "opportunity",
+      "kind": "history",
+      "log": "opportunity_log",
+      "becomes": "Lost",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "cancelled",
+      "object": "order",
+      "kind": "history",
+      "log": "order_log",
+      "becomes": "Cancelled",
+      "evidence": {
+       "source": "human"
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "object": "opportunity",
+      "expr": "opportunity_amount",
+      "unit": "currency",
+      "at": [
+       {
+        "object": "lead",
+        "column": "creation"
+       }
+      ]
+     },
+     "billed": {
+      "object": "invoice",
+      "expr": "grand_total",
+      "at": [
+       {
+        "object": "invoice",
+        "column": "posting_date"
+       }
+      ]
+     }
+    },
+    "late": [
+     {
+      "stage": "paid",
+      "after": [
+       {
+        "object": "invoice",
+        "column": "due_date"
+       }
+      ],
+      "evidence": {
+       "source": "human"
+      }
+     }
+    ],
+    "rules": {
+     "entry": "first",
+     "backdated": "dropped",
+     "days": "elapsed",
+     "due_day": "start",
+     "grace_days": 0,
+     "shared": "by_line"
+    }
+   }
+  },
+  "metrics": {
+   "database": "musteri",
+   "name": "lead-to-payment",
+   "digest": "6d24e73086c0",
+   "from": "2026-06-01T00:00:00",
+   "to": "2026-07-01T00:00:00",
+   "least": 5,
+   "counted": {
+    "value": 12
+   },
+   "stock": {
+    "new": {
+     "value": null,
+     "below": 5
+    },
+    "open": {
+     "value": null,
+     "below": 5
+    },
+    "quoted": {
+     "value": null,
+     "below": 5
+    },
+    "ordered": {
+     "value": null,
+     "below": 5
+    },
+    "invoiced": {
+     "value": null,
+     "below": 5
+    },
+    "paid": {
+     "value": null,
+     "below": 5
+    },
+    "lost": {
+     "value": null,
+     "below": 5
+    },
+    "cancelled": {
+     "value": null,
+     "below": 5
+    }
+   },
+   "inflow": {
+    "new": {
+     "value": null,
+     "below": 5
+    },
+    "open": {
+     "value": null,
+     "below": 5
+    },
+    "quoted": {
+     "value": null,
+     "below": 5
+    },
+    "ordered": {
+     "value": null,
+     "below": 5
+    },
+    "invoiced": {
+     "value": null,
+     "below": 5
+    },
+    "paid": {
+     "value": null,
+     "below": 5
+    },
+    "lost": {
+     "value": null,
+     "below": 5
+    },
+    "cancelled": {
+     "value": null,
+     "below": 5
+    }
+   },
+   "outflow": {
+    "new": {
+     "value": null,
+     "below": 5
+    },
+    "open": {
+     "value": null,
+     "below": 5
+    },
+    "quoted": {
+     "value": null,
+     "below": 5
+    },
+    "ordered": {
+     "value": null,
+     "below": 5
+    },
+    "invoiced": {
+     "value": null,
+     "below": 5
+    },
+    "paid": {
+     "value": 0
+    },
+    "lost": {
+     "value": null,
+     "below": 5
+    },
+    "cancelled": {
+     "value": 0
+    }
+   },
+   "transitions": [
+    {
+     "from": "quoted",
+     "to": "ordered",
+     "objects": {
+      "value": null,
+      "below": 5
+     },
+     "median_days": {
+      "value": null,
+      "below": 5
+     }
+    },
+    {
+     "from": "new",
+     "to": "open",
+     "objects": {
+      "value": null,
+      "below": 5
+     },
+     "median_days": {
+      "value": null,
+      "below": 5
+     }
+    },
+    {
+     "from": "ordered",
+     "to": "cancelled",
+     "objects": {
+      "value": null,
+      "below": 5
+     },
+     "median_days": {
+      "value": null,
+      "below": 5
+     }
+    },
+    {
+     "from": "lost",
+     "to": "open",
+     "objects": {
+      "value": null,
+      "below": 5
+     },
+     "median_days": {
+      "value": null,
+      "below": 5
+     }
+    },
+    {
+     "from": "open",
+     "to": "quoted",
+     "objects": {
+      "value": null,
+      "below": 5
+     },
+     "median_days": {
+      "value": null,
+      "below": 5
+     }
+    },
+    {
+     "from": "ordered",
+     "to": "invoiced",
+     "objects": {
+      "value": null,
+      "below": 5
+     },
+     "median_days": {
+      "value": null,
+      "below": 5
+     }
+    },
+    {
+     "from": "invoiced",
+     "to": "paid",
+     "objects": {
+      "value": null,
+      "below": 5
+     },
+     "median_days": {
+      "value": null,
+      "below": 5
+     }
+    },
+    {
+     "from": "open",
+     "to": "lost",
+     "objects": {
+      "value": null,
+      "below": 5
+     },
+     "median_days": {
+      "value": null,
+      "below": 5
+     }
+    }
+   ],
+   "measures": {
+    "amount": {
+     "amount": {
+      "new": {
+       "value": 0
+      },
+      "open": {
+       "value": null,
+       "below": 5
+      },
+      "quoted": {
+       "value": null,
+       "below": 5
+      },
+      "ordered": {
+       "value": null,
+       "below": 5
+      },
+      "invoiced": {
+       "value": null,
+       "below": 5
+      },
+      "paid": {
+       "value": null,
+       "below": 5
+      },
+      "lost": {
+       "value": null,
+       "below": 5
+      },
+      "cancelled": {
+       "value": null,
+       "below": 5
+      }
+     },
+     "undated": {
+      "value": 0
+     }
+    },
+    "billed": {
+     "amount": {
+      "new": {
+       "value": 0
+      },
+      "open": {
+       "value": 0
+      },
+      "quoted": {
+       "value": 0
+      },
+      "ordered": {
+       "value": 0
+      },
+      "invoiced": {
+       "value": null,
+       "below": 5
+      },
+      "paid": {
+       "value": null,
+       "below": 5
+      },
+      "lost": {
+       "value": 0
+      },
+      "cancelled": {
+       "value": 0
+      }
+     },
+     "undated": {
+      "value": 0
+     }
+    }
+   },
+   "late": {
+    "paid": {
+     "share": {
+      "value": null,
+      "below": 5
+     },
+     "judged": {
+      "value": null,
+      "below": 5
+     },
+     "undated": {
+      "value": 0
+     }
+    }
+   },
+   "without": ""
+  },
+  "moments": {
+   "may_start": "2026-05-01",
+   "june_start": "2026-06-01",
+   "as_of": "2026-07-01"
+  }
+ },
+ "tedarik_places": {
+  "look": {
+   "database": "tedarik",
+   "name": "supply-places",
+   "title": {},
+   "dialect": "postgres",
+   "digest": "77b45457b560",
+   "fit": "exact",
+   "certified": {
+    "by": "ayse",
+    "at": "2026-12-23",
+    "accepted": []
+   },
+   "tables": [
+    "purchase_order",
+    "stock_picking",
+    "stock_move",
+    "mrp_production"
+   ],
+   "positions": {
+    "vendor": [
+     0.0,
+     0.0
+    ],
+    "warehouse": [
+     240.0,
+     0.0
+    ],
+    "factory": [
+     480.0,
+     0.0
+    ],
+    "customer": [
+     720.0,
+     0.0
+    ],
+    "returned": [
+     960.0,
+     0.0
+    ]
+   },
+   "counted_by": {
+    "preset": null,
+    "rules": {
+     "entry": {
+      "value": "first",
+      "from": "default"
+     },
+     "backdated": {
+      "value": "dropped",
+      "from": "default"
+     },
+     "days": {
+      "value": "elapsed",
+      "from": "default"
+     },
+     "due_day": {
+      "value": "start",
+      "from": "default"
+     },
+     "grace_days": {
+      "value": 0,
+      "from": "default"
+     },
+     "shared": {
+      "value": "by_line",
+      "from": "default"
+     }
+    }
+   },
+   "definition": {
+    "follows": "order",
+    "objects": {
+     "order": {
+      "table": "purchase_order",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "state <> 'cancel'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ]
+     },
+     "receipt": {
+      "table": "stock_picking",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "picking_type_code = 'incoming'",
+        "evidence": {
+         "source": "human"
+        }
+       },
+       {
+        "expr": "return_id IS NULL",
+        "evidence": {
+         "source": "human"
+        }
+       },
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "receipt_of_order"
+       ]
+      ]
+     },
+     "move": {
+      "table": "stock_move",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "move_of_receipt",
+        "receipt_of_order"
+       ]
+      ]
+     },
+     "production": {
+      "table": "mrp_production",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "material_of_production",
+        "move_of_receipt",
+        "receipt_of_order"
+       ]
+      ]
+     },
+     "delivery": {
+      "table": "stock_picking",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "picking_type_code = 'outgoing'",
+        "evidence": {
+         "source": "human"
+        }
+       },
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "delivery_of_production",
+        "material_of_production",
+        "move_of_receipt",
+        "receipt_of_order"
+       ],
+       [
+        "delivery_of_order"
+       ]
+      ]
+     },
+     "return": {
+      "table": "stock_picking",
+      "key": "id",
+      "counts": [
+       {
+        "expr": "return_id IS NOT NULL",
+        "evidence": {
+         "source": "human"
+        }
+       },
+       {
+        "expr": "state = 'done'",
+        "evidence": {
+         "source": "human"
+        }
+       }
+      ],
+      "via": [
+       [
+        "return_of_delivery",
+        "delivery_of_production",
+        "material_of_production",
+        "move_of_receipt",
+        "receipt_of_order"
+       ],
+       [
+        "return_of_delivery",
+        "delivery_of_order"
+       ]
+      ]
+     }
+    },
+    "links": {
+     "receipt_of_order": {
+      "from": "receipt",
+      "to": "order",
+      "match": {
+       "purchase_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "move_of_receipt": {
+      "from": "move",
+      "to": "receipt",
+      "match": {
+       "picking_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "material_of_production": {
+      "from": "move",
+      "to": "production",
+      "match": {
+       "raw_material_production_id": "id"
+      },
+      "share": "product_uom_qty",
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "delivery_of_production": {
+      "from": "delivery",
+      "to": "production",
+      "match": {
+       "production_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "delivery_of_order": {
+      "from": "delivery",
+      "to": "order",
+      "match": {
+       "purchase_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     },
+     "return_of_delivery": {
+      "from": "return",
+      "to": "delivery",
+      "match": {
+       "return_id": "id"
+      },
+      "evidence": {
+       "source": "schema"
+      }
+     }
+    },
+    "stages": [
+     {
+      "id": "vendor",
+      "object": "order",
+      "kind": "milestones",
+      "at": "date_order",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "warehouse",
+      "object": "receipt",
+      "kind": "chain",
+      "at": "date_done",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "factory",
+      "object": "production",
+      "kind": "chain",
+      "at": "date_finished",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "customer",
+      "object": "delivery",
+      "kind": "chain",
+      "at": "date_done",
+      "evidence": {
+       "source": "human"
+      }
+     },
+     {
+      "id": "returned",
+      "object": "return",
+      "kind": "chain",
+      "at": "date_done",
+      "evidence": {
+       "source": "human"
+      }
+     }
+    ],
+    "measures": {
+     "amount": {
+      "object": "order",
+      "expr": "amount_total",
+      "unit": "currency"
+     }
+    },
+    "late": [
+     {
+      "stage": "warehouse",
+      "after": [
+       {
+        "object": "order",
+        "column": "date_planned"
+       }
+      ],
+      "evidence": {
+       "source": "human"
+      }
+     }
+    ],
+    "rules": {
+     "entry": "first",
+     "backdated": "dropped",
+     "days": "elapsed",
+     "due_day": "start",
+     "grace_days": 0,
+     "shared": "by_line"
+    }
+   }
+  },
+  "metrics": {
+   "database": "tedarik",
+   "name": "supply-places",
+   "digest": "77b45457b560",
+   "from": "2026-05-31T21:00:00",
+   "to": "2026-06-30T21:00:00",
+   "least": 1,
+   "counted": {
+    "value": 11
+   },
+   "stock": {
+    "vendor": {
+     "value": 3
+    },
+    "warehouse": {
+     "value": 2
+    },
+    "factory": {
+     "value": 1
+    },
+    "customer": {
+     "value": 4
+    },
+    "returned": {
+     "value": 1
+    }
+   },
+   "inflow": {
+    "vendor": {
+     "value": 2
+    },
+    "warehouse": {
+     "value": 2
+    },
+    "factory": {
+     "value": 3
+    },
+    "customer": {
+     "value": 4
+    },
+    "returned": {
+     "value": 1
+    }
+   },
+   "outflow": {
+    "vendor": {
+     "value": 3
+    },
+    "warehouse": {
+     "value": 3
+    },
+    "factory": {
+     "value": 3
+    },
+    "customer": {
+     "value": 1
+    },
+    "returned": {
+     "value": 0
+    }
+   },
+   "transitions": [
+    {
+     "from": "warehouse",
+     "to": "factory",
+     "objects": {
+      "value": 3
+     },
+     "median_days": {
+      "value": 21
+     }
+    },
+    {
+     "from": "factory",
+     "to": "customer",
+     "objects": {
+      "value": 3
+     },
+     "median_days": {
+      "value": 7
+     }
+    },
+    {
+     "from": "vendor",
+     "to": "warehouse",
+     "objects": {
+      "value": 2
+     },
+     "median_days": {
+      "value": 14.302083333333332
+     }
+    },
+    {
+     "from": "vendor",
+     "to": "customer",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 28
+     }
+    },
+    {
+     "from": "customer",
+     "to": "returned",
+     "objects": {
+      "value": 1
+     },
+     "median_days": {
+      "value": 14
+     }
+    }
+   ],
+   "measures": {
+    "amount": {
+     "amount": {
+      "vendor": {
+       "value": 800
+      },
+      "warehouse": {
+       "value": 1800
+      },
+      "factory": {
+       "value": 900
+      },
+      "customer": {
+       "value": 3800
+      },
+      "returned": {
+       "value": 2000
+      }
+     },
+     "undated": null
+    }
+   },
+   "late": {
+    "warehouse": {
+     "share": {
+      "value": 0.5
+     },
+     "judged": {
+      "value": 2
+     },
+     "undated": {
+      "value": 0
+     }
+    }
+   },
+   "without": ""
+  },
+  "moments": {
+   "may_start": "2026-04-30 21:00:00",
+   "june_start": "2026-05-31 21:00:00",
+   "as_of": "2026-06-30 21:00:00"
+  }
+ }
+}

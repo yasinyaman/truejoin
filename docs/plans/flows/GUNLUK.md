@@ -4,7 +4,11 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `docs/phase-a1t-report` | A1T faz sonu raporu (kural 12): `evidence/phase-a1t.md` | PR açık |
+| `fix/flow-table-named-as-step` | Adım adını taşıyan tablo reddedilir (yanlış tutar veriyordu) | PR #45 açık |
+| `feat/a2.1a-places` | A2.1a: yerler (aşamaya `place`, `by=place`) | PR #44 açık (PR #43'ün üstünde) |
+| `fix/flow-transitions-order` | Geçişler tanımın sırasıyla | PR #43 açık |
+| `design/a2.0-flow-screen` | A2.0: pano tasarımı (onaylandı) ve istediklerinin denemeleri (yerler, geçmiş, tek ifade) | PR #42 açık |
+| `docs/phase-a1t-report` | A1T faz sonu raporu (kural 12): `evidence/phase-a1t.md` | `main`'de (PR #41) |
 | `fix/preset-files-hardening` | A1T faz sonu incelemesi: bozuk, büyük, bağ olan ve iki kez yazılmış dosyalar (P1–P7) | `main`'de (PR #40) |
 | `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | `main`'de (PR #39) |
 | `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | `main`'de (PR #38) |
@@ -29,6 +33,38 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — A2.0: ekranın çizimi (`design/a2.0-flow-screen`)
+
+Düğüm, kenar, kart ve lejant, iki örnek dünyada rotaların verdiği gerçek sayılarla çizildi (ANALIZ §5.6, `spike/design/`, `evidence/design/`): tedarik akışı açık ve koyu temada, müşteri akışı yan şeridi ve geri dönüşüyle, bir de varsayılan en küçük grupla (her sayı eşiğin altında). Ekran kodu yazılmadı; onay bekliyor.
+
+**Çizimde olmayan:** doluluk (rota ortalama stok vermiyor), "Superset'te aç" (A3), zaman denetimi (A2.4), hareket.
+
+**Denenmedi:** 50 aşamalı akış.
+
+**Genel durum panosu (aynı gün, sahibinin isteğiyle: "gösterişli bir pano", doluluk ilk sürümde).** Hareketli tek sayfa: `evidence/design/dashboard.html`. Veri rotalardan, haftada bir çağrıyla (`spike/design/buckets.py`, 18 çağrı); yerler simgeli, aralarında kalınlığı geçen sipariş olan şeritler ve hareket eden noktalar, her yerde son sekiz haftanın bekleyeni ve ortalaması, altta yer × hafta tablosu (zaman denetimi de o), seçili yerin içindeki adımlar. Design Slop Cop (`e2fab6c`): sistemin temasında 14'ün 0'ı; koyu tema zorlanınca "Perma dark", bırakıldı (sayfa sistemi izler). Sayfa kullanılarak denendi (`evidence/design/dashboard-tried.txt`).
+
+**Bulunan:** sonda duran yerde ortalamaya göre doluluk bir şey söylemiyor; `/metrics` geçişleri her çağrıda aynı sırayla vermiyor (sayılar aynı); haftalık seri 18 çağrı istiyor; özetle ayrıntıyı bugün yalnız betik birbirine bağlıyor.
+
+**Sahibinin kararı (2026-12-23):** pano onaylandı; soyut görünüm B yolu; ortalama çizgisi yalnız bir şeyin çıktığı yerlerde. `TODO.md` A2.0 kapandı, A2.0a (denemeler) ve A2.1a (yapım) eklendi.
+
+**A2.0a denemeleri (aynı gün; eşikler ve elle sayılar ölçümden önce, `c8aa34a` ve `4099054`):**
+
+- **Yerler** (`spike/places/`): eklenen bir adımla yerin sayıları aşamalarınkinin toplamı, ortanca gün bağımsız okunanla aynı, elle sayılar dört lehçede ve gerçek PostgreSQL'de aynı, yer verilmeyince SQL bayt bayt aynı, süre 1,07 kat. Dört lehçe eşiği yazıldığı gibi tutmadı (Oracle'ın gün sayısı DuckDB'de tam güne iniyor; aşamaların kendi sayısı da öyle). A yolunun genel olarak yanlış olduğu görüldü (ilk aşamayı atlayan nesne).
+- **Geçmiş** (`spike/history/`): eşikler tutmadı. İlk görüntü 50.000 kayıtta 7,4 sn (eşik 2); sekiz hafta en iyi yolla (K: bir ifadede sekiz an) 4,6 sn (eşik 3). Süreyi ifade sayısı belirliyor. Sıradaki deneme: bütün sayılar tek ifadede.
+- **Tek ifade** (`spike/single/`, eşikler `2380593`): bütün sayılar adımları paylaşan tek ifadede. Dört eşik tuttu: ilk görüntü 50.000 kayıtta 7,2 sn yerine 1,5 sn; sekiz hafta 1,9 sn. Sayılar aynı. Yalnız PostgreSQL'de ölçüldü; "bir sayıya bir ifade" kuralını değiştirir, sahibin onayını ister.
+- **Geçişlerin sırası:** `fix/flow-transitions-order` (PR #43), önce başarısız olan iki testle; sıra tanımın sırası. Haftalık döküm düzeltilmiş kodda iki kez koşuldu: bayt bayt aynı.
+
+**A2.1a, yerlerin yapımı (aynı gün; `feat/a2.1a-places`, PR #44, PR #43'ün üstünde).** Denemenin adımı derleyiciye girdi (`stage_entries`, `in_place`, `place_turns`, `entries`); `late` aşamanın sayısı olarak kaldı. `GET …/flows/{ad}/metrics?by=place`, `GET …/flows/{ad}` yerleri söyler; `flow check`, `certify`, `show` da. Yer söylemeyen tanımın özeti, dosyası ve ifadeleri bayt bayt aynı. Yapımın seçimleri: yerin adı hiçbir aşamanın adı olamaz (yeri olmayan aşama kendi adıyla yerdir); yalnız bugünü tutan akışta bir yerin iki aşamasında birden duran nesne yerde bir kez sayılır; eklenen adımların adını taşıyan tablo reddedilir.
+
+Kendi girdimle doğruladım (`spike/places/verify_build.py`, `evidence/places-build-verified.txt`: 37 kontrolün 37'si): elle sayılar dört lehçede ve gerçek PostgreSQL'de; iki dünyada dört lehçede yapımın her yer sayısı denemenin adımının verdiğiyle aynı; HTTP üzerinden aşama görünümü `main`'in yanıtıyla aynı, `by=place` tedarikte 3, 2, 1, 4, 1.
+
+Koşulmadı: MySQL ve Oracle entegrasyon testleri (Docker yok; Oracle testi bir akışın ifadelerinin gerçek Oracle ile ilk karşılaşması), son küçük düzeltmeden sonra bütün paket, kapsam eşiği: CI koşar.
+
+**Yolda bulunan, `main`'de bugün de olan hata:** derleyicinin kendi adımlarından birinin adını taşıyan tablo (`visits`, `entries`, `dated`, `firsts`, `kept`, `still_in`, `stands_at`, `in_turn`) hata vermeden yanlış tutar veriyor (elle 1, okunan 2). Yeniden ürettim: `spike/places/step_name.py`, `evidence/table-named-as-step.txt`. Düzeltmesi kendi PR'ında, önce başarısız olan testle: `fix/flow-table-named-as-step`.
+
+**Düzeltme (PR #45):** böyle bir tablo artık reddediliyor (21 adım adı; liste yazılan ifadelere iki yoldan bağlı); hiçbir ifade değişmedi. Yeniden üretme betiğim on bir adın on birini reddediyor. **Bedeli ve sahibin kararı:** `documents`, `visits`, `entries`, `moves`, `dates`, `totals`, `limits` olağan tablo adlarıdır ve çıkış yolu yok (akış görünümden okuyamıyor). Kimseyi reddetmeyen çare, adımlara hiçbir tablonun taşımayacağı adlar vermektir: her ifadenin metni değişir, hiçbir sayı değişmez; önce denenir. PR #44 ile ilişkisi: yerlerin üç adımı listeye eklenmeli (ikinci birleşende).
+
 
 ## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
 

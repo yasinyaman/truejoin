@@ -1,0 +1,49 @@
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/places/trial.py
+# 2026-12-23, on c8aa34a (the package unchanged), DuckDB and PostgreSQL 16 on 127.0.0.1:5544, two cores
+tedarik: supply-chain, 7 stages in 5 places
+   stock {'returned': Decimal('1.00'), 'customer': Decimal('4.00'), 'vendor': Decimal('3.00'), 'warehouse': Decimal('2.00'), 'factory': Decimal('1.00')}
+   moves in may: {'vendor > warehouse': Decimal('4.00'), 'warehouse > factory': Decimal('2.00'), 'factory > customer': Decimal('1.00')}
+   days in may:  {'vendor > warehouse': 23.5, 'warehouse > factory': 17.0, 'factory > customer': 6.0}
+   Y7 NOT THE SAME: oracle days.june
+      places: {'vendor > customer': Decimal('28.00'), 'warehouse > factory': Decimal('21.00'), 'factory > customer': Decimal('7.00'), 'vendor > warehouse': Decimal('14.00'), 'customer > returned': Decimal('14.00')}
+      against {'warehouse > factory': Decimal('21.00'), 'factory > customer': Decimal('7.00'), 'vendor > warehouse': Decimal('14.30'), 'customer > returned': Decimal('14.00'), 'vendor > customer': Decimal('28.00')}
+      the stages' own figure differs between the two as well: True
+musteri: lead-to-payment, 8 stages in 5 places
+   stock {'order': Decimal('1.00'), 'offer': Decimal('1.00'), 'lead': Decimal('3.00'), 'cash': Decimal('4.00'), 'gone': Decimal('3.00')}
+   moves in may: {'order > cash': Decimal('3.00'), 'offer > gone': Decimal('1.00'), 'lead > gone': Decimal('1.00'), 'lead > offer': Decimal('3.00'), 'offer > order': Decimal('2.00')}
+   days in may:  {'lead > gone': 17.04, 'offer > gone': 14.42, 'order > cash': 14.0, 'offer > order': 7.0, 'lead > offer': 10.62}
+   Y7 NOT THE SAME: oracle days.may
+      places: {'order > cash': Decimal('14.00'), 'offer > gone': Decimal('14.00'), 'lead > gone': Decimal('17.00'), 'lead > offer': Decimal('11.00'), 'offer > order': Decimal('7.00')}
+      against {'order > cash': Decimal('14.00'), 'offer > gone': Decimal('14.42'), 'lead > gone': Decimal('17.04'), 'lead > offer': Decimal('10.62'), 'offer > order': Decimal('7.00')}
+      the stages' own figure differs between the two as well: True
+   Y7 NOT THE SAME: oracle days.june
+      places: {'order > cash': Decimal('14.00'), 'lead > gone': Decimal('41.00'), 'lead > offer': Decimal('13.00'), 'order > gone': Decimal('16.00'), 'offer > order': Decimal('6.50'), 'gone > lead': Decimal('14.00')}
+      against {'order > cash': Decimal('14.00'), 'lead > gone': Decimal('41.04'), 'lead > offer': Decimal('12.62'), 'order > gone': Decimal('16.42'), 'offer > order': Decimal('6.50'), 'gone > lead': Decimal('14.00')}
+      the stages' own figure differs between the two as well: True
+hand.yaml
+   postgres  as by hand
+   mysql     as by hand
+   tsql      as by hand
+   oracle    as by hand
+   real pg   as by hand
+   way A (not a threshold): stock {'q': 1.0, 'r': 3.0, 'p': 2.0} against {'P': 1.0, 'Q': 2.0, 'R': 3.0} by hand
+tedarik, A against B: 17 of 17 figures the same; differ: none
+
+thresholds
+   Y1: held (12 compared)
+   Y2: held (18 compared)
+   Y3: held (4 compared)
+   Y4: held (8 compared)
+   Y5: held (8 compared)
+   Y6: held (5 compared)
+   Y7: NOT HELD (148 compared)
+   Y8: held (16 compared)
+   counted        stages    924.9 ms   places   1280.6 ms
+   stock          stages   1226.7 ms   places   1321.0 ms
+   inflow         stages   1230.3 ms   places   1298.0 ms
+   outflow        stages   1264.5 ms   places   1326.5 ms
+   transitions    stages   1297.2 ms   places   1244.4 ms
+   amount.worth   stages   1312.0 ms   places   1395.5 ms
+   days           stages   1302.7 ms   places   1386.1 ms
+   all, median of 3: stages 7988 ms, places 8583 ms, 1.07 times
+   Y9: held (at most 1.5 times)

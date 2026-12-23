@@ -1,0 +1,8 @@
+A (coarser definition, read by the product)   B (the seven stages, grouped here)
+stock  {'vendor': 3, 'warehouse': 2, 'factory': 1, 'customer': 4, 'returned': 1} | {'vendor': 3, 'warehouse': 2, 'factory': 1, 'customer': 4, 'returned': 1} | the same: True
+amount {'vendor': 800, 'warehouse': 1800, 'factory': 900, 'customer': 3800, 'returned': 2000} | {'vendor': 800, 'warehouse': 1800, 'factory': 900, 'customer': 3800, 'returned': 2000} | the same: True
+moves between places, A (objects, median days): {('warehouse', 'factory'): (3, 21), ('factory', 'customer'): (3, 7), ('vendor', 'warehouse'): (2, 14.302083333333332), ('customer', 'returned'): (1, 14), ('vendor', 'customer'): (1, 28)}
+moves between places, B (objects only; a median of medians is no median): {('warehouse', 'factory'): 3, ('factory', 'customer'): 3, ('customer', 'returned'): 1, ('vendor', 'warehouse'): 2, ('vendor', 'customer'): 1} | inside a place: 5
+moves, objects the same: True
+late, A: {'warehouse': {'share': {'value': 0.5}, 'judged': {'value': 2}, 'undated': {'value': 0}}} | fine: {'received': {'share': {'value': 0.5}, 'judged': {'value': 2}, 'undated': {'value': 0}}}
+digest of A: 77b45457b560 | stages: ['vendor', 'warehouse', 'factory', 'customer', 'returned'] | positions: {'vendor': [0.0, 0.0], 'warehouse': [240.0, 0.0], 'factory': [480.0, 0.0], 'customer': [720.0, 0.0], 'returned': [960.0, 0.0]}
