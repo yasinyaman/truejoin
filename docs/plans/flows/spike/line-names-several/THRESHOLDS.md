@@ -38,3 +38,39 @@ istediğini ("bir kaydı, onu ayıran şeyle adlandırın") denetler.
 
 V1–V5 tutarsa U1 yapılır. V4 tutmazsa (örnek dünyalardan biri durursa) hiçbiri yapılmaz,
 sahibine sorulur. U2 bu denemede koşulmaz; yapılmadığı ve nedeni yazılır.
+
+## Sonuç (2026-12-23, `trial.py`, çıktı `evidence/line-names-several-trial.txt`)
+
+| Eşik | Sonuç |
+|---|---|
+| V1 | **tuttu**: iki örnekte dört lehçede 2 |
+| V2 | **tuttu**: 1 |
+| V3 | **tuttu**: satırların adlandırmadığı ortak numara ve boş numaralar sayılmadı (1) |
+| V4 | **tuttu, ama boş kümeyle**: iki dünyanın hiçbir akışı bir kaydı anahtarı dışında bir kolonla adlandırmıyor (0 bağ ucu soruldu). Hiçbiri yeni durdurma almaz; sorgunun gerçek bir şemada 1 verdiği bu denemede görülmedi |
+| V5 | **tuttu**: 150.000 sipariş ve 150.000 satırda 0,12 sn (üç koşunun iyisi) |
+
+Karar kuralına göre **U1 yapılır**. U2 koşulmadı: `by_line` akışlarının cümlelerini
+değiştirirdi ve kılavuzda olmayan bir bölme kuralı getirirdi.
+
+İlk koşu (`evidence/line-names-several-trial-first-run.txt`) V5'te denemenin kendi hatasıyla
+durdu: büyütülmüş örneğin ara tablosuna yardımcının beklediği ad (`lines`) verilmemişti.
+V1–V4'ün sonuçları iki koşuda aynı.
+
+Denenmeyen: `match` ile adlandırmada aynı durum (`by_line` iken zaten `WARN`, `equal` iken
+bölünüyor); bağın `from` ucunun anahtar dışı bir kolonla adlandırılması (sorgu iki ucu da
+soruyor, örnekler yalnız `to` ucunu denedi).
+
+## Yapımın eşikleri (yapımdan önce, 2026-12-23)
+
+- **Y1.** Önce başarısız olan test: iki örnekte (tek satır 7; iki satır 7 ve 8) kontrol, dört
+  lehçede, `by_line` ve `equal` için **durdurur** ve bağı, nesneyi, "2"yi söyler; bugün geçiyor.
+- **Y2.** `from` ucu için de aynı örnek durdurur; numaralar ayrıyken, ortak numarayı hiçbir
+  satır adlandırmıyorken ve numaralar boşken geçer.
+- **Y3.** Durdurma adıyla kabul edilebilir (`--accept`), kabul kaydedilir; kabul edilmeden
+  onaylanmaz.
+- **Y4.** İki dünyanın akışlarında hiçbir kontrolün dediği değişmez; hiçbir sayı cümlesi ve
+  özet değişmez (yalnız kontrol cümleleri eklenir).
+- **Y5.** Büyütülmüş örnekte kontrolün cümlesi DuckDB'de 2 saniyenin altındadır.
+- **Y6.** Kılavuzdaki uyarı ("no check says so") yapılanı söyleyecek biçimde değişir; kontrol
+  listesi, CHANGELOG ve CLAUDE.md günceldir; belge derlemesi yeşil.
+- **Y7.** Bütün takım, ruff, biçim, mypy yeşil.
