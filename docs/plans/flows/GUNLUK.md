@@ -34,7 +34,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 Kural 12'nin dört parçası `main`, `e5bdc6e` üzerinde yapıldı; rapor `evidence/phase-a1t.md`, kanıt `evidence/phase-a1t/`.
 
-- **Bulundu:** iki güvenlik açığı (konsoldan açılan maskelemenin sessizce kapanması: yeniden başlatmada ve komutlarda), bir orta güvenlik bulgusu (onaylayan kuralları görmüyordu), üç önemli, yedi küçük bulgu, on bir not. İkisi bu fazdan eskiydi.
+- **Bulundu:** iki güvenlik açığı (konsoldan açılan maskelemenin sessizce kapanması: yeniden başlatmada ve komutlarda), bir orta güvenlik bulgusu (onaylayan kuralları görmüyordu), üç önemli, sekiz küçük bulgu, on not, üç tutarsızlık. İkisi bu fazdan eskiydi.
 - **Kapandı:** altı PR, hepsi `main`'de: #35 (`equal` bölmesi), #36 (konsol ayarları bağdaşmazsa açılmama), #37 (onay kurallarını söyler), #38 (komutlar birleşik ayarlarla), #39 (`lines_name_one`), #40 (ön ayar dosyaları). Her birinde eşikler önce yazıldı, test önce başarısız oldu, PR açılmadan önce kendi girdimle yeniden koşuldu.
 - **Kendi hatalarım:** #39'da ölçmeden yazdığım bir eşik (yanlış ucun durdurulması) yapımdan sonra ölçümle düzeltildi; #40'ın ilk yapımı Windows'ta olmayan çağrılara dayanıyordu; bütüne bakıştaki örnek kurulumumda maskeleme kuralı yanlış ada yazılmıştı (W2).
 - **Sahibinin kararını bekleyen:** depo dosyası kaybolunca sunucunun dosyanın ayarlarıyla açılması; `kept` iken `order_holds`'un durdurması (A1T.1'i sıkılaştırdı); dashboards'ın maskelenen çağıranı çağıran bazında reddetmesi.

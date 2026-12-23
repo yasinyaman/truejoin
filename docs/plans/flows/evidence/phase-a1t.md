@@ -2,7 +2,7 @@
 
 Plan kuralı 12 (`CLAUDE.md`, "A phase ends with a check of the whole"). Kontrol edilen: `main`, `e5bdc6e` (PR #34'ün birleşmesi, A1T.2), 2026-12-23. Fazın başladığı commit: `f1ce29e`. Fark: 31 kod dosyası.
 
-Sonuç: **iki güvenlik açığı (maskelemenin sessizce kapanması), bir orta güvenlik bulgusu, üç önemli, yedi küçük bulgu ve on bir not.** İkisi bu fazdan eskiydi ve onarım sırasında çıktı. Kapananlar altı PR'la kapandı (#35–#40); bırakılanlar 6. bölümde, nedenleriyle. Sahibinin kararını bekleyen üç şey 6. bölümün başında.
+Sonuç: **iki güvenlik açığı (maskelemenin sessizce kapanması: G1, G2), bir orta güvenlik bulgusu, üç önemli bulgu (inceleme 1 ve 3, ve inceleyicinin doğrulanan şüphesi), sekiz küçük bulgu, on not ve bütüne bakışta üç tutarsızlık.** G2 ve doğrulanan şüphe bu fazdan eskiydi ve onarımlar sırasında çıktı. Kapananlar altı PR'la kapandı (#35–#40); bırakılanlar 6. bölümde, nedenleriyle. Sahibinin kararını bekleyen üç şey 6. bölümün başında.
 
 ## 1. Entegrasyon
 
@@ -98,7 +98,7 @@ Tutan (ayrıntı `findings.md`): kapalı kümelerin dışında hiçbir değer SQ
 | PR | Ne | Dayanak | Yerelde bütün takım | CI |
 |---|---|---|---|---|
 | #35 | `equal` bağda böler; yarım anahtarlar tek pay | `spike/equal-match/`, `evidence/equal-match-trial.txt`, `-build.txt` | 6701 geçti | 6/6 |
-| #36 | Konsolun ayarları bağdaşmazsa sunucu açılmaz (G1, W1) | `spike/settings-fallback/`, `evidence/settings-fallback-*.txt` | 6842 geçti, kapsam %95,28 | 6/6 |
+| #36 | Konsolun ayarları bağdaşmazsa sunucu açılmaz (G1, W1) | `spike/settings-fallback/`, `evidence/settings-fallback-*.txt` | 6842 geçti, kapsam %95,28 | 6/6 (koşu birleştirmeden sonra bitti) |
 | #37 | Onay kurallarını söyler; `kept` durdurmayı kaldırmaz (ORTA-1, D4) | `spike/certify-rules/`, `evidence/certify-rules-*.txt` | 6705 geçti | 6/6 (koşu birleştirmeden sonra bitti) |
 | #38 | Komutlar birleşik ayarlarla çalışır (G2) | `spike/commands-settings/`, `evidence/commands-settings-*.txt` | 6889 geçti, kapsam %95,34 | 6/6 |
 | #39 | `lines_name_one`: bir satır tek kayıt adlandırır | `spike/line-names-several/`, `evidence/line-names-several-*.txt` | 6837 geçti | 6/6 (koşu birleştirmeden sonra bitti) |
