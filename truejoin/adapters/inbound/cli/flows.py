@@ -40,7 +40,7 @@ from truejoin.domain.flows.checks import CHECKS, SHARES, Shares, blocking
 from truejoin.domain.flows.flow import Flow
 from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import Presets
-from truejoin.domain.flows.rules import counted_by
+from truejoin.domain.flows.rules import counted_by, quoted
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.access import AccessScope
 from truejoin.domain.governance.audit import AuditEvent
@@ -186,6 +186,22 @@ def _plain(text: str) -> str:
     return text if text.isprintable() else ascii(text)
 
 
+def _called(flow: Flow) -> str:
+    """The name a file gives its flow: as it is, or quoted when it holds what is not to be
+    printed as it is."""
+    said = quoted(flow.name)
+    return flow.name if said == f"'{flow.name}'" else said
+
+
+def _say_without(flow: Flow, without: str | None) -> None:
+    """Say when the preset ``flow`` names cannot be used, and that nothing was taken from it."""
+    if without:
+        click.echo(
+            f"  note  its preset {flow.preset} is not used: {without}. The definition says "
+            "every rule itself"
+        )
+
+
 def _say_ruled_otherwise(flows: Flows, flow: Flow) -> None:
     """Say when ``flow`` would be counted by other rules than the certified one of its name.
 
@@ -196,7 +212,7 @@ def _say_ruled_otherwise(flows: Flows, flow: Flow) -> None:
         said = ", ".join(
             f"{name} {now} (certified with {was})" for name, (now, was) in apart.items()
         )
-        click.echo(f"  note  its rules are not those of the certified {flow.name}: {said}")
+        click.echo(f"  note  its rules are not those of the certified {_called(flow)}: {said}")
 
 
 @flow.command()
@@ -215,8 +231,9 @@ def check(ctx: click.Context, database: str, path: Path) -> None:
         found = flows.resolved(flows.read_flow(path.read_text(encoding="utf-8"), str(path)))
         asked = found.flow
         checked = await flows.check(asked, database)
-        click.echo(f"{path}: {asked.name}, {asked.status}, on {database} ({asked.digest})")
+        click.echo(f"{path}: {_called(asked)}, {asked.status}, on {database} ({asked.digest})")
         _say_ruled(flows, found)
+        _say_without(asked, found.without)
         _show(checked)
         _say_ruled_otherwise(flows, asked)
         await _say_masked(container, database, asked)
@@ -258,6 +275,7 @@ def certify(
         # here is what is certified, and the presets are not read a second time.
         click.echo(f"{path}: {_plain(asked.name)}, on {database} ({asked.digest})")
         _say_ruled(flows, found)
+        _say_without(asked, found.without)
         _say_ruled_otherwise(flows, asked)
         who, accepted = by or _login() or "cli", frozenset(accept)
         try:
@@ -376,7 +394,9 @@ def show(ctx: click.Context, name: str) -> None:
     """Print a certified flow as the file it can be certified from again.
 
     Above it, as comments, the rules it is counted by and where each came from when it was
-    certified, the shares its checks went by and the checks that were accepted. A preset it names is not looked at: the flow holds the rules themselves.
+    certified, the shares its checks went by and the checks that were accepted. The file
+    says all six rules itself, so it can be certified again also when the preset it names
+    has changed or is gone; each then came from the definition.
     """
     _, flows = _container(ctx)
     try:

@@ -5,6 +5,7 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
+from truejoin.adapters.outbound.flows.yaml_text import YamlRefused, read_no_key_twice
 from truejoin.domain.flows.flow import Flow, FlowError
 
 
@@ -12,14 +13,17 @@ def read_flow(text: str, source: str = "flow") -> Flow:
     """The flow in ``text``.
 
     A key or a value YAML takes for something else (a bare ``no`` is a
-    boolean) is refused with its place, not guessed at.
+    boolean) is refused with its place, not guessed at; so is a key written
+    twice, of which YAML would take the last.
 
     Raises:
         FlowError: When it is not YAML, not a mapping, or does not hold
             together; ``source`` says which file.
     """
     try:
-        raw: Any = yaml.safe_load(text)
+        raw: Any = read_no_key_twice(text)
+    except YamlRefused as e:
+        raise FlowError(f"{source}: {e}") from None
     except yaml.YAMLError as e:
         raise FlowError(f"{source}: not YAML ({e})") from e
     if not isinstance(raw, dict):

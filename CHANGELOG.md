@@ -98,8 +98,19 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   each resting on one other when it says so (`extends`). A firm's file may not
   take a packaged name. `truejoin flow presets` lists those that can be used,
   with the rules each ends with, and the files that cannot, each with why; one
-  bad file takes no other down. They are read again at each check and
-  certification, and never to read a figure. **Where each rule came from**
+  bad file takes no other down, whatever is in it. A file is read to 64 kB and
+  may use no alias, no merge key and no key twice (a definition that writes a
+  key twice is refused too). A link that does not end in the folder is refused
+  in the same words wherever it leads, and what was judged is what is read:
+  a file swapped for a link in between is not followed on a system with the
+  calls that takes (Linux, macOS), and elsewhere the rest holds.
+  While the package's own folder cannot be read, or holds no preset, no preset
+  can be used. They are
+  read again at each check and certification, and never to read a figure. A
+  definition that says all six rules itself, as `flow show` prints one, is
+  certified again though the preset it names is gone. A kept flow is never
+  replaced by another definition whose short digest is the same, and a kept file
+  that writes a key twice is one that cannot be read. **Where each rule came from**
   (`default`, `preset <name>`, `definition`) is kept with the certified flow,
   outside its digest, printed by `flow check` and `flow show`, and given by
   `GET /flows/{name}` as `counted_by`; for a flow certified before it is said to

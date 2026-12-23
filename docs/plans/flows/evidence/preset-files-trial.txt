@@ -1,0 +1,11 @@
+R1: 20 preset files: 20 read the same, 0 differently, 0 refused (listed above if they are read today)
+R5: the largest is 434 bytes; a twentieth of the cap is 3276
+R2: merge keys, 4 levels, 301 bytes: refused: uses an alias, which a preset may not in 0.000 s
+R2: merge keys, 6 levels, 425 bytes: refused: uses an alias, which a preset may not in 0.000 s
+R2: merge keys, 7 levels, 487 bytes: refused: uses an alias, which a preset may not in 0.000 s
+R2: merge keys, 8 levels, 549 bytes: refused: uses an alias, which a preset may not in 0.000 s
+R2: merge keys, 12 levels, 813 bytes: refused: uses an alias, which a preset may not in 0.000 s
+R2: a file of 300 MB: refused: is larger than 64 kB in 0.000 s
+R3: refused: writes the key 'grace_days' twice
+R4: 9 definitions: 9 the same, 0 differently, 0 refused
+{'R1': 'met', 'R2': 'met', 'R3': 'met', 'R4': 'met', 'R5': 'met'}
