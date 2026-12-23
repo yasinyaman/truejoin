@@ -181,26 +181,23 @@ def order_holds(
     """``dropped``: entered after a further stage, by the day where either keeps only that.
 
     Documents dated the same day are in no wrong order: nothing says which came first.
-    ``kept``: the flow's rules count such entries, so they stop nothing; how many there
-    are is told all the same, because the stages may still be in the wrong order.
+    ``kept``: the flow's rules count such entries. They are graded like the dropped ones, and
+    only the sentence differs: that many of them mean stages in the wrong order whatever the
+    rules do with them, and a rule may come from a preset the certifier did not write.
     """
-    if kept and dropped:
+    outcome = _by_share(Decimal(dropped), Decimal(entries), shares)
+    if dropped and dropped >= shares.stop * entries:
+        outcome = "stop"
+    if not dropped:
+        message = f"No date goes backwards in {entries} entries"
+    elif kept:
         message = (
             f"{dropped} of {entries} entries came after a further stage, and are counted where "
             "their dates put them (rules: backdated: kept)"
         )
-        return CheckResult(
-            "order_holds", "info", message, {"entries": entries, "kept": dropped}, stage
-        )
-    detail = {"entries": entries, "dropped": dropped}
-    outcome = _by_share(Decimal(dropped), Decimal(entries), shares)
-    if dropped and dropped >= shares.stop * entries:
-        outcome = "stop"
-    message = (
-        f"{dropped} of {entries} entries came after a further stage and are not counted"
-        if dropped
-        else f"No date goes backwards in {entries} entries"
-    )
+    else:
+        message = f"{dropped} of {entries} entries came after a further stage and are not counted"
+    detail = {"entries": entries, "kept" if kept and dropped else "dropped": dropped}
     return CheckResult("order_holds", outcome, message, detail, stage)
 
 

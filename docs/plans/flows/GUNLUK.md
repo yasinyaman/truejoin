@@ -5,8 +5,10 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | Dal | Görev | Durum |
 |---|---|---|
 | `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | PR açık |
-| `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | PR açık |
-| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | PR açık |
+| `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | `main`'de (PR #35) |
+| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | `main`'de (PR #34) |
+| `fix/certify-says-its-rules` | A1T faz sonu denetimi: onaylayan hangi kurallarla onayladığını görür; `kept` durdurmayı kaldırmaz | `main`'de (PR #37) |
+| `fix/console-settings-fail-closed` | A1T faz sonu kontrolü: konsolun ayarları dosyayla bağdaşmazsa sunucu açılmaz | `main`'de (PR #36) |
 | `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | `main`'de (PR #33) |
 | `trial/tuning` | A1T.0: ince ayar denemesi (G28) | `main`'de (PR #32); ayar listesi onaylandı (altı ayar) |
 | `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
@@ -50,6 +52,45 @@ Dayandığı deneme `spike/line-names-several/THRESHOLDS.md`, `evidence/line-nam
 - Ölçüm betiğinin siparişleri "sayılır" demiyordu; düzeltmeden sonra kontrol 0 deyince görüldü, betik düzeltilip yeniden ölçüldü.
 
 **Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri; imaj.
+
+## 2026-12-23 — Onaylayan, hangi kurallarla onayladığını görür (`fix/certify-says-its-rules`)
+
+A1T'nin faz sonu güvenlik denetiminin bulgusu. Dayandığı deneme `spike/certify-rules/`, `evidence/certify-rules-trial.txt`; karar M1 ve M2. Kanıt: `evidence/certify-rules-build.txt`.
+
+**Bulgu:** ön ayar, `flow check` ile `flow certify` arasında değişirse onaylayan görmediği kuralları onaylıyordu. `backdated: kept` iken `order_holds` hiçbir şeyi durdurmadığından, ön ayar klasörüne yazabilen biri adıyla kabul edilmesi gereken tek durdurmayı kaldırabiliyordu. Onayın kaydı kuralları da payları da söylemiyordu.
+
+**Ne yapıldı:** `flow certify` bir şey saklamadan önce altı kuralı kaynaklarıyla ve aynı addaki onaylı akıştan farkını yazıyor. `order_holds`, `kept` iken de paylara göre derecelendiriliyor; yalnız cümlesi başka. Onayın neyle geçtiği (ön ayarın adı, varsayılan olmayan kurallar, paylar) akışın yanında `passed_by` altında duruyor, denetim olayında ve `flow show`'da görünüyor. Pay olarak `true` / `false` reddediliyor.
+
+**Sıra:** önce iki test, eski kodda ikisi de düştü; sonra yapım, sonra dokuz körleme: hepsinde en az bir test düştü.
+
+**Verilen kararlar:**
+
+- **Ön ayarlar onayda bir kez okunuyor**: komut, yazdığı çözülmüş akışı onaya veriyor. Yeniden okunsaydı yazılan ile onaylanan yine ayrılabilirdi; her okunuşta değişen bir ön ayarla sınandı.
+- **Paylar varsayılan olsa da akışın yanına yazılıyor**: yoksa "varsayılandı" ile "tutulmamış" ayrılamazdı. Eski akışta "not kept" deniyor.
+- **M2, A1T.1'de yapılanı sıkılaştırır:** bir aşamaya girişlerinin yarısı ya da fazlası daha ileri bir aşamadan sonra gelen `kept` tanımı artık `--accept order_holds` istiyor. Onaylı akışlar onaylı kalıyor.
+
+**Açık kalan:** konsolda önceden `true` diye saklanmış bir pay artık dosyaya uymayan ayar sayılır; ne olacağı `bootstrap.py`'deki ayrı düzeltmenin işi.
+
+## 2026-12-23 — Konsolun ayarları dosyayla bağdaşmayınca (`fix/console-settings-fail-closed`)
+
+Dayandığı deneme `spike/settings-fallback/` (F1), `evidence/settings-fallback-trial.txt`. Kanıt: `evidence/settings-fallback-build.txt`.
+
+**Kusur:** birleşim geçerli değilse sunucu bir günlük satırı yazıp yalnız dosyanın ayarlarıyla açılıyordu; konsolda açılmış maskeleme düşüyor, maskeli kolon ham okunuyordu.
+
+**Ne yapıldı:** `build_container` artık açılmıyor; bağdaşmayan ayarları adıyla, nedenini ve dönüş yolunu söylüyor (dosyaya yazılan yol kilitlenir, dosya karar verir). Adları `SettingsMisfitError` buluyor; sunucu, `config validate` ve bütün komutlar aynı kodu kullanıyor. `truejoin serve` bunu sunucuyu başlatmadan söylüyor: tek satır, çıkış 1.
+
+**Sıra:** önce testler; eski kodda 148 düştü, 35 geçti. Sonra yapım, sonra sekiz körleme: hepsinde en az bir test düştü.
+
+**Yazarken bulunanlar:**
+
+- Çalışan sunucu da aynı yoldan düşüyordu: ayar değişikliği ya da yoklama yeniden kurarken dosyanın ayarlarına geçiyordu. Artık eski kuşak sürüyor.
+- pydantic'in kendi hata metni girdiyi alıntılıyor (D2'de `hash_secret` alanıyla maskeleme bloğu); dökümde bir gizli değer görünebilirdi. Ret, o hatayı taşımadan yükseltiliyor.
+- Başka anahtarla yazılmış depoya `config validate` "valid" diyordu; artık söylüyor.
+- Olmayan bir gizli dosya 26 komutta Python dökümü basıyordu; hepsinde tek satır.
+
+**Açık kaldı:** `serve --transport stdio` ve `pilot`, çağıranın maskesini birleşimden değil dosyadan kuruyor: yalnız konsolda açılmış maskeleme orada uygulanmıyor (denendi, kanıt dosyasında). Bu dalın dışında, ayrı onarım ister.
+
+**Denenmedi:** imaj ve duman testi (Docker yok), gerçek motorlar, çok işçili sunucu, tarayıcıda konsol.
 
 ## 2026-12-23 — A1T faz sonu: `equal` eşleştirme bağında bölüyor (`fix/equal-on-match`)
 

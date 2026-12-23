@@ -529,12 +529,12 @@ async def _checked(case: Mapping[str, Any], **rules: Any) -> Any:
     )
 
 
-async def test_order_holds_stops_nothing_that_is_kept_and_says_how_much_goes_backwards() -> None:
+async def test_order_holds_stops_what_is_kept_as_well_and_says_it_is_counted() -> None:
     case = TOGETHER["ways"]["everything_out_of_order"]
     dropped = (await _checked(case)).of("order_holds", "placed")
     assert (dropped.outcome, dropped.detail) == ("stop", {"entries": 1, "dropped": 1})
     kept = (await _checked(case, backdated="kept")).of("order_holds", "placed")
-    assert (kept.outcome, kept.detail) == ("info", {"entries": 1, "kept": 1})
+    assert (kept.outcome, kept.detail) == ("stop", {"entries": 1, "kept": 1})
     assert "came after a further stage" in kept.message and "backdated: kept" in kept.message
     assert "not counted" not in kept.message
     # Where nothing goes backwards the order does hold, and it was looked at.

@@ -42,9 +42,12 @@ from truejoin.application.settings_service import pruned
 from truejoin.bootstrap import (
     assistant_problem,
     build_container,
+    console_settings_misfit,
+    console_settings_problem,
     load_settings,
     store_key_problems,
 )
+from truejoin.domain.gateway.errors import ConfigurationError
 from truejoin.domain.governance.access import AccessScope
 from truejoin.domain.olap.pilot import parse_questions, render_comparison, render_report, tally
 
@@ -71,6 +74,23 @@ def _load(config_path: str) -> Settings:
         return load_settings(config_path)
     except (OSError, ValueError, yaml.YAMLError) as e:  # pydantic's error is a ValueError
         raise click.ClickException(f"{config_path}: {e}") from e
+
+
+def _servable(config_path: str) -> Settings:
+    """The file's settings, once the console's are known to fit them."""
+    settings = _load(config_path)
+    problem = console_settings_problem(settings)
+    if problem:
+        raise click.ClickException(problem)
+    return settings
+
+
+def _built(settings: Settings) -> Container:
+    """The container over ``settings``; a configuration it refuses is one line, no traceback."""
+    try:
+        return build_container(settings)
+    except ConfigurationError as e:
+        raise click.ClickException(e.message) from e
 
 
 def _refuse_unsafe(settings: Settings, env: RuntimeEnv) -> None:
@@ -110,9 +130,12 @@ def serve(transport: str, config_path: str, host: str | None, port: int | None) 
 
     import uvicorn
 
+    # Said here in one line: from inside the server it would come with a traceback, and a
+    # reloading or multi-worker server would go on waiting for a process that cannot start.
+    settings = _servable(config_path)
     reload = env.app_env == "development"
     workers = env.api_workers if not reload else 1
-    if workers > 1 and _load(config_path).olap.enabled:
+    if workers > 1 and settings.olap.enabled:
         # Each worker would build its own DuckDB, views, cache and rate limits.
         raise click.ClickException(
             f"API_WORKERS={workers}: the analytical engine lives in one process, so "
@@ -166,10 +189,10 @@ def _serve_stdio(config_path: str, env: RuntimeEnv) -> None:
 
     # stdout carries the MCP protocol; every log line must go to stderr.
     setup_logging(level=env.log_level, json_format=env.log_json, stream=sys.stderr)
-    settings = _load(config_path)
+    settings = _servable(config_path)
     _refuse_unsafe(settings, env)
     user = _stdio_user(settings)
-    container = build_container(settings)
+    container = _built(settings)
     if container.olap_factory is None:
         raise click.ClickException("olap.enabled is false: there is nothing to serve over stdio")
     fusion = container.olap_factory(env.app_env)
@@ -208,7 +231,7 @@ def _serve_stdio(config_path: str, env: RuntimeEnv) -> None:
 
 def container_factory(config_path: str) -> Container:
     """Load the config at `config_path` and wire the default adapters."""
-    return build_container(load_settings(config_path))
+    return _built(_load(config_path))
 
 
 catalog = catalog_cli.main
@@ -264,6 +287,10 @@ def validate(config_path: str, production: bool) -> None:
         click.echo(f"Cannot start: {problem}", err=True)
     if problems:
         sys.exit(1)
+    problem = console_settings_problem(settings)
+    if problem:
+        click.echo(f"Cannot start: {problem}", err=True)
+        sys.exit(1)
     unanswered = assistant_problem(settings)
     if unanswered:
         # The server starts all the same, and the assistant's route says this.
@@ -277,7 +304,11 @@ def validate(config_path: str, production: bool) -> None:
 @config_option
 def show(config_path: str) -> None:
     """Print the effective configuration with every secret masked."""
-    dumped = masked(_load(config_path).model_dump(mode="json"))
+    settings = _load(config_path)
+    misfit = console_settings_misfit(settings)
+    if misfit:
+        raise click.ClickException(misfit)
+    dumped = masked(settings.model_dump(mode="json"))
     click.echo(yaml.safe_dump(dumped, sort_keys=False, allow_unicode=True), nl=False)
 
 
@@ -295,7 +326,7 @@ def import_settings(config_path: str, minimal_out: str | None) -> None:
     the file. Until a moved setting is deleted from the file, the file locks it.
     """
     settings = _load(config_path)
-    container = build_container(settings)
+    container = _built(settings)
     service = container.settings_service
     if service is None:
         raise click.ClickException("settings.settings_store.path is not set: there is no store")
@@ -329,9 +360,9 @@ def pilot() -> None:
 @contextmanager
 def _engine(settings: Settings) -> Iterator[tuple[FusionApp, Container]]:
     """The analytical engine with its catalogs, as ``serve`` builds it, closed on the way out."""
+    container = _built(settings)  # first: that the console's settings do not fit is said before all
     if settings.olap.terms != "on":
         raise click.ClickException("olap.terms is off: questions in words need the term layer")
-    container = build_container(settings)
     if container.olap_factory is None:
         raise click.ClickException("olap.enabled is false: there is no engine to ask")
     fusion = container.olap_factory(RuntimeEnv.from_environ().app_env)
