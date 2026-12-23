@@ -192,15 +192,16 @@ class _CheckWriter(FlowWriter):
         """The most records one record of ``start`` leads to by a link.
 
         Of all of them, whether they count or not: a document is divided along
-        all its lines, whatever they lead to.
+        all its lines, whatever they lead to. Where a record names the next ones
+        itself, those that some record names: one nobody names is led to by none.
         """
         link = self._flow.links[step]
         lines = self._lines(link, start)
         if lines is not None:
-            near = [column_of(name, "l") for name in lines.near]
+            near = [column_of(name, "l") for name, _ in lines.near]
             far = [column_of(name, "l") for name in lines.far]
             pairs = exp.select().from_(table_as(lines.table, "l"))
-            pairs = pairs.where(*given_in([*lines.near, *lines.far], "l"))
+            pairs = pairs.where(*given_in([*(name for name, _ in lines.near), *lines.far], "l"))
         else:
             one, other = self._flow.objects[link.from_], self._flow.objects[link.to]
             near, far = [column_of(one.key, "l")], [column_of(other.key, "r")]
