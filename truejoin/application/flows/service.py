@@ -33,7 +33,7 @@ from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusabl
 from truejoin.application.flows.statements import Statements
 from truejoin.application.settings import DatabaseConfig, Settings
 from truejoin.domain.flows.checks import SHARES, CheckReport, CheckResult, Shares, blocking
-from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given
+from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given, in_order
 from truejoin.domain.flows.flow import Flow, FlowError, Layout
 from truejoin.domain.flows.layout import Move, laid_out, placed
 from truejoin.domain.flows.passed import PassedBy
@@ -658,7 +658,8 @@ async def _figures(flow: Flow, ask: _Asking, least: int) -> FlowFigures:
         return FlowFigures(least, counted, stock, without=ask.compiled.without)
     inflow = counts(await ask.by_stage("inflow"))
     outflow = counts(await ask.by_stage("outflow"))
-    moves = await ask.by_move("transitions")
+    made = await ask.by_move("transitions")
+    moves = in_order([stage.id for stage in flow.stages], made)
     days = await ask.by_move("days", "days")
     amounts: dict[str, dict[str, Given]] = {}
     undated: dict[str, Given] = {}
@@ -689,8 +690,8 @@ async def _figures(flow: Flow, ask: _Asking, least: int) -> FlowFigures:
         stock=stock,
         inflow=inflow,
         outflow=outflow,
-        transitions={move: count(made) for move, made in moves.items()},
-        days={move: given(days.get(move), int(made), least) for move, made in moves.items()},
+        transitions={move: count(made[move]) for move in moves},
+        days={move: given(days.get(move), int(made[move]), least) for move in moves},
         amounts=amounts,
         undated=undated,
         late=late,
