@@ -45,6 +45,20 @@ async def checked(flow: Flow, source: Any, timeout: float = 60.0) -> CheckReport
     return await checker.check(flow, source, at=NOW, offset_minutes=180)
 
 
+def numbered() -> tuple[Asked, Flow]:
+    """The customer world, its invoice lines naming an order by a number beside its key.
+
+    As it is written there is nothing to ask ``lines_name_one`` of, and here there is.
+    """
+    asked = Asked(
+        "musteri",
+        "ALTER TABLE `tabSales Order` ADD COLUMN nr VARCHAR(140)",
+        "UPDATE `tabSales Order` SET nr = name",
+    )
+    named = {"sales_order": "nr"}
+    return asked, changed(asked.world.flow, links__invoice_of_order__through__to=named)
+
+
 def questions(flow: Flow, check: str) -> set[str]:
     return {
         query.sql for (name, _), query in compiler.compile(flow).queries.items() if name == check
@@ -53,8 +67,7 @@ def questions(flow: Flow, check: str) -> set[str]:
 
 @pytest.mark.parametrize("check", CHECKS)
 async def test_a_question_that_fails_is_reported_as_failed_and_is_no_pass(check) -> None:
-    asked = Asked("musteri")
-    flow = asked.world.flow
+    asked, flow = numbered()
     right = await checked(flow, asked.database)
     error = RuntimeError("relation \"tabLead\" holds 'Akin'")
     source = Failing(asked.database, questions(flow, check), error)
@@ -82,9 +95,9 @@ async def test_a_question_that_takes_too_long_is_reported_as_failed() -> None:
 @pytest.mark.parametrize("answer", [[], [{"name": "another"}]], ids=["no row", "another's row"])
 async def test_an_answer_that_does_not_say_is_no_pass(check, answer) -> None:
     # The two left out answer with a row for each stage there is something to say of.
-    asked = Asked("musteri")
-    source = Failing(asked.database, questions(asked.world.flow, check), answer)
-    found = await checked(asked.world.flow, source)
+    asked, flow = numbered()
+    source = Failing(asked.database, questions(flow, check), answer)
+    found = await checked(flow, source)
     failed = [r for r in found.results if r.name == check]
     assert failed and all(r.outcome == "stop" for r in failed)
 
@@ -172,6 +185,12 @@ def test_half_of_a_stages_dates_going_backwards_is_a_stop() -> None:
 def test_several_at_once_is_said_before_none() -> None:
     assert checks.stages_cover(3, 1).outcome == "stop"
     assert checks.stages_cover(3, 0).outcome == "warn"
+
+
+def test_a_line_that_names_more_than_one_record_is_a_stop() -> None:
+    assert [checks.lines_name_one("a", "b", most).outcome for most in (0, 1, 2)] == [
+        "pass", "pass", "stop",
+    ]  # fmt: skip
 
 
 def test_no_route_is_said_before_what_does_not_count() -> None:

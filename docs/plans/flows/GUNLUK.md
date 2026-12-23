@@ -4,7 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | PR açık |
+| `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | PR açık |
+| `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | `main`'de (PR #38) |
 | `fix/certify-says-its-rules` | A1T faz sonu denetimi: onaylayan hangi kurallarla onayladığını görür; `kept` durdurmayı kaldırmaz | `main`'de (PR #37) |
 | `fix/console-settings-fail-closed` | A1T faz sonu kontrolü: konsolun ayarları dosyayla bağdaşmazsa sunucu açılmaz | `main`'de (PR #36) |
 | `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | `main`'de (PR #35) |
@@ -26,6 +27,32 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — A1T faz sonu: iki kaydı birden adlandıran satır durduruyor (`fix/line-names-several`)
+
+Dayandığı deneme `spike/line-names-several/THRESHOLDS.md`, `evidence/line-names-several-trial.txt` (U1). Kanıt: `evidence/line-names-several-build.txt`. Dal `fix/equal-on-match`'in üstünde.
+
+**Bulgu:** ara tablonun satırı siparişi numarasıyla adlandırıyor ve numarayı iki sipariş taşıyorsa her biri satırın bütün payını alıyordu (900'ün 1800'ü) ve hiçbir kontrol bir şey demiyordu.
+
+**Ne yapıldı:** on dördüncü kontrol, `lines_name_one`. Sayılara dokunulmadı. Bir yolun `through` ile vardığı nesneyi satırlar anahtarı olmayan kolonlarla adlandırıyorsa, bir satırın sayılan kayıtlardan en çok kaçını adlandırdığı soruluyor; birden çoksa durduruyor, adıyla kabul edilebiliyor.
+
+**Sıra:** önce testler (`520d10d`: 68 düştü), sonra kod (`48c1df8`). Dokuz körlemenin dokuzunda test düştü; ilk turda biri (yalnız ilk kolona bakmak) hiçbirini düşürmedi, teste iki sipariş eklendi.
+
+**Verilen kararlar:**
+
+- **`link_fans`'ın parçası değil, ayrı bir ad:** kabul adla veriliyor; birini kabul eden ötekini de kabul etmiş olmasın.
+- **Soracak şey yoksa sonuç da yok**, günlüğü olmayan akışta `log_orphans`'ın olmaması gibi. İki dünyada durum bu.
+- **Hiçbir yolun yürümediği bağ sorulmuyor.**
+
+**Var olan testlerden değişenler:** "her kontrol dünyalarda soruluyor" diyen test artık bunu ayrı bir akışta arıyor; her kontrolü deneyen iki test, satırları numarayla adlandıran bir müşteri dünyasında koşuyor.
+
+**Aynı gün düzeltildi** (el durumları `3c75b1a`, kod `e1167a2`): ilk yapım doğru sayıları iki yerde durduruyordu.
+
+- Yolun **ayrıldığı** uç da soruluyordu. Y2 bunu istemişti, ama ölçülmemişti: iki ödeme bir numarayı paylaşınca her biri kendi tutarıyla gidiyor, 300'ün 300'ü veriliyor. Artık yalnız **varılan** uç soruluyor.
+- **Sayılmayan** kayıt da sayılıyordu: iptal edilip aynı numarayla yeniden açılan sipariş, 900'ün 900'ü doğru verilirken durduruyordu. Artık yalnız sayılanlar.
+- Ölçüm betiğinin siparişleri "sayılır" demiyordu; düzeltmeden sonra kontrol 0 deyince görüldü, betik düzeltilip yeniden ölçüldü.
+
+**Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri; imaj.
 
 ## 2026-12-23 — Komutlar konsolun ayarlarıyla çalışır (`fix/commands-use-console-settings`)
 
@@ -99,7 +126,7 @@ Dayandığı deneme `spike/equal-match/THRESHOLDS.md`, `evidence/equal-match-tri
 - Denemenin adayı iki yollu belgede yolların sayısını da değiştiriyordu (`_leaves`) ve `routes_reach`'e başka şey söyletiyordu; deneme bunu sormamıştı. Yapımda ikisi de `by_line`'daki gibi.
 - Aday `link_fans`'ı varılan tablodan sayıyordu: hiçbir ödemenin adlandırmadığı bir numara da "çok kayda gidiyor" görünürdü. Belgelerin adlandırdığı sayılıyor.
 
-**Açık, düzeltilmedi:** `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor (900'ün 1800'ü), `equal` ve `by_line` aynı; `link_fans` "en çok 1" diyor, `nobodys` de geçiyor (`spike/equal-match/not_unique.py`). Kılavuza uyarı kondu.
+**Açık, bu dalda düzeltilmedi (sonraki dalda kapandı):** `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor (900'ün 1800'ü), `equal` ve `by_line` aynı; `link_fans` "en çok 1" diyor, `nobodys` de geçiyor (`spike/equal-match/not_unique.py`). Kılavuza uyarı kondu.
 
 **Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri (metinlerini DuckDB okudu); imaj.
 

@@ -50,8 +50,8 @@ measures:
 ```
 
 **Check** asks the database one aggregate question for each thing that may be
-wrong (stages in the wrong order, documents no route leads from, mixed units,
-dates that are missing) and prints what it found, never a row's value. No
+wrong (stages in the wrong order, documents no route leads from, a line that
+names two records, mixed units, dates that are missing) and prints what it found, never a row's value. No
 check sees a condition that was never written: an order that should not count
 moves from stage to stage like any other, and everything still adds up. Read
 the conditions the report lists and ask what is missing from them.
@@ -276,9 +276,24 @@ of the three orders is given the 900, and the amounts add up to more than the
 payments. The `link_fans` check warns of it.
 
 !!! warning "Name a record by what tells it apart"
-    In `through`, the columns that name a record have to be ones no two records
-    share. Where two orders carry the number a line names, each is given the
-    line's whole part, under `by_line` and `equal` alike, and no check says so.
+    Where a payment leads to orders through a table of lines, the columns that
+    name the order have to be ones no two orders that count share. Where two of
+    them carry the number a line names, each is given the line's whole part,
+    under `by_line` and `equal` alike.
+
+    The `lines_name_one` check **stops** such a flow, and says the link, the
+    object and how many records one line names. It is asked of the records a
+    route **arrives at** by a `through`, the `to` end or the `from` end,
+    whichever way the route walks the link, where the lines name them by other
+    than their `key`. Only records that count are counted: an order cancelled and
+    issued again under its number passes, and so does a number two orders share
+    and no line names. The end a route leaves from is not asked: where lines name
+    the payment by a number two payments share, each leads on with its own
+    amount, and nothing is given twice.
+
+    Name the records by their key, or by further columns that tell them apart;
+    or accept what it found by name, `--accept lines_name_one`, which is kept
+    with the certification.
 
 A flow read from today's states has no moments, and no setting changes it.
 

@@ -16,6 +16,7 @@ from sqlglot import exp
 
 from bench.discovery.worlds import ENGINE_OF
 from tests.flows.adapters.test_flow_decisions import billed, deliveries, measuring, on, sharing
+from tests.flows.adapters.test_lines_name_one import BY_NO
 from tests.flows.adapters.test_sqlglot_flow import DIALECTS, FLOWS, Asked, changed
 from tests.flows.support import (
     CHECKS_BY_HAND,
@@ -67,7 +68,11 @@ async def test_every_check_is_asked_of_some_definition() -> None:
     asked = set()
     for name, flow in FLOWS:
         asked |= {check for check, _ in compiler.compile(load_world(name).flows[flow]).queries}
-    assert asked == set(CHECKS)
+    # No line of the worlds names a record by other than its key: there is nothing to ask of it.
+    # test_lines_name_one.py asks it of flows whose lines do.
+    assert asked == set(CHECKS) - {"lines_name_one"}
+    by_number = {check for check, _ in compiler.compile(BY_NO).queries}
+    assert "lines_name_one" in by_number and asked | by_number == set(CHECKS)
 
 
 # -- one mistake planted ---------------------------------------------------------------

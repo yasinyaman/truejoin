@@ -476,6 +476,11 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   (`default`, `preset <name>`, `definition`) is kept beside the flow (`StoredFlow.rules_from`), not in
   it: a definition cannot claim it, and it is no part of the digest. Not kept (`sources` of None) is
   said and never guessed.
+- **A line names one record** (`lines_name_one`, asked where a route arrives, by a `through`, at an
+  object its lines name by other than its key, `checks.named_by_other`; never of the end it leaves
+  from): the figures divide nothing among several, so more than one that counts is a stop, taken
+  only by name. A new check goes in `checks.CHECKS`, the port's list, the
+  checker's `match` and the guide; `--accept` and `blocking` follow from `CHECKS`.
 - **Whoever certifies is told the rules first** (`cli/flows.py::certify`): the six with their sources
   and how they differ from the certified flow of the name, before anything is kept. The presets are
   read once for it: the command hands `Flows.certify` the `Resolved` it printed, never the flow to be
