@@ -295,10 +295,14 @@ def _pairs(link: Link, table_of: Mapping[str, str]) -> Iterator[tuple[str, str, 
 
 @dataclass(frozen=True)
 class _Lines:
-    """The rows a record is divided along: their columns that name it, and the next one."""
+    """The rows a record is divided along: their columns that name it, and the next one.
+
+    ``near`` is pairs, a column of the rows and the record's that it equals: where a record
+    names the next ones itself, two of its columns may name the same one of theirs.
+    """
 
     table: str
-    near: Mapping[str, str]
+    near: tuple[tuple[str, str], ...]
     far: Mapping[str, str]
     share: str | None
 
@@ -549,12 +553,12 @@ class FlowWriter:
                 parts.append(exp.Div(this=self._weight(None, ""), expression=exp.paren(ways)))
             reached = link.to if at == link.from_ else link.from_
             table, new = self._flow.objects[reached].table, f"r{index}"
-            lines = self._lines(link, at)
+            lines = self._divided_by(link, at)
             if lines is None:
                 on = _equal(alias, new, link.match or {})
             else:
                 between = f"t{index}"
-                on = _numbered(between, "near", alias, lines.near.values())
+                on = _numbered(between, "near", alias, [own for _, own in lines.near])
                 query = query.join(
                     self._weighed(lines).subquery(bare_alias(between)),
                     on=exp.and_(*on),
@@ -573,11 +577,29 @@ class FlowWriter:
             near, far = link.through.from_, link.through.to
             if at != link.from_:
                 near, far = far, near
-            return _Lines(link.through.table, near, far, link.through.share)
+            return _Lines(link.through.table, tuple(near.items()), far, link.through.share)
         if at == link.from_:
             return None
         rows = self._flow.objects[link.from_]
-        return _Lines(rows.table, link.match or {}, {rows.key: rows.key}, link.share)
+        match = tuple((link.match or {}).items())
+        return _Lines(rows.table, match, {rows.key: rows.key}, link.share)
+
+    def _divided_by(self, link: Link, at: str) -> _Lines | None:
+        """The lines a record of ``at`` is divided by, or nothing where it is not divided.
+
+        Where it names the next one itself there are none, and each record it names is given
+        the whole. The rules' equal divides it there too: the records it names are its lines.
+        One named by its key is one record, and there is nothing to divide.
+        """
+        lines, match = self._lines(link, at), link.match or {}
+        if lines is not None or self._rules.shared != "equal":
+            return lines
+        named = self._flow.objects[link.to]
+        if named.key in match.values():
+            return None
+        # Two columns of the record may name the same one of the next: both have to hold.
+        near = tuple((theirs, own) for own, theirs in match.items())
+        return _Lines(named.table, near, {named.key: named.key}, None)
 
     def _weighed(self, lines: _Lines) -> exp.Select:
         """Each line, and its part of all the lines of the record it is of.
@@ -592,24 +614,31 @@ class FlowWriter:
             return self._evenly(lines)
         whole = exp.Window(
             this=exp.Sum(this=self._weight(lines.share, "l")),
-            partition_by=[column_of(column, "l") for column in lines.near],
+            partition_by=[column_of(column, "l") for column, _ in lines.near],
         )
         part = exp.Div(
             this=self._weight(lines.share, "l"),
             expression=exp.Nullif(this=whole, expression=exp.Literal.number(0)),
         )
         return exp.select(
-            *(exp.alias_(column_of(c, "l"), f"near_{n}") for n, c in enumerate(lines.near)),
+            *(exp.alias_(column_of(c, "l"), f"near_{n}") for n, (c, _) in enumerate(lines.near)),
             *(exp.alias_(column_of(c, "l"), f"far_{n}") for n, c in enumerate(lines.far)),
             exp.alias_(part, "part"),
         ).from_(table_as(lines.table, "l"))
 
     def _evenly(self, lines: _Lines) -> exp.Select:
-        """Each different record the lines of a record name, and one part of as many."""
-        near = [column_of(column, "l") for column in lines.near]
-        far = [column_of(column, "l") for column in lines.far]
+        """Each different record the lines of a record name, and one part of as many.
+
+        A line names one with every column of its key. The others name none, whatever they
+        hold of a key, and are together one part.
+        """
+        near = [column_of(column, "l") for column, _ in lines.near]
+        far: list[exp.Expr] = [column_of(column, "l") for column in lines.far]
+        if len(far) > 1:
+            whole = exp.and_(*given_in(lines.far, "l"))
+            far = [exp.case().when(whole.copy(), column) for column in far]
         # Counted after the grouping: a row for each pair of records, not for each line.
-        ways = exp.Window(this=exp.Count(this=exp.Star()), partition_by=near)
+        ways = exp.Window(this=exp.Count(this=exp.Star()), partition_by=list(dict.fromkeys(near)))
         pairs = dict.fromkeys([*near, *far])
         return (
             exp.select(
@@ -633,7 +662,7 @@ class FlowWriter:
         if lines is None:
             named = given_in(self._flow.links[step].match or {}, alias)
         else:
-            on = [*_equal("w", alias, lines.near), *given_in(lines.far, "w")]
+            on = [*_equal("w", alias, dict(lines.near)), *given_in(lines.far, "w")]
             any_line = exp.select("1").from_(table_as(lines.table, "w")).where(*on)
             named = [exp.Exists(this=any_line)]
         return exp.paren(

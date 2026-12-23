@@ -1,0 +1,135 @@
+# Whoever certifies is told the rules: the build of M1 and M2. 2026-12-23, branch
+# fix/certify-says-its-rules. The failing test alone: 967d005. The build: 199321e. Thresholds:
+# spike/certify-rules/THRESHOLDS.md (Y1 to Y7). DuckDB behind the product's own container; two cores,
+# shared with other test runs. Every name and value is made up.
+
+## The new tests on the code before the build (967d005)
+uv run --frozen pytest tests/flows/test_certified_by_rules.py -q --no-cov -p no:cacheprovider
+(lines of checks that say ok or info left out)
+>       assert "counted by these rules, from preset acme:" in said.output
+E       AssertionError: assert 'counted by these rules, from preset acme:' in 'Error: the flow could not be written: No space left on device\n'
+E        +  where 'Error: the flow could not be written: No space left on device\n' = <Result SystemExit(1)>.output
+tests/flows/test_certified_by_rules.py:72: AssertionError
+>       assert refused.exit_code == 1, refused.output
+E       AssertionError:   read at 2026-12-23 11:24 by this server's clock, with no offset to the database's (its time zone is not known here)
+E         Certified by ayse: supply-chain (e82ceea4e5d5)
+E         
+E       assert 0 == 1
+E        +  where 0 = <Result okay>.exit_code
+tests/flows/test_certified_by_rules.py:90: AssertionError
+FAILED tests/flows/test_certified_by_rules.py::test_certify_says_the_rules_of_a_preset_changed_since_the_check_before_it_keeps_it
+FAILED tests/flows/test_certified_by_rules.py::test_a_wrong_order_is_not_certified_because_a_preset_says_kept
+2 failed, 2 warnings in 4.63s
+
+## What the commands print and record now (199321e): shares set to 1 / 1, the preset `acme` changed
+## after a first certification from grace_days 2, and the stages written in the wrong order
+$ truejoin flow certify -d tedarik -f flow.yaml --by ayse   (preset: grace_days 2)
+$ ... the preset changed, the stages in the wrong order: certify   (lines of ok/info left out)
+<folder>/flow.yaml: supply-chain, on tedarik (e82ceea4e5d5)
+  counted by these rules, from preset acme:
+    entry: last (preset acme)
+    backdated: kept (preset acme)
+    days: elapsed (default)
+    due_day: start (default)
+    grace_days: 45 (preset acme)
+    shared: by_line (default)
+  checked by shares that are not the default: WARN from 1, STOP from 1 (the default: WARN from 0.2, STOP from 0.5)
+  note  its rules are not those of the certified supply-chain: entry last (certified with first), backdated kept (certified with dropped), grace_days 45 (certified with 2)
+  read at 2026-12-23 11:36 by this server's clock, with no offset to the database's (its time zone is not known here)
+  STOP  order_holds [stored]: 7 of 7 entries came after a further stage, and are counted where their dates put them (rules: backdated: kept)
+  STOP  order_holds [produced]: 5 of 5 entries came after a further stage, and are counted where their dates put them (rules: backdated: kept)
+Not certified: order_holds.
+Fix the definition, or accept by name: --accept order_holds
+exit 1
+$ certify --accept order_holds
+<folder>/flow.yaml: supply-chain, on tedarik (e82ceea4e5d5)
+  counted by these rules, from preset acme:
+    entry: last (preset acme)
+    backdated: kept (preset acme)
+    days: elapsed (default)
+    due_day: start (default)
+    grace_days: 45 (preset acme)
+    shared: by_line (default)
+  checked by shares that are not the default: WARN from 1, STOP from 1 (the default: WARN from 0.2, STOP from 0.5)
+  note  its rules are not those of the certified supply-chain: entry last (certified with first), backdated kept (certified with dropped), grace_days 45 (certified with 2)
+  read at 2026-12-23 11:36 by this server's clock, with no offset to the database's (its time zone is not known here)
+  acpt  order_holds [stored]: 7 of 7 entries came after a further stage, and are counted where their dates put them (rules: backdated: kept)
+  acpt  order_holds [produced]: 5 of 5 entries came after a further stage, and are counted where their dates put them (rules: backdated: kept)
+Certified by ayse: supply-chain (e82ceea4e5d5)
+Replaced: supply-chain (86ff783833c5)
+exit 0
+$ flow show supply-chain, its comments
+# counted by these rules, from preset acme:
+#   entry: last (preset acme)
+#   backdated: kept (preset acme)
+#   days: elapsed (default)
+#   due_day: start (default)
+#   grace_days: 45 (preset acme)
+#   shared: by_line (default)
+# checked by shares that are not the default: WARN from 1, STOP from 1 (the default: WARN from 0.2, STOP from 0.5)
+# accepted by name: order_holds
+audit events:
+{"event": "catalog_change", "at": "2026-12-23T11:36:23.569429+00:00", "action": "create", "database": "tedarik", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "cli:root", "tenant": null, "roles": [], "request_id": "", "status": 200, "row_count": null, "row_filtered": false, "masked_columns": [], "filtered_columns": [], "change": "flow certify 86ff783833c5, preset acme, rules grace_days=2, shares warn=1 stop=1", "restricted": false, "is_write": true, "flow": "supply-chain"}
+{"event": "catalog_change", "at": "2026-12-23T11:36:27.377740+00:00", "action": "update", "database": "tedarik", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "cli:root", "tenant": null, "roles": [], "request_id": "", "status": 200, "row_count": null, "row_filtered": false, "masked_columns": [], "filtered_columns": [], "change": "flow certify e82ceea4e5d5 replacing 86ff783833c5, preset acme, rules entry=last backdated=kept grace_days=45, shares warn=1 stop=1, accepted order_holds", "restricted": false, "is_write": true, "flow": "supply-chain"}
+
+kept file, above the flow:
+format: truejoin-stored-flow/0
+fingerprint:
+  needed: sha256:fc880356bd37f2ada00170edebc3c1b88626e30323b3f4c40c616f150f63c2f4
+  whole: sha256:743d6f549e19a1f46c1b058721f05c88481603cef003b06ab03d06efff929b81
+saved_at: '2026-12-23T11:36:27.327302+00:00'
+rules_from:
+  entry: preset acme
+  backdated: preset acme
+  days: default
+  due_day: default
+  grace_days: preset acme
+  shared: default
+passed_by:
+  preset: acme
+  rules:
+    entry: last
+    backdated: kept
+    grace_days: 45
+  shares:
+    warn_share: 1.0
+    stop_share: 1.0
+
+## The kept file read by the version before (main, e5bdc6e): digest, status, a source
+[('e82ceea4e5d5', 'certified', 'preset acme')]
+
+## Statements and digests: the worlds' three flows, four dialects, no preset and each packaged one,
+## every query of the figures and of the checks; one hash over all texts and digests
+main (e5bdc6e): 848 statements 48 flows cf19c64f0a1c667b7c0326bbf257a36eae594215bb19f40acda6280d55963e4b
+199321e:        848 statements 48 flows cf19c64f0a1c667b7c0326bbf257a36eae594215bb19f40acda6280d55963e4b
+
+## Made blind, one at a time (test_certified_by_rules.py and test_thresholds.py, eight tests of the worlds left out)
+  certify says no rules: 5 failed, 75 passed, 8 deselected, 2 warnings in 20.70s
+  certify says no difference: 1 failed, 79 passed, 8 deselected, 2 warnings in 17.82s
+  the presets are read again to certify: 1 failed, 79 passed, 8 deselected, 2 warnings in 23.42s
+  kept stops nothing: 10 failed, 70 passed, 8 deselected, 2 warnings in 18.57s
+  what it passed by is not kept: 3 failed, 77 passed, 8 deselected, 2 warnings in 26.61s
+  the event does not name it: 1 failed, 79 passed, 8 deselected, 2 warnings in 29.95s
+  the event does not name what was accepted: 1 failed, 79 passed, 8 deselected, 2 warnings in 37.44s
+  the shares used are not the ones kept: 1 failed, 79 passed, 8 deselected, 2 warnings in 24.97s
+  true is a share: 4 failed, 76 passed, 8 deselected, 2 warnings in 28.66s
+
+## The thresholds
+Y1 met. The two tests above failed before and pass now; the first makes keeping fail, so what it
+   reads was printed before anything was kept.
+Y2 met. test_what_it_passed_by_is_kept_recorded_and_shown; the output above. The event holds the rules'
+   values, grace_days and the two shares, and no SQL, path, count or source error.
+Y3 met. Three flows of two worlds under production, retail and services: nine certifications, none
+   with a stop, nothing accepted (test_the_worlds_flows_are_certified_under_each_packaged_preset).
+Y4 met. The hashes above are equal; the digests written in the tests (395c3d32777d, 6d24e73086c0) and
+   the figures by hand pass unchanged.
+Y5 met. true and false refused for both shares in the settings model and with 422 (true) from the
+   console, and true by `truejoin config validate`, each naming the setting; "0.25" as text is
+   0.25 as before.
+Y6 met. docs/docs/flows.md, ADR 18, CHANGELOG.md, CLAUDE.md; `mkdocs build --strict` passes. The
+   console guide says nothing of flows and was not changed.
+Y7 met. `pytest -q --no-cov`: 6705 passed, 11 skipped, 113 deselected (the integration tests), 0 failed,
+   in 36 min 33 s. ruff check, ruff format --check, mypy (320 files) and mkdocs --strict pass.
+
+## Not run
+A real PostgreSQL, MySQL, SQL Server or Oracle; the image; the console in a browser.

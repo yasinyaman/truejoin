@@ -81,7 +81,9 @@ A part equal to the share has passed it. The two are held as a pair,
 makes no draft: a flow certified before stays certified, and the next check or
 certification goes by the new ones, with no restart. The console asks for their
 names to be typed: raised, they let a definition whose stages are in the wrong
-order pass without a word.
+order pass. `flow check` and `flow certify` therefore say the shares when they are
+not the default, and a certification keeps the ones it went by. Each is a number:
+`true` and `false` are refused, in the file and from the console.
 
 ### Masked columns
 
@@ -92,12 +94,31 @@ flow ([Who may read](#who-may-read)). It stops nothing: for those who may see th
 column the flow is as good as any. With masking off, or no approved catalog,
 nothing is said.
 
-**Certify** runs the checks again. A `STOP` keeps the flow from being
+**Certify** first says what is about to be certified, before anything is kept: the
+six rules the flow is counted by with [where each came from](#where-a-rule-came-from),
+and which of them differ from those of the certified flow of the same name. A
+[preset](#presets) may have changed since `flow check`; the presets are read once
+here, so the rules printed are the ones certified.
+
+It then runs the checks again. A `STOP` keeps the flow from being
 certified until it is fixed or accepted by name; a check the database did not
 answer cannot be accepted and has to be asked again. The certified flow is
 kept in `settings.flows.storage_path` (`./data/flows` by default; back it up
 with the rest of `/app/data`), with a place for every stage and a fingerprint
 of the tables it reads. The file you gave is only read.
+
+What the certification passed by is kept beside the flow (`passed_by` in the kept
+file: the preset's name, the rules that are not the default and the two shares),
+outside the definition and its digest, and `flow show` prints it with the checks
+that were accepted by name. The audit event has the same, for what is not the
+default:
+
+```text
+flow certify e82ceea4e5d5, preset acme, rules entry=last backdated=kept grace_days=45, shares warn=1 stop=1, accepted order_holds
+```
+
+For a flow certified before this was kept, `flow show` says that its shares were
+`not kept`.
 
 A name stands for one certified definition: certifying another under the same
 name removes the one before, also when the two were certified on different
@@ -207,9 +228,11 @@ with `last` on the 12th, 11 days after. Three things follow:
 **`backdated: kept`.** An order received on 29 May was approved, by the date
 typed in, on 5 June. `dropped` leaves the approval out: received, stored. `kept`
 counts it where its date puts it: received, approved, stored. The check
-`order_holds` then stops nothing: it says, as information, how many entries came
-after a further stage and are counted all the same. Many of them may still mean
-that the stages are in the wrong order.
+`order_holds` grades such entries by [the same shares](#from-which-share-a-check-says-more)
+as dropped ones, and says that they are counted: by default a few are information,
+from a fifth of a stage's entries on it warns, and from half on the flow is certified
+only with `--accept order_holds`. That many mean, more often than not, that the stages are in
+the wrong order, and `kept` may come from a preset somebody else wrote.
 
 **`days: calendar`.** Entered at 23:00 and left at 01:00 is 0.08 days by the
 clock and 1 by the calendar; 09:00 to 17:00 of one day is 0.33 and 0. It is the
@@ -231,10 +254,31 @@ another by a line of 2,000. `by_line` gives them 1,000 and 2,000, `equal` 1,500
 each. The records a document leads to are counted, not its lines: two lines to
 one order are one part. What leads to a record that does not count stays
 nobody's, and lines that name no record are together one part, nobody's too.
+Where a line names a record by several columns, it names one only with all of
+them: a line with one of them empty names none, whatever the others say.
 Along a route each step divides again: a payment of two invoices, one of them
-for two orders, gives those a quarter each. Where the link is a `match` whose
-rows are records themselves (the moves that went into a production), it is
-divided evenly among those rows, as if the link had no `share`.
+for two orders, gives those a quarter each.
+
+Where the link is a `match`, with no table of lines, it matters which way it is
+walked:
+
+- **From the record that is named to the rows that name it** (a production, and
+  the moves that went into it): divided evenly among those rows, as if the link
+  had no `share`.
+- **From the record that names to those it names** (a payment that carries a
+  reference, and the orders of that reference): divided evenly among the orders
+  that carry it. A payment of 900 whose reference three orders carry gives each
+  300, and the 300 of one that does not count is nobody's. A reference no order
+  carries leads nowhere, and its payment is nobody's whole.
+
+`by_line` has no lines to divide by in the second case and divides nothing: each
+of the three orders is given the 900, and the amounts add up to more than the
+payments. The `link_fans` check warns of it.
+
+!!! warning "Name a record by what tells it apart"
+    In `through`, the columns that name a record have to be ones no two records
+    share. Where two orders carry the number a line names, each is given the
+    line's whole part, under `by_line` and `equal` alike, and no check says so.
 
 A flow read from today's states has no moments, and no setting changes it.
 
@@ -317,7 +361,9 @@ be used, the firm's included: which names are the package's is then not known.
 names one. The firm's folder unread takes only the firm's presets away.
 
 The files are read at each check and each certification, so an edited preset is
-what the next `flow check` goes by, and never to read a figure. Certifying writes the
+what the next `flow check` or `flow certify` goes by, and never to read a figure.
+Whoever may write to the folder therefore has a say in how the next flow is counted:
+read the rules `flow certify` prints. Certifying writes the
 **resulting** rules, all six, into the kept flow, with the preset's name and where
 each rule came from beside them. A preset that is changed, broken or removed later
 changes no certified flow and nothing `flow show` says of it; `flow check` of the
@@ -326,7 +372,7 @@ preset cannot be used.
 
 ### Where a rule came from
 
-`flow check` prints the six rules of the draft with their sources, `flow show`
+`flow check` and `flow certify` print the six rules of the draft with their sources, `flow show`
 those of the certified flow, as comments above its file, and `GET /flows/{name}`
 gives them as `counted_by`:
 

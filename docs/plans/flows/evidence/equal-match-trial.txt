@@ -1,0 +1,41 @@
+
+== G0 ==
+   DIFFERS three_orders_of_one_reference [equal] postgres: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   DIFFERS three_orders_of_one_reference [equal] mysql: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   DIFFERS three_orders_of_one_reference [equal] tsql: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   DIFFERS three_orders_of_one_reference [equal] oracle: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   DIFFERS three_orders_of_one_reference [equal] real pg: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   three_orders_of_one_reference [equal]: 5 readings agree: opened 1850, sent 900, nobody 0 of 950; link_fans ['info']
+   three_orders_of_one_reference [by_line]: 5 readings agree: opened 1850, sent 900, nobody 0 of 950; link_fans ['warn']
+   DIFFERS one_of_them_does_not_count [equal] postgres: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   DIFFERS one_of_them_does_not_count [equal] mysql: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   DIFFERS one_of_them_does_not_count [equal] tsql: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   DIFFERS one_of_them_does_not_count [equal] oracle: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   DIFFERS one_of_them_does_not_count [equal] real pg: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   one_of_them_does_not_count [equal]: 5 readings agree: opened 950, sent 900, nobody 0 of 950; link_fans ['info']
+   a_reference_no_order_carries [equal]: 5 readings agree: opened 120, sent 0, nobody 100 of 220; link_fans ['pass']
+   DIFFERS a_number_of_two_invoices [equal] postgres: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   DIFFERS a_number_of_two_invoices [equal] mysql: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   DIFFERS a_number_of_two_invoices [equal] tsql: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   DIFFERS a_number_of_two_invoices [equal] oracle: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   DIFFERS a_number_of_two_invoices [equal] real pg: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   a_number_of_two_invoices [equal]: 5 readings agree: opened 1200, sent 1200, nobody 0 of 1200; link_fans ['info', 'info']
+   DIFFERS four_lines_one_names_an_order [equal] postgres: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   DIFFERS four_lines_one_names_an_order [equal] mysql: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   DIFFERS four_lines_one_names_an_order [equal] tsql: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   DIFFERS four_lines_one_names_an_order [equal] oracle: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   DIFFERS four_lines_one_names_an_order [equal] real pg: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   four_lines_one_names_an_order [equal]: 5 readings agree: opened 200, sent 0, nobody 600 of 800; link_fans ['pass']
+
+== G1 ==
+   three_orders_of_one_reference [equal]: 5 readings agree: opened 650, sent 300, nobody 0 of 950; link_fans ['info']
+   three_orders_of_one_reference [by_line]: 5 readings agree: opened 1850, sent 900, nobody 0 of 950; link_fans ['warn']
+   one_of_them_does_not_count [equal]: 5 readings agree: opened 350, sent 300, nobody 300 of 950; link_fans ['info']
+   a_reference_no_order_carries [equal]: 5 readings agree: opened 120, sent 0, nobody 100 of 220; link_fans ['pass']
+   a_number_of_two_invoices [equal]: 5 readings agree: opened 600, sent 600, nobody 0 of 1200; link_fans ['info', 'info']
+   four_lines_one_names_an_order [equal]: 5 readings agree: opened 400, sent 0, nobody 400 of 800; link_fans ['pass']
+
+60 readings compared with the hand figures
+grown case (50,000 payments of 300, 150,000 orders): equal gives opened 7.5e+06, sent 7.5e+06, nobody 0 of 1.5e+07
+   by_line 0.68 s, equal 0.74 s (best of two, amount and nobody's together)
+{'K1': 'met', 'K2': 'met', 'K3': 'met', 'K4': 'met', 'K5': 'met'}

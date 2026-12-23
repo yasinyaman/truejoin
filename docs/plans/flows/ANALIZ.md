@@ -818,6 +818,28 @@ Yapımın gösterdikleri:
 
 Denenmedi: imaj (duman testine bir kontrol eklendi, 34 oldu; sonucu CI gösterir); ayar sayfası tarayıcıda; gerçek bir ConfigMap bağlaması; büyük-küçük harf ayırmayan dosya sistemi.
 
+#### Onaylayan hangi kurallarla onayladığını görmeli (faz A1T sonu, güvenlik denetimi, 2026-12-23)
+
+Eşikler denemeden önce işlendi (`a51ddcc`, `spike/certify-rules/THRESHOLDS.md`), deneme sonra koşuldu (`61ec847`, `spike/certify-rules/trial.py`, çıktı `evidence/certify-rules-trial.txt`).
+
+| Aday | Ne yapar | Sonuç |
+|---|---|---|
+| M0 | Bugünkü: `certify` kuralları yazmaz, `kept` iken `order_holds` durdurmaz | iki dünyada da girişlerinin %100'ü geri giden aşaması olan tanım durdurulmadı |
+| M1 | `certify` saklamadan önce kuralları, kaynaklarını ve farkı yazar; neyle geçtiği kaydedilir | denemesiz: onaylayanın görmediği kural onaylanmış sayılamaz |
+| M2 | `order_holds`, `kept` iken de paya göre derecelenir | tuttu: yanlış sıra durdu, iki dünyanın akışları yeni durdurma almadı |
+
+**Karar: M1 ve M2.** M2, A1T.1'de yapılanı **sıkılaştırır**: orada `kept` altında `order_holds` yalnız bilgi veriyordu; artık bir aşamaya girişlerin yarısı ya da fazlası daha ileri bir aşamadan sonra geliyorsa tanım, `backdated` ne derse desin, `--accept order_holds` ister. Yukarıdaki "durdurmaz" sözü o günün yapımını anlatır.
+
+**Yapımdan sonra (`199321e`, kanıt `evidence/certify-rules-build.txt`).** `certify` ön ayarları bir kez okur ve yazdığını onaylar. Sayılar, sorgu metinleri ve özetler değişmedi. Denemenin koşmadığı `retail` ve `services` de bu kez üründe koşuldu: iki dünyanın akışları üç ön ayarla da `--accept` istemeden onaylandı.
+
+#### `equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda (A1T faz sonu, 2026-12-23)
+
+**Deneme** (`spike/equal-match/THRESHOLDS.md`, el sayıları `hand.yaml`, çıktı `evidence/equal-match-trial.txt`). İncelemenin bulgusu: ödeme siparişi bir numarayla adlandırıyor ve numarayı üç sipariş taşıyorsa `equal` bölmüyordu, 950'nin 2750'si gösteriliyordu. Aday G1 (adlandırılan farklı kayıtlara eşit böl; yarım boş anahtarlı satırlar tek pay) altı örnekte, dört lehçede ve gerçek PostgreSQL 16'da elle bulunan sayıları verdi. G2 (bölme, yalnız uyar) seçilmedi.
+
+**Yapım** (`50b8242`, kanıt `evidence/equal-match-build.txt`). El sayıları ürünün kendi üreticisinden, dört lehçede ve PostgreSQL 16.16'da çıktı. `by_line` değişmedi: bölünmez, `link_fans` uyarır. `equal` demeyen ya da böyle bir bağı olmayan 412 derlemenin 7.380 cümlesi bayt bayt aynı, hiçbir özet değişmedi; ötekilerin tutarları yeniden onaysız değişir. 50.000 ödeme ve 150.000 siparişte tutar `by_line`'ın 1,09 katı sürüyor (en kötüsü PostgreSQL'de `nobodys`: 2,03 kat).
+
+Açık kalan (`spike/equal-match/not_unique.py`): `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor, iki ayarda da, ve hiçbir denetim söylemiyor. Düzeltmesi denenmedi.
+
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
 ## 6. Gereklilikler (varsayımların dışında)

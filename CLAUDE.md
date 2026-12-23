@@ -231,6 +231,10 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   builds on a shadow `FastAPI`, `swap` puts its routes in, `_retire` closes the old one later
   (`http/app.py`). Anything the lifespan builds belongs in `_build`, and must be closed by its
   stack; a new setting needs no live wiring, but a new bootstrap one belongs in `BOOTSTRAP`.
+  Nothing starts on less than the console holds: when its settings do not fit the file,
+  `build_container` raises `ConfigurationError`, which names the settings at fault
+  (`SettingsMisfitError`), and a running generation goes on. The way back is the file: a path
+  it writes is locked, and the console's value is skipped.
 - **Databases change at run time.** `LiveDatabases` (`http/app.py`) attaches and detaches a
   database added from the console (`database_store.path`): REST routes (recorded per database in
   `runtime.routes_of`, the admin routes moved back first), `settings.databases`, maskings and the
@@ -455,8 +459,10 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   never an expression. A new value needs its figures by hand in both worlds, committed before the
   code (`docs/plans/flows/spike/tuning/hand.yaml`; two settings on one record: `together.yaml`),
   and is held in four dialects by `tests/flows/adapters/test_flow_rules.py`. It writes one named step
-  another way, and the default's SQL stays as it was. Rules that are not the default are in the
-  digest; a preset's name is not.
+  another way, and the default's SQL stays as it was. `shared: equal` divides every link a measure
+  walks (`_divided_by`), a match from the record that names too, which `by_line` leaves whole with a
+  `link_fans` WARN (`spike/equal-match/hand.yaml`, `test_equal_on_match.py`). Rules that are not the
+  default are in the digest; a preset's name is not.
 - **A preset is where rules start, never a link** (`domain/flows/presets.py`; files read by
   `adapters/outbound/flows/preset_files.py`, behind `ports/flow_presets.py`). Three ship
   (`adapters/outbound/flows/presets/`), starting points whose values are the owner's; a firm's are in
@@ -472,9 +478,20 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   (`default`, `preset <name>`, `definition`) is kept beside the flow (`StoredFlow.rules_from`), not in
   it: a definition cannot claim it, and it is no part of the digest. Not kept (`sources` of None) is
   said and never guessed.
+- **Whoever certifies is told the rules first** (`cli/flows.py::certify`): the six with their sources
+  and how they differ from the certified flow of the name, before anything is kept. The presets are
+  read once for it: the command hands `Flows.certify` the `Resolved` it printed, never the flow to be
+  resolved again. What the certification passed by (`domain/flows/passed.py`: the preset's name, the
+  rules that are not the default, the shares) is kept beside the flow (`StoredFlow.passed_by`), is in
+  no digest, and is in the audit event's `change`, where only what is not the default is named, with
+  the checks accepted.
+- **No rule takes a stop away**: `order_holds` is graded by the shares under `backdated: kept` as
+  without it, and only its sentence differs. A preset may be written by somebody the certifier does
+  not know.
 - **The shares a check warns and stops from are settings** (`settings.flows.checks.*`, a pair:
   `0 < warn_share <= stop_share <= 1`), passed to the gradings as `Shares`; a new grading by a share
-  takes them too. They change what a check says and no figure, so they are in no digest.
+  takes them too. They change what a check says and no figure, so they are in no digest. `true` and
+  `false` are refused as one (pydantic reads `true` as 1).
 - **Nothing is loaded into the analytics store.** One aggregate a figure, at the source, for one
   window; `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
   A read's load on a source is not measured.

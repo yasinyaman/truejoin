@@ -11,7 +11,7 @@ from __future__ import annotations
 import click
 
 from truejoin.application.local_users import LocalUsers
-from truejoin.bootstrap import build_local_users, load_settings
+from truejoin.bootstrap import build_local_users, console_settings_misfit, load_settings
 from truejoin.domain.governance.keys import PERMISSIONS, Grantor
 from truejoin.domain.governance.users import UserError
 
@@ -32,6 +32,9 @@ def _service(config_path: str) -> LocalUsers:
         settings = load_settings(config_path)
     except (OSError, ValueError) as e:
         raise click.ClickException(f"{config_path}: {e}") from e
+    misfit = console_settings_misfit(settings)
+    if misfit:
+        raise click.ClickException(misfit)
     service = build_local_users(settings)
     if service is None:
         raise click.ClickException(

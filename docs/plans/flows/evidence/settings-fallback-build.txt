@@ -1,0 +1,125 @@
+The build of F1: nothing starts on less than the console holds.
+Date: 2026-12-23. Package measured: e129c7e (fix/console-settings-fail-closed); the unchanged
+package is the one of d2a6d9e. From source, no Docker, fake gateways, a real encrypted store.
+Every key, password and secret is made up. Thresholds: Y1-Y7 of
+spike/settings-fallback/THRESHOLDS.md, written before the build.
+
+## Failing first: the new tests on the unchanged package
+
+uv run --frozen pytest -q --no-cov --tb=short tests/e2e/test_settings_misfit.py \
+    tests/unified/test_settings_misfit_commands.py
+148 failed, 35 passed. By test:
+    3  test_the_server_does_not_start_on_less_than_the_console_holds  (D1, D2, D3)
+    3  test_no_secret_is_in_the_refusal_the_log_or_the_trail          (nothing was refused)
+    2  TestWhileRunning: the file changed and a setting is changed; the poller meets it
+  111  test_a_command_says_the_misfit                                 (37 commands, D1-D3)
+   26  test_a_secret_file_that_is_not_there_is_said_in_one_line
+    3  test_a_store_written_with_another_key_is_said
+The 35 that passed are what has to stay (what fits, the way back, what needs no key) and
+prove nothing of the build. The first failure, in full:
+
+______ test_the_server_does_not_start_on_less_than_the_console_holds[D1] _______
+tests/e2e/test_settings_misfit.py:191: in test_the_server_does_not_start_on_less_than_the_console_holds
+    pytest.fail(f"it started, and gives {_email(client)}")
+E   Failed: it started, and gives a@example.com
+------------------------------ Captured log call -------------------------------
+ERROR    truejoin.bootstrap:bootstrap.py:185 The settings changed from the console do not apply: settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5
+WARNING  truejoin.bootstrap:bootstrap.py:748 olap.unread_questions is sql but no model can write it (LLM provider not found: LLM provider 'openai' requires an API key. Set it in config (settings.llm.api_key) or set the OPENAI_API_KEY environment variable.): questions the vocabulary cannot read are refused
+
+## Y1  met
+The three of test_the_server_does_not_start... pass: build_container raises
+ConfigurationError in the lifespan, before a route is mounted; no request is answered.
+The command, on the files of D1, D2 and D3, APP_ENV=development and production (six runs):
+one line and exit 1 each. D1:
+
+$ truejoin serve -c D1/truejoin.yaml --host 127.0.0.1 --port 8791
+Error: the settings kept from the console do not fit the configuration file: settings.flows.checks.warn_share (Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5). Nothing is served without them. Write the one to change in the configuration file, which then decides, or put back what the file no longer says
+exit 1
+
+Without the command (uvicorn truejoin.main:app), exit 3, the reason at the end of uvicorn's
+traceback, no secret and no pydantic input in it:
+
+INFO:     Started server process [11219]
+INFO:     Waiting for application startup.
+ERROR:    Traceback (most recent call last):
+  File "/home/claude/truejoin/.venv/lib/python3.13/site-packages/starlette/routing.py", line 661, in lifespan
+    async with self.lifespan_context(app) as maybe_state:
+               ~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/usr/local/lib/python3.13/contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/truejoin/truejoin/adapters/inbound/http/app.py", line 1100, in lifespan
+    container = container_factory()
+  File "/home/claude/truejoin/truejoin/main.py", line 19, in container_factory
+    return build_container(load_settings(ENV.config_path))
+  File "/home/claude/truejoin/truejoin/bootstrap.py", line 186, in build_container
+    settings = _with_the_consoles(settings_service)
+  File "/home/claude/truejoin/truejoin/bootstrap.py", line 308, in _with_the_consoles
+    raise ConfigurationError(why)
+truejoin.domain.gateway.errors.ConfigurationError: the settings kept from the console do not fit the configuration file: settings.flows.checks.warn_share (Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5). Nothing is served without them. Write the one to change in the configuration file, which then decides, or put back what the file no longer says
+ERROR:    Application startup failed. Exiting.
+
+## Y2  met
+test_it_starts_once_the_file_decides (D1, D2, D3): the server starts, the column is masked
+on the table route and at /olap alike, settings.flows.min_group is still 20 from the console,
+and the store's file is byte for byte what it was.
+D4 and D5: what is served equals merged(), and merged() of d2a6d9e and of e129c7e over the
+same files give the same bytes as JSON, and the same locked paths.
+
+## Y3  met
+$ truejoin config validate -c <case>/truejoin.yaml
+D1 exit 1, D2 exit 1, D3 exit 1 ("Cannot start: ..." with the settings by name);
+D4 exit 0, D5 exit 0 ("valid (1 database(s), APP_ENV=development)").
+D3 fails at the root, so every setting the console holds over the file is named there.
+
+## Y4  met
+test_a_command_says_the_misfit: 37 commands times D1-D3, 111 passed: one line, exit 1, no
+traceback. A test holds the list to the command tree; `truejoin mcp` reads no configuration.
+`users` and `config show` need no key and still need none: without a usable key they cannot
+see the store, and answer as before.
+Also: a secret file that is not there is one line in all 37 (26 of them did not say it so).
+$ truejoin flow -c missing.yaml presets
+Error: missing.yaml: [Errno 2] No such file or directory: '/no/such'
+exit 1
+
+## Y5  met
+Places that rebuild: LiveSettings.apply (PUT /settings) and _follow_settings (the poller),
+both through reload(), which builds the container before it touches the old generation.
+LiveDatabases builds no container: it uses the serving one's settings.
+Before: both went over to the file's settings, masking off, while running.
+After: a PUT is a 422 with the reason and the store is put back; the poller logs the reason
+and tries again when the store next changes; the same generation serves, masked.
+A PUT over a store changed underneath was a 422 already, and the console can mend it.
+
+## Y6  met
+With a hash_secret (in the file in D2 until it is taken out), a model's api_key in the store, a
+database password and two API keys: none in the refusal, its traceback, its details, the log at
+DEBUG or the audit file, nor in any command's output. pydantic's own error quotes its input
+(in D2 the masking block, with its hash_secret field), so the refusal is raised outside the handler and keeps no reference to it.
+
+## Y7  met
+uv run --frozen pytest --cov=truejoin -q, at e129c7e:
+  6842 passed, 11 skipped (no helm here), 113 deselected in 47:03; coverage 95.28% (gate 80%)
+ruff check: All checks passed. ruff format --check: 703 files already formatted.
+mypy truejoin: no issues in 319 source files. mkdocs build --strict: built.
+console_i18n.py check: exit 0 (no console text changed).
+A separate run without coverage was stopped: files were being made blind while it ran.
+
+## Made blind, one at a time (209 tests: the two files above and test_settings_service.py)
+  raised inside the handler (pydantic's text in the traceback): 1 failed, 208 passed
+  every held setting is always named: 2 failed, 207 passed
+  none is named: 82 failed, 127 passed
+  locked settings are laid too: 47 failed, 162 passed
+  serve does not check first: 4 failed, 205 passed
+  config validate does not check: 4 failed, 205 passed
+  users does not check: 15 failed, 194 passed
+  the old fallback: 93 failed, 116 passed
+
+## Found and left (not part of this change)
+serve --transport stdio and pilot build the caller's scope from the file's masking, not the
+merged one. Tried on D4 (masking on in the console only, everything fits), the same query as
+`reader`: the file's settings give a@example.com, the merged ones a***@example.com.
+
+## Not checked
+The image (no Docker here), make smoke, make demo-check, the integration engines, a server
+with several workers, the console in a browser.

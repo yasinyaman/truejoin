@@ -1,0 +1,41 @@
+
+D1 the pair
+  F0: starts; masking.enabled False; E1 lacks ['settings.flows.checks.warn_share', 'settings.flows.min_group', 'settings.masking.enabled']
+  F1: does not start. the settings kept from the console do not fit the file (Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5): settings.flows.checks.warn_share. Write the one to change in the file, which then decid
+      after the file is corrected: starts, E1 lacks []
+  F2: does not start. the settings kept from the console do not fit the file (Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5): settings.flows.checks.warn_share. Write the one to change in the file, which then decid
+      after the file is corrected: starts, E1 lacks []
+
+D2 hash secret gone
+  F0: starts; masking.enabled False; E1 lacks ['settings.masking.enabled', 'settings.masking.rules']
+  F1: does not start. the settings kept from the console do not fit the file (Value error, masking uses the 'hash' strategy but masking.hash_secret is not set. An unkeyed digest of an email or a national id is reversible by enumeration, so there is no 
+      after the file is corrected: starts, E1 lacks []
+  F2: does not start. the settings kept from the console do not fit the file (Value error, masking uses the 'hash' strategy but masking.hash_secret is not set. An unkeyed digest of an email or a national id is reversible by enumeration, so there is no 
+      after the file is corrected: starts, E1 lacks []
+
+D3 term tool, terms off
+  F0: starts; masking.enabled False; E1 lacks ['mcp.tools', 'settings.masking.enabled']
+  F1: does not start. the settings kept from the console do not fit the file (Value error, mcp.tools asks for search_terms, which need olap.terms: on): mcp.tools, settings.masking.enabled. Write the one to change in the file, which then decides.
+      after the file is corrected: starts, E1 lacks []
+  F2: does not start. the settings kept from the console do not fit the file (Value error, mcp.tools asks for search_terms, which need olap.terms: on): mcp.tools, settings.masking.enabled. Write the one to change in the file, which then decides.
+      after the file is corrected: starts, E1 lacks []
+
+D4 nothing changed
+  F0: starts; masking.enabled True; E1 lacks []
+  F1: starts; masking.enabled True; E1 lacks []
+  F2: starts; masking.enabled True; E1 lacks []
+
+D5 the file locks, no conflict
+  F0: starts; masking.enabled True; E1 lacks []
+  F1: starts; masking.enabled True; E1 lacks []
+  F2: starts; masking.enabled True; E1 lacks []
+
+D6 another key
+  F0: raises DatabaseStoreKeyError: settings.llm.default.api_key in /tmp/tmpslfjitkh/settings.json does not decrypt with this key: was it changed?
+  F1: raises DatabaseStoreKeyError: settings.llm.default.api_key in /tmp/tmpqvquyxik/settings.json does not decrypt with this key: was it changed?
+  F2: raises DatabaseStoreKeyError: settings.llm.default.api_key in /tmp/tmpup7jpoa6/settings.json does not decrypt with this key: was it changed?
+
+starts in: {'F0': 'D1 D2 D3 D4 D5', 'F1': 'D4 D5', 'F2': 'D4 D5'}
+F0 {'E1': 'NOT MET', 'E2': 'met', 'E3': 'met', 'E4': 'met'}
+F1 {'E1': 'met', 'E2': 'met', 'E3': 'met', 'E4': 'met'}
+F2 {'E1': 'met', 'E2': 'met', 'E3': 'met', 'E4': 'met'}

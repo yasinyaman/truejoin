@@ -1,0 +1,22 @@
+
+== G0 ==
+Traceback (most recent call last):
+  File "/home/claude/truejoin-review/docs/plans/flows/spike/equal-match/trial.py", line 272, in <module>
+    asyncio.run(main())
+    ~~~~~~~~~~~^^^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/runners.py", line 196, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/runners.py", line 119, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/base_events.py", line 726, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-review/docs/plans/flows/spike/equal-match/trial.py", line 197, in main
+    for name, flow, rows, case in cases():
+                                  ~~~~~^^
+  File "/home/claude/truejoin-review/docs/plans/flows/spike/equal-match/trial.py", line 139, in cases
+    made += [f"INSERT INTO inv VALUES ({r['id']}, {r['no']})" for r in case["invoices"]]
+                                                   ~^^^^^^
+KeyError: 'no'
