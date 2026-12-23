@@ -6,12 +6,14 @@ reference queries written by hand.
 """
 
 from dataclasses import replace
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
 
 from bench.discovery.worlds import Speaking
 from tests.flows.adapters import test_equal_on_match as on_match
+from tests.flows.adapters import test_lines_name_one as one_named
 from tests.flows.adapters.test_flow_decisions import (
     HAND,
     by_object,
@@ -62,6 +64,8 @@ from tests.flows.support import (
     load_world,
     report_on,
 )
+from truejoin.adapters.outbound.sqlglot_flow_checks import SqlglotFlowCheckCompiler
+from truejoin.application.flows.checker import FlowChecker
 
 pytestmark = pytest.mark.integration
 
@@ -266,3 +270,28 @@ async def test_an_equal_division_along_a_match_on_postgresql(pg_gateway):
             assert await on_match.given_by(database, flow) == wanted, name
         finally:
             await database.forget(rows)
+
+
+async def test_a_line_that_names_two_records_stops_the_flow_on_postgresql(pg_gateway):
+    database, found = Speaking(pg_gateway), []
+    for flow, rows_of, _ in one_named.ENDS.values():
+        for numbers, lines in (([7, 7, 8], [7, 8]), ([7, 8, 8], [7]), ([7, None, None], [7, None])):
+            rows = rows_of(numbers, lines)
+            await database.hold(rows)
+            try:
+                report = await FlowChecker(SqlglotFlowCheckCompiler()).check(
+                    flow, database, at=datetime(2026, 4, 1), offset_minutes=0
+                )
+            finally:
+                await database.forget(rows)
+            found += [(r.outcome, r.detail["most"]) for r in one_named.said(report)]
+    assert found == [("stop", 2), ("pass", 1), ("pass", 1)] * 2
+    for kind, name in one_named.CASES:
+        rows = one_named.rows_of(one_named.HAND[kind][name])
+        for shared in one_named.SHARED:
+            await database.hold(rows)
+            try:
+                flow = ruled(one_named.HAND_FLOWS[kind], shared=shared)
+                await one_named.as_by_hand(database, kind, name, flow)
+            finally:
+                await database.forget(rows)

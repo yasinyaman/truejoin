@@ -90,6 +90,23 @@ The same is available over the API: `GET`, `PUT /settings`
 (`{"changes": {path: value}, "reset": [path], "confirm": [path]}`) under the
 API prefix.
 
+## Commands
+
+A command runs on the settings the server would run on: the file's with the console's over
+them. That holds for `truejoin serve --transport stdio` and `truejoin pilot` (masking, the
+tools offered, the term layer), and for `catalog`, `flow`, `profile` and `dashboard`. They
+need `TRUEJOIN_SECRET_KEY` when the file names a store. `truejoin users` reads only what the
+file alone can say, and needs no key for the settings.
+
+- **`truejoin config show`** prints those settings, secrets masked. When there is a store,
+  comments above them name the settings that are the console's and those that are the file's
+  (or an environment variable's); the rest are defaults. Without a usable key it prints
+  the file's alone, and its first line says so. Databases added from the console are not listed.
+- **`truejoin config validate --production`** applies the production rules to those settings,
+  so a setting the console holds is refused here as it would be at the start.
+- **A stdio session keeps the settings it started with.** One already open does not see a
+  change made in the console: end it and start it again after turning masking on.
+
 ## When the console's settings do not fit the file
 
 The console's settings were checked against the file as it was when they were changed.
@@ -120,6 +137,13 @@ the console holds over the file is named, and the reason says which matter.
 - **A server already running** goes on with the settings it has. A change of the settings
   that meets the misfit is refused with the reason and not kept, and one made elsewhere is
   not picked up: the reason is in the log.
+
+!!! warning "A store that is lost is an empty store"
+    The refusal above needs the store to be there. A store file that is gone (a volume that
+    was not mounted, a file deleted) reads as one that holds nothing: the server starts on
+    the file's settings and says nothing, and so does a kept setting this version no longer
+    knows. What has to hold whatever happens to the store, masking first of all, belongs in
+    the configuration file, where it is also locked against a change from the console.
 
 ## Moving an existing file to the console
 

@@ -47,7 +47,7 @@ COMMANDS = {
     "users passwd": "users passwd someone --password made-up-password-1 -c CONFIG",
     "users disable": "users disable someone -c CONFIG",
     "users enable": "users enable someone -c CONFIG",
-    "pilot run": "pilot run QUESTIONS -c CONFIG --as admin",
+    "pilot run": "pilot run QUESTIONS -c CONFIG --as admin --out OUT",
     "pilot compare": "pilot compare how-many -c CONFIG --as admin",
 }
 

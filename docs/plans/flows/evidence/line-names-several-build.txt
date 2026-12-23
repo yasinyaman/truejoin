@@ -1,0 +1,135 @@
+# The build of `lines_name_one` (candidate U1), 2026-12-23. Branch fix/line-names-several, over
+# 889112b (the trial). Tests 520d10d, before the code; code 48c1df8; guide, changelog and CLAUDE.md
+# 423e3cf; one more test f95b1b9. Two cores, with other work running on them (load about 3).
+
+# CORRECTED THE SAME DAY: see "The correction" at the end. What stands before it is the first build,
+# which also asked the end a route leaves from (Y2) and counted records that do not count.
+
+## Failed first
+`pytest test_lines_name_one.py test_commands.py -k "lines_name_one or names_two_orders"` at 520d10d,
+over the code as it stood: 68 failed, 0 passed.
+  32  test_a_line_that_names_two_records_stops_the_flow: the stops are [], by hand
+      [("lines_name_one", "tie", {"object": "ord" or "pay", "most": 2})]
+      (line 7; lines 7 and 8) x (by_line, equal) x (`to` end, `from` end) x (four dialects)
+  32  test_lines_that_name_one_record_each_pass: no such check, so no result to be a pass
+   4  the columns taken together; each end apart; what is not asked; the command
+The last 36 failed because the check was not there, not because it said otherwise.
+
+## Y1: met
+The two cases stop, under by_line and equal, in four dialects, and say the link, the object and 2:
+  STOP  lines_name_one [tie]: One line names as many as 2 records of ord, by what is not their
+  key, and each is counted as the one it names
+
+## Y2: met
+The `from` end stops likewise. Numbers apart, a shared number no line names, empty numbers and no
+line at all pass, at both ends, in four dialects.
+`pytest tests/flows/integration -m integration -k postgresql` on PostgreSQL 16.16: 14 passed, among
+them test_a_line_that_names_two_records_stops_the_flow_on_postgresql (both ends).
+
+## Y3: met
+test_commands.py::test_a_line_that_names_two_orders_is_refused_until_it_is_accepted: `certify` exits
+1 and keeps nothing, with no name and with another's (`--accept link_fans`); with
+`--accept lines_name_one` it certifies and the kept flow says accepted: (lines_name_one).
+A question the source does not answer is accepted by nobody: test_checker.py asks it of every check.
+
+## Y4: met
+Against 49c09b2 (fix/equal-on-match), by spike/equal-match/statements.py and compare.py here:
+7620 statements of 424 compiled flows, by /home/claude/truejoin-review/truejoin
+7608 statements of 424 compiled flows, by /tmp/fix-equal/base/truejoin
+compiled flows: 424
+digests that differ: 0
+statements there before: 7608, 0 differ or are gone
+statements added: 12, all of ["('lines_name_one', None)"]
+   by flow: ['by-two-columns']
+results of the worlds' checks: 320 of 12 reports, the same
+No line of the worlds names a record by other than its key. The check is then not asked and has no
+result, as log_orphans has none for a flow with no logs. The 12 that were added are of the one flow
+of that comparison whose lines name an order by (no, k).
+
+## Y5: met (spike/line-names-several/measure.py, 150,000 orders, 150,000 lines, median of 7)
+load average before: 3.2 on 2 cores
+DuckDB, apart: most 1, 0.085 s, met
+DuckDB, shared: most 3, 0.052 s, met
+PostgreSQL 16, apart: most 1, 0.544 s, met
+PostgreSQL 16, shared: most 3, 0.132 s, met
+
+## Y6: flows.md, CHANGELOG.md, CLAUDE.md and ANALIZ.md say it; mkdocs build --strict: met
+
+## Y7: the whole suite and the tools, at f95b1b9: met
+pytest: 6773 passed, 11 skipped, 115 deselected (the integration tests) in 25 min 22 s. ruff check and
+format (703 files), mypy (319 files) and mkdocs build --strict: clean.
+
+## Made blind, one at a time
+Tests that failed of test_lines_name_one.py, test_checker.py and test_commands.py (those that ask it):
+  shared numbers no line names counted too: 16 failed, 78 passed, 41 deselected, 2 warnings in 80.35s (0:01:20)
+  the other end's columns: 17 failed, 77 passed, 41 deselected, 2 warnings in 97.79s (0:01:37)
+  one end only asked: 33 failed, 61 passed, 41 deselected, 2 warnings in 83.73s (0:01:23)
+  asked of keys too: 34 failed, 60 passed, 41 deselected, 2 warnings in 85.32s (0:01:25)
+  asked of links no route walks: 1 failed, 93 passed, 41 deselected, 2 warnings in 73.62s (0:01:13)
+  a warning and no stop: 36 failed, 58 passed, 41 deselected, 2 warnings in 90.34s (0:01:30)
+  never asked: 71 failed, 23 passed, 41 deselected, 2 warnings in 83.20s (0:01:23)
+  an answer that lacks a row is taken: 1 failed, 93 passed, 41 deselected, 2 warnings in 89.84s (0:01:29)
+  only the first column: 1 failed, 93 passed, 41 deselected, 2 warnings in 74.83s (0:01:14)
+In the first round "only the first column" failed none; the test of columns taken together was given
+two more orders.
+
+## Existing tests that were changed
+test_flow_checks.py::test_every_check_is_asked_of_some_definition held that the worlds ask every
+check. They ask all but this one, which the test now says, and it asks this one of another flow.
+test_checker.py: the two tests over every check now run on the customer world with its invoice lines
+naming an order by a number, so that this check is among them.
+
+## Not run
+MySQL, SQL Server and Oracle themselves (their texts only, read by DuckDB); the image; the demo.
+
+## The correction: which end is asked, and which records are counted
+Hand cases 3c75b1a (hand.yaml), tests 1409ab2, code e1167a2, documents b745a6e, 2026-12-23.
+Y2 asked for a stop at the `from` end without its having been measured. Measured after the build, by
+the coordinator and again here: nothing is overstated at an end the route leaves from.
+
+Hand cases, each under by_line and equal, in four dialects and on PostgreSQL 16.16. What was given was
+as by hand on the code before the correction too; only what the check said was not.
+  case                                             given (opened/sent) of   before    by hand, and now
+  left_from, one line 5 -> 1                       300 / 0     of 300       stop pay 2  not asked
+  left_from, two lines 5 -> 1, 5 -> 2              150 / 150   of 300       stop pay 2  not asked
+  arrived_at_from, two payments of one number      1800 / 0    of 900       stop pay 2  stop pay 2
+  arrived_at_from, numbers apart                   900 / 0     of 900       pass pay 1  pass pay 1
+  counting, the other does not count               900 / 0     of 900       stop ord 2  pass ord 1
+  counting, both count                             900 / 900   of 900       stop ord 2  stop ord 2
+  counting, two of three count                     900 / 900   of 900       stop ord 3  stop ord 2
+  counting, neither counts                         0 / 0       of 900       stop ord 2  pass ord 0
+  both_ways, one link walked both ways             (the check only)         stop, stop  stop pay 2, stop inv 2
+
+Failed first, before e1167a2: 41 failed, 91 passed of test_lines_name_one.py and the command's (40 of
+the cases above, and test_what_is_named_by_its_key_or_is_not_arrived_at_is_not_asked); then, with an
+order cancelled under the same number added to it, the command's test too: 42.
+
+Y1, Y3: met, by the same tests (the `from` end now by a flow that follows the payment).
+Y2 as it now is: met, the table above.
+Y4 again, against 49c09b2: met
+7620 statements of 424 compiled flows, by /home/claude/truejoin-review/truejoin
+7608 statements of 424 compiled flows, by /tmp/fix-equal/base/truejoin
+compiled flows: 424
+digests that differ: 0
+statements there before: 7608, 0 differ or are gone
+statements added: 12, all of ["('lines_name_one', None)"]
+   by flow: ['by-two-columns']
+results of the worlds' checks: 320 of 12 reports, the same
+Y5 again: met. The orders of the grown case now say that they count: a first run answered most 0 and
+timed nothing. The machine was less busy than at the first build, so the two are not compared.
+load average before: 1.5 on 2 cores
+DuckDB, apart: most 1, 0.022 s, met
+DuckDB, shared: most 3, 0.014 s, met
+PostgreSQL 16, apart: most 1, 0.092 s, met
+PostgreSQL 16, shared: most 3, 0.044 s, met
+PostgreSQL 16.16: 14 passed (-m integration -k postgresql), the eight cases among them.
+Y6: flows.md, CHANGELOG.md, CLAUDE.md and ANALIZ.md say which end and which records; docs --strict: met
+Y7 at b745a6e: met. pytest 6837 passed, 11 skipped, 115 deselected in 14 min 30 s; ruff check and format
+(703 files), mypy (319 files): clean.
+
+Made blind, one at a time (test_lines_name_one.py):
+  records that do not count are counted: 24 failed, 107 passed in 26.43s
+  the end it leaves from, not the one it arrives at: 130 failed, 1 passed in 25.76s
+  always the `to` end: 49 failed, 82 passed in 26.53s
+  shared numbers no line names counted too: 17 failed, 114 passed in 27.06s
+  only the first way a link is walked: 1 failed, 130 passed in 26.80s

@@ -1,0 +1,9 @@
+2026-12-23, branch fix/console-settings-fail-closed at 829c170, a server's configuration from source.
+The file does not turn masking on; the console did (kept in the encrypted store); the two fit.
+
+$ python: _scope(load_settings(file), build_container(file), name)   # as cli/main.py builds it
+file says masking.enabled: False | merged says: True
+the command's scope for analyst (as the code builds it, from the file): no row rules; nothing masked
+the same from the merged settings: no row rules; columns masked
+the command's scope for dpo (as the code builds it, from the file): no row rules; nothing masked
+the same from the merged settings: no row rules; nothing masked

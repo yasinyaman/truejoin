@@ -145,6 +145,37 @@ def test_certify_refuses_a_stop_until_it_is_accepted_by_name(desk: Desk) -> None
     assert "acpt  units" in accepted.output
 
 
+def test_a_line_that_names_two_orders_is_refused_until_it_is_accepted(desk: Desk) -> None:
+    # Receipts tied to orders by lines that carry the order's name.
+    text = desk.file.read_text()
+    match = "{from: receipt, to: order, match: {purchase_id: id}, evidence: schema}"
+    lines = "{table: mrp_workorder, from: {production_id: id}, to: {name: name}}"
+    assert match in text
+    desk.file.write_text(text.replace(match, f"{{from: receipt, to: order, through: {lines}}}"))
+    desk.served.change("INSERT INTO mrp_workorder VALUES (900, 1, 'P001', 'done')")
+    said = desk.on("check")
+    assert said.exit_code == 0 and "ok    lines_name_one [receipt_of_order]" in said.output
+
+    # One that was cancelled does not count, and is given nothing.
+    again = "INSERT INTO purchase_order (id, name, state) VALUES ({}, 'P001', '{}')"
+    desk.served.change(again.format(900, "cancel"))
+    assert desk.on("check").exit_code == 0
+
+    desk.served.change(again.format(901, "purchase"))
+    refused = desk.on("certify")
+    assert refused.exit_code == 1 and "STOP  lines_name_one [receipt_of_order]" in refused.output
+    assert "Not certified: lines_name_one." in refused.output
+    assert "--accept lines_name_one" in refused.output and desk.served.flows.kept() == []
+    another = desk.on("certify", "--accept", "link_fans")
+    assert another.exit_code == 1 and desk.served.flows.kept() == []
+
+    accepted = desk.on("certify", "--accept", "lines_name_one")
+    assert accepted.exit_code == 0, accepted.output
+    assert "acpt  lines_name_one [receipt_of_order]" in accepted.output
+    kept = desk.served.flows.kept_as("supply-chain").flow
+    assert kept.certification is not None and kept.certification.accepted == ("lines_name_one",)
+
+
 def test_a_check_that_could_not_be_asked_is_not_offered_for_accepting(desk: Desk) -> None:
     async def broken(statement: str) -> None:
         if "COUNT(DISTINCT" in statement:

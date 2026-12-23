@@ -5,6 +5,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | Dal | Görev | Durum |
 |---|---|---|
 | `fix/preset-files-hardening` | A1T faz sonu incelemesi: bozuk, büyük, bağ olan ve iki kez yazılmış dosyalar (P1–P7) | PR açık |
+| `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | `main`'de (PR #39) |
+| `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | `main`'de (PR #38) |
 | `fix/certify-says-its-rules` | A1T faz sonu denetimi: onaylayan hangi kurallarla onayladığını görür; `kept` durdurmayı kaldırmaz | `main`'de (PR #37) |
 | `fix/console-settings-fail-closed` | A1T faz sonu kontrolü: konsolun ayarları dosyayla bağdaşmazsa sunucu açılmaz | `main`'de (PR #36) |
 | `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | `main`'de (PR #35) |
@@ -49,6 +51,48 @@ Dayandığı deneme `spike/preset-files/` (bulgular P1–P7, eşikler), `evidenc
 **Hiçbir sayı değişmedi:** depodaki tanımların özetleri, dört lehçede 1064 sorgunun metni ve bütün ön ayarlar önceki kodla aynı.
 
 **Denenmedi:** gerçek bir 12 karakter çakışması (testte özet kısaltıldı); gerçek ConfigMap; okunamayan paket klasörü (testte yerine geçen kuruldu); Linux dışında bir sistem (Windows yalnız çağrıları silinmiş bir süreçle taklit edildi); imaj.
+
+## 2026-12-23 — A1T faz sonu: iki kaydı birden adlandıran satır durduruyor (`fix/line-names-several`)
+
+Dayandığı deneme `spike/line-names-several/THRESHOLDS.md`, `evidence/line-names-several-trial.txt` (U1). Kanıt: `evidence/line-names-several-build.txt`. Dal `fix/equal-on-match`'in üstünde.
+
+**Bulgu:** ara tablonun satırı siparişi numarasıyla adlandırıyor ve numarayı iki sipariş taşıyorsa her biri satırın bütün payını alıyordu (900'ün 1800'ü) ve hiçbir kontrol bir şey demiyordu.
+
+**Ne yapıldı:** on dördüncü kontrol, `lines_name_one`. Sayılara dokunulmadı. Bir yolun `through` ile vardığı nesneyi satırlar anahtarı olmayan kolonlarla adlandırıyorsa, bir satırın sayılan kayıtlardan en çok kaçını adlandırdığı soruluyor; birden çoksa durduruyor, adıyla kabul edilebiliyor.
+
+**Sıra:** önce testler (`520d10d`: 68 düştü), sonra kod (`48c1df8`). Dokuz körlemenin dokuzunda test düştü; ilk turda biri (yalnız ilk kolona bakmak) hiçbirini düşürmedi, teste iki sipariş eklendi.
+
+**Verilen kararlar:**
+
+- **`link_fans`'ın parçası değil, ayrı bir ad:** kabul adla veriliyor; birini kabul eden ötekini de kabul etmiş olmasın.
+- **Soracak şey yoksa sonuç da yok**, günlüğü olmayan akışta `log_orphans`'ın olmaması gibi. İki dünyada durum bu.
+- **Hiçbir yolun yürümediği bağ sorulmuyor.**
+
+**Var olan testlerden değişenler:** "her kontrol dünyalarda soruluyor" diyen test artık bunu ayrı bir akışta arıyor; her kontrolü deneyen iki test, satırları numarayla adlandıran bir müşteri dünyasında koşuyor.
+
+**Aynı gün düzeltildi** (el durumları `3c75b1a`, kod `e1167a2`): ilk yapım doğru sayıları iki yerde durduruyordu.
+
+- Yolun **ayrıldığı** uç da soruluyordu. Y2 bunu istemişti, ama ölçülmemişti: iki ödeme bir numarayı paylaşınca her biri kendi tutarıyla gidiyor, 300'ün 300'ü veriliyor. Artık yalnız **varılan** uç soruluyor.
+- **Sayılmayan** kayıt da sayılıyordu: iptal edilip aynı numarayla yeniden açılan sipariş, 900'ün 900'ü doğru verilirken durduruyordu. Artık yalnız sayılanlar.
+- Ölçüm betiğinin siparişleri "sayılır" demiyordu; düzeltmeden sonra kontrol 0 deyince görüldü, betik düzeltilip yeniden ölçüldü.
+
+**Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri; imaj.
+
+## 2026-12-23 — Komutlar konsolun ayarlarıyla çalışır (`fix/commands-use-console-settings`)
+
+Dayandığı eşikler `spike/commands-settings/THRESHOLDS.md`. Kanıt: `evidence/commands-settings-build.txt`.
+
+**Kusur:** maskeleme yalnız konsoldan açıkken `truejoin serve --transport stdio` maskeli kolonu ham veriyor, `truejoin pilot` "nothing masked" diyordu: ikisi de kabı kurduktan sonra dosyanın ayarlarını okuyordu.
+
+**Ne yapıldı:** bir komut ayarını `container.settings`'ten alıyor; dosyayı yükleyen tek yer `cli/loading.py`, onu kimin çağırdığını bir test sayıyor. `config show` sunucunun çalışacağı ayarları basıp hangisinin konsoldan geldiğini söylüyor; `config validate` kuralları birleşiğe uyguluyor. Geçersiz bir dosyanın hatası artık içindeki değeri göstermiyor.
+
+**Sıra:** önce testler; eski kodda 16 düştü, 31 geçti. Sonra yapım, sonra altı körleme: hepsinde en az bir test düştü.
+
+**Taramada görülen:** kusur yalnız `cli/main.py`'deydi (on yer). Katalog komutlarının örnek ve model ayarları zaten birleşikten okunuyordu.
+
+**Açık kaldı:** açık bir stdio oturumu konsoldaki değişikliği görmez, yeniden başlatılır (belgede). Deponun dosyası kaybolursa ya da tutulan bir yol yeni sürümde yoksa sunucu sessizce daha azıyla açılır (denendi, bilerek bırakıldı).
+
+**Denenmedi:** imaj ve duman testi, gerçek motorlar, gerçek bir stdio istemcisi.
 
 ## 2026-12-23 — Onaylayan, hangi kurallarla onayladığını görür (`fix/certify-says-its-rules`)
 
@@ -106,7 +150,7 @@ Dayandığı deneme `spike/equal-match/THRESHOLDS.md`, `evidence/equal-match-tri
 - Denemenin adayı iki yollu belgede yolların sayısını da değiştiriyordu (`_leaves`) ve `routes_reach`'e başka şey söyletiyordu; deneme bunu sormamıştı. Yapımda ikisi de `by_line`'daki gibi.
 - Aday `link_fans`'ı varılan tablodan sayıyordu: hiçbir ödemenin adlandırmadığı bir numara da "çok kayda gidiyor" görünürdü. Belgelerin adlandırdığı sayılıyor.
 
-**Açık, düzeltilmedi:** `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor (900'ün 1800'ü), `equal` ve `by_line` aynı; `link_fans` "en çok 1" diyor, `nobodys` de geçiyor (`spike/equal-match/not_unique.py`). Kılavuza uyarı kondu.
+**Açık, bu dalda düzeltilmedi (sonraki dalda kapandı):** `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor (900'ün 1800'ü), `equal` ve `by_line` aynı; `link_fans` "en çok 1" diyor, `nobodys` de geçiyor (`spike/equal-match/not_unique.py`). Kılavuza uyarı kondu.
 
 **Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri (metinlerini DuckDB okudu); imaj.
 

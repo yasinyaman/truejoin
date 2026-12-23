@@ -33,11 +33,11 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   counted beside the figure, never read as in time.
   Moments and log values are bound, never written into the text, and its
   expressions are held to a profile's allow list.
-  A definition is checked against its own data by thirteen questions, each one
+  A definition is checked against its own data by fourteen questions, each one
   aggregate SELECT at the source: whether anything counts and every stage was
   ever entered, objects that stand in no stage or in several, dates that go
-  backwards, links that lead one record to many, documents no route leads
-  from, log rows about nothing, the part of a measure that is nobody's, what
+  backwards, links that lead one record to many, lines that name several
+  records by what they share, documents no route leads from, log rows about nothing, the part of a measure that is nobody's, what
   each condition leaves out and no object claims, what has no date, mixed
   units, groups too small to show and entries that fall on another day by the
   reader's clock (one offset; no daylight saving). The report speaks as a
@@ -647,6 +647,29 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Flows: a new check, `lines_name_one`, stops a definition whose lines name two
+  records at once.** Where the lines of a `through` name the records a route arrives
+  at by columns that are not their key, and two that count carry what a line names,
+  each was given the line's whole part and no check said so: 1,800 was shown of 900.
+  **Which definitions:** those with a route that arrives, by a `through`, at an
+  object the lines name by other than its `key` (its `to` columns, or its `from`
+  columns where the route walks the link backwards), on a database where one line
+  names two records of it that count; one that certified before is refused the next
+  time it is checked or certified. **Not stopped:** lines that name the document's
+  own side, the end a route leaves from, by a number two documents share, and two
+  records of one number of which one does not count: nothing is given twice there.
+  Name the records by their key, or by further columns that tell them apart, or
+  accept it by name (`truejoin flow certify --accept lines_name_one`). No figure
+  changes, and a flow already certified stays certified and is served as before:
+  run `truejoin flow check` on those that name records so
+  ([docs/docs/flows.md](docs/docs/flows.md)).
+- **`truejoin config show` prints what the server would run with**, the console's settings
+  included, and says in comments which are the console's and which the file's. It printed
+  the file's alone and called them effective. Without a usable key it still does, and says so.
+  With no store for the console's settings its output is what it was.
+- **`truejoin config validate` applies the production rules, and its note about the
+  assistant, to the settings the server would run with.** It looked at the file alone and
+  could call valid what the server then refused.
 - **Flows: `certify` says the rules it certifies by, and `backdated: kept` no longer
   takes a stop away.** `truejoin flow certify` prints, before anything is kept, the
   six counting rules with where each came from and how they differ from the
@@ -1514,6 +1537,19 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Security: masking turned on from the console did not hold over `truejoin serve
+  --transport stdio` or `truejoin pilot`.** Both took their caller's scope from the
+  configuration file: with masking on in the console and not in the file, a stdio client
+  read the masked columns raw, and a pilot's report and comparison were made unmasked and
+  said "nothing masked". stdio also took the tools it offers (`mcp.tools`, `mcp.profile`), the
+  term layer (`olap.terms`) and the production rules from the file, and `pilot` the term
+  layer. They now run on what the server runs on. **After upgrading**, end the stdio
+  sessions that are open: one keeps the settings it started with. The HTTP server was not
+  affected, nor were `catalog`, `flow`, `profile` and `dashboard`.
+- **A configuration file that does not validate no longer prints what it holds.** The
+  commands printed pydantic's text, which quotes the value it was given: a secret in the
+  wrong shape, or beside a wrong value, could be shown. They print the setting and what is
+  wrong with it, in one line.
 - **`truejoin serve`, `catalog`, `flow`, `profile` and `dashboard` print one line, not a
   traceback, for a configuration that cannot be loaded**: a file that is not there, a
   secret file it names that is not, a setting that does not validate. `serve` checks

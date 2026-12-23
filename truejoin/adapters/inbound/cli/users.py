@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import click
 
+from truejoin.adapters.inbound.cli.loading import load
 from truejoin.application.local_users import LocalUsers
-from truejoin.bootstrap import build_local_users, console_settings_misfit, load_settings
+from truejoin.bootstrap import build_local_users, console_settings_misfit
 from truejoin.domain.governance.keys import PERMISSIONS, Grantor
 from truejoin.domain.governance.users import UserError
 
@@ -28,10 +29,7 @@ config_option = click.option(
 
 
 def _service(config_path: str) -> LocalUsers:
-    try:
-        settings = load_settings(config_path)
-    except (OSError, ValueError) as e:
-        raise click.ClickException(f"{config_path}: {e}") from e
+    settings = load(config_path)  # `settings.auth` is the file's alone
     misfit = console_settings_misfit(settings)
     if misfit:
         raise click.ClickException(misfit)

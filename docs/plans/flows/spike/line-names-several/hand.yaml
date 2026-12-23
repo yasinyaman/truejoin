@@ -1,0 +1,75 @@
+# Worked out by hand on 2026-12-23, after the build of `lines_name_one` and before its correction
+# was written or any of these was run (the first two of `left_from` were measured by the
+# coordinator before; the figures here are worked out again). By `by_line` and `equal` alike.
+#
+# A line's part is given to the records the walk ARRIVES at, and of those only to the ones that
+# count. So the check asks an end the walk arrives at, and counts the records that count.
+#
+# `given` is by stage; `there_is` is the sum of the documents. `check`: null where it is not asked,
+# else the outcome, the object and the most records that count which one line names.
+
+left_from:              # lines name the payment by a number two payments share; payment -> order
+  one_line:             # both payments lead to order 1, each with its own amount: 100 + 200
+    payments: [{id: 1, amount: 100, ref: 5}, {id: 2, amount: 200, ref: 5}]
+    orders: [{id: 1, stage: opened}]
+    lines: [{"no": 5, ord: 1}]
+    given: {opened: 300, sent: 0}
+    there_is: 300
+    check: null
+  two_lines:            # each payment is halved between the two orders: 50 + 100, and 50 + 100
+    payments: [{id: 1, amount: 100, ref: 5}, {id: 2, amount: 200, ref: 5}]
+    orders: [{id: 1, stage: opened}, {id: 2, stage: sent}]
+    lines: [{"no": 5, ord: 1}, {"no": 5, ord: 2}]
+    given: {opened: 150, sent: 150}
+    there_is: 300
+    check: null
+
+arrived_at_from:        # the same link, by a flow that follows the payment: order -> payment
+  two_payments_of_one_number:          # an order of 900, given whole to each of the two
+    payments: [{id: 1, ref: 5}, {id: 2, ref: 5}]
+    orders: [{id: 1, ref: 900, stage: opened}]      # `ref` is what the order is worth here
+    lines: [{"no": 5, ord: 1}]
+    given: {opened: 1800, sent: 0}
+    there_is: 900
+    check: [stop, pay, 2]
+  numbers_apart:
+    payments: [{id: 1, ref: 5}, {id: 2, ref: 6}]
+    orders: [{id: 1, ref: 900, stage: opened}]
+    lines: [{"no": 5, ord: 1}]
+    given: {opened: 900, sent: 0}
+    there_is: 900
+    check: [pass, pay, 1]
+
+counting:               # lines name the order by its number; payment -> order; one line, number 7
+  the_other_does_not_count:            # cancelled, and issued again under its number
+    payments: [{id: 1, amount: 900}]
+    orders: [{id: 1, "no": 7, stage: opened}, {id: 2, "no": 7, stage: sent, live: 0}]
+    lines: [{pay: 1, "no": 7}]
+    given: {opened: 900, sent: 0}
+    there_is: 900
+    check: [pass, ord, 1]
+  both_count:
+    payments: [{id: 1, amount: 900}]
+    orders: [{id: 1, "no": 7, stage: opened}, {id: 2, "no": 7, stage: sent}]
+    lines: [{pay: 1, "no": 7}]
+    given: {opened: 900, sent: 900}
+    there_is: 900
+    check: [stop, ord, 2]
+  two_of_three_count:
+    payments: [{id: 1, amount: 900}]
+    orders: [{id: 1, "no": 7, stage: opened}, {id: 2, "no": 7, stage: sent}, {id: 3, "no": 7, stage: sent, live: 0}]
+    lines: [{pay: 1, "no": 7}]
+    given: {opened: 900, sent: 900}
+    there_is: 900
+    check: [stop, ord, 2]
+  neither_counts:                      # the payment is nobody's, which `nobodys` says
+    payments: [{id: 1, amount: 900}]
+    orders: [{id: 1, "no": 7, stage: opened, live: 0}, {id: 2, "no": 7, stage: sent, live: 0}]
+    lines: [{pay: 1, "no": 7}]
+    given: {opened: 0, sent: 0}
+    there_is: 900
+    check: [pass, ord, 0]
+
+# One link walked both ways by two routes: payment -> invoice -> order, and invoice -> payment ->
+# order. Both ends are arrived at. One line (5 -> 11), two payments of 5 and two invoices of 11.
+both_ways: {pay: [stop, 2], inv: [stop, 2]}
