@@ -1,8 +1,11 @@
 """What the flow routes answer for both sample worlds: the data the design is drawn from."""
-import json, sys, tempfile
+import json
+import sys
+import tempfile
 from pathlib import Path
-from tests.flows.test_routes import Site
+
 from tests.flows.support import load_world
+from tests.flows.test_routes import Site
 
 out = {}
 for world, flow in (("tedarik", "supply-chain"), ("musteri", "lead-to-payment")):
