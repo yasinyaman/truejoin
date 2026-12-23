@@ -49,6 +49,13 @@ measures:
   amount: {object: order, expr: amount}
 ```
 
+A `table`, wherever a definition names one, may not have the name of a step in the
+statements Truejoin writes: `visits`, `entries`, `documents`, `dates`, `totals`,
+`moves`, `limits` and some others. The step would be read in the table's place, so
+the flow is refused, and the refusal names the table. How the name is capitalised is
+no matter. The data has to be in a **table** of another name: a view will not do,
+because a flow reads only what the database lists as a table.
+
 **Check** asks the database one aggregate question for each thing that may be
 wrong (stages in the wrong order, documents no route leads from, a line that
 names two records, mixed units, dates that are missing) and prints what it found, never a row's value. No

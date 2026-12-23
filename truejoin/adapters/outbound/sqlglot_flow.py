@@ -59,6 +59,7 @@ What a definition is checked with is written from the same steps, beside this in
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -181,6 +182,18 @@ _DAYS: dict[str, tuple[tuple[tuple[str, str], ...], str]] = {
     ),
 }
 
+#: What a step of a flow's statements may be called, the checks' among them
+#: (``sqlglot_flow_checks.py``). A step stands in front of a table of its name in every step
+#: after it, so a flow reads no table called as one. A step that is not here is not written.
+STEPS = frozenset(
+    {
+        *("dated", "firsts", "kept", "logged", "still_in", "stands_at", "in_turn"),
+        *("entries", "visits", "documents", "dates", "totals", "moves", "timed", "placed"),
+        *("limits", "deadlines", "earliest"),
+        *("followed", "parted", "worth"),
+    }
+)
+
 #: In a reported name, what the gateway's binder (``db/params.py``) would take for a value.
 _LIKE_A_VALUE = re.compile(r"'|(?<![\w:]):[A-Za-z_]")
 
@@ -223,6 +236,7 @@ class CheckedFlow:
         Raises:
             FlowSqlError: With the place of what it may not.
         """
+        _refuse_steps(flow.tables)
         try:
             return cls._held(flow, schema)
         except DatasetSqlError as e:
@@ -279,6 +293,30 @@ class CheckedFlow:
                 check.known(table_of[date.object], date.column, f"late.{late.stage}")
         held.touched.update({table: frozenset(names) for table, names in check.touched.items()})
         return held
+
+
+def _refuse_steps(tables: Iterable[str]) -> None:
+    """Refuse a table a step would stand in front of, in whatever figure or check.
+
+    A name with a schema before it is one quoted name here, and no step's.
+    """
+    for table in tables:
+        if _alike(table) in STEPS:
+            raise FlowSqlError(
+                f"the table '{table}' has the name of a step in the flow's own statements, "
+                "which would be read in its place: a flow cannot read a table of that name"
+            )
+
+
+def _alike(name: str) -> str:
+    """``name`` as the most forgiving engine compares it.
+
+    Case is no matter to any that folds; to a collation neither may accents be, the two i of
+    Turkish or a space at the end. A name refused for nothing is better than a figure of
+    another table.
+    """
+    plain = unicodedata.normalize("NFKD", name.casefold().replace("ı", "i"))
+    return "".join(c for c in plain if not unicodedata.combining(c)).rstrip()
 
 
 def _pairs(link: Link, table_of: Mapping[str, str]) -> Iterator[tuple[str, str, str, str]]:
@@ -758,6 +796,7 @@ class FlowWriter:
         if steps:
             assert isinstance(last, exp.Select)
             for name, step in steps:
+                assert name in STEPS, name  # or a table of that name would not be refused
                 last = last.with_(name, as_=step, copy=False)
         for identifier in last.find_all(exp.Identifier):
             if _LIKE_A_VALUE.search(identifier.name):

@@ -1537,6 +1537,23 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Flows: a table with the name of one of the statements' own steps gave wrong figures
+  with no error. Such a flow is now refused.** A figure is read in named steps, and one of
+  them stood in front of a table of its name in every step after it. With the followed
+  object's table called `visits`, an amount of 1 for each of two objects, one in each
+  stage, came out as 1 and 2; called `dated`, as 2 and 2. Amounts were wrong so, and a late
+  share is read the same way; mostly the step lacked a column that was asked for, and the
+  database refused the statement instead. **Since when:** 22 December 2026, when flows were
+  first served. **Which definitions:** those that name, for an object, a `through` or a
+  log, a table called `dated`, `firsts`, `kept`, `logged`, `still_in`, `stands_at`,
+  `in_turn`, `entries`, `visits`, `documents`, `dates`, `totals`, `moves`, `timed`,
+  `placed`, `limits`, `deadlines`, `earliest`, `followed`, `parted` or `worth`, in capitals
+  or not. All of them are refused, also where the figures happened to be right (a flow of
+  today's states, a step that comes last). **What to do:** `truejoin flow check` and
+  `certify` name the table; a flow certified before is no longer read (409). Such a table
+  cannot be read by a flow: give the data a table of another name and certify the flow on
+  that. A view of another name is not enough, since a flow reads only what the database
+  lists as a table ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Security: masking turned on from the console did not hold over `truejoin serve
   --transport stdio` or `truejoin pilot`.** Both took their caller's scope from the
   configuration file: with masking on in the console and not in the file, a stdio client
