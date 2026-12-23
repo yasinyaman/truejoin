@@ -126,6 +126,12 @@ def _judge(
                 checks.link_fans(link, start, most[link, start], unsaid)
                 for (link, start), unsaid in checks.walked(flow).items()
             ]
+        case "lines_name_one":
+            most = {(row["link"], row["named"]): _count(row, "most") for row in rows}
+            return [
+                checks.lines_name_one(link, name, most[link, name])
+                for link, name in checks.named_by_other(flow)
+            ]
         case "routes_reach":
             by_name = _by_name(rows)
             return [

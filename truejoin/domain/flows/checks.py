@@ -28,8 +28,8 @@ from truejoin.domain.flows.flow import Flow
 __all__ = ["CHECKS", "Check", "CheckReport", "CheckResult", "Outcome"]
 
 Check = Literal[
-    "has_objects", "stages_cover", "order_holds", "link_fans", "routes_reach", "log_orphans",
-    "nobodys", "excluded", "unclaimed", "undated", "units", "small_groups", "clock_shift",
+    "has_objects", "stages_cover", "order_holds", "link_fans", "lines_name_one", "routes_reach",
+    "log_orphans", "nobodys", "excluded", "unclaimed", "undated", "units", "small_groups", "clock_shift",
 ]  # fmt: skip
 CHECKS: tuple[Check, ...] = get_args(Check)
 
@@ -96,6 +96,25 @@ def walked(flow: Flow) -> dict[tuple[str, str], bool]:
                 unsaid = name in measured and not weighed
                 found[step, at] = found.get((step, at), False) or unsaid
                 at = link.to if forward else link.from_
+    return found
+
+
+def named_by_other(flow: Flow) -> list[tuple[str, str]]:
+    """Each link some route walks, with an object its lines name by other than its key.
+
+    By its key a line names one record. By anything else it may name several, and each of
+    them is read as the one it names. Either end of a link, or both.
+    """
+    found = []
+    for name in dict.fromkeys(name for name, _ in walked(flow)):
+        link = flow.links[name]
+        if link.through is not None:
+            ends = ((link.from_, link.through.from_), (link.to, link.through.to))
+            found += [
+                (name, one)
+                for one, columns in ends
+                if list(columns.values()) != [flow.objects[one].key]
+            ]
     return found
 
 
@@ -193,6 +212,19 @@ def link_fans(link: str, start: str, most: int, unsaid: bool) -> CheckResult:
     if unsaid:
         message += ", and no share says how a measure is divided among them"
     return CheckResult("link_fans", "warn" if unsaid else "info", message, detail, link)
+
+
+def lines_name_one(link: str, name: str, most: int) -> CheckResult:
+    """``most``: the records of ``name`` that carry what one line of ``link`` names them by."""
+    detail = {"object": name, "most": most}
+    if most <= 1:
+        message = f"No line names more than one record of {name}"
+        return CheckResult("lines_name_one", "pass", message, detail, link)
+    message = (
+        f"One line names as many as {most} records of {name}, by what is not their key, and "
+        "each is counted as the one it names"
+    )
+    return CheckResult("lines_name_one", "stop", message, detail, link)
 
 
 def routes_reach(name: str, documents: int, no_route: int, not_counting: int) -> CheckResult:

@@ -27,7 +27,7 @@ from truejoin.adapters.outbound.sqlglot_flow import (
     under,
     value_of,
 )
-from truejoin.domain.flows.checks import Check, claiming, walked
+from truejoin.domain.flows.checks import Check, claiming, named_by_other, walked
 from truejoin.domain.flows.flow import Flow
 from truejoin.ports.dataset_sql import TableFacts
 from truejoin.ports.flow_sql import CompiledChecks, FlowQuery
@@ -89,6 +89,11 @@ class _CheckWriter(FlowWriter):
         if steps:
             fans = all_of([self._fans(link, start) for link, start in steps])
             yield ("link_fans", None), self._query([], fans, ["link", "left_from", "most"], [])
+        ends = named_by_other(flow)
+        if ends:
+            named = all_of([self._named(link, name) for link, name in ends])
+            columns = ["link", "named", "most"]
+            yield ("lines_name_one", None), self._query([], named, columns, [])
         others = [name for name in flow.objects if name != flow.follows]
         if others:
             reach = all_of([self._reach(name) for name in others])
@@ -218,6 +223,29 @@ class _CheckWriter(FlowWriter):
         most = exp.func("COALESCE", exp.Max(this=exp.column("n")), exp.Literal.number(0))
         return exp.select(exp.Literal.string(step), exp.Literal.string(start), most).from_(
             fans.subquery("fans")
+        )
+
+    def _named(self, step: str, name: str) -> exp.Select:
+        """The most records of ``name`` that one line of a link names.
+
+        Of all of them, whether they count or not, as :meth:`_fans`. What several share and
+        no line names does no harm, and what is empty names none.
+        """
+        link, one = self._flow.links[step], self._flow.objects[name]
+        assert link.through is not None  # its lines are what is asked about
+        columns = link.through.from_ if name == link.from_ else link.through.to
+        on = [column_of(said, "l").eq(column_of(own, "x")) for said, own in columns.items()]
+        a_line = exp.select("1").from_(table_as(link.through.table, "l")).where(*on)
+        carried = list(dict.fromkeys(column_of(own, "x") for own in columns.values()))
+        alike = (
+            exp.select(exp.alias_(exp.Count(this=exp.Star()), "n"))
+            .from_(table_as(one.table, "x"))
+            .where(exp.Exists(this=a_line))
+            .group_by(*carried)
+        )
+        most = exp.func("COALESCE", exp.Max(this=exp.column("n")), exp.Literal.number(0))
+        return exp.select(exp.Literal.string(step), exp.Literal.string(name), most).from_(
+            alike.subquery("alike")
         )
 
     def _reach(self, name: str) -> exp.Select:
