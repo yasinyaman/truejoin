@@ -96,7 +96,7 @@ async def test_lines_that_name_one_record_each_pass(end, numbers, lines, dialect
 
 
 async def test_the_columns_that_name_a_record_are_taken_together() -> None:
-    # Two orders of number 7, told apart by k. A third shares both with the first.
+    # Two orders of number 7, told apart by k. The last shares both with the first.
     flow = ON_MATCH["half_empty_key"]
     case: dict[str, Any] = {
         "orders": [
@@ -106,6 +106,9 @@ async def test_the_columns_that_name_a_record_are_taken_together() -> None:
         "payments": [{"id": 1, "amount": 900}],
         "lines": [{"pay": 1, "no": 7, "k": "a"}],
     }
+    assert [r.outcome for r in said(await asked(rows_of(case), flow))] == ["pass"]
+    # Two that share both, and the line has only the number of them.
+    case["orders"].append({"id": 4, "no": 7, "k": "b", "stage": "opened"})
     assert [r.outcome for r in said(await asked(rows_of(case), flow))] == ["pass"]
     case["orders"].append({"id": 3, "no": 7, "k": "a", "stage": "opened"})
     assert [r.outcome for r in said(await asked(rows_of(case), flow))] == ["stop"]
