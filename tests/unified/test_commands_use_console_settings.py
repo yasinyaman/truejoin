@@ -56,6 +56,10 @@ def containers(monkeypatch):
         return built[-1]
 
     monkeypatch.setattr(cli, "build_container", build)
+    # serve sets up the process's logging: here that would outlive the test.
+    monkeypatch.setattr(
+        "truejoin.observability.warp_logging.setup_logging", lambda *args, **kwargs: None
+    )
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: None)
     return built
 
@@ -201,7 +205,6 @@ class TestTheFilesSettings:
             "_servable": "gives the merged settings",
             "validate": "says what is wrong with the file; the rules see the merged ones",
             "show": "says so when only the file can be read",
-            "import_settings": "moves what the file says: that is its work",
             "_service": "the users' store and rules are in `settings.auth`, file only",
         },
         "load_settings": {"load": "the one place"},
@@ -217,6 +220,10 @@ class TestTheFilesSettings:
                         # Any mention, not only a call: a name handed on is a way around too.
                         if isinstance(node, ast.Name) and node.id in found:
                             found[node.id].add(function.name)
+                        # `bootstrap.load_settings`; an attribute called `load` is anyone's.
+                        elif isinstance(node, ast.Attribute) and node.attr in found:
+                            if node.attr != "load":
+                                found[node.attr].add(function.name)
         return found
 
     def test_who_loads_the_file(self):

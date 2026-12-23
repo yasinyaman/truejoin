@@ -235,6 +235,9 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `build_container` raises `ConfigurationError`, which names the settings at fault
   (`SettingsMisfitError`), and a running generation goes on. The way back is the file: a path
   it writes is locked, and the console's value is skipped.
+  A command runs on the merged settings: it takes them from `container.settings` (or
+  `bootstrap.settings_to_run`), and only the functions named in
+  `tests/unified/test_commands_use_console_settings.py` load the file's own (`cli/loading.py`).
 - **Databases change at run time.** `LiveDatabases` (`http/app.py`) attaches and detaches a
   database added from the console (`database_store.path`): REST routes (recorded per database in
   `runtime.routes_of`, the admin routes moved back first), `settings.databases`, maskings and the
