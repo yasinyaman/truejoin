@@ -19,6 +19,7 @@ import math
 import os
 import re
 import secrets
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,7 @@ import yaml
 from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.flows.flow import Flow, Layout
+from truejoin.domain.flows.presets import are_sources
 from truejoin.ports.flow_store import FlowStoreError, StoredFlow
 
 logger = logging.getLogger(__name__)
@@ -70,7 +72,13 @@ class FileFlowStore:
             raise FlowStoreError(f"'{name}' is not the name of a stored flow")
         return self._folder / f"{name}.yaml"
 
-    def save(self, flow: Flow, fingerprint: Fingerprint, now: datetime) -> StoredFlow:
+    def save(
+        self,
+        flow: Flow,
+        fingerprint: Fingerprint,
+        now: datetime,
+        rules_from: Mapping[str, str] | None = None,
+    ) -> StoredFlow:
         if flow.status != "certified":
             raise FlowStoreError("only a certified flow is kept")
         name = name_of(flow)
@@ -78,6 +86,7 @@ class FileFlowStore:
             "format": STORED_FORMAT,
             "fingerprint": {"needed": fingerprint.needed, "whole": fingerprint.whole},
             "saved_at": now.isoformat(),
+            **({} if rules_from is None else {"rules_from": dict(rules_from)}),
             "flow": yaml.safe_load(write_flow(flow)),
         }
         try:
@@ -94,7 +103,7 @@ class FileFlowStore:
                 raise
         except OSError as error:
             raise FlowStoreError(f"the flow could not be written: {error.strerror}") from None
-        return StoredFlow(name, flow, fingerprint, now)
+        return StoredFlow(name, flow, fingerprint, now, rules_from)
 
     def _read(self, path: Path) -> StoredFlow:
         try:
@@ -105,6 +114,7 @@ class FileFlowStore:
                 yaml.safe_dump(content["flow"], allow_unicode=True, sort_keys=False), str(path)
             )
             marks = content["fingerprint"]
+            rules_from = content.get("rules_from")
             saved_at = datetime.fromisoformat(str(content["saved_at"]))
             if saved_at.utcoffset() is None:
                 raise ValueError("saved_at has no offset")
@@ -113,6 +123,7 @@ class FileFlowStore:
                 flow=_with_places(flow),
                 fingerprint=Fingerprint(str(marks["needed"]), str(marks["whole"])),
                 saved_at=saved_at,
+                rules_from=rules_from if are_sources(rules_from) else None,
             )
         except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
             raise FlowStoreError(f"{path.name} cannot be read: {error}") from None

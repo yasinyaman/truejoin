@@ -28,7 +28,8 @@ truejoin flow check   -d erp -f orders.yaml                   # asks the databas
 truejoin flow certify -d erp -f orders.yaml --by ayse
 truejoin flow certify -d erp -f orders.yaml --accept units    # a stop somebody has looked at
 truejoin flow list
-truejoin flow show orders                                     # as a file
+truejoin flow show orders                                     # as a file, and its rules above it
+truejoin flow presets                                         # the presets a definition can name
 ```
 
 ```yaml
@@ -62,6 +63,27 @@ it is in no figure.
 
 The checks read the database's dates by this server's clock, with no offset:
 which time zone a database keeps cannot be said yet.
+
+### From which share a check says more
+
+Four checks compare a part with a whole: entries that come after a further stage
+(`order_holds`), what is nobody's, what has no date, and entries that fall on another
+day by the reader's clock. Two settings say from which part on:
+
+| Setting | Default | From this part on |
+|---|---|---|
+| `settings.flows.checks.warn_share` | `0.2` | the check says `WARN` instead of `info` |
+| `settings.flows.checks.stop_share` | `0.5` | `order_holds` says `STOP`; the others never do |
+
+A part equal to the share has passed it. The two are held as a pair,
+`0 < warn_share <= stop_share <= 1`; where they are equal, `order_holds` goes from
+`info` to `STOP`. They change what a check says and no figure, so changing them
+makes no draft: a flow certified before stays certified, and the next check or
+certification goes by the new ones, with no restart. The console asks for their
+names to be typed: raised, they let a definition whose stages are in the wrong
+order pass without a word.
+
+### Masked columns
 
 When masking is on and the flow reads a column that is masked for a caller with
 no role, by the database's approved catalog as it is now, both commands say so
@@ -219,25 +241,102 @@ A flow read from today's states has no moments, and no setting changes it.
 ### Presets
 
 `preset: production` starts from a named set of rules; what `rules` says is
-written over it. The order is: the defaults, the preset, the definition.
-Certifying writes the **resulting** rules, all six, into the kept flow, and
-keeps the preset's name beside them to say where they came from. A preset that
-changes later changes no certified flow; `flow check` of the definition then
-says which rules are no longer the certified ones.
+written over it. Three ship with the package:
 
-!!! note "No presets yet"
-    There is no place to keep presets in this version: a definition that names
-    one is refused when it is checked or certified. Write the rules instead.
+| Preset | Says |
+|---|---|
+| `production` | `entry: last`, `backdated: kept`, `grace_days: 2` |
+| `retail` | `due_day: end`, `days: calendar` |
+| `services` | `shared: equal`, `grace_days: 5` |
+
+!!! warning "Starting points"
+    These three are guesses at where a firm of that kind might begin. Nothing
+    was measured that says a manufacturer allows two days or a consultancy five.
+    Check each value against how your firm counts.
+
+### A firm's own presets
+
+A firm keeps its own as files in `settings.flows.presets_path`
+(`./data/flow-presets` by default; no folder means none), one preset in each:
+
+```yaml
+# data/flow-presets/acme.yaml
+preset: acme                # the file's name
+title: Acme                 # may be left out
+extends: production         # one other preset to rest on; may be left out
+rules:
+  grace_days: 3
+```
+
+A definition with `preset: acme` and `rules: {entry: first}` is then counted by:
+
+| Rule | Value | Came from |
+|---|---|---|
+| `entry` | `first` | `definition` |
+| `backdated` | `kept` | `preset production` |
+| `days` | `elapsed` | `default` |
+| `due_day` | `start` | `default` |
+| `grace_days` | `3` | `preset acme` |
+| `shared` | `by_line` | `default` |
+
+The order is: the defaults, the lowest preset of the `extends` chain and each on
+top of it, the preset that was named, the definition. A rule came from the
+**last** of them that says it, also when it repeats what the one before said.
+
+`truejoin flow presets` lists the presets that can be used, each with what it
+rests on and the rules it ends with, and the files that give none, each with why.
+It exits 0 also when there are such files. Refused is:
+
+- a file that cannot be read, or says a key other than those four, or a rule or a
+  value there is none of;
+- a file whose `preset` is not its own name. A name is lower-case letters, digits,
+  `-` and `_`, starting with a letter, at most 64. `Acme.yaml` is therefore none, and
+  never stands in for `acme`;
+- a name the package has: a name means one thing. Rest on the packaged preset with
+  `extends` instead;
+- `extends` to a preset that is not there or cannot be used, and presets that rest on
+  one another in a ring;
+- a link that leads out of the folder. One that stays in it is followed, which is how
+  Kubernetes mounts a ConfigMap.
+
+One such file takes no other down; a definition that names it is refused with the
+same reason. Only files that end in `.yaml` directly in the folder are looked at,
+not those in folders within it.
+
+The files are read at each check and each certification, so an edited preset is
+what the next `flow check` goes by, and never to read a figure. Certifying writes the
+**resulting** rules, all six, into the kept flow, with the preset's name and where
+each rule came from beside them. A preset that is changed, broken or removed later
+changes no certified flow and nothing `flow show` says of it; `flow check` of the
+definition then says which rules are no longer the certified ones, or why the
+preset cannot be used.
+
+### Where a rule came from
+
+`flow check` prints the six rules of the draft with their sources, `flow show`
+those of the certified flow, as comments above its file, and `GET /flows/{name}`
+gives them as `counted_by`:
+
+```json
+{"preset": "acme", "rules": {"entry": {"value": "first", "from": "definition"}, "...": {}}}
+```
+
+For a flow certified before sources were kept they are not guessed: `flow show`
+says `not kept` and the route gives `null`, unless the flow says no rule at all,
+which makes each the default. Certify it again to have them. The file `flow show`
+prints says every rule itself, so a flow certified from it has `definition` as the
+source of each.
 
 ### What it changes in a certification
 
 The rules that are not the default are part of the definition a certification is
 of: change one and the flow is a draft. A rule that says the default is the same
 as none, so a flow without rules has the digest it always had, and what was
-certified before there were rules still is. The preset's name is not part of it.
+certified before there were rules still is. The preset's name and the sources are
+not part of it: a kept file in which somebody changed only those is still certified.
 
-`flow show` prints the rules with the file; `GET /flows/{name}` gives all six in
-its `definition`, those at their default too.
+`GET /flows/{name}` gives all six rules in its `definition` too, those at their
+default included.
 
 ### What is not offered
 
@@ -252,7 +351,7 @@ its `definition`, those at their default too.
 
 ```text
 GET {api_prefix}/flows                          the certified flows that fit the database
-GET {api_prefix}/flows/{name}                   the definition, its evidence, where stages are drawn
+GET {api_prefix}/flows/{name}                   the definition, its evidence, its rules and their sources
 GET {api_prefix}/flows/{name}/metrics?from=&to= the figures of one window
 ```
 

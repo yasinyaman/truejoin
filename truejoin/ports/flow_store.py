@@ -7,12 +7,15 @@ which is how another database is recognised as the same.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.presets import sources_of
+from truejoin.domain.flows.rules import DEFAULTS
 
 
 class FlowStoreError(RuntimeError):
@@ -26,10 +29,32 @@ class StoredFlow:
     flow: Flow
     fingerprint: Fingerprint
     saved_at: datetime
+    #: Where each rule came from when it was certified (``domain/flows/presets.py``). Not a
+    #: part of the flow, whose file could then claim it. None where it was not kept.
+    rules_from: Mapping[str, str] | None = None
+
+    @property
+    def sources(self) -> dict[str, str | None]:
+        """Where each rule came from; None for each where that was not kept.
+
+        A flow that says no rule and names no preset is counted by the defaults, whoever
+        kept it.
+        """
+        if self.rules_from is not None:
+            return dict(self.rules_from)
+        if self.flow.preset is None and not self.flow.rules:
+            return dict(sources_of({}))
+        return dict.fromkeys(DEFAULTS)
 
 
 class FlowStore(Protocol):
-    def save(self, flow: Flow, fingerprint: Fingerprint, now: datetime) -> StoredFlow:
+    def save(
+        self,
+        flow: Flow,
+        fingerprint: Fingerprint,
+        now: datetime,
+        rules_from: Mapping[str, str] | None = None,
+    ) -> StoredFlow:
         """Keep a certified flow; one of the same definition is replaced.
 
         Where its stages are drawn is no part of the definition: a flow whose
@@ -44,7 +69,8 @@ class FlowStore(Protocol):
         """Every flow kept, newest first. One that cannot be read or ordered is skipped.
 
         Nor is anything a flow that the store did not name. A stage whose kept
-        position is no place (not a finite number) comes back without one.
+        position is no place (not a finite number) comes back without one, and one whose
+        word of where its rules came from is not that comes back without it.
         """
         ...
 

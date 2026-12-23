@@ -4,6 +4,7 @@ Nothing here starts a container. The chart is rendered when `helm` is
 installed (and skipped when it is not); the rest is read as text and YAML.
 """
 
+import ast
 import shutil
 import subprocess
 from pathlib import Path
@@ -17,6 +18,7 @@ from truejoin import __version__
 from truejoin.adapters.inbound.http.olap import masked_caller, masking_policy
 from truejoin.adapters.outbound.catalog_store.file_store import CatalogFileStore
 from truejoin.adapters.outbound.flows.flow_files import read_flow
+from truejoin.adapters.outbound.flows.preset_files import PresetFiles
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.adapters.outbound.yaml_config import load_config
 from truejoin.application.settings import FlowsConfig, MaskingConfig, validate_production_config
@@ -228,6 +230,27 @@ class TestSmokeStack:
         assert FlowsConfig().storage_path == "./data/flows"
         assert "data:/app/data" in compose["services"]["api"]["volumes"]
 
+    def test_it_asks_the_image_for_every_preset_the_package_ships(self):
+        smoke = (ROOT / "scripts" / "smoke.py").read_text()
+        shipped = sorted(PresetFiles(None).found().usable)
+        assert shipped == ["production", "retail", "services"]
+        assert '"truejoin", "flow", "presets"' in smoke
+        assert str(shipped).replace("'", '"') in smoke
+        # The firm's folder is left where the default says, and there is none.
+        config = yaml.safe_load((self.SMOKE / "config.yaml").read_text())
+        assert "presets_path" not in config["settings"]["flows"]
+        assert FlowsConfig().presets_path == "./data/flow-presets"
+
+    def test_how_many_checks_it_makes_is_what_is_said_of_it(self):
+        tree = ast.parse((ROOT / "scripts" / "smoke.py").read_text())
+        made = sum(
+            isinstance(node, ast.Call) and getattr(node.func, "id", "") == "check"
+            for node in ast.walk(tree)
+        )
+        assert made == 34
+        assert "34 checks" in (ROOT / "CLAUDE.md").read_text()
+        assert "thirty-four checks" in (ROOT / "docs/docs/deployment.md").read_text()
+
 
 class TestImageBuild:
     DOCKERFILE = (ROOT / "Dockerfile").read_text()
@@ -256,6 +279,15 @@ class TestImageBuild:
             "fi; \\\n    useradd"
         )[0]
         assert "libodbc.so.2" in oracle and "exit 1" in oracle
+
+    def test_the_yaml_the_package_ships_is_copied_into_it(self):
+        """The patterns and the presets: the whole package is copied, and nothing left out of it."""
+        assert "COPY --chown=appuser:appuser truejoin/ /app/truejoin/" in self.DOCKERFILE
+        shipped = sorted((ROOT / "truejoin" / "adapters" / "outbound").glob("*/p*/*.yaml"))
+        assert {f.parent.name for f in shipped} == {"patterns", "presets"}
+        left_out = (ROOT / ".dockerignore").read_text().split()
+        assert not [rule for rule in left_out if "yaml" in rule or "presets" in rule]
+        assert not [rule for rule in left_out if rule.strip("/*") in ("truejoin", "flows")]
 
     def test_it_runs_as_a_user_and_carries_no_curl(self):
         runtime = self.DOCKERFILE.split("AS runtime")[1]

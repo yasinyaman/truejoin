@@ -1,18 +1,19 @@
-"""Port: named sets of counting rules, for flow definitions to start from.
+"""Port: the presets a flow's definition may name, the package's and the firm's.
 
-A definition may name one (``preset: production``) and write over it. It is looked up when
-the flow is checked and when it is certified, and not again: what is certified holds the
-rules themselves.
+They are asked for when a flow is checked, when it is certified and when somebody lists
+them, and not when one is read: what is certified holds the rules themselves.
 """
 
-from collections.abc import Mapping
-from typing import Any, Protocol
+from typing import Protocol
+
+from truejoin.domain.flows.presets import Presets
 
 
 class FlowPresets(Protocol):
-    def rules_of(self, name: str) -> Mapping[str, Any] | None:
-        """The rules the preset ``name`` sets; None when there is no such preset.
+    def found(self) -> Presets:
+        """Every preset there is **now**, and every file that gives none, with the reason.
 
-        As they are written: whoever asks holds them to the settings there are.
+        Reads files: a caller on the server's loop asks from a thread. Raises nothing for
+        a file or a folder that cannot be read.
         """
         ...

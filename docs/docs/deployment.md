@@ -100,11 +100,11 @@ make smoke
 ```
 
 builds the image, starts that stack and runs `scripts/smoke.py` against it:
-thirty-three checks that a tenant reads its own rows over REST, MCP and metrics
+thirty-four checks that a tenant reads its own rows over REST, MCP and metrics
 with the personal column masked and never another tenant's from the cache,
 that joins follow the declared keys, that a wrong join is repaired, that a
 question in words is answered, that flows are certified and read on the
-read-only root and one over a masked column is refused whoever it is masked
+read-only root, that the shipped presets are in the image and one over a masked column is refused whoever it is masked
 for, and that each read left one audit event with no SQL in it. It is the release check; run it from a clean checkout.
 
 For Claude Desktop or another stdio client:
@@ -808,6 +808,7 @@ not match across a restart.
 | `settings_store.path` | The settings changed from the console | They fall back to the file; set them again |
 | `auth.users.store` | Every local user, as password hashes | They are gone; make them again |
 | `settings.flows.storage_path` (`/app/data/flows` in the image) | The certified [flows](flows.md), with where their stages are drawn | Certify them again from their files |
+| `settings.flows.presets_path` (`/app/data/flow-presets` in the image) | The firm's own [presets](flows.md#a-firms-own-presets) of counting rules, when it has any. Only read: it may be a read-only mount elsewhere, such as a ConfigMap through the chart's `extraVolumes` | Certified flows keep their rules; a definition that names one is refused until it is back |
 | `/app/data` | DuckDB spill, backups and, when put there, the stores above | The stores as above; the data itself is reloaded from the sources |
 
 ## Checklist

@@ -1,0 +1,8 @@
+# A starting point for services and project work, not a finding about them: check each value
+# against how your firm counts, and write your own preset over it (extends: services).
+# A shared invoice is divided evenly, and five days after a due date are still in time.
+preset: services
+title: Services and projects
+rules:
+  shared: equal
+  grace_days: 5

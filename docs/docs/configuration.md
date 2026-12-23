@@ -23,6 +23,7 @@ These are read from the file only; the console shows them read-only under
 | `settings.masking.hash_secret` | The pseudonym key: changing it breaks every join on a pseudonym |
 | `settings.catalog.storage_path`, `settings.auth.key_store`, `settings.database_store.*`, `settings.settings_store.*` | Where the server keeps what the console changes |
 | `settings.dashboards.storage_path`, `settings.flows.storage_path` | Where certified profiles and flows are kept |
+| `settings.flows.presets_path` | The folder of the firm's own [presets](flows.md#a-firms-own-presets) (`./data/flow-presets`): which files of the server are read is not said from a browser |
 | `olap.enabled`, `olap.database`, `olap.memory_limit`, `olap.threads`, `olap.external_access`, `olap.temp_directory`, `olap.max_temp_directory_size` | The DuckDB engine itself |
 | `databases` | The databases every start needs; more can be added from the console (Administration, Databases) |
 
@@ -46,7 +47,8 @@ python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 Every other setting: the API's limits and exports, raw SQL, masking rules,
 what the audit trail keeps of a question, the catalog and analysis options,
 the models (`settings.llm.*`), the languages catalogs are written in, the analytics engine's budgets,
-cache, how often loaded data is reloaded (`olap.refresh_interval`), rate limit and grounding, remote sources, and the MCP profile and tools.
+cache, how often loaded data is reloaded (`olap.refresh_interval`), rate limit and grounding, remote sources, the MCP profile and tools,
+and for [flows](flows.md#from-which-share-a-check-says-more) the least group shown and the shares a check warns and stops from.
 
 - **At once.** A change is checked as a whole (every validator, and the
   production rules under `APP_ENV=production`), kept, and served by a new
@@ -62,8 +64,12 @@ cache, how often loaded data is reloaded (`olap.refresh_interval`), rate limit a
   manage it there. A value that reads the environment (`${VAR}`) stays in the file.
 - **Sensitive settings** (raw SQL, masking, where samples and questions are
   sent, sample values in the OpenAPI spec, keeping question text, the models,
-  remote sources, the backup path, the debug routes, the MCP profile and tools)
+  remote sources, the backup path, the debug routes, the MCP profile and tools, a flow's
+  least group and the shares its checks are graded by)
   are applied only after their names are typed back.
+- **Two that are one pair.** `settings.flows.checks.warn_share` (0.2) and `stop_share` (0.5)
+  have to hold `0 < warn_share <= stop_share <= 1` together, in the file as in the console: a
+  change of one that would break it is refused and the old pair stands. Change both in one save.
 - **Secrets** (`*.api_key`) are encrypted in the store and never shown; a
   blank value keeps the one kept.
 - **Who.** Only a caller with the `admin` permission (an API key, or a signed-in

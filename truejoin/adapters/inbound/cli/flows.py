@@ -4,6 +4,7 @@
     truejoin flow certify -d <database> -f flow.yaml [--by NAME] [--accept CHECK ...]
     truejoin flow list
     truejoin flow show <name>
+    truejoin flow presets
 
 ``-d`` names a database of the configuration: the checks are asked of it. What is
 certified is kept (``settings.flows.storage_path``) and served by the server's ``/flows``
@@ -16,7 +17,8 @@ import asyncio
 import getpass
 import logging
 import sys
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Mapping
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +36,8 @@ from truejoin.application.flows.service import (
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.flows.checks import CHECKS, blocking
 from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.presets import Presets
+from truejoin.domain.flows.rules import counted_by
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.access import AccessScope
 from truejoin.domain.governance.audit import AuditEvent
@@ -135,6 +139,23 @@ async def _say_masked(container: Container, database: str, flow: Flow) -> None:
         )
 
 
+def _rules(flow: Flow, sources: Mapping[str, str | None]) -> list[str]:
+    """What ``flow`` is counted by, a line for each rule with where it came from."""
+    named = f", from preset {flow.preset}" if flow.preset else ""
+    return [
+        f"counted by these rules{named}:",
+        *(
+            f"  {name}: {value} ({sources[name] or 'not kept'})"
+            for name, value in asdict(flow.counted_by).items()
+        ),
+    ]
+
+
+def _plain(text: str) -> str:
+    """Text of a file, or its name, with nothing in it a terminal acts on or cannot print."""
+    return text if text.isprintable() else ascii(text)
+
+
 def _say_ruled_otherwise(flows: Flows, flow: Flow) -> None:
     """Say when ``flow`` would be counted by other rules than the certified one of its name.
 
@@ -161,9 +182,12 @@ def check(ctx: click.Context, database: str, path: Path) -> None:
 
     async def work() -> None:
         container, flows = _container(ctx)
-        asked = flows.resolved(flows.read_flow(path.read_text(encoding="utf-8"), str(path)))
+        found = flows.resolved(flows.read_flow(path.read_text(encoding="utf-8"), str(path)))
+        asked = found.flow
         checked = await flows.check(asked, database)
         click.echo(f"{path}: {asked.name}, {asked.status}, on {database} ({asked.digest})")
+        for line in _rules(asked, found.rules_from):
+            click.echo(f"  {line}")
         _show(checked)
         _say_ruled_otherwise(flows, asked)
         await _say_masked(container, database, asked)
@@ -295,10 +319,44 @@ def list_flows(ctx: click.Context) -> None:
 @click.argument("name")
 @click.pass_context
 def show(ctx: click.Context, name: str) -> None:
-    """Print a certified flow as the file it can be certified from again."""
+    """Print a certified flow as the file it can be certified from again.
+
+    Above it, as comments, the rules it is counted by and where each came from when it was
+    certified. A preset it names is not looked at: the flow holds the rules themselves.
+    """
     _, flows = _container(ctx)
     try:
         stored = flows.kept_as(name)
     except FlowRefusedError as error:
         raise click.ClickException(str(error)) from None
+    for line in _rules(stored.flow, stored.sources):
+        click.echo(f"# {line}")
+    if None in stored.sources.values():
+        click.echo("# It was certified before where a rule came from was kept.")
     click.echo(flows.write_flow(stored.flow), nl=False)
+
+
+@flow.command(name="presets")
+@click.pass_context
+def list_presets(ctx: click.Context) -> None:
+    """List the presets a definition can name, and the files that give none, each with why.
+
+    The package's, and the firm's own in settings.flows.presets_path. Each with the rules it
+    ends with once what it rests on is counted in.
+    """
+    _, flows = _container(ctx)
+    found = Presets() if flows.presets is None else flows.presets.found()
+    for name in sorted(found.usable):
+        one, chain = found.usable[name], [step.name for step in found.chain(name)]
+        resting = f"  {' > '.join(chain)}" if len(chain) > 1 else ""
+        title = f"  {_plain(one.title)}" if one.title else ""
+        click.echo(f"{name}  ({one.origin}){title}{resting}")
+        rules = asdict(counted_by(found.rules_of(name)))
+        click.echo(f"  {', '.join(f'{rule}: {value}' for rule, value in rules.items())}")
+    for bad in found.refused:
+        click.echo(f"cannot be used  {_plain(bad.where)}: {bad.why}")
+    usable, refused = len(found.usable), len(found.refused)
+    click.echo(
+        f"{usable} preset{'' if usable == 1 else 's'} can be used, "
+        f"{refused} file{'' if refused == 1 else 's'} cannot."
+    )

@@ -61,13 +61,25 @@ def said_rules(given: Any, place: str = "rules") -> dict[str, str | int]:
     said: dict[str, str | int] = {}
     for name, value in given.items():
         if not isinstance(name, str) or name not in SETTINGS:
-            raise RulesError(f"{place}: no setting '{name}'; there are {_every_setting()}")
+            raise RulesError(
+                f"{place}: no setting {shown(str(name))}; there are {_every_setting()}"
+            )
         # By its type too: True is 1 to Python, and 2.0 is 2.
         wanted = int if isinstance(SETTINGS[name], range) else str
         if type(value) is not wanted or value not in SETTINGS[name]:
-            raise RulesError(f"{place}.{name}: {value!r} is not one of {_values(name)}")
+            raise RulesError(f"{place}.{name}: {shown(value)} is not one of {_values(name)}")
         said[name] = value
     return said
+
+
+def shown(value: object) -> str:
+    """``value`` of a file as a refusal quotes it: in one short line, nothing it nests, and
+    no character a terminal would act on."""
+    if isinstance(value, Mapping | list | tuple | set):
+        return "what is no single value"
+    text = str(value) if isinstance(value, str | int | float) else type(value).__name__
+    text = text if len(text) <= 60 else f"{text[:60]}…"
+    return repr(text) if isinstance(value, str) else text
 
 
 def counted_by(said: Mapping[str, str | int]) -> Rules:

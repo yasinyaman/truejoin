@@ -18,6 +18,7 @@ count then moves whole from stage to stage, and everything still adds up.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal, get_args
 
@@ -32,10 +33,38 @@ Check = Literal[
 ]  # fmt: skip
 CHECKS: tuple[Check, ...] = get_args(Check)
 
-#: What is off is worth a look from this part of the whole on.
-WARN_FROM = Decimal("0.2")
-#: Dates that go backwards for this part of a stage's entries: the stages are in the wrong order.
-STOP_FROM = Decimal("0.5")
+
+@dataclass(frozen=True, slots=True)
+class Shares:
+    """The parts of a whole from which a check says more; one equal to a share has passed it.
+
+    An installation sets them (``settings.flows.checks``). They change what a check says and
+    no figure, so they are no part of a flow's definition.
+
+    Raises:
+        ValueError: Unless ``0 < warn <= stop <= 1``.
+    """
+
+    #: What is off is worth a look from this part of the whole on.
+    warn: Decimal = Decimal("0.2")
+    #: Dates that go backwards for this part of a stage's entries: the stages are in the
+    #: wrong order.
+    stop: Decimal = Decimal("0.5")
+
+    def __post_init__(self) -> None:
+        # A NaN of a Decimal is not compared but raises.
+        if not (self.warn.is_finite() and self.stop.is_finite() and self._in_order()):
+            raise ValueError(
+                f"0 < warn_share <= stop_share <= 1 has to hold, and they are {self.warn} and "
+                f"{self.stop}"
+            )
+
+    def _in_order(self) -> bool:
+        return 0 < self.warn <= self.stop <= 1
+
+
+#: What an installation that says nothing grades by.
+SHARES = Shares()
 #: Fewer objects than this in a stage can point at one of them.
 LEAST_GROUP = 5
 #: A document is divided in numbers with a fraction, and its parts add up to it but for this.
@@ -123,7 +152,9 @@ def stages_cover(in_no_stage: int, in_several: int | None = None) -> CheckResult
     return CheckResult("stages_cover", "pass", "Every object that counts has a stage", detail)
 
 
-def order_holds(stage: str, entries: int, dropped: int, kept: bool = False) -> CheckResult:
+def order_holds(
+    stage: str, entries: int, dropped: int, kept: bool = False, shares: Shares = SHARES
+) -> CheckResult:
     """``dropped``: entered after a further stage, by the day where either keeps only that.
 
     Documents dated the same day are in no wrong order: nothing says which came first.
@@ -139,8 +170,8 @@ def order_holds(stage: str, entries: int, dropped: int, kept: bool = False) -> C
             "order_holds", "info", message, {"entries": entries, "kept": dropped}, stage
         )
     detail = {"entries": entries, "dropped": dropped}
-    outcome = _by_share(Decimal(dropped), Decimal(entries))
-    if dropped and dropped >= STOP_FROM * entries:
+    outcome = _by_share(Decimal(dropped), Decimal(entries), shares)
+    if dropped and dropped >= shares.stop * entries:
         outcome = "stop"
     message = (
         f"{dropped} of {entries} entries came after a further stage and are not counted"
@@ -179,13 +210,13 @@ def log_orphans(log: str, rows: int, gone: int) -> CheckResult:
     return CheckResult("log_orphans", "info" if gone else "pass", message, detail, log)
 
 
-def nobodys(measure: str, part: Decimal, whole: Decimal) -> CheckResult:
+def nobodys(measure: str, part: Decimal, whole: Decimal, shares: Shares = SHARES) -> CheckResult:
     """``part`` and ``whole`` are of the sizes of the amounts: a refund hides no sale."""
     if part <= whole * ROUNDING:
         part = Decimal(0)
     detail = {"nobodys": _text(part), "whole": _text(whole), "share": _share(part, whole)}
     message = f"{_text(part)} of {_text(whole)} is nobody's, and in no amount"
-    return CheckResult("nobodys", _by_share(part, whole), message, detail, measure)
+    return CheckResult("nobodys", _by_share(part, whole, shares), message, detail, measure)
 
 
 def excluded(name: str, index: int, condition: str, rows_out: int, rows: int) -> CheckResult:
@@ -200,11 +231,11 @@ def unclaimed(table: str, rows_out: int, rows: int) -> CheckResult:
     return CheckResult("unclaimed", "info" if rows_out else "pass", message, detail, table)
 
 
-def undated(subject: str, without: int, looked_at: int) -> CheckResult:
+def undated(subject: str, without: int, looked_at: int, shares: Shares = SHARES) -> CheckResult:
     """``subject`` is ``late.<stage>`` or ``measures.<name>``: the two may share a name."""
     detail = {"undated": without, "of": looked_at}
     message = f"{without} of {looked_at} have no date, and are left out"
-    outcome = _by_share(Decimal(without), Decimal(looked_at))
+    outcome = _by_share(Decimal(without), Decimal(looked_at), shares)
     return CheckResult("undated", outcome, message, detail, subject)
 
 
@@ -226,21 +257,21 @@ def small_groups(stages: Sequence[str], least: int) -> CheckResult:
     return CheckResult("small_groups", "info", message, detail)
 
 
-def clock_shift(shifted: int, entries: int, minutes: int) -> CheckResult:
+def clock_shift(shifted: int, entries: int, minutes: int, shares: Shares = SHARES) -> CheckResult:
     """One offset for every date: a zone that changes its clocks is off by an hour for part of a year."""
     detail = {"shifted": shifted, "entries": entries, "offset_minutes": minutes}
     message = (
         f"{shifted} of {entries} entries fall on another day {minutes} minutes from the "
         "database's clock (one offset all year: no daylight saving)"
     )
-    outcome = _by_share(Decimal(shifted), Decimal(entries))
+    outcome = _by_share(Decimal(shifted), Decimal(entries), shares)
     return CheckResult("clock_shift", outcome, message, detail)
 
 
-def _by_share(part: Decimal, whole: Decimal) -> Outcome:
+def _by_share(part: Decimal, whole: Decimal, shares: Shares) -> Outcome:
     if not part:
         return "pass"
-    return "warn" if part >= whole * WARN_FROM else "info"
+    return "warn" if part >= whole * shares.warn else "info"
 
 
 def _share(part: Decimal, whole: Decimal) -> str | None:

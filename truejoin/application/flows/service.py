@@ -36,6 +36,7 @@ from truejoin.domain.flows.checks import CheckReport, CheckResult, blocking
 from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given
 from truejoin.domain.flows.flow import Flow, FlowError, Layout
 from truejoin.domain.flows.layout import Move, laid_out, placed
+from truejoin.domain.flows.presets import Presets, is_preset_name, no_name, sources_of
 from truejoin.domain.gateway.table_filter import select_tables
 from truejoin.ports.database import DatabaseGateway, DatabaseGatewayFactory
 from truejoin.ports.flow_presets import FlowPresets
@@ -106,6 +107,14 @@ class FlowSourceError(FlowRefusedError):
 
 class DatabaseUnsaidError(FlowRefusedError):
     """No database was named, and there is not exactly one."""
+
+
+@dataclass(frozen=True, slots=True)
+class Resolved:
+    """A flow with every rule it is counted by, and where each came from."""
+
+    flow: Flow
+    rules_from: Mapping[str, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,17 +228,27 @@ class Flows:
 
     # -- what a flow is counted by --------------------------------------------------
 
-    def resolved(self, flow: Flow) -> Flow:
+    def resolved(self, flow: Flow) -> Resolved:
         """``flow`` with every rule it is counted by: the defaults, its preset's, its own.
 
-        What is kept was resolved when it was certified, and is not looked up again.
+        What is kept was resolved when it was certified, and is not looked up again. The
+        presets are read each time, and only for a flow that names one: a caller on the
+        server's loop asks from a thread.
 
         Raises:
-            FlowError: It names a preset there is none of, or one that sets what it may not.
+            FlowError: It names a preset there is none of, or one that cannot be used.
         """
-        if flow.preset is None or self.presets is None:
-            return flow.resolved()
-        return flow.resolved(self.presets.rules_of(flow.preset))
+        if flow.preset is None:
+            return Resolved(flow.resolved(), sources_of(flow.rules))
+        if not is_preset_name(flow.preset):
+            raise FlowError(f"preset: {no_name(flow.preset)}")
+        found = Presets() if self.presets is None else self.presets.found()
+        if flow.preset not in found.usable:
+            raise FlowError(f"preset: {found.why_not(flow.preset)}")
+        return Resolved(
+            flow.resolved(found.rules_of(flow.preset)),
+            sources_of(flow.rules, found.sources_of(flow.preset)),
+        )
 
     def ruled_otherwise(self, flow: Flow) -> dict[str, tuple[str | int, str | int]]:
         """The rules of a resolved ``flow`` that are not those of the certified flow of its
@@ -297,7 +316,7 @@ class Flows:
             FlowSqlError: It names what the database does not have, or says more than it may.
             FlowError: As :meth:`resolved`.
         """
-        flow = self.resolved(flow)
+        flow = (await asyncio.to_thread(self.resolved, flow)).flow
         config = self._for(flow, database)
         async with self._opened(config) as gateway:
             return await self._checked(flow, gateway)
@@ -324,7 +343,8 @@ class Flows:
                 "'.', starting with a letter or digit, at most 100"
             )
         _finite(flow)
-        flow = self.resolved(flow)
+        found = await asyncio.to_thread(self.resolved, flow)
+        flow = found.flow
         config = self._for(flow, database)
         async with self._opened(config) as gateway:
             checked = await self._checked(flow, gateway)
@@ -345,7 +365,8 @@ class Flows:
         certified = _placed(flow, before, moves).certify(
             by=by, at=now, accepted=tuple(r.name for r in checked.report.stops)
         )
-        stored = self.store.save(certified, here, now)
+        # A flow that says no rule is kept as it always was: each is the default.
+        stored = self.store.save(certified, here, now, found.rules_from if flow.rules else None)
         unfinished = []
         for other in others:
             if other.name != stored.name and other.flow.name == flow.name:
@@ -376,14 +397,15 @@ class Flows:
         return config
 
     async def _checked(self, flow: Flow, gateway: DatabaseGateway) -> Checked:
-        at = self.clock()
+        at, config = self.clock(), self.settings.settings.flows
         schema = await self._in_time(facts_of(gateway, flow.tables))
         report = await FlowChecker(self.checks).check(
             flow,
             gateway,
             at=at,
             offset_minutes=0,
-            least=self.settings.settings.flows.min_group,
+            least=config.min_group,
+            shares=config.checks.shares,
             schema=schema,
         )
         return Checked(report, at)

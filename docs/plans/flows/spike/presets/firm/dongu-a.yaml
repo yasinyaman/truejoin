@@ -1,0 +1,3 @@
+preset: dongu-a
+extends: dongu-b
+rules: {}

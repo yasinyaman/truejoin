@@ -767,6 +767,57 @@ Yapımın gösterdikleri:
 
 Denenmedi: gerçek MySQL, SQL Server ve Oracle (üçünün metni DuckDB'de okundu); saat dilimi taşıyan kolonlar; bir aşamada çok belgesi olan büyük veride `entry: last`'in süresi.
 
+#### Ön ayarlar, denetim eşikleri, kaynak (A1T.2 denemesi, 2026-12-23)
+
+Beklenenler ve uydurma ön ayar dosyaları denemeden önce işlendi (`2a05f46`: `spike/presets/THRESHOLDS.md`, `hand.yaml`, `packaged/`, `firm/`). Deneme (`spike/presets/trial.py`, çıktı `evidence/presets-trial.txt`) biçimi küçük bir çözücüyle kurdu; kuralların kapalı kümeleri, akışın çözülmesi, özet ve denetimlerin dedikleri ürünün kendisinden (A1T.1).
+
+| Eşik | Ne | Sonuç |
+|---|---|---|
+| P1 | On tanım: çözülmüş kurallar, her ayarın kaynağı, reddedilenler | tuttu (10'da 10) |
+| P2 | İki klasörün listesi: 5 kullanılabilir, 9 reddedilen dosya nedeniyle, alt klasöre bakılmıyor | tuttu |
+| P3 | Özet: ön ayardan gelen ile elle yazılan aynı; ad ve kaynak özete girmiyor; kuralsız tanım bugünkü | tuttu |
+| P4 | Ad olmayan yedi ad (`../acme`, `acme.yaml`, `alt/gizli`, boş, 65 harf, büyük harf, boşluklu) hiçbir dosya açtırmıyor | tuttu |
+| P5 | Denetimlerin dedikleri 19 pay ve eşik çiftinde; geçersiz eşik çiftleri | tuttu |
+| P6 | Tedarikte `approved`: 8 girişin 1'i düşüyor; 0,2'de bilgi, 0,1'de uyarı, durdurma eşiği 0,125'e inince durdurma; öteki 37 sonuç değişmiyor | tuttu |
+
+```mermaid
+flowchart LR
+  V[Varsayılanlar] --> S[Paketteki ön ayar<br/>örn. production]
+  S --> F[Firmanın ön ayarı<br/>extends: production]
+  F --> T[Tanımın rules bloğu]
+  T --> C[Çözülmüş altı kural<br/>+ her birinin kaynağı]
+  C --> O[Onay: kurallar özete girer;<br/>ön ayarın adı ve kaynaklar girmez]
+```
+
+Biçimin kararları, denemenin tuttuğu haliyle:
+
+- Ön ayar dosyası dört anahtar taşır: `preset` (dosya adıyla aynı), `title`, `extends` (tek bir ön ayar), `rules`. Başkası reddedilir.
+- **Firma, paketteki bir adı alamaz**; paketteki ön ayarı `extends` ile temel alır. Bir ad tek bir şeyi söyler.
+- Kaynak, o değeri söyleyen **son** katmandır: tanım ön ayarın söylediğini yinelerse kaynak tanımdır.
+- **Ad yola çevrilmez**: klasörler listelenir, tanımdaki ad bulunan adlarla karşılaştırılır.
+- Bozuk bir dosya ötekileri düşürmez; nedeniyle listelenir ve adını veren tanım o nedenle reddedilir.
+- Eşikler: `0 < warn_share ≤ stop_share ≤ 1`; eşiğe eşit pay eşiği geçmiş sayılır (bugünkü davranış).
+
+Denemenin gösterdiği bir kusur (yapımda düzeltilecek): halkadaki ikinci dosyaya "öyle bir ön ayar yok" dendi, çünkü ilki çoktan düşmüştü. İkisine de halkada oldukları söylenmeli.
+
+**Pakete konacak sektör ön ayarlarının içeriği bir denemeyle kanıtlanamaz**: hangi sektörün hangi değeri istediği alan bilgisidir. Üç ön ayar (`production`, `retail`, `services`) "başlangıç noktası" diye konur, belgede öyle anlatılır ve değerleri sahibindedir.
+
+Denenmedi: konsol (A2); imajın salt okunur kökünde firmanın klasörü; eşiklerin konsoldan değişmesi (ayar altyapısı var, bu ayarlar yok); çalışırken klasöre dosya eklenmesi.
+
+**Sahibin kararı (2026-12-23): "Ön ayarlar örnek olarak şu anlık dursun."** Üç ön ayar (`production`, `retail`, `services`) pakette örnek, başlangıç noktası olarak duruyor; değerleri sonra değişebilir.
+
+**Yapımdan sonra (`ddfbfa5`, kanıt `evidence/presets-build.txt`).** Dokuz eşiğin dokuzu tuttu; denemenin el beklentileri bu kez ürünün kendisinden çıktı (liste, on tanım, özetler, ad olmayan adlar, 19 derecelendirme, tedarikte `approved`). Halkadaki her dosyaya halkada olduğu söyleniyor. Kendi denemem (firmanın klasöründe pakete dayanan iki katlı zincir, üçlü halka, alınmış ad, klasörün dışına çıkan bağlantı, aralık dışı değer): çözülen kurallar, her birinin kaynağı ve özet elle yazdığımla aynı; `truejoin flow presets` kaynaktan çalışınca 5 kullanılabilir ve 6 reddedilen dosyayı nedenleriyle listeledi.
+
+Yapımın gösterdikleri:
+
+- Ön ayarlar her denetimde, onayda ve listede yeniden okunuyor, hiçbir şey önbelleğe alınmıyor: düzeltilen dosyayı bir sonraki `flow check` görüyor. 500 dosyada liste 115 ms.
+- **Klasörün içinde kalan bağlantı izleniyor, dışına çıkan reddediliyor**: Kubernetes her ConfigMap dosyasını bağlantı olarak bağladığı için hepsini reddetmek o kurulumda her dosyayı reddetmek olurdu.
+- Eşiklerin ikisi de adı yazılarak değişiyor (yükseltmek bir denetimi gevşetir); konsolun "veriyi açığa çıkarabilir" sözü bu ayarlar için doğru olmadığından "ya da bir denetimi gevşetebilir" eklendi.
+- Kaynaklar özetin dışında, tanımın da dışında tutuluyor: bir tanım kendi kaynağını iddia edemez. Bu değişiklikten önce kurallarla onaylanmış bir akış için kaynak "tutulmadı" deniyor, tahmin edilmiyor.
+- Denemenin betiği (`spike/presets/trial.py`) artık bu kodda çalışmıyor: değiştirdiği sabitler (`WARN_FROM`, `STOP_FROM`) kalktı. Çıktısı `097f4bd`'ye ait ve duruyor.
+
+Denenmedi: imaj (duman testine bir kontrol eklendi, 34 oldu; sonucu CI gösterir); ayar sayfası tarayıcıda; gerçek bir ConfigMap bağlaması; büyük-küçük harf ayırmayan dosya sistemi.
+
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
 ## 6. Gereklilikler (varsayımların dışında)

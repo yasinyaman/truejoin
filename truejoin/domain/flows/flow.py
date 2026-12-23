@@ -39,6 +39,7 @@ from truejoin.domain.dashboards.profile import (
     Status,
     even_spacing,
 )
+from truejoin.domain.flows.presets import is_preset_name, no_name
 from truejoin.domain.flows.rules import (
     DEFAULTS,
     Rules,
@@ -77,6 +78,12 @@ def _short_evidence(value: Any) -> Any:
 def _short_text(value: Any) -> Any:
     """Let a file write ``title: {en: ...}`` for a ``LocalizedText``."""
     return {"texts": value} if isinstance(value, dict) and "texts" not in value else value
+
+
+def _a_presets_name(value: Any) -> Any:
+    if value is not None and not is_preset_name(value):
+        raise ValueError(no_name(value))
+    return value
 
 
 Vouched = Annotated[Evidence, BeforeValidator(_short_evidence)]
@@ -222,7 +229,7 @@ class Flow(_Strict):
     title: Text = Field(default_factory=LocalizedText)
     follows: str
     #: The named rules ``rules`` is written over, looked up when the flow is certified.
-    preset: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_-]{0,63}$")
+    preset: Annotated[str | None, BeforeValidator(_a_presets_name)] = None
     #: What it is counted by where that is not the default (``domain/flows/rules.py``). A
     #: certified flow that says any, or names a preset, says them all.
     rules: SaidRules = Field(default_factory=dict)

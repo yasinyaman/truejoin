@@ -242,6 +242,34 @@ said of a window already past, which the first document never did. The guide say
 so. The check that dates do not go backwards stops nothing under
 `backdated: kept`; it says how many do.
 
+## Added on 2026-12-23: presets are files, and each rule says where it came from
+
+What was at issue: where presets live, what a firm may do to the ones that ship,
+and what is kept so that two figures of one name counted differently can be told
+apart. The format was tried first (`docs/plans/flows/spike/presets/`,
+`evidence/presets-trial.txt`); the build is in `evidence/presets-build.txt`.
+
+- **Two sources, one set of names.** Presets ship in the package and a firm adds its
+  own in one folder. A firm's file that takes a packaged name is refused, not laid
+  over it: `preset: production` has to mean the same in every installation. A firm
+  rests its own on it with `extends`.
+- **A name never becomes a path.** The folder is listed and names are compared.
+  Folders within it are not looked into, and a link is followed only while it stays in
+  the folder: refusing every link would have refused each file of a ConfigMap.
+- **Read each time.** The files are read at every check, certification and listing, so
+  that what the firm just edited is what the next check goes by, and never when a
+  figure is read. Nothing is remembered, so nothing goes stale.
+- **Sources are kept beside the flow and not in it.** In the definition, a file could
+  claim a source nobody gave it; and a version before this one would refuse the kept
+  file for a key it does not know, where it now reads past it. They are outside the
+  digest, as the preset's name is.
+- **The shares of the checks are settings, not rules.** They change what a check says
+  and no figure. Raising one weakens what stands between a wrong definition and its
+  certification, so the console asks for its name, as it does for the least group.
+
+The three packaged presets are starting points. No trial can show what a sector
+needs, and the guide says so.
+
 ## Consequences
 
 - A flow over a table that keeps only its present state starts empty and

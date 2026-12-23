@@ -21,6 +21,7 @@ from truejoin.adapters.inbound.http.routes.flows import create_flows_router
 from truejoin.adapters.outbound.flows.flow_files import read_flow
 from truejoin.application.settings import ApiKeyConfig, AuthConfig
 from truejoin.domain.flows.flow import FlowError
+from truejoin.domain.flows.presets import Preset, Presets
 from truejoin.domain.flows.rules import DEFAULTS
 
 JUNE = datetime(2026, 5, 31, 21), datetime(2026, 6, 30, 21)
@@ -33,11 +34,11 @@ class Shelf:
 
     def __init__(self, **presets: dict[str, Any]) -> None:
         self.presets = presets
-        self.asked: list[str] = []
+        self.asked = 0
 
-    def rules_of(self, name: str) -> dict[str, Any] | None:
-        self.asked.append(name)
-        return self.presets.get(name)
+    def found(self) -> Presets:
+        self.asked += 1
+        return Presets.gathered([Preset(n, "firm", rules) for n, rules in self.presets.items()])
 
 
 def with_presets(served: Served, shelf: Shelf) -> Served:
@@ -115,13 +116,13 @@ async def test_a_preset_that_changes_changes_no_certified_figure(tmp_path, shelf
     assert may["late"] == 0.25  # P004 alone, three days late
 
     shelf.presets["uretim"] = {"grace_days": 5}
-    shelf.asked.clear()
+    shelf.asked = 0
     assert (await said(served, MAY), await said(served)) == (may, june)
     del shelf.presets["uretim"]
     # Nor does another process that starts today and knows no preset at all.
     again = Served(tmp_path, "tedarik", least=1)
     assert (await said(again, MAY), await said(again)) == (may, june)
-    assert shelf.asked == []  # reading a kept flow looks nothing up
+    assert shelf.asked == 0  # reading a kept flow looks nothing up
 
     # Certified again under what the preset says now, it gives other figures.
     shelf.presets["uretim"] = {"grace_days": 5}

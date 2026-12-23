@@ -1,0 +1,3 @@
+preset: fazla
+rules: {}
+sql: "SELECT 1"

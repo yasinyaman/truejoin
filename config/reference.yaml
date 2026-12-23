@@ -437,6 +437,14 @@ mcp:
 #   flows:
 #     storage_path: "./data/flows"
 #     min_group: 5
+#     # The firm's own presets of counting rules, one YAML file each, beside the three that
+#     # ship (truejoin flow presets lists them all). Only read; not there = none.
+#     presets_path: "./data/flow-presets"
+#     # The part of a whole from which a check of a flow warns, and from which entries out of
+#     # order stop it: 0 < warn_share <= stop_share <= 1. They change no figure.
+#     checks:
+#       warn_share: 0.2
+#       stop_share: 0.5
 
 # Apache Superset, to publish dashboards to (see docs: Dashboards in Superset).
 # File only: none of this can be changed from the console. Superset must

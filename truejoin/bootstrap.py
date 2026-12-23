@@ -39,6 +39,7 @@ from truejoin.adapters.outbound.db.sample_reader import SampleReader
 from truejoin.adapters.outbound.export.registry import default_exporters
 from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
 from truejoin.adapters.outbound.flows.flow_store import FileFlowStore
+from truejoin.adapters.outbound.flows.preset_files import PresetFiles
 from truejoin.adapters.outbound.key_store.json_file import JsonFileKeyStore
 from truejoin.adapters.outbound.llm.providers import LLMClient
 from truejoin.adapters.outbound.mcp_gateway.json_server_repository import JsonServerRepository
@@ -934,6 +935,7 @@ def _flows(settings: AppSettings, gateways: DatabaseGatewayFactory) -> Flows:
         checks=SqlglotFlowCheckCompiler(),
         profiler_for=_profiler_for(settings),
         store=FileFlowStore(settings.settings.flows.storage_path),
+        presets=PresetFiles(settings.settings.flows.presets_path),
         read_flow=read_flow,
         write_flow=write_flow,
     )

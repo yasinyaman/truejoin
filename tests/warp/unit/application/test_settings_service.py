@@ -125,6 +125,28 @@ class TestCatalog:
         with pytest.raises(ValidationError):
             FlowsConfig(min_group=0)
 
+    def test_the_shares_a_check_is_graded_by_are_raised_only_by_their_names(self):
+        rows = {r["path"]: r for r in service().effective(Settings())}
+        pair = {
+            f"settings.flows.checks.{name}_share": v for name, v in (("warn", 0.6), ("stop", 0.9))
+        }
+        for path in pair:
+            assert (rows[path]["dangerous"], rows[path]["locked"], rows[path]["group"]) == (
+                True,
+                "",
+                "Checks",
+            )
+            # What is said of it is true of it: it is no data that it exposes.
+            with pytest.raises(SettingsError, match="weaken a check"):
+                service().prepare({path: 0.3}, (), by="admin", app_env="development")
+        both, _ = service().prepare(pair, pair, by="admin", app_env="development")
+        assert both.settings.flows.checks.stop_share == 0.9
+        # Each alone would be a pair with the other's default.
+        with pytest.raises(SettingsError, match="warn_share <= stop_share"):
+            path = "settings.flows.checks.warn_share"
+            service().prepare({path: 0.6}, (path,), by="admin", app_env="development")
+        assert rows["settings.flows.presets_path"]["locked"] == "bootstrap"
+
     def test_every_setting_the_console_changes_says_what_it_does(self):
         rows = service().effective(Settings())
         silent = [r["path"] for r in rows if not r["locked"] and not r["help"]]

@@ -1,0 +1,63 @@
+== P2: what the two folders hold
+  usable   acme           firm     uretim > acme
+  usable   acme-ihracat   firm     uretim > acme > acme-ihracat
+  usable   hizmet         package  hizmet
+  usable   perakende      package  perakende
+  usable   uretim         package  uretim
+  refused  firm/dongu-a.yaml      extends: dongu-a > dongu-b > dongu-a comes back to itself
+  refused  firm/dongu-b.yaml      extends: there is no preset called 'dongu-a'
+  refused  firm/uretim.yaml       'uretim' is a preset of the package; give it another name
+  refused  firm/bozuk.yaml        rules.entry: 'latest' is not one of first, last
+  refused  firm/yanlis-ad.yaml    says it is 'baska', and the file is 'yanlis-ad'
+  refused  firm/yetim.yaml        extends: there is no preset called 'yok'
+  refused  firm/Büyük.yaml        'Büyük' is no preset's name
+  refused  firm/kirik.yaml        cannot be read (ParserError)
+  refused  firm/fazla.yaml        says what no preset says: sql
+  refused beyond the hand list: none; firm/alt/gizli.yaml looked at: no
+
+== P1: ten definitions, their rules and where each came from
+  as by hand  d1_nothing: all defaults
+  as by hand  d2_packaged: {'entry': 'last (preset uretim)', 'backdated': 'kept (preset uretim)', 'grace_days': '2 (preset uretim)'}
+  as by hand  d3_firm_and_own: {'entry': 'first (definition)', 'backdated': 'kept (preset uretim)', 'grace_days': '3 (preset acme)'}
+  as by hand  d4_chain_of_three: {'entry': 'last (preset uretim)', 'backdated': 'kept (preset uretim)', 'days': 'calendar (preset acme-ihracat)', 'grace_days': '3 (preset acme)'}
+  refused, as by hand  d5_cycle: preset: 'dongu-a' cannot be used: extends: dongu-a > dongu-b > dongu-a comes back to itself
+  refused, as by hand  d6_unknown: preset: there is no preset called 'yok' (acme, acme-ihracat, hizmet, perakende, uretim)
+  refused, as by hand  d7_a_path: preset: '../acme' is no preset's name
+  refused, as by hand  d8_broken: preset: 'bozuk' cannot be used: rules.entry: 'latest' is not one of first, last
+  as by hand  d9_says_what_the_preset_says: {'entry': 'last (preset uretim)', 'backdated': 'kept (preset uretim)', 'grace_days': '2 (definition)'}
+  as by hand  d10_back_to_the_default: {'entry': 'last (preset uretim)', 'backdated': 'kept (preset uretim)', 'grace_days': '0 (definition)'}
+
+== P3: the digest
+  same: d2_packaged and {'rules': {'entry': 'last', 'backdated': 'kept', 'grace_days': 2}}
+  same: d9_says_what_the_preset_says and d2_packaged
+  same: d10_back_to_the_default and {'rules': {'entry': 'last', 'backdated': 'kept'}}
+  different: d2_packaged and d3_firm_and_own
+  different: d3_firm_and_own and d4_chain_of_three
+  today's: d1_nothing
+
+== P4: names that are no names open no file
+  refused as a name: '../acme'; files opened: 0
+  refused as a name: 'acme.yaml'; files opened: 0
+  refused as a name: 'alt/gizli'; files opened: 0
+  refused as a name: ''; files opened: 0
+  refused as a name: 'aaaaaaaa… (65 letters)'; files opened: 0
+  refused as a name: 'Acme'; files opened: 0
+  refused as a name: 'acme ihracat'; files opened: 0
+
+== P5: what a check says at a share, by the thresholds
+  19 of 19 as by hand
+  pairs refused: 5 of 5; accepted: 4 of 4
+
+== P6: the supply world's `approved`, 1 of 8 entries dropped
+  warn 0.2, stop 0.5: info; the other 37 results unchanged
+  warn 0.1, stop 0.5: warn; the other 37 results unchanged
+  warn 0.1, stop 0.125: stop; the other 37 results unchanged
+  warn 0.125, stop 0.5: warn; the other 37 results unchanged
+
+== thresholds
+  P1: met
+  P2: met
+  P3: met
+  P4: met
+  P5: met
+  P6: met

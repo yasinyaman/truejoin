@@ -185,7 +185,7 @@ Sahibinin gerekliliği (2026-12-22). Öneri `ANALIZ.md` §5.11'de; denenmedi. A1
 - `rules` tanımın parçası, özetin içinde; kapalı değer kümeleri; ön ayarın çözülmesi (ad ve çözülmüş değerler saklanır). Üretici her değeri dört lehçede yazar.
 - Ölçüt: denemenin el sayıları üretilen SQL'den çıkar; kural değişince özet değişir ve akış yeniden onay ister; ön ayar dosyası değişince onaylı akışın sayıları değişmez.
 
-### [ ] A1T.2 Ön ayarlar, denetim eşikleri, görünürlük (O)
+### [x] A1T.2 Ön ayarlar, denetim eşikleri, görünürlük (O) — yapıldı 2026-12-23 (`feat/a1t.2-presets`); kanıt `evidence/presets-trial.txt`, `evidence/presets-build.txt`. Paketteki üç ön ayar sahibin kararıyla örnek olarak duruyor.
 - Sektör ön ayarları pakette (dashboards'ın `patterns/` kalıbı), firmanınki `settings.flows.presets_path` altında; `truejoin flow presets` listeler.
 - Denetim eşikleri `settings.flows.checks.*` (konsoldan, Türkçesiyle).
 - `GET /flows/{ad}` ve `flow show` yürürlükteki kuralları ve kaynağını söyler; belge (`docs/docs/flows.md`) her ayarı bir örnekle anlatır.
