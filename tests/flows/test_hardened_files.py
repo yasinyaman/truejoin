@@ -7,7 +7,8 @@ Every file here is made up in a temporary folder. The findings and what was deci
 from __future__ import annotations
 
 import os
-import threading
+import subprocess
+import sys
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -276,33 +277,42 @@ def test_what_becomes_a_link_as_it_is_opened_is_not_followed(
     assert "swap" not in found.usable and "acme" in found.usable
 
 
+#: Puts a link to argv[1] and a plain file in the place of argv[2], in turn, until stopped.
+SWAPPING = """
+import os, sys
+outside, place = sys.argv[1:]
+inside, made = open(place).read(), place + ".next"
+first = True
+while True:
+    os.symlink(outside, made)
+    os.replace(made, place)
+    with open(made, "w") as file:
+        file.write(inside)
+    os.replace(made, place)
+    if first:
+        print("swapping", flush=True)
+        first = False
+"""
+
+
 def test_a_file_swapped_for_a_link_while_it_is_listed_never_gives_what_is_outside(
     firm: Path, tmp_path: Path, swapped: Path
 ) -> None:
-    empty = tmp_path / "package"
-    empty.mkdir()
-    write(empty, "production")
-    files, over, turns = PresetFiles(firm, package=empty), threading.Event(), []
-    inside = (firm / "swap.yaml").read_text()
-
-    def swapping() -> None:
-        while not over.is_set():
-            for made in (lambda at: at.symlink_to(swapped), lambda at: at.write_text(inside)):
-                made(firm / ".next")
-                os.replace(firm / ".next", firm / "swap.yaml")
-            turns.append(1)
-
-    other = threading.Thread(target=swapping, daemon=True)
-    other.start()
-    try:
-        for _ in range(2000):
-            found = files.found()
-            assert SECRET not in str(found)
-            assert "acme" in found.usable
-    finally:
-        over.set()
-        other.join()
-    assert turns
+    package = tmp_path / "package"
+    write(package, "production")
+    files = PresetFiles(firm, package=package)
+    # A process of its own: a thread takes turns with the listing, and seldom comes between.
+    command = [sys.executable, "-c", SWAPPING, str(swapped), str(firm / "swap.yaml")]
+    with subprocess.Popen(command, stdout=subprocess.PIPE) as other:
+        try:
+            assert other.stdout is not None and other.stdout.readline() == b"swapping\n"
+            for _ in range(2000):
+                found = files.found()
+                assert SECRET not in str(found)
+                assert "acme" in found.usable
+            assert other.poll() is None  # it was at it all along
+        finally:
+            other.kill()
 
 
 @pytest.mark.skipif(not Path("/proc/self/fd").is_dir(), reason="no /proc to count in")
