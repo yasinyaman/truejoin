@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `fix/flow-table-named-as-step` | Adım adını taşıyan tablo reddedilir (yanlış tutar veriyordu) | PR #45 açık |
 | `feat/a2.1a-places` | A2.1a: yerler (aşamaya `place`, `by=place`) | PR #44 açık (PR #43'ün üstünde) |
 | `fix/flow-transitions-order` | Geçişler tanımın sırasıyla | PR #43 açık |
 | `design/a2.0-flow-screen` | A2.0: pano tasarımı (onaylandı) ve istediklerinin denemeleri (yerler, geçmiş, tek ifade) | PR #42 açık |
@@ -61,6 +62,8 @@ Kendi girdimle doğruladım (`spike/places/verify_build.py`, `evidence/places-bu
 Koşulmadı: MySQL ve Oracle entegrasyon testleri (Docker yok; Oracle testi bir akışın ifadelerinin gerçek Oracle ile ilk karşılaşması), son küçük düzeltmeden sonra bütün paket, kapsam eşiği: CI koşar.
 
 **Yolda bulunan, `main`'de bugün de olan hata:** derleyicinin kendi adımlarından birinin adını taşıyan tablo (`visits`, `entries`, `dated`, `firsts`, `kept`, `still_in`, `stands_at`, `in_turn`) hata vermeden yanlış tutar veriyor (elle 1, okunan 2). Yeniden ürettim: `spike/places/step_name.py`, `evidence/table-named-as-step.txt`. Düzeltmesi kendi PR'ında, önce başarısız olan testle: `fix/flow-table-named-as-step`.
+
+**Düzeltme (PR #45):** böyle bir tablo artık reddediliyor (21 adım adı; liste yazılan ifadelere iki yoldan bağlı); hiçbir ifade değişmedi. Yeniden üretme betiğim on bir adın on birini reddediyor. **Bedeli ve sahibin kararı:** `documents`, `visits`, `entries`, `moves`, `dates`, `totals`, `limits` olağan tablo adlarıdır ve çıkış yolu yok (akış görünümden okuyamıyor). Kimseyi reddetmeyen çare, adımlara hiçbir tablonun taşımayacağı adlar vermektir: her ifadenin metni değişir, hiçbir sayı değişmez; önce denenir. PR #44 ile ilişkisi: yerlerin üç adımı listeye eklenmeli (ikinci birleşende).
 
 
 ## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
