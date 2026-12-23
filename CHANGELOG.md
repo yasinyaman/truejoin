@@ -637,12 +637,16 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 ### Changed
 
 - **Flows: a new check, `lines_name_one`, stops a definition whose lines name two
-  records at once.** Where the lines of a `through` name an object's records by
-  columns that are not its key, and two records carry what a line names, each was
-  given the line's whole part and no check said so: 1,800 was shown of 900. **Which
-  definitions:** those with a `through`, on a route, whose `from` or `to` columns
-  are other than the object's `key`, on a database where a line does name two; one
-  that certified before is refused the next time it is checked or certified.
+  records at once.** Where the lines of a `through` name the records a route arrives
+  at by columns that are not their key, and two that count carry what a line names,
+  each was given the line's whole part and no check said so: 1,800 was shown of 900.
+  **Which definitions:** those with a route that arrives, by a `through`, at an
+  object the lines name by other than its `key` (its `to` columns, or its `from`
+  columns where the route walks the link backwards), on a database where one line
+  names two records of it that count; one that certified before is refused the next
+  time it is checked or certified. **Not stopped:** lines that name the document's
+  own side, the end a route leaves from, by a number two documents share, and two
+  records of one number of which one does not count: nothing is given twice there.
   Name the records by their key, or by further columns that tell them apart, or
   accept it by name (`truejoin flow certify --accept lines_name_one`). No figure
   changes, and a flow already certified stays certified and is served as before:

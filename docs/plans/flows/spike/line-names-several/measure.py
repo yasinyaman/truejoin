@@ -29,7 +29,7 @@ def rows(number: str) -> list[str]:
     return [
         *(f"DROP TABLE IF EXISTS {table}" for table in TABLES),
         *(f"CREATE TABLE {table} ({COLUMNS[table]})" for table in TABLES),
-        f"INSERT INTO ord (id, no) SELECT i, {number} {series}",
+        f"INSERT INTO ord (id, no, live) SELECT i, {number}, 1 {series}",
         f"INSERT INTO lines (pay, no) SELECT i, {number} {series}",
     ]
 
@@ -44,6 +44,7 @@ async def timed(engine: str, database, run, divide: str) -> None:
             start = time.perf_counter()
             (row,) = await database.execute_query(query.sql, query.bind())
             took.append(time.perf_counter() - start)
+        assert row["most"] == {"apart": 1, "shared": 3}[name], "the grown case is not what it says"
         median = statistics.median(took[1:])
         print(f"{engine}, {name}: most {row['most']}, {median:.3f} s, {'met' if median < 2 else 'NOT MET'}")
 
