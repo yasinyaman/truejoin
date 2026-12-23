@@ -24,3 +24,30 @@ Eşik değil, raporlanır: PostgreSQL'in planında paylaşılan adımların bir 
 ## Denenmeyecek
 
 SQL Server (adımı her okuyuşta yeniden hesaplar: kazanç olmayabilir), Oracle, MySQL; servisin ve rotanın payı; gecikme (`late`) ve tarihli belgeli ölçüler büyütülmüş durumda (o akışta yok; iki dünyada S2 ile denenir).
+
+## Sonuç (2026-12-23; `evidence/single-trial.txt`)
+
+| | 50.000 kayıt | 200.000 kayıt |
+|---|---|---|
+| İlk görüntü, yedi ayrı ifade | 7,20 sn | 23,68 sn |
+| İlk görüntü, **tek ifade** | **1,52 sn** | 5,06 sn |
+| Sekiz hafta, K'nın üç ifadesi | 4,35 sn | 13,43 sn |
+| Sekiz hafta, **üçü tek ifadede** | **1,86 sn** | 9,31 sn |
+
+| | Sonuç |
+|---|---|
+| S1 | **tuttu**: 1,52 sn (eşik 2 sn) |
+| S2 | **tuttu**: büyütülmüş durumda iki boyutta ve iki dünyada (tedarik 8 sayı 37 satır, müşteri 11 sayı 54 satır) aynı |
+| S3 | **tuttu**: 1,86 sn ve 9,31 sn (eşik 3 ve 10 sn) |
+| S4 | **tuttu** (50.000'de 0,21 ve 0,43 kat). 200.000'de geçmiş 0,69 kat: yarının üstünde, eşik 50.000 için yazılmıştı; raporlanır |
+
+PostgreSQL'in planı: `visits` bir kez hesaplanıyor, altı kez okunuyor.
+
+Denemenin üç kusuru (koşudan önce düzeltildi; öneriyi değil, denemenin kurduğu ifadeyi ilgilendirir): yeniden yazdırılan ifadede adlı değerler `%(ad)s` biçimine dönüyordu; geçmişin tek ifadesine tanımın değerleri verilmemişti; alt alta konan SELECT'lerin kolonları adsızdı ve DuckDB'nin satırında üst üste biniyordu.
+
+## Yapım için
+
+- Derleyici bugün her sayıya bir ifade yazıyor ve adımları adlarıyla zaten paylaşıyor; tek ifade o adımların birleşimi ve son SELECT'lerin alt alta konmasıdır. İkinci bir ölçünün aynı adlı adımı (`documents`, `totals`) kendi adını almalı.
+- `:from` ve `:to` ayrıştırıcıya anahtar sözcüktür: tek ifade metin birleştirerek değil, derleyicinin ağaçlarından yazılmalı.
+- "Bir sayıya bir toplam ifade" (`CLAUDE.md`, Flows) kuralı "bir okumaya bir ifade" olur: bu, kuralın metnini değiştirir ve sahibin onayını ister.
+- Denenmeyenler yapımda denenir: MySQL ve Oracle (CI'da), SQL Server (adımı her okuyuşta yeniden hesaplar: kazanç olmayabilir; ölçülüp yazılır), `READS_AT_ONCE` ile ilişkisi, bir sayı okunamayınca bütün okumanın düşmesi (bugün sayı sayı düşüyor).

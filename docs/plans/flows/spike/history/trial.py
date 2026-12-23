@@ -41,7 +41,11 @@ _LAST = {
 
 def in_one(flow: Flow, figure: str, count: int) -> tuple[str, dict[str, str]]:
     """``figure`` for ``count`` moments (or windows) at once: the flow's own steps, another last SELECT."""
-    query = SqlglotFlowCompiler().compile(flow).queries["stock" if figure != "counted" else "counted", None]
+    query = (
+        SqlglotFlowCompiler()
+        .compile(flow)
+        .queries["stock" if figure != "counted" else "counted", None]
+    )
     # The steps as they were written, to the letter: the last SELECT starts the only line
     # after the first that is not indented.
     steps = query.sql[: query.sql.rindex("\nSELECT")]
@@ -63,7 +67,9 @@ def given(moments: list[tuple[dt.datetime, dt.datetime]]) -> dict[str, dt.dateti
     return out
 
 
-async def read_k(database: Any, flow: Flow, figure: str, moments: list[tuple[dt.datetime, dt.datetime]]) -> list[dict[str, float]]:
+async def read_k(
+    database: Any, flow: Flow, figure: str, moments: list[tuple[dt.datetime, dt.datetime]]
+) -> list[dict[str, float]]:
     sql, values = in_one(flow, figure, len(moments))
     rows = await database.execute_query(sql, {**values, **given(moments)})
     out: list[dict[str, float]] = [{} for _ in moments]
@@ -92,16 +98,34 @@ async def worlds() -> bool:
                 database._connection.execute("CREATE TABLE DUAL AS SELECT 'X' AS DUMMY")
             flow = changed(world.flow, dialect=dialect)
             queries = SqlglotFlowCompiler().compile(flow).queries
-            for figure, moments in (("stock", [(a, a) for a in at]), ("counted", [(a, a) for a in at]), ("inflow", windows)):
+            for figure, moments in (
+                ("stock", [(a, a) for a in at]),
+                ("counted", [(a, a) for a in at]),
+                ("inflow", windows),
+            ):
                 got = await read_k(database, flow, figure, moments)
-                for k, name in enumerate(expected["moments"] if figure != "inflow" else expected["windows"]):
-                    when = {"at": expected["moments"][name]} if figure != "inflow" else expected["windows"][name]
-                    today = {key: float(v) for key, v in (await ask(database, queries[figure, None], **when)).items() if v}
+                for k, name in enumerate(
+                    expected["moments"] if figure != "inflow" else expected["windows"]
+                ):
+                    when = (
+                        {"at": expected["moments"][name]}
+                        if figure != "inflow"
+                        else expected["windows"][name]
+                    )
+                    today = {
+                        key: float(v)
+                        for key, v in (await ask(database, queries[figure, None], **when)).items()
+                        if v
+                    }
                     compared += 1
                     if got[k] != today:
                         held = False
-                        print(f"   H5 NOT THE SAME: {world_name} {dialect} {figure} {name}: {got[k]} against {today}")
-    print(f"H5: {'held' if held else 'NOT HELD'} ({compared} compared: two worlds, four dialects, DuckDB)")
+                        print(
+                            f"   H5 NOT THE SAME: {world_name} {dialect} {figure} {name}: {got[k]} against {today}"
+                        )
+    print(
+        f"H5: {'held' if held else 'NOT HELD'} ({compared} compared: two worlds, four dialects, DuckDB)"
+    )
     return held
 
 
@@ -118,17 +142,28 @@ class Pg:
 
 
 def weeks() -> list[tuple[dt.datetime, dt.datetime]]:
-    return [(END - dt.timedelta(days=7 * (k + 1)), END - dt.timedelta(days=7 * k)) for k in reversed(range(WEEKS))]
+    return [
+        (END - dt.timedelta(days=7 * (k + 1)), END - dt.timedelta(days=7 * k))
+        for k in reversed(range(WEEKS))
+    ]
 
 
-def statements(flow: Flow, figures: tuple[str, ...], windows: list[tuple[dt.datetime, dt.datetime]]) -> list[tuple[str, str, dict[str, Any]]]:
+def statements(
+    flow: Flow, figures: tuple[str, ...], windows: list[tuple[dt.datetime, dt.datetime]]
+) -> list[tuple[str, str, dict[str, Any]]]:
     out = []
     for (figure, of), query in SqlglotFlowCompiler().compile(flow).queries.items():
         if figure not in figures:
             continue
         for start, end in windows:
             moments = {"at": end, "from": start, "to": end}
-            out.append((f"{figure}@{end:%m-%d}", query.sql, query.bind({k: moments[k] for k in query.takes})))
+            out.append(
+                (
+                    f"{figure}@{end:%m-%d}",
+                    query.sql,
+                    query.bind({k: moments[k] for k in query.takes}),
+                )
+            )
     return out
 
 
@@ -151,7 +186,11 @@ async def grown(records: int, measure: Any, full: bool) -> dict[str, float]:
     connection = await asyncpg.connect(database=name, **PG)
     try:
         for statement in measure.GROWN_ROWS:
-            await connection.execute(statement.replace(f"generate_series(1, {measure.RECORDS})", f"generate_series(1, {records})"))
+            await connection.execute(
+                statement.replace(
+                    f"generate_series(1, {measure.RECORDS})", f"generate_series(1, {records})"
+                )
+            )
         for table in ("grown", "grown_log"):
             await connection.execute(f"ANALYZE {table}")
         rows = await connection.fetchval("SELECT COUNT(*) FROM grown")
@@ -159,7 +198,9 @@ async def grown(records: int, measure: Any, full: bool) -> dict[str, float]:
         database = Pg(connection)
         every = weeks()
         ways = {
-            "first image (30 days, all)": statements(flow, ALL, [(END - dt.timedelta(days=30), END)]),
+            "first image (30 days, all)": statements(
+                flow, ALL, [(END - dt.timedelta(days=30), END)]
+            ),
             "T (all, eight weeks)": statements(flow, ALL, every),
             "O (stock, counted, amount)": statements(flow, ("stock", "counted", "amount"), every),
             "O+ (and inflow)": statements(flow, ("stock", "counted", "amount", "inflow"), every),
@@ -167,7 +208,10 @@ async def grown(records: int, measure: Any, full: bool) -> dict[str, float]:
         k_asked = [
             (figure, *in_one(flow, figure, WEEKS)) for figure in ("stock", "counted", "inflow")
         ]
-        k_bound = [(f, sql, {**values, **given(every if f == "inflow" else [(b, b) for _, b in every])}) for f, sql, values in k_asked]
+        k_bound = [
+            (f, sql, {**values, **given(every if f == "inflow" else [(b, b) for _, b in every])})
+            for f, sql, values in k_asked
+        ]
         ways["K (three statements)"] = k_bound
         print(f"\nthe grown case: {rows} records, {logged} log rows, PostgreSQL 16")
         took: dict[str, float] = {}
@@ -178,17 +222,25 @@ async def grown(records: int, measure: Any, full: bool) -> dict[str, float]:
                 took[way] = statistics.median([await spent(database, asked) for _ in range(3)])
             else:
                 took[way] = await spent(database, asked)
-            note = "median of 3 after one thrown away" if by_protocol else "ONE round, none thrown away"
+            note = (
+                "median of 3 after one thrown away"
+                if by_protocol
+                else "ONE round, none thrown away"
+            )
             print(f"   {way:<28}{len(asked):>3} statements {took[way]:8.2f} s   ({note})")
         # H4: K's figures are T's.
         same, compared = True, 0
         queries = SqlglotFlowCompiler().compile(flow).queries
         for figure in ("stock", "counted", "inflow"):
-            got = await read_k(database, flow, figure, every if figure == "inflow" else [(b, b) for _, b in every])
+            got = await read_k(
+                database, flow, figure, every if figure == "inflow" else [(b, b) for _, b in every]
+            )
             for k, (start, end) in enumerate(every):
                 query = queries[figure, None]
                 moments = {"at": end, "from": start, "to": end}
-                rows_ = await database.execute_query(query.sql, query.bind({m: moments[m] for m in query.takes}))
+                rows_ = await database.execute_query(
+                    query.sql, query.bind({m: moments[m] for m in query.takes})
+                )
                 today = {}
                 for row in rows_:
                     *names, value = row.values()
@@ -215,11 +267,17 @@ async def main() -> None:
     large = await grown(200_000, measure, full=False)
     first, k, t = "first image (30 days, all)", "K (three statements)", "T (all, eight weeks)"
     print("\nthresholds")
-    print(f"   H1 (first image at 50,000 within 2 s): {'held' if small[first] <= 2 else 'NOT HELD'} ({small[first]:.2f} s)")
+    print(
+        f"   H1 (first image at 50,000 within 2 s): {'held' if small[first] <= 2 else 'NOT HELD'} ({small[first]:.2f} s)"
+    )
     for way in (t, "O (stock, counted, amount)", "O+ (and inflow)", k):
         fits = small[way] <= 3 and large[way] <= 10
-        print(f"   H2 ({way}: 3 s at 50,000, 10 s at 200,000): {'held' if fits else 'NOT HELD'} ({small[way]:.2f} s, {large[way]:.2f} s)")
-    print(f"   H3 (K at most half of T): {'held' if small[k] <= small[t] / 2 else 'NOT HELD'} ({small[k] / small[t]:.3f} of T at 50,000)")
+        print(
+            f"   H2 ({way}: 3 s at 50,000, 10 s at 200,000): {'held' if fits else 'NOT HELD'} ({small[way]:.2f} s, {large[way]:.2f} s)"
+        )
+    print(
+        f"   H3 (K at most half of T): {'held' if small[k] <= small[t] / 2 else 'NOT HELD'} ({small[k] / small[t]:.3f} of T at 50,000)"
+    )
     print(f"   H4 (K's figures are T's): {'held' if small['H4'] and large['H4'] else 'NOT HELD'}")
     print(f"   H5 (four dialects, two worlds): {'held' if h5 else 'NOT HELD'}")
 

@@ -212,9 +212,10 @@ Sahibinin gerekliliği (2026-12-22). Öneri `ANALIZ.md` §5.11'de; denenmedi. A1
 
 ### [ ] A2.0a Panonun sunucudan istedikleri: denemeler (K)
 Onaylanan pano, rotaların bugün vermediği üç şey ister. Her biri yapımdan önce denenir (kural 11); eşikler ölçümden önce yazıldı.
-- **Geçişlerin sırası.** `/metrics` geçişleri her çağrıda aynı sırayla vermiyor (tasarım denemesinin bulgusu). Düzeltme kendi PR'ında, önce başarısız olan testle: `fix/flow-transitions-order`.
-- **Yerler (B yolu).** `spike/places/THRESHOLDS.md`, `hand.yaml`: girişler yere çevrilir, art arda aynı yere düşenlerin ilki kalır; eklenen bir adımdır.
-- **Geçmiş.** `spike/history/THRESHOLDS.md`: sekiz haftanın sayıları kaç çağrıyla ve ne sürede; yeni bir rota gerekir mi.
+- **Geçişlerin sırası.** `/metrics` geçişleri her çağrıda aynı sırayla vermiyor (tasarım denemesinin bulgusu). Düzeltme kendi PR'ında, önce başarısız olan testle: `fix/flow-transitions-order` (PR #43). ✔
+- **Yerler (B yolu).** `spike/places/THRESHOLDS.md`, `hand.yaml`: girişler yere çevrilir, art arda aynı yere düşenlerin ilki kalır; eklenen bir adımdır. ✔ Tuttu (dört lehçe eşiği Oracle'ın gün sayısında yazıldığı gibi tutmadı; gerçek Oracle'da yapımda denenir).
+- **Geçmiş.** `spike/history/THRESHOLDS.md`: sekiz haftanın sayıları kaç çağrıyla ve ne sürede. ✔ Ölçüldü, **eşikler tutmadı**: süreyi ifade sayısı belirliyor.
+- **Tek ifade.** `spike/single/THRESHOLDS.md`: bütün sayılar adımları paylaşan tek ifadede. ✔ Dört eşik tuttu (PostgreSQL).
 
 ### [ ] A2.1 Yerleşim gerçek akışlarda (K)
 - A1.0'ın iki dünyasında `layout.py`'nin çıktısı ile dagre'ninki (MIT; `spike/` düzeniyle) yan yana: kesişme sayısı ve geri dönen kenarların okunurluğu. dagre belirgin iyiyse (kesişme ≥ 1,5 kat az) vendor kararı sahibine gelir; değilse sunucudaki yerleşim kalır. ELK aday değildir (kural 8).
@@ -223,7 +224,8 @@ Onaylanan pano, rotaların bugün vermediği üç şey ister. Her biri yapımdan
 ### [ ] A2.1a Yerler ve geçmiş: yapım (B)
 A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 - Tanımda `place` (özet, denetimler, `flow show`, kılavuz); derleyicide yer adımı (dört lehçe, `hand.yaml`); rotada yer görünümü.
-- Geçmiş: denemenin seçtiği yol (rota ya da çağrı düzeni); sıra tanımın sırası.
+- **Bir okumaya bir ifade** (`spike/single/`: PostgreSQL'de ilk görüntü 7,2 sn yerine 1,5 sn): derleyici bir okumanın sayılarını adımları paylaşan tek ifadede yazar. `CLAUDE.md`'deki "one aggregate a figure" kuralını değiştirir: **sahibin onayı 🛑**. MySQL, Oracle ve SQL Server'da ölçülür; kazanç olmayan motorda bugünkü yol kalır.
+- Geçmiş: sekiz an bir ifadede (bekleyen, sayılan, giren), `GET …/flows/{ad}/history`; pano onu ilk görüntüden sonra doldurur. Tutar ve gecikmenin geçmişi ayrı iş.
 
 ### [ ] A2.2 Çizim: genel durum panosu (B)
 - `console/flows.js`; görünüm `page("flows", …)` ile kaydolur, adresi `#flows/<ad>`. `ontology.js`'in `svg()` yardımcısı ve kenar sınıfları ortak dosyaya alınır.

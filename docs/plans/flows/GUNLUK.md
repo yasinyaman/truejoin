@@ -49,7 +49,8 @@ Düğüm, kenar, kart ve lejant, iki örnek dünyada rotaların verdiği gerçek
 
 - **Yerler** (`spike/places/`): eklenen bir adımla yerin sayıları aşamalarınkinin toplamı, ortanca gün bağımsız okunanla aynı, elle sayılar dört lehçede ve gerçek PostgreSQL'de aynı, yer verilmeyince SQL bayt bayt aynı, süre 1,07 kat. Dört lehçe eşiği yazıldığı gibi tutmadı (Oracle'ın gün sayısı DuckDB'de tam güne iniyor; aşamaların kendi sayısı da öyle). A yolunun genel olarak yanlış olduğu görüldü (ilk aşamayı atlayan nesne).
 - **Geçmiş** (`spike/history/`): eşikler tutmadı. İlk görüntü 50.000 kayıtta 7,4 sn (eşik 2); sekiz hafta en iyi yolla (K: bir ifadede sekiz an) 4,6 sn (eşik 3). Süreyi ifade sayısı belirliyor. Sıradaki deneme: bütün sayılar tek ifadede.
-- **Geçişlerin sırası:** `fix/flow-transitions-order`, önce başarısız olan iki testle; sıra tanımın sırası. Haftalık döküm düzeltilmiş kodda iki kez koşuldu: bayt bayt aynı.
+- **Tek ifade** (`spike/single/`, eşikler `2380593`): bütün sayılar adımları paylaşan tek ifadede. Dört eşik tuttu: ilk görüntü 50.000 kayıtta 7,2 sn yerine 1,5 sn; sekiz hafta 1,9 sn. Sayılar aynı. Yalnız PostgreSQL'de ölçüldü; "bir sayıya bir ifade" kuralını değiştirir, sahibin onayını ister.
+- **Geçişlerin sırası:** `fix/flow-transitions-order` (PR #43), önce başarısız olan iki testle; sıra tanımın sırası. Haftalık döküm düzeltilmiş kodda iki kez koşuldu: bayt bayt aynı.
 
 ## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
 

@@ -106,11 +106,15 @@ async def figures(database: Any, flow: Flow, expected: dict[str, Any], places: b
         if figure in ("undated", "late"):
             continue
         for when, given in whens_of(expected, query).items():
-            found[".".join(p for p in (figure, of, when) if p)] = await ask(database, query, **given)
+            found[".".join(p for p in (figure, of, when) if p)] = await ask(
+                database, query, **given
+            )
     return found
 
 
-async def parts(database: Any, flow: Flow, expected: dict[str, Any]) -> dict[str, dict[str, Decimal]]:
+async def parts(
+    database: Any, flow: Flow, expected: dict[str, Any]
+) -> dict[str, dict[str, Decimal]]:
     """How many of those standing in each stage have a part in a measure (the amount's third column)."""
     found: dict[str, dict[str, Decimal]] = {}
     for places in (False, True):
@@ -135,11 +139,14 @@ async def entries(database: Any, flow: Flow) -> list[dict[str, Any]]:
     sql = wanted.sql(dialect=flow.dialect)
     values = {name: value for name, value in query.values.items() if f":{name}" in sql}
     return [
-        {str(k).lower(): v for k, v in row.items()} for row in await database.execute_query(sql, values)
+        {str(k).lower(): v for k, v in row.items()}
+        for row in await database.execute_query(sql, values)
     ]
 
 
-def read_in_python(rows: list[dict[str, Any]], flow: Flow, window: dict[str, str]) -> dict[str, dict[str, float]]:
+def read_in_python(
+    rows: list[dict[str, Any]], flow: Flow, window: dict[str, str]
+) -> dict[str, dict[str, float]]:
     """Moves between places and their median days in a window, from the entries, by the rule's words."""
     place_of = {s: p for p, stages in PLACES[flow.name].items() for s in stages}
     given = moments_of(window)
@@ -183,7 +190,9 @@ def summed(fine: dict[str, Decimal | None], places: dict[str, list[str]]) -> dic
     return {k: v for k, v in out.items() if v}
 
 
-def between(fine: dict[str, Decimal | None], places: dict[str, list[str]]) -> tuple[dict[str, Decimal], dict[str, Decimal], dict[str, Decimal]]:
+def between(
+    fine: dict[str, Decimal | None], places: dict[str, list[str]]
+) -> tuple[dict[str, Decimal], dict[str, Decimal], dict[str, Decimal]]:
     """The fine moves summed by place: across places, and inside a place by where they arrive and leave."""
     place_of = {s: p for p, stages in places.items() for s in stages}
     across: dict[str, Decimal] = {}
@@ -223,7 +232,9 @@ def hand_rows() -> Rows:
     def moment(day: str | None) -> str:
         return "NULL" if day is None else f"TIMESTAMP '2026-{day} 10:00:00'"
 
-    made = ["CREATE TABLE ord (id INTEGER, a_at TIMESTAMP, b_at TIMESTAMP, c_at TIMESTAMP, d_at TIMESTAMP)"]
+    made = [
+        "CREATE TABLE ord (id INTEGER, a_at TIMESTAMP, b_at TIMESTAMP, c_at TIMESTAMP, d_at TIMESTAMP)"
+    ]
     made += [
         f"INSERT INTO ord VALUES ({o['id']}, {', '.join(moment(o[x]) for x in 'abcd')})"
         for o in HAND["orders"]
@@ -302,12 +313,20 @@ async def main() -> None:
                 elif figure == "amount":
                     hold("Y2", clean(got) == summed(fine[name], places), name)
                     key = f"{rest[0]}.{when}"
-                    hold("Y2", clean(had[f"place.{key}"]) == summed(had[f"stage.{key}"], places), f"parts.{key}")
+                    hold(
+                        "Y2",
+                        clean(had[f"place.{key}"]) == summed(had[f"stage.{key}"], places),
+                        f"parts.{key}",
+                    )
                 elif figure == "transitions":
                     across, _, _ = between(fine[name], places)
                     hold("Y3", clean(got) == clean(across), name)
                     read = read_in_python(rows, said, expected["windows"][when])
-                    hold("Y5", {k: float(v) for k, v in clean(got).items()} == read["transitions"], f"{name} (python)")
+                    hold(
+                        "Y5",
+                        {k: float(v) for k, v in clean(got).items()} == read["transitions"],
+                        f"{name} (python)",
+                    )
                 elif figure in ("inflow", "outflow"):
                     _, inside, _ = between(fine[f"transitions.{when}"], places)
                     hold("Y4", clean(got) == less(summed(fine[name], places), inside), name)
@@ -321,7 +340,9 @@ async def main() -> None:
             last = sorted(expected["windows"])[-1]
             print(f"   stock {clean(placed['stock.as_of'])}")
             print(f"   moves in {last}: {clean(placed[f'transitions.{last}'])}")
-            print(f"   days in {last}:  { {k: round(float(v), 2) for k, v in clean(placed[f'days.{last}']).items()} }")
+            print(
+                f"   days in {last}:  { {k: round(float(v), 2) for k, v in clean(placed[f'days.{last}']).items()} }"
+            )
         for dialect in DIALECTS:
             for name, got in by_dialect[dialect].items():
                 first = by_dialect[DIALECTS[0]][name]
@@ -330,9 +351,14 @@ async def main() -> None:
                 )
                 hold("Y7", near, f"{dialect} {name}")
                 if not near:
-                    theirs, ours = fine_by_dialect[dialect][name], fine_by_dialect[DIALECTS[0]][name]
+                    theirs, ours = (
+                        fine_by_dialect[dialect][name],
+                        fine_by_dialect[DIALECTS[0]][name],
+                    )
                     print(f"      places: {clean(got)}\n      against {clean(first)}")
-                    print(f"      the stages' own figure differs between the two as well: {clean(theirs) != clean(ours)}")
+                    print(
+                        f"      the stages' own figure differs between the two as well: {clean(theirs) != clean(ours)}"
+                    )
         # Y8: with no place said, what is written is what is written today.
         FlowWriter._entries = _entries_today  # type: ignore[method-assign]
         for dialect in DIALECTS:
@@ -346,7 +372,10 @@ async def main() -> None:
         FlowWriter._entries = _entries_by_place  # type: ignore[method-assign]
 
     print("hand.yaml")
-    want = {k: {m: float(v) for m, v in said.items()} if isinstance(said, dict) else {"": float(said)} for k, said in HAND["expected"].items()}
+    want = {
+        k: {m: float(v) for m, v in said.items()} if isinstance(said, dict) else {"": float(said)}
+        for k, said in HAND["expected"].items()
+    }
     rows = hand_rows()
     readings: dict[str, dict[str, dict[str, float]]] = {}
     for dialect in DIALECTS:
@@ -378,9 +407,13 @@ async def main() -> None:
 
     database = BindingDuckDb.holding(world)
     b = await figures(database, world.flow, world.expected, True)
-    a_world = await figures(database, read_flow(coarser(), "supply-places.yaml"), world.expected, False)
+    a_world = await figures(
+        database, read_flow(coarser(), "supply-places.yaml"), world.expected, False
+    )
     differ = sorted(k for k in b if clean(b[k]) != clean(a_world.get(k, {})))
-    print(f"tedarik, A against B: {len(b) - len(differ)} of {len(b)} figures the same; differ: {differ or 'none'}")
+    print(
+        f"tedarik, A against B: {len(b) - len(differ)} of {len(b)} figures the same; differ: {differ or 'none'}"
+    )
 
     print("\nthresholds")
     for mark, kept in marks.items():
@@ -427,9 +460,13 @@ async def grown(marks: dict[str, bool]) -> None:
                     took[places].append(whole)
         fine, placed = statistics.median(took[False]), statistics.median(took[True])
         for name in detail[False]:
-            print(f"   {name:<14} stages {detail[False][name] * 1000:8.1f} ms   places {detail[True][name] * 1000:8.1f} ms")
+            print(
+                f"   {name:<14} stages {detail[False][name] * 1000:8.1f} ms   places {detail[True][name] * 1000:8.1f} ms"
+            )
         ratio = placed / fine
-        print(f"   all, median of 3: stages {fine * 1000:.0f} ms, places {placed * 1000:.0f} ms, {ratio:.2f} times")
+        print(
+            f"   all, median of 3: stages {fine * 1000:.0f} ms, places {placed * 1000:.0f} ms, {ratio:.2f} times"
+        )
         print(f"   Y9: {'held' if ratio <= 1.5 else 'NOT HELD'} (at most 1.5 times)")
     finally:
         await connection.close()

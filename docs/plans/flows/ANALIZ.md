@@ -579,6 +579,17 @@ Süreyi ifade sayısı belirliyor: her ifade girişleri baştan hesaplıyor, 50.
 
 Ölçülmedi: servisin aynı anda okuması; kaynağın başka bir makinede olması; SQL Server, Oracle, MySQL.
 
+**Tek ifade (aynı gün; `spike/single/`, eşikler ölçümden önce `2380593`, `evidence/single-trial.txt`).** Bütün sayılar, adımları paylaşan tek ifadede okundu: derleyicinin bugün yazdığı adımlar adlarıyla birleştirildi, son SELECT'ler alt alta kondu. Dört eşik de tuttu:
+
+| | Ayrı ifadeler | Tek ifade |
+|---|---|---|
+| İlk görüntü, 50.000 kayıt | 7,20 sn | **1,52 sn** (eşik 2) |
+| İlk görüntü, 200.000 kayıt | 23,68 sn | 5,06 sn |
+| Sekiz hafta, 50.000 kayıt | 4,35 sn (K) | **1,86 sn** (eşik 3) |
+| Sekiz hafta, 200.000 kayıt | 13,43 sn (K) | 9,31 sn (eşik 10) |
+
+Sayılar ayrı ifadelerinkiyle aynı (büyütülmüş durum ve iki dünya). PostgreSQL paylaşılan adımı bir kez hesaplıyor (`visits`: bir kez hesaplanır, altı kez okunur). Bu, "bir sayıya bir toplam ifade" kuralını "bir okumaya bir ifade" yapar: yapımı sahibin onayını ister. Denenmedi: MySQL, Oracle, SQL Server (adımı her okuyuşta yeniden hesaplar; kazanç olmayabilir).
+
 #### Yerleşim ve yeniden tanıma denemesi (A1.4'ten önce, 2026-12-22)
 
 Soru üçtü: aşamalar nereye konur; yeni bir aşama gelince eskiler yerinde kalır mı; bir veritabanı, akışın ondan okuduklarıyla yeniden tanınır mı. `spike/store/hand.yaml` elle çıkarılıp denemeden önce commit edildi (`8d1a566`); `spike/store/trial.py` geçişleri ürünün üreticisinden (iki dünya, DuckDB), akışın okuduklarını üreticinin `touched`'ından, parmak izini dashboards'ın kendi `fingerprint_of`'undan aldı.
