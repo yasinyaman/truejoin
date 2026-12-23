@@ -203,3 +203,70 @@ Y7 met      identical; suite, ruff, format, mypy and docs green.
 A real pair of definitions with the same twelve characters; a real ConfigMap; a package folder that
 really cannot be listed (a stand-in, and the import's error put in its place); any system but Linux;
 the image; the integration suite and bench/tests; what a large *definition* costs (it has no cap).
+
+# After main was merged (9903b68, PR #35 to #37), 2026-12-23: a system without the calls
+# The first build opened a firm's file with O_NOFOLLOW, O_DIRECTORY, O_NONBLOCK and dir_fd, which
+# Windows lacks: every firm's file would have been refused there. The package's own go through
+# importlib.resources and neither opener.
+
+## The new tests on 9903b68 (--tb=line)
+tests/flows/test_hardened_files.py:595: AttributeError: module 'truejoin.adapters.outbound.flows.preset_files' has no attribute '_opener_of'
+tests/flows/test_hardened_files.py:591: TypeError: PresetFiles.__init__() got an unexpected keyword argument 'opener'
+tests/flows/test_hardened_files.py:591: AttributeError: module 'truejoin.adapters.outbound.flows.preset_files' has no attribute '_open_plainly'
+tests/flows/test_hardened_files.py:591: TypeError: PresetFiles.__init__() got an unexpected keyword argument 'opener'
+tests/flows/test_hardened_files.py:654: AssertionError: assert {'acme': Pres...extends=None)} == {}
+tests/flows/test_hardened_files.py:685: assert "The flow 'a\\x1b[2J\\nCertified' " in "The flow 'a\x1b[2J\nCertified' is written for mysql and the database is postgresql"
+tests/flows/test_hardened_files.py:685: assert "The flow 'a\\x1b[2J\\nCertified' " in "The flow 'a\x1b[2J\nCertified' reads a table this server does not serve (settings.excluded_tables, or the database's included_tables)
+tests/flows/test_hardened_files.py:685: assert "The flow 'a\\x1b[2J\\nCertified' " in "The flow 'a\x1b[2J\nCertified' reads what is no longer in the database"
+      Left contains one more item: StoredFlow(name='postgres-purchase-order-395c3d32777d', flow=Flow(format='truejoin-flow/0', name='supply-chain', diale...hole='b'), saved_at=datetime.datetime(2030, 1, 1, 0, 0, tzinfo=d
+tests/flows/test_hardened_files.py:701: AssertionError: assert ([StoredFlow(n...ssed_by=None)] == []
+FAILED tests/flows/test_hardened_files.py::test_the_careful_opener_is_chosen_where_the_system_has_what_it_needs
+FAILED tests/flows/test_hardened_files.py::test_the_plain_opener_opens_what_the_careful_one_does[_open_below]
+FAILED tests/flows/test_hardened_files.py::test_the_plain_opener_opens_what_the_careful_one_does[_open_plainly]
+FAILED tests/flows/test_hardened_files.py::test_every_refusal_that_is_no_matter_of_a_swap_is_the_same_by_both
+FAILED tests/flows/test_hardened_files.py::test_a_package_folder_that_holds_no_preset_is_one_unread
+FAILED tests/flows/test_hardened_files.py::test_a_refusal_quotes_a_flows_name_as_any_text_of_a_file[dialect]
+FAILED tests/flows/test_hardened_files.py::test_a_refusal_quotes_a_flows_name_as_any_text_of_a_file[not served]
+FAILED tests/flows/test_hardened_files.py::test_a_refusal_quotes_a_flows_name_as_any_text_of_a_file[gone]
+FAILED tests/flows/test_hardened_files.py::test_a_kept_file_that_writes_a_key_twice_is_a_spoiled_one
+9 failed, 52 passed, 2 warnings in 13.13s
+
+## A process whose os lacks the calls (build_without_calls.py; on Linux, not Windows)
+with the calls: _open_below; without: _open_plainly
+usable: ['acme', 'production', 'retail', 'services']
+refused: [('firm/out.yaml', 'cannot be read: it is a link that leads nowhere or outside the folder')]
+
+## The swap again, by both openers (build_race.py)
+before (e5bdc6e): 8000 listings: {'is a link to outside the folder, which is not followed': 7937, 'outside': 12, 'inside': 45, 'cannot be read (Invalid argument)': 6}
+after, careful: 8000 listings: {'inside': 222, 'cannot be read: it is a link that leads nowhere or outside the folder': 7778}
+after, plain (as on Windows): 8000 listings: {'inside': 102, 'cannot be read: it is a link that leads nowhere or outside the folder': 7665, 'cannot be read: it is no file': 233}
+The plain one gave nothing of the outside in this run; it does not promise that: a swap between
+its look and its opening is followed.
+
+## Both openers on 14 bad files (large, alias, merge keys, key twice, long number, no text; links out,
+## to nothing, round, to nothing inside, through a file, to a folder; a pipe, a folder): the same words.
+## build_same.py: identical to before the build, again.
+
+## Made blind (test_hardened_files.py, 61 tests)
+  the plain opener always: 4 failed, 57 passed
+  the careful opener always: 1 failed, 60 passed
+  the plain one asks nothing before it opens: did not end in 50 s (a pipe is waited for)
+  the plain one is given the link and not where it leads: 5 failed, 56 passed
+  an empty package is no matter: 1 failed, 60 passed
+  a kept file with a key twice is read: 1 failed, 60 passed
+  a refusal writes the name raw (dialect): 1 failed, 60 passed
+  a refusal writes the name raw (not served): 1 failed, 60 passed
+  a refusal writes the name raw (gone): 1 failed, 60 passed
+Not made blind but found: the opener was first chosen at each PresetFiles; two tests that replace
+os.open then got the plain one and failed (2 failed, 1745 passed in tests/flows and the architecture
+tests). It is chosen once, when the module is loaded.
+
+## The whole, at 19f5801 (what follows it is this file only)
+uv run --frozen pytest -q --no-cov -p no:cacheprovider: 7003 passed, 11 skipped, 114 deselected, 2 warnings in 820.50s (0:13:40)
+ruff check, ruff format --check: passed, 708 files; mypy truejoin: no issues in 321 files;
+mkdocs build --strict: built.
+
+## Not tested without a Windows machine
+That O_BINARY gives the file's bytes there; what os.readlink gives there for an absolute link (it
+may carry the prefix \\?\, and a link that ends in the folder would then be refused, not followed);
+the words of the system's own errors; junctions.
