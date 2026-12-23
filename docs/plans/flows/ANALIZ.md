@@ -670,6 +670,10 @@ flowchart TD
 
 Yapılacak olan R2, ve onaylayana bir bildirim: akış, rolsüz bir çağıran için maskeli kolon okuyorsa `flow check` ve `flow certify` bunu söyler (durdurmaz: tutarı görebilenler için akış meşrudur). Sahibin sözünün güvenli okuması budur: akış maskeli bir şey okumuyorsa maskeleme onu kapatmaz; okuyorsa yalnız o kolonu göremeyenlere kapanır.
 
+**Yapımdan sonra (`18bbe3f`, kanıt `evidence/masking-build.txt`).** On eşiğin onu da gerçek uygulama üzerinden tuttu (`create_app`, `AuthManager`, denetim izi): tablo üç çağıran × üç akış için liste, bakış ve sayılarda aynı; 30 pencere sonunda maskelenen çağırana hep 403; katalog HTTP üzerinden onaylanınca bir sonraki okuma yeniden başlatma olmadan 403; çalışırken eklenen veritabanı kendi etiketleriyle yargılanıyor. Koşullar tek tek kör edildi (çağıran bazlı ret geri gelince 17, maske sayılmayınca 14, etiketlerin kopyası tutulunca 3, liste süzülmeyince 12 test düştü). Kendi denemem: 40 sipariş, beş çağıran, pencere gün gün kaydırılarak: tutarı maskeli üç çağıran (rolsüz okur, `clerk`, rolsüz yönetici) 41 isteğin 41'inde 403 aldı; sonradan etiketlenen `stock_picking.date_done` rolsüz okura iki akışı kapattı, tutarı ve tarihi görebilen rollere kapatmadı.
+
+Yapımın gösterdiği: liste, maskelenen çağıran için her akışın okuduğunu bilmek zorunda; bunun kendisi ucuz (100 akışta 5,8 ms), pahalı olan ilk derleme (100 akışta başlangıçtan sonraki ilk liste 20 sn'yi geçiyor, muaf çağıran için de: bu kuralın değil, derlemenin bedeli).
+
 **R1 yapılmadı ve sahibi açıkça istemeden yapılmayacak**: maskelenen değerleri, verisi maskelenen kişilerin aleyhine açığa çıkarıyor.
 
 Denenmedi: dashboards (aynı çağıran bazlı reddi kullanıyor; ayrı karar); maskeli bir kolonun **eşleştirme anahtarı** olduğu akış dışında bir yol (akış onu okuduğu için R2'de zaten ret); ret mesajından öğrenilen (akışın maskeli bir kolon okuduğu: kolon adı zaten tanımda görünüyor); gerçek motorlar (kural SQL üretmiyor).
