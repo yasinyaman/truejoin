@@ -43,7 +43,7 @@ from truejoin.application.flows.service import (
     is_address,
 )
 from truejoin.domain.flows.figures import FlowFigures, Given
-from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.flow import Flow, View
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.access import AccessScope
 from truejoin.domain.governance.audit import AuditEvent
@@ -306,8 +306,9 @@ def create_flows_router(
 
     @router.get("/{name}", summary="One certified flow: its definition and where it is drawn")
     async def look(http: Request, name: str, database: Database = None) -> dict[str, Any]:
-        """The definition with the evidence each part rests on, a place for every stage,
-        the tables it reads, the rules it is counted by with where each came from, and how
+        """The definition with the evidence each part rests on, where every stage is drawn,
+        the places its stages are gathered into, in their order (a stage that says none is
+        one of its own), the tables it reads, the rules it is counted by with where each came from, and how
         the database fits it. No figures."""
         async with asked(http, database) as about:
             found = await flows().look(name, about.name, about.may_read)
@@ -318,6 +319,9 @@ def create_flows_router(
             **_about(found),
             "tables": list(flow.tables),
             "positions": {stage: list(at) for stage, at in flow.layout.positions.items()},
+            "places": [
+                {"name": place, "stages": list(stages)} for place, stages in flow.places.items()
+            ],
             "counted_by": _counted_by(found.stored),
             "definition": _definition(flow),
         }
@@ -333,9 +337,16 @@ def create_flows_router(
             datetime, Query(alias="to", description="The window's end: not in it. No offset.")
         ],
         database: Database = None,
+        by: Annotated[
+            View, Query(description="By the flow's stages, or the places they are gathered into.")
+        ] = "stage",
     ) -> dict[str, Any]:
         """What stands in each stage at ``to``, and what entered, left and moved from
         ``from`` up to ``to``, on the database's own clock.
+
+        With ``by=place`` the same of the definition's places, under the same names: a
+        place is entered once, and going between its stages is no move. ``late`` is by
+        stage in both, and ``by`` in the answer says which it is.
 
         Each figure is ``{"value": n}``. One about fewer than ``least`` objects
         (``settings.flows.min_group``) is ``{"value": null, "below": least}``. This is a
@@ -350,7 +361,7 @@ def create_flows_router(
         whatever the window, and ``without`` says why.
         """
         async with asked(http, database) as about:
-            reading = await flows().read(name, about.name, start, end, about.may_read)
+            reading = await flows().read(name, about.name, start, end, about.may_read, by)
         record(http, about.name, [reading.stored], reading.figures.count)
         return {
             "database": about.name,
@@ -358,6 +369,7 @@ def create_flows_router(
             "digest": reading.stored.flow.digest,
             "from": start.isoformat(),
             "to": end.isoformat(),
+            "by": reading.by,
             **figures_json(reading.figures),
         }
 

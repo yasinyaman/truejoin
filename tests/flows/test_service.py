@@ -551,10 +551,10 @@ class Counting(SqlglotFlowCompiler):
         self.compiled: list[str] = []
         self.threads: set[int] = set()
 
-    def compile(self, flow, schema=None):
+    def compile(self, flow, schema=None, by="stage"):
         self.compiled.append(flow.digest)
         self.threads.add(threading.get_ident())
-        return super().compile(flow, schema)
+        return super().compile(flow, schema, by)
 
 
 async def test_a_kept_flow_is_compiled_once_and_off_the_loop(supply: Served) -> None:
@@ -630,7 +630,7 @@ async def test_a_kept_flow_this_version_cannot_write_is_refused_and_said_to_be_o
     await certified(supply)
 
     class Stricter(SqlglotFlowCompiler):
-        def compile(self, flow, schema=None):
+        def compile(self, flow, schema=None, by="stage"):
             raise FlowSqlError("amount_total: not something a flow may say")
 
     served = replace(supply.flows, compiler=Stricter())

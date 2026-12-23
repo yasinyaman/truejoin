@@ -299,7 +299,7 @@ def test_a_label_in_another_case_closes_the_flow_all_the_same(
 def test_a_flow_that_cannot_be_written_is_not_given_to_a_masked_caller(
     tmp_path: Path, monkeypatch
 ) -> None:
-    def refuse(self: SqlglotFlowCompiler, *args: Any) -> Any:
+    def refuse(self: SqlglotFlowCompiler, *args: Any, **more: Any) -> Any:
         raise FlowSqlError("SELECT amount_total")
 
     here = Installation(tmp_path, L_NAMES)

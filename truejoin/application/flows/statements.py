@@ -11,16 +11,17 @@ import asyncio
 import threading
 from collections.abc import Iterable
 
-from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.flow import Flow, View
 from truejoin.ports.flow_sql import CompiledFlow, FlowSqlCompiler
 
-#: How many flows' statements one service keeps. An installation has a handful of flows; one
-#: that has more than this writes the oldest again when they are asked for.
+#: How many flows' statements one service keeps, each view of a flow by itself. An
+#: installation has a handful of flows; one that has more than this writes the oldest again
+#: when they are asked for.
 STATEMENTS_KEPT = 100
 
 #: A definition, by all of its digest and its dialect: the twelve characters people are shown
-#: can be made to be the same for two.
-Key = tuple[str, str]
+#: can be made to be the same for two. And which view of it.
+Key = tuple[str, str, View]
 
 
 class Statements:
@@ -36,13 +37,13 @@ class Statements:
     def __len__(self) -> int:
         return len(self._made)
 
-    async def of(self, flow: Flow) -> CompiledFlow:
-        """The statements of ``flow``.
+    async def of(self, flow: Flow, by: View = "stage") -> CompiledFlow:
+        """The statements of ``flow`` in one view. One that says no place has only one.
 
         Raises:
             FlowSqlError: When it cannot be written; it is tried again next time.
         """
-        key = _key(flow)
+        key = _key(flow, by if flow.says_places else "stage")
         made = self._made.get(key)
         return made if made is not None else await asyncio.to_thread(self._write, key, flow)
 
@@ -50,7 +51,7 @@ class Statements:
         with self._writing:
             made = self._made.get(key)  # by another read, while this one waited
             if made is None:
-                made = self._compiler.compile(flow)
+                made = self._compiler.compile(flow, by=key[-1])
                 while len(self._made) >= self._most:
                     del self._made[next(iter(self._made))]
                 self._made[key] = made
@@ -58,11 +59,12 @@ class Statements:
 
     def keep_only(self, flows: Iterable[Flow]) -> None:
         """Forget the statements of every definition that is not among ``flows``."""
-        keys = {_key(flow) for flow in flows}
+        views: tuple[View, ...] = ("stage", "place")
+        keys = {_key(flow, by) for flow in flows for by in views}
         with self._writing:
             for gone in self._made.keys() - keys:
                 del self._made[gone]
 
 
-def _key(flow: Flow) -> Key:
-    return flow.definition, flow.dialect
+def _key(flow: Flow, by: View) -> Key:
+    return flow.definition, flow.dialect, by
