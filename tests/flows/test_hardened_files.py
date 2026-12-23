@@ -12,6 +12,7 @@ import sys
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -25,6 +26,8 @@ from truejoin.adapters.outbound.flows.flow_files import read_flow
 from truejoin.adapters.outbound.flows.flow_store import FileFlowStore
 from truejoin.adapters.outbound.flows.preset_files import PresetFiles
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
+from truejoin.application.flows import service
+from truejoin.application.flows.service import FlowMisfitError
 from truejoin.application.flows.statements import Statements
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.flows.flow import Flow, FlowError
@@ -577,3 +580,125 @@ def test_check_prints_a_flows_name_with_nothing_a_terminal_acts_on(desk: Desk) -
     assert said.exit_code == 0, said.output
     assert "\x1b" not in said.output and "\nNothing stops it," not in said.output
     assert r"'a\x1b[2Jb\nNothing stops it', draft, on tedarik" in said.output
+
+
+# -- a system that cannot open a file step by step --------------------------------------
+
+BOTH = pytest.mark.parametrize("opener", ["_open_below", "_open_plainly"])
+
+
+def read_by(opener: str, firm: Path | None) -> Presets:
+    return PresetFiles(firm, opener=getattr(preset_files, opener)).found()
+
+
+def test_the_careful_opener_is_chosen_where_the_system_has_what_it_needs() -> None:
+    assert preset_files._opener_of(os) is preset_files._open_below
+    assert PresetFiles(None)._opener is preset_files._open_below
+    has: dict[str, Any] = {
+        "O_NOFOLLOW": 1, "O_DIRECTORY": 2, "O_NONBLOCK": 4,
+        "open": os.open, "supports_dir_fd": {os.open},
+    }  # fmt: skip
+    assert preset_files._opener_of(SimpleNamespace(**has)) is preset_files._open_below
+    for flag in ("O_NOFOLLOW", "O_DIRECTORY", "O_NONBLOCK"):
+        without = SimpleNamespace(**{name: one for name, one in has.items() if name != flag})
+        assert preset_files._opener_of(without) is preset_files._open_plainly
+    nowhere = SimpleNamespace(**{**has, "supports_dir_fd": set()})
+    assert preset_files._opener_of(nowhere) is preset_files._open_plainly
+
+
+@BOTH
+def test_the_plain_opener_opens_what_the_careful_one_does(
+    firm: Path, tmp_path: Path, opener: str
+) -> None:
+    write(firm / "real" / "deep", "far", title="Uzak\r\nyer")
+    (firm / "far.yaml").symlink_to("real/deep/far.yaml")
+    (firm / "real" / "onward").symlink_to("deep")
+    (firm / "again.yaml").symlink_to("real/onward/again.yaml")
+    write(firm / "real" / "deep", "again")
+    found = read_by(opener, firm)
+    assert found == PresetFiles(firm).found() and found.refused == ()
+    assert set(found.usable) == PACKAGED | {"acme", "far", "again"}
+    assert set(read_by(opener, None).usable) == PACKAGED
+
+
+def test_every_refusal_that_is_no_matter_of_a_swap_is_the_same_by_both(
+    firm: Path, tmp_path: Path
+) -> None:
+    outside = write(tmp_path / "outside", "out", title=SECRET)
+    texts = {
+        "large": "x" * (CAP + 1), "alias": "preset: &a alias\ntitle: *a", "slow": bomb(8),
+        "twice": "preset: twice\npreset: twice", "long": f"preset: {LONG}", "bytes": "\0",
+    }  # fmt: skip
+    links = {"out": outside, "gone": tmp_path / "gone", "loop": "loop.yaml", "inside": "no.yaml",
+             "through": "acme.yaml/x.yaml", "tofolder": "folder.yaml"}  # fmt: skip
+    for name, text in texts.items():
+        (firm / f"{name}.yaml").write_text(text)
+    for name, target in links.items():
+        (firm / f"{name}.yaml").symlink_to(target)
+    os.mkfifo(firm / "pipe.yaml")
+    (firm / "folder.yaml").mkdir()
+    careful, plain = read_by("_open_below", firm), read_by("_open_plainly", firm)
+    assert set(plain.usable) == PACKAGED | {"acme"} and SECRET not in str(plain)
+    assert reasons(plain) == reasons(careful)
+    assert len(plain.refused) == len(texts) + len(links) + 2
+
+
+# -- what was left -----------------------------------------------------------------------
+
+
+def test_a_package_folder_that_holds_no_preset_is_one_unread(firm: Path, tmp_path: Path) -> None:
+    write(firm, "production", rules={"grace_days": 99})
+    (tmp_path / "package").mkdir()
+    (tmp_path / "package" / "__init__.py").write_text("")
+    found = PresetFiles(firm, package=tmp_path / "package").found()
+    assert found.usable == {}
+    assert reasons(found)["package/"] == "the folder holds no preset, and the package has some"
+    assert "holds no preset" in found.why_not("production")
+
+
+NOT_PLAIN = "a\x1b[2J\nCertified"
+
+
+@pytest.mark.parametrize("refusal", ["dialect", "not served", "gone"])
+async def test_a_refusal_quotes_a_flows_name_as_any_text_of_a_file(
+    tmp_path: Path, monkeypatch, refusal: str
+) -> None:
+    served = Served(tmp_path, "tedarik", least=1)
+    raw = yaml.safe_load(WRITTEN)
+    for name, said in ((NOT_PLAIN, r"'a\x1b[2J\nCertified'"), ("n" * 100, f"'{'n' * 100}'")):
+        flow = Flow.model_validate({**raw, "name": name})
+        if refusal == "dialect":
+            flow = flow.model_copy(update={"dialect": "mysql"})
+        elif refusal == "not served":
+            served.container.settings.settings.excluded_tables = [flow.tables[0]]
+        else:  # a name that could not be certified never gets as far, but for this
+            monkeypatch.setattr(service, "is_address", lambda name: True)
+
+            async def nothing(*args: Any) -> None:
+                return None
+
+            monkeypatch.setattr(service, "fingerprint_here", nothing)
+        with pytest.raises(FlowMisfitError) as refused:
+            await served.flows.certify(flow, "tedarik", by="ayse") if refusal == "gone" else (
+                await served.flows.check(flow, "tedarik")
+            )
+        assert f"The flow {said} " in str(refused.value)
+        assert "\x1b" not in str(refused.value) and "\n" not in str(refused.value)
+
+
+def test_a_kept_file_that_writes_a_key_twice_is_a_spoiled_one(tmp_path: Path, caplog) -> None:
+    store, now = FileFlowStore(tmp_path), datetime(2026, 12, 23, tzinfo=UTC)
+    flow, mark = SUPPLY.certify(by="ayse", at=now), Fingerprint("a", "b")
+    kept = store.save(flow, mark, now)
+    file = tmp_path / f"{kept.name}.yaml"
+    text = file.read_text("utf-8")
+    inner = text.replace("  follows: order\n", "  follows: delivery\n  follows: order\n")
+    assert inner != text
+    for spoiled, key in ((f"{text}saved_at: '2030-01-01T00:00:00+00:00'\n", "saved_at"),
+                         (inner, "follows")):  # fmt: skip
+        caplog.clear()
+        file.write_text(spoiled, encoding="utf-8")
+        assert store.all() == [] and store.altered() == []
+        assert f"writes the key '{key}' twice" in caplog.text
+        store.save(flow, mark, now)  # certified again, it is whole again
+        assert store.get(kept.name).flow == flow
