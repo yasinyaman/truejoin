@@ -4,7 +4,9 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `design/a2.0-flow-screen` | A2.0: ekranın çizimi (düğüm, kenar, kart, lejant), sahibinin onayı için | PR açık |
+| `feat/a2.1a-places` | A2.1a: yerler (aşamaya `place`, `by=place`) | PR #44 açık (PR #43'ün üstünde) |
+| `fix/flow-transitions-order` | Geçişler tanımın sırasıyla | PR #43 açık |
+| `design/a2.0-flow-screen` | A2.0: pano tasarımı (onaylandı) ve istediklerinin denemeleri (yerler, geçmiş, tek ifade) | PR #42 açık |
 | `docs/phase-a1t-report` | A1T faz sonu raporu (kural 12): `evidence/phase-a1t.md` | `main`'de (PR #41) |
 | `fix/preset-files-hardening` | A1T faz sonu incelemesi: bozuk, büyük, bağ olan ve iki kez yazılmış dosyalar (P1–P7) | `main`'de (PR #40) |
 | `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | `main`'de (PR #39) |
@@ -51,6 +53,15 @@ Düğüm, kenar, kart ve lejant, iki örnek dünyada rotaların verdiği gerçek
 - **Geçmiş** (`spike/history/`): eşikler tutmadı. İlk görüntü 50.000 kayıtta 7,4 sn (eşik 2); sekiz hafta en iyi yolla (K: bir ifadede sekiz an) 4,6 sn (eşik 3). Süreyi ifade sayısı belirliyor. Sıradaki deneme: bütün sayılar tek ifadede.
 - **Tek ifade** (`spike/single/`, eşikler `2380593`): bütün sayılar adımları paylaşan tek ifadede. Dört eşik tuttu: ilk görüntü 50.000 kayıtta 7,2 sn yerine 1,5 sn; sekiz hafta 1,9 sn. Sayılar aynı. Yalnız PostgreSQL'de ölçüldü; "bir sayıya bir ifade" kuralını değiştirir, sahibin onayını ister.
 - **Geçişlerin sırası:** `fix/flow-transitions-order` (PR #43), önce başarısız olan iki testle; sıra tanımın sırası. Haftalık döküm düzeltilmiş kodda iki kez koşuldu: bayt bayt aynı.
+
+**A2.1a, yerlerin yapımı (aynı gün; `feat/a2.1a-places`, PR #44, PR #43'ün üstünde).** Denemenin adımı derleyiciye girdi (`stage_entries`, `in_place`, `place_turns`, `entries`); `late` aşamanın sayısı olarak kaldı. `GET …/flows/{ad}/metrics?by=place`, `GET …/flows/{ad}` yerleri söyler; `flow check`, `certify`, `show` da. Yer söylemeyen tanımın özeti, dosyası ve ifadeleri bayt bayt aynı. Yapımın seçimleri: yerin adı hiçbir aşamanın adı olamaz (yeri olmayan aşama kendi adıyla yerdir); yalnız bugünü tutan akışta bir yerin iki aşamasında birden duran nesne yerde bir kez sayılır; eklenen adımların adını taşıyan tablo reddedilir.
+
+Kendi girdimle doğruladım (`spike/places/verify_build.py`, `evidence/places-build-verified.txt`: 37 kontrolün 37'si): elle sayılar dört lehçede ve gerçek PostgreSQL'de; iki dünyada dört lehçede yapımın her yer sayısı denemenin adımının verdiğiyle aynı; HTTP üzerinden aşama görünümü `main`'in yanıtıyla aynı, `by=place` tedarikte 3, 2, 1, 4, 1.
+
+Koşulmadı: MySQL ve Oracle entegrasyon testleri (Docker yok; Oracle testi bir akışın ifadelerinin gerçek Oracle ile ilk karşılaşması), son küçük düzeltmeden sonra bütün paket, kapsam eşiği: CI koşar.
+
+**Yolda bulunan, `main`'de bugün de olan hata:** derleyicinin kendi adımlarından birinin adını taşıyan tablo (`visits`, `entries`, `dated`, `firsts`, `kept`, `still_in`, `stands_at`, `in_turn`) hata vermeden yanlış tutar veriyor (elle 1, okunan 2). Yeniden ürettim: `spike/places/step_name.py`, `evidence/table-named-as-step.txt`. Düzeltmesi kendi PR'ında, önce başarısız olan testle: `fix/flow-table-named-as-step`.
+
 
 ## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
 
