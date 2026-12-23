@@ -1,0 +1,42 @@
+# Worked out by hand on 2026-12-23, before any statement was changed or run. Nothing here was
+# copied from a run. Amounts are of the measure `paid` at the moment after every row; `nobody`
+# is what is given to no stage. `table` is the sum of the amounts in the table.
+#
+# How `equal` is read here: a document is divided evenly among the DIFFERENT records it leads
+# to, whether a record counts or not; the part of one that does not count is nobody's. A
+# document that leads to no record is nobody's whole.
+
+match_fans:            # pay.ref = ord.ref; the link is walked from the payment to the order
+  three_orders_of_one_reference:
+    orders: [{id: 1, ref: 4, stage: opened}, {id: 2, ref: 4, stage: opened}, {id: 3, ref: 4, stage: sent}, {id: 4, ref: 5, stage: opened}]
+    payments: [{id: 1, amount: 900, ref: 4}, {id: 2, amount: 50, ref: 5}]
+    table: 950
+    equal: {opened: 650, sent: 300, nobody: 0}          # 300 + 300 + 50; 300
+    by_line: {opened: 1850, sent: 900}                  # as today: undivided, and WARN
+  one_of_them_does_not_count:                            # order 2 is not live
+    orders: [{id: 1, ref: 4, stage: opened}, {id: 2, ref: 4, stage: opened, live: 0}, {id: 3, ref: 4, stage: sent}, {id: 4, ref: 5, stage: opened}]
+    payments: [{id: 1, amount: 900, ref: 4}, {id: 2, amount: 50, ref: 5}]
+    table: 950
+    equal: {opened: 350, sent: 300, nobody: 300}        # order 2's 300 is nobody's
+  a_reference_no_order_carries:
+    orders: [{id: 1, ref: 4, stage: opened}]
+    payments: [{id: 1, amount: 120, ref: 4}, {id: 2, amount: 70, ref: 9}, {id: 3, amount: 30, ref: null}]
+    table: 220
+    equal: {opened: 120, sent: 0, nobody: 100}          # 70 and 30 lead nowhere
+
+two_steps:             # pay.inv_no = inv.no (two invoices carry number 11), then lines to orders
+  a_number_of_two_invoices:
+    invoices: [{id: 1, no: 11}, {id: 2, no: 11}]
+    lines: [{inv: 1, ord: 1}, {inv: 1, ord: 2}, {inv: 2, ord: 3}]
+    orders: [{id: 1, stage: opened}, {id: 2, stage: opened}, {id: 3, stage: sent}]
+    payments: [{id: 1, amount: 1200, inv_no: 11}]
+    table: 1200
+    equal: {opened: 600, sent: 600, nobody: 0}          # 600 an invoice; 300 + 300, and 600
+
+half_empty_key:        # lines name an order by (no, k); a line with either empty names none
+  four_lines_one_names_an_order:
+    orders: [{id: 1, no: 7, k: a, stage: opened}]
+    lines: [{pay: 1, no: 7, k: a}, {pay: 1, no: null, k: b}, {pay: 1, no: null, k: c}, {pay: 1, no: 8, k: null}]
+    payments: [{id: 1, amount: 800}]
+    table: 800
+    equal: {opened: 400, sent: 0, nobody: 400}          # two parts: the order, and the nameless together
