@@ -295,6 +295,22 @@ def test_a_file_swapped_for_a_link_while_it_is_listed_never_gives_what_is_outsid
     assert turns
 
 
+@pytest.mark.skipif(not Path("/proc/self/fd").is_dir(), reason="no /proc to count in")
+def test_no_file_is_left_open(firm: Path, tmp_path: Path) -> None:
+    (firm / "folder.yaml").mkdir()
+    os.mkfifo(firm / "pipe.yaml")
+    (firm / "large.yaml").write_text("x" * (CAP + 1))
+    (firm / "gone.yaml").symlink_to("real/gone.yaml")
+    (firm / "far.yaml").symlink_to("real/deep/far.yaml")
+    write(firm / "real" / "deep", "far")
+    files = PresetFiles(firm)
+    assert "far" in files.found().usable
+    before = len(os.listdir("/proc/self/fd"))
+    for _ in range(20):
+        assert len(files.found().refused) == 4
+    assert len(os.listdir("/proc/self/fd")) <= before
+
+
 # -- P4: a key written twice -----------------------------------------------------------
 
 

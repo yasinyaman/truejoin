@@ -37,6 +37,7 @@ from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given
 from truejoin.domain.flows.flow import Flow, FlowError, Layout
 from truejoin.domain.flows.layout import Move, laid_out, placed
 from truejoin.domain.flows.presets import Presets, is_preset_name, no_name, sources_of
+from truejoin.domain.flows.rules import DEFAULTS
 from truejoin.domain.gateway.table_filter import select_tables
 from truejoin.ports.database import DatabaseGateway, DatabaseGatewayFactory
 from truejoin.ports.flow_presets import FlowPresets
@@ -115,6 +116,9 @@ class Resolved:
 
     flow: Flow
     rules_from: Mapping[str, str]
+    #: What became of the preset it names, when that cannot be used and nothing is taken
+    #: from it: the definition says every rule itself.
+    without: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +161,8 @@ class CertifiedFlow:
     replaced: tuple[StoredFlow, ...] = ()
     #: What could not be done once it was kept: it is certified all the same.
     unfinished: tuple[Unfinished, ...] = ()
+    #: As :attr:`Resolved.without`.
+    without: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -235,8 +241,11 @@ class Flows:
         presets are read each time, and only for a flow that names one: a caller on the
         server's loop asks from a thread.
 
+        A definition that says every rule itself, as ``flow show`` prints one, takes nothing
+        from the preset it names: that one need not be there any more.
+
         Raises:
-            FlowError: It names a preset there is none of, or one that cannot be used.
+            FlowError: It leaves a rule to a preset there is none of, or that cannot be used.
         """
         if flow.preset is None:
             return Resolved(flow.resolved(), sources_of(flow.rules))
@@ -244,6 +253,9 @@ class Flows:
             raise FlowError(f"preset: {no_name(flow.preset)}")
         found = Presets() if self.presets is None else self.presets.found()
         if flow.preset not in found.usable:
+            if flow.rules.keys() == DEFAULTS.keys():
+                without = found.what_of(flow.preset)
+                return Resolved(flow.resolved({}), sources_of(flow.rules), without)
             raise FlowError(f"preset: {found.why_not(flow.preset)}")
         return Resolved(
             flow.resolved(found.rules_of(flow.preset)),
@@ -383,7 +395,7 @@ class Flows:
             for other in others
             if (other.name == stored.name) != (other.flow.name == flow.name)
         )
-        return CertifiedFlow(stored, checked, replaced, tuple(unfinished))
+        return CertifiedFlow(stored, checked, replaced, tuple(unfinished), found.without)
 
     def _for(self, flow: Flow, database: str) -> DatabaseConfig:
         config = self.database(database)

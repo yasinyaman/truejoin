@@ -463,7 +463,12 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `settings.flows.presets_path` (file only) and may not take a packaged name. They are read again at
   each check, certify and `flow presets`, and **never on a read**. A folder is listed and names are
   compared: no name becomes a path, no sub-folder is looked into, no link is followed out of the
-  folder. One bad file is told with its reason and takes nothing else down. Where each rule came from
+  folder. A file is read to 64 kB, by a loader that refuses aliases, merge keys and a key written twice
+  (`yaml_text.py`; a definition is refused only the last), once, from the descriptor that was judged;
+  every link that does not end in the folder gets one sentence. One bad file is told with its reason and
+  takes nothing else down, whatever it brings about; a refusal quotes a file only through `shown` and
+  names no path outside. **The package's folder unread, no preset resolves** (whose a name is, is not
+  known). A definition that says all six rules takes nothing from its preset, which may be gone. Where each rule came from
   (`default`, `preset <name>`, `definition`) is kept beside the flow (`StoredFlow.rules_from`), not in
   it: a definition cannot claim it, and it is no part of the digest. Not kept (`sources` of None) is
   said and never guessed.
@@ -477,7 +482,8 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `asyncio.wait_for` waits for what it cancelled, and a driver on a silent connection does not end.
   The read-only account is used when there is one.
 - **Nothing blocks the server's loop**: the kept files are read, and a flow compiled, in a thread.
-  `Statements` keeps what was compiled, by digest and dialect, in the service and so for one
+  `Statements` keeps what was compiled, by the full definition and dialect (never the twelve
+  characters shown, which two can share: the store refuses such a file's place too), in the service and so for one
   generation of the settings.
 - **Small groups are display, not protection** (`domain/flows/figures.py::given`, the one place):
   most of what is held back can be worked out from what is shown. Say so wherever it is described.

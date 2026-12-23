@@ -18,7 +18,8 @@ from truejoin.ports.flow_sql import CompiledFlow, FlowSqlCompiler
 #: that has more than this writes the oldest again when they are asked for.
 STATEMENTS_KEPT = 100
 
-#: A definition, by its digest and its dialect.
+#: A definition, by all of its digest and its dialect: the twelve characters people are shown
+#: can be made to be the same for two.
 Key = tuple[str, str]
 
 
@@ -64,4 +65,4 @@ class Statements:
 
 
 def _key(flow: Flow) -> Key:
-    return flow.digest, flow.dialect
+    return flow.definition, flow.dialect

@@ -61,9 +61,7 @@ def said_rules(given: Any, place: str = "rules") -> dict[str, str | int]:
     said: dict[str, str | int] = {}
     for name, value in given.items():
         if not isinstance(name, str) or name not in SETTINGS:
-            raise RulesError(
-                f"{place}: no setting {shown(str(name))}; there are {_every_setting()}"
-            )
+            raise RulesError(f"{place}: no setting {shown_key(name)}; there are {_every_setting()}")
         # By its type too: True is 1 to Python, and 2.0 is 2.
         wanted = int if isinstance(SETTINGS[name], range) else str
         if type(value) is not wanted or value not in SETTINGS[name]:
@@ -77,9 +75,17 @@ def shown(value: object) -> str:
     no character a terminal would act on."""
     if isinstance(value, Mapping | list | tuple | set):
         return "what is no single value"
+    # Not written out to be shortened: Python refuses to write a number of 4,300 digits.
+    if isinstance(value, int) and abs(value) >= 10**60:
+        return "a number of more than 60 digits"
     text = str(value) if isinstance(value, str | int | float) else type(value).__name__
     text = text if len(text) <= 60 else f"{text[:60]}…"
     return repr(text) if isinstance(value, str) else text
+
+
+def shown_key(key: object) -> str:
+    """A key of a file, as :func:`shown` quotes a text: whatever YAML took it for."""
+    return shown(shown(key) if isinstance(key, int) else str(key))
 
 
 def counted_by(said: Mapping[str, str | int]) -> Rules:

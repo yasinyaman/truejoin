@@ -30,6 +30,7 @@ from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.flows.flow import Flow, Layout
 from truejoin.domain.flows.presets import are_sources
+from truejoin.domain.flows.rules import shown
 from truejoin.ports.flow_store import FlowStoreError, StoredFlow
 
 logger = logging.getLogger(__name__)
@@ -82,6 +83,7 @@ class FileFlowStore:
         if flow.status != "certified":
             raise FlowStoreError("only a certified flow is kept")
         name = name_of(flow)
+        self._refuse_another(name, flow)
         content = {
             "format": STORED_FORMAT,
             "fingerprint": {"needed": fingerprint.needed, "whole": fingerprint.whole},
@@ -104,6 +106,25 @@ class FileFlowStore:
         except OSError as error:
             raise FlowStoreError(f"the flow could not be written: {error.strerror}") from None
         return StoredFlow(name, flow, fingerprint, now, rules_from)
+
+    def _refuse_another(self, name: str, flow: Flow) -> None:
+        """Refuse to write ``flow`` over the file of another definition.
+
+        A name holds twelve characters of the digest, which two definitions can share. What a
+        file was certified as is what counts: one changed by hand since, or that cannot be
+        read, is written anew.
+        """
+        try:
+            kept = self._read(self._path(name)).flow
+        except FlowStoreError:  # none, or nothing that can be told
+            return
+        certified = kept.certification
+        if certified is not None and certified.definition != flow.definition:
+            raise FlowStoreError(
+                f"{name}.yaml keeps another flow, {shown(kept.name)}, whose definition is not "
+                "this one though both digests start the same: it is not replaced, and this "
+                "one is not kept"
+            )
 
     def _read(self, path: Path) -> StoredFlow:
         try:

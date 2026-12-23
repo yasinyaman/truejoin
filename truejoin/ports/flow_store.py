@@ -61,7 +61,8 @@ class FlowStore(Protocol):
         positions changed and nothing else replaces the one kept.
 
         Raises:
-            FlowStoreError: For a draft, or when it cannot be written.
+            FlowStoreError: For a draft, when it cannot be written, or when its place is
+                taken by a flow of another definition, which is never replaced.
         """
         ...
 

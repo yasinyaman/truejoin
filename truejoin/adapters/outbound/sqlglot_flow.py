@@ -82,6 +82,7 @@ from truejoin.domain.flows.flow import (
     Link,
     Stage,
 )
+from truejoin.domain.flows.rules import RulesError, said_rules
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
 from truejoin.ports.flow_sql import CompiledFlow, Figure, FlowQuery, FlowSqlError
 
@@ -309,8 +310,11 @@ class FlowWriter:
         self._flow = flow
         self._checked = checked
         try:
+            # Its values are written into the SQL. A flow that was read holds only what
+            # there is; one made without being validated may hold anything.
+            said_rules(flow.rules)
             self._rules = flow.counted_by
-        except FlowError as e:
+        except (FlowError, RulesError) as e:
             raise FlowSqlError(str(e)) from e
         self._values = {
             _placeholder_of(stage): stage.becomes

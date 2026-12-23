@@ -18,7 +18,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from truejoin.domain.flows.rules import DEFAULTS, RulesError, said_rules, shown
+from truejoin.domain.flows.rules import DEFAULTS, RulesError, said_rules, shown, shown_key
 
 Origin = Literal["package", "firm"]
 #: Where a rule came from when no preset says it.
@@ -81,7 +81,7 @@ def preset_in(written: Any, name: str, origin: Origin) -> Preset:
     """
     if not isinstance(written, Mapping):
         raise PresetError("cannot be read as a preset: it is no mapping")
-    unknown = [shown(str(key)) for key in written if key not in _KEYS]
+    unknown = [shown_key(key) for key in written if key not in _KEYS]
     if unknown:
         raise PresetError(f"says what no preset says: {', '.join(unknown[:5])}")
     if written.get("preset") != name:
@@ -109,8 +109,17 @@ class Presets:
 
     @classmethod
     def gathered(cls, read: Iterable[Preset], refused: Iterable[RefusedFile] = ()) -> Presets:
-        """Those of ``read`` whose name is theirs to have and whose bases hold."""
+        """Those of ``read`` whose name is theirs to have and whose bases hold.
+
+        None at all while the package's folder is among the ``refused``.
+        """
         given, bad = list(read), list(refused)
+        unread = next((one.why for one in bad if one.origin == "package" and not one.file), None)
+        if unread is not None:
+            # Which names are the package's is not known, so none is known to be the firm's.
+            why = f"the package's presets are not known: {unread}"
+            bad += [RefusedFile(one.origin, f"{one.name}.yaml", why) for one in given]
+            return cls({}, tuple(bad))
         packaged = {one.name for one in given if one.origin == "package"}
         packaged |= {one.name for one in bad if one.origin == "package"}
         known: dict[str, Preset] = {}
@@ -151,18 +160,25 @@ class Presets:
         return {rule: f"preset {one.name}" for one in self.chain(name) for rule in one.rules}
 
     def why_not(self, name: str) -> str:
-        """Why ``name``, which is not among the usable, is not."""
+        """Why ``name``, which is not among the usable, is not, and what to do instead."""
+        return self._spoiled(name) or (
+            f"{self.what_of(name)}; write its rules under rules instead, and leave preset out"
+        )
+
+    def what_of(self, name: str) -> str:
+        """What there is to say of ``name``, which is not among the usable."""
+        there = f" ({', '.join(sorted(self.usable))})" if self.usable else ""
+        return self._spoiled(name) or f"there is no preset called '{name}' here{there}"
+
+    def _spoiled(self, name: str) -> str | None:
+        """What keeps ``name`` from being used, or from being looked for; None for neither."""
         for one in self.refused:
             if one.name == name:
                 return f"'{name}' cannot be used: {one.why}"
         unread = [f"{one.origin}/: {one.why}" for one in self.refused if not one.file]
         if unread:
             return f"'{name}' was not found, and {'; '.join(unread)}"
-        there = f" ({', '.join(sorted(self.usable))})" if self.usable else ""
-        return (
-            f"there is no preset called '{name}' here{there}; write its rules under rules "
-            "instead, and leave preset out"
-        )
+        return None
 
 
 def sources_of(
