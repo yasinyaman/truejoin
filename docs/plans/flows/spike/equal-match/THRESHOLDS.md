@@ -111,3 +111,6 @@ Denemenin adayından üç fark; denemenin sayıları üçünde de aynı:
 `through.to` tekil olmayan bir kolonu adlandırınca (`not_unique.py`, beklenen koşudan önce yazıldı)
 şüphe **gerçek** çıktı, `main`'de de var ve burada düzeltilmedi: 900'lük ödeme, tek satır, numarası
 iki siparişte: her sipariş 900 alıyor (`equal` ve `by_line`), `link_fans` "en çok 1" deyip geçiyor.
+
+`trial.py` yapımdan sonraki kodda çalışmaz (değiştirdiği iki yöntemin biçimi değişti); çıktısı
+`0fc9b79`'a ait ve duruyor.
