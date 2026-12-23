@@ -76,7 +76,9 @@ def walked(flow: Flow) -> dict[tuple[str, str], bool]:
 
     True where a measure's documents are divided along it with no share to say
     how: by the number of lines, or not at all where a record names the next
-    one itself. A flow whose rules say ``shared: equal`` has said how.
+    one itself, and each it names is given the whole. A flow whose rules say
+    ``shared: equal`` has said how for every link: among the different records
+    a record leads to, the ones it names itself too.
     """
     said = flow.counted_by.shared == "equal"
     measured = {measure.object for measure in flow.measures.values() if not said}
