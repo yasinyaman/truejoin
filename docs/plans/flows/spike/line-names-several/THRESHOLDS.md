@@ -74,3 +74,24 @@ soruyor, örnekler yalnız `to` ucunu denedi).
 - **Y6.** Kılavuzdaki uyarı ("no check says so") yapılanı söyleyecek biçimde değişir; kontrol
   listesi, CHANGELOG ve CLAUDE.md günceldir; belge derlemesi yeşil.
 - **Y7.** Bütün takım, ruff, biçim, mypy yeşil.
+
+## Yapım (2026-12-23, `48c1df8`, kanıt `evidence/line-names-several-build.txt`)
+
+Kontrolün adı `lines_name_one`. Y1–Y7 tuttu.
+
+| Eşik | Ölçülen |
+|---|---|
+| Y1 | Testler önce 68 düştü; yapımdan sonra iki örnek dört lehçede, `by_line` ve `equal` için durduruyor |
+| Y2 | `from` ucu da durduruyor; ayrı, adlandırılmayan ortak ve boş numaralar geçiyor; iki uç gerçek PostgreSQL 16.16'da da |
+| Y3 | `certify` adıyla kabul edilmeden 1 ile çıkıyor; `--accept lines_name_one` onaya yazılıyor |
+| Y4 | Önceki 7.608 cümlenin hiçbiri ve hiçbir özet değişmedi; iki dünyanın 320 kontrol sonucu aynı |
+| Y5 | DuckDB'de 0,09 sn, PostgreSQL'de 0,54 sn (numaralar ayrıyken) |
+| Y6 | Kılavuz, CHANGELOG, CLAUDE.md ve ANALIZ güncel; belge derlemesi `--strict` geçti |
+| Y7 | Takım (`f95b1b9`): 6.773 geçti, 11 atlandı; ruff, biçim, mypy, belge derlemesi yeşil |
+
+- **Neden `link_fans`'ın içinde değil:** durdurma adıyla kabul edilir. İkisi başka şey sorar (bir
+  belge kaç kayda gidiyor; bir satır kaç kaydı adlandırıyor); biri kabul edilince öteki de
+  kabul edilmiş olmamalı.
+- **Hiçbir yolun yürümediği bağ sorulmuyor:** hiçbir sayıda yok (`link_fans` da öyle).
+- **Sayılmayan kayıt da sayılıyor**, denemenin sorgusundaki gibi: iptal edilip aynı numarayla
+  yeniden açılan sipariş, tutarlar doğruyken de durdurur; adıyla kabul edilir.

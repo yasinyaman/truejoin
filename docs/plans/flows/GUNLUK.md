@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | PR açık |
 | `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | PR açık |
 | `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | PR açık |
 | `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | `main`'de (PR #33) |
@@ -24,6 +25,28 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-23 — A1T faz sonu: iki kaydı birden adlandıran satır durduruyor (`fix/line-names-several`)
+
+Dayandığı deneme `spike/line-names-several/THRESHOLDS.md`, `evidence/line-names-several-trial.txt` (U1). Kanıt: `evidence/line-names-several-build.txt`. Dal `fix/equal-on-match`'in üstünde.
+
+**Bulgu:** ara tablonun satırı siparişi numarasıyla adlandırıyor ve numarayı iki sipariş taşıyorsa her biri satırın bütün payını alıyordu (900'ün 1800'ü) ve hiçbir kontrol bir şey demiyordu.
+
+**Ne yapıldı:** on dördüncü kontrol, `lines_name_one`. Sayılara dokunulmadı. Bir bağın satırları bir nesneyi anahtarı olmayan kolonlarla adlandırıyorsa (iki ucun herhangi birinde), bir satırın en çok kaç kaydı adlandırdığı soruluyor; birden çoksa durduruyor, adıyla kabul edilebiliyor.
+
+**Sıra:** önce testler (`520d10d`: 68 düştü), sonra kod (`48c1df8`). Dokuz körlemenin dokuzunda test düştü; ilk turda biri (yalnız ilk kolona bakmak) hiçbirini düşürmedi, teste iki sipariş eklendi.
+
+**Verilen kararlar:**
+
+- **`link_fans`'ın parçası değil, ayrı bir ad:** kabul adla veriliyor; birini kabul eden ötekini de kabul etmiş olmasın.
+- **Soracak şey yoksa sonuç da yok**, günlüğü olmayan akışta `log_orphans`'ın olmaması gibi. İki dünyada durum bu.
+- **Hiçbir yolun yürümediği bağ sorulmuyor.**
+
+**Var olan testlerden değişenler:** "her kontrol dünyalarda soruluyor" diyen test artık bunu ayrı bir akışta arıyor; her kontrolü deneyen iki test, satırları numarayla adlandıran bir müşteri dünyasında koşuyor.
+
+**Bilinen sınır:** sayılmayan kayıt da sayılıyor. İptal edilip aynı numarayla yeniden açılan sipariş, tutarlar doğruyken de durdurur.
+
+**Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri; imaj.
+
 ## 2026-12-23 — A1T faz sonu: `equal` eşleştirme bağında bölüyor (`fix/equal-on-match`)
 
 Dayandığı deneme `spike/equal-match/THRESHOLDS.md`, `evidence/equal-match-trial.txt` (G1). Kanıt: `evidence/equal-match-build.txt`.
@@ -41,7 +64,7 @@ Dayandığı deneme `spike/equal-match/THRESHOLDS.md`, `evidence/equal-match-tri
 - Denemenin adayı iki yollu belgede yolların sayısını da değiştiriyordu (`_leaves`) ve `routes_reach`'e başka şey söyletiyordu; deneme bunu sormamıştı. Yapımda ikisi de `by_line`'daki gibi.
 - Aday `link_fans`'ı varılan tablodan sayıyordu: hiçbir ödemenin adlandırmadığı bir numara da "çok kayda gidiyor" görünürdü. Belgelerin adlandırdığı sayılıyor.
 
-**Açık, düzeltilmedi:** `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor (900'ün 1800'ü), `equal` ve `by_line` aynı; `link_fans` "en çok 1" diyor, `nobodys` de geçiyor (`spike/equal-match/not_unique.py`). Kılavuza uyarı kondu.
+**Açık, bu dalda düzeltilmedi (sonraki dalda kapandı):** `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor (900'ün 1800'ü), `equal` ve `by_line` aynı; `link_fans` "en çok 1" diyor, `nobodys` de geçiyor (`spike/equal-match/not_unique.py`). Kılavuza uyarı kondu.
 
 **Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri (metinlerini DuckDB okudu); imaj.
 
