@@ -4,7 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `trial/tuning` | A1T.0: ince ayar denemesi (G28) | PR açık; 🛑 ayar listesi sahibinde |
+| `trial/tuning` | A1T.0: ince ayar denemesi (G28) | PR açık; ayar listesi onaylandı (altı ayar) |
 | `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
 | `docs/phase-a1-report` | A1 faz sonu: bütünün kontrolü, rapor ve kanıtlar | `main`'de (PR #30) |
 | `fix/flow-same-day` | A1 faz sonu incelemesi: aynı güne düşen aşamalar, değişmeyen günlük satırı (bulgu 1 ve 7) | `main`'de (PR #29); MySQL testi CI'da geçti |
@@ -29,7 +29,7 @@ Kod yok; deneme ve plan. Eşikler, el sayıları ve üç ön ayar önce işlendi
 
 **Sonuç:** yedi ayarın on iki değeri iki dünyada tuttu; biçim (kapalı kümeler, çözüm sırası, özet) tuttu; üç ön ayar değerleri bir arada tuttu. İlk koşu iki yerde durdu, ikisi de denemenin hatası (PostgreSQL sorgusunda `timed` adımı yok; bir yazım hatası); çıktısı duruyor.
 
-**Sahibine giden:** ilk sürümün ayar listesi (🛑). Öneri ve gerekçe `ANALIZ.md` §5.11'de: altı ayar içeride; `shared = undivided` ve `re_entry = counted` dışarıda.
+**Sahibine giden:** ilk sürümün ayar listesi (🛑); 2026-12-23'te öneriyi olduğu gibi onayladı. Öneri ve gerekçe `ANALIZ.md` §5.11'de: altı ayar içeride; `shared = undivided` ve `re_entry = counted` dışarıda.
 
 **Denenmedi:** aynı kayda iki ayarın birden dokunması; T-SQL ve Oracle metinleri, gerçek motorlar; iş günü; son belgenin ileri bir aşamadan sonraya düşmesi.
 
