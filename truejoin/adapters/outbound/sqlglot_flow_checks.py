@@ -226,10 +226,10 @@ class _CheckWriter(FlowWriter):
         )
 
     def _named(self, step: str, name: str) -> exp.Select:
-        """The most records of ``name`` that one line of a link names.
+        """The most records of ``name`` that count and that one line of a link names.
 
-        Of all of them, whether they count or not, as :meth:`_fans`. What several share and
-        no line names does no harm, and what is empty names none.
+        Those alone: the walk joins a line to no other. What several share and no line
+        names does no harm, and what is empty names none.
         """
         link, one = self._flow.links[step], self._flow.objects[name]
         assert link.through is not None  # its lines are what is asked about
@@ -240,7 +240,7 @@ class _CheckWriter(FlowWriter):
         alike = (
             exp.select(exp.alias_(exp.Count(this=exp.Star()), "n"))
             .from_(table_as(one.table, "x"))
-            .where(exp.Exists(this=a_line))
+            .where(*holding(self._checked.objects[name], "x"), exp.Exists(this=a_line))
             .group_by(*carried)
         )
         most = exp.func("COALESCE", exp.Max(this=exp.column("n")), exp.Literal.number(0))

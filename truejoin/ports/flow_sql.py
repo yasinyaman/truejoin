@@ -141,9 +141,9 @@ class CompiledChecks:
       either way;
     - ``link_fans``: for each link and the object it is left from, the most records one
       record leads to (``link``, ``left_from``, ``most``);
-    - ``lines_name_one``: for each link whose lines name an object's records by other than
-      its key, and that object, the most records one line names (``link``, ``named``,
-      ``most``);
+    - ``lines_name_one``: for each link whose lines name the records it is walked to by
+      other than their key, and the object they are of, the most records that count one
+      line names (``link``, ``named``, ``most``);
     - ``routes_reach``: for each other object, its documents that count, those that leave
       by no route, and those that leave and reach no object that counts (``name``,
       ``documents``, ``no_route``, ``not_counting``);

@@ -100,21 +100,23 @@ def walked(flow: Flow) -> dict[tuple[str, str], bool]:
 
 
 def named_by_other(flow: Flow) -> list[tuple[str, str]]:
-    """Each link some route walks, with an object its lines name by other than its key.
+    """Each link through lines some route walks, with the object it arrives at, where the
+    lines name that object's records by other than its key.
 
-    By its key a line names one record. By anything else it may name several, and each of
-    them is read as the one it names. Either end of a link, or both.
+    By its key a line names one record. By anything else it may name several, and each is
+    given the line's whole part. At the end a walk leaves from nothing is given: what two
+    records share there leads each of them on, with its own amount.
     """
     found = []
-    for name in dict.fromkeys(name for name, _ in walked(flow)):
+    for name, start in walked(flow):
         link = flow.links[name]
-        if link.through is not None:
-            ends = ((link.from_, link.through.from_), (link.to, link.through.to))
-            found += [
-                (name, one)
-                for one, columns in ends
-                if list(columns.values()) != [flow.objects[one].key]
-            ]
+        if link.through is None:
+            continue
+        reached, columns = link.to, link.through.to
+        if start != link.from_:
+            reached, columns = link.from_, link.through.from_
+        if list(columns.values()) != [flow.objects[reached].key]:
+            found.append((name, reached))
     return found
 
 
@@ -215,14 +217,14 @@ def link_fans(link: str, start: str, most: int, unsaid: bool) -> CheckResult:
 
 
 def lines_name_one(link: str, name: str, most: int) -> CheckResult:
-    """``most``: the records of ``name`` that carry what one line of ``link`` names them by."""
+    """``most``: the records of ``name`` that count and that one line of ``link`` names."""
     detail = {"object": name, "most": most}
     if most <= 1:
-        message = f"No line names more than one record of {name}"
+        message = f"No line names more than one record of {name} that counts"
         return CheckResult("lines_name_one", "pass", message, detail, link)
     message = (
-        f"One line names as many as {most} records of {name}, by what is not their key, and "
-        "each is counted as the one it names"
+        f"One line names as many as {most} records of {name} that count, by what is not their "
+        "key, and each is given the line's whole part"
     )
     return CheckResult("lines_name_one", "stop", message, detail, link)
 
