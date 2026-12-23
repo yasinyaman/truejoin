@@ -486,7 +486,14 @@ Bir öneridir, ekran değildir: konsolun kodu kullanılmadı, yalnız yazı tipi
 
 İkisi de aynı sayıları verdi. A bugün çalışıyor; B, özetten ayrıntıya tek akışta inmeyi sağlar ama yapım ister. Çizim A'nın sayılarıyla: ![](evidence/design/flow-screen-tedarik-places-light.png)
 
-Simge (fabrika, depo, mağaza) çizilmedi: konsol bu simgeleri taşımıyor; Carbon'un simge seti (Apache-2.0) eklenebilir, sahibine soruldu.
+**Simgeli yerler (sahibi örnek olarak Palantir ürünlerindeki görselleştirmeyi gösterdi, 2026-12-23).** Alınan fikirdir, görünüm değil: yerler birer simgeyle, aralarındaki akışla ve bir yere inilebilmesiyle gösterilir; çizim konsolun kendi dilinde (Carbon, düz) kalır. Simgeler Carbon'un simge setinden (`@carbon/icons` 11.94.0, Apache-2.0): `delivery-truck`, `inventory-management`, `industry`, `customer`, `return`. Set çizim için geçici bir klasöre indirildi; **depoya eklenmedi**, eklenmesi (konsola vendor) sahibinin kararıdır.
+
+| | |
+|---|---|
+| Açık tema | ![](evidence/design/flow-screen-tedarik-places-icons-light.png) |
+| Koyu tema | ![](evidence/design/flow-screen-tedarik-places-icons-dark.png) |
+
+Çizilmeyen: bir yere tıklanınca aşamalarının açılması (B yolunu ister); harita ya da coğrafi yerleşim; mağaza gibi tanımda olmayan yerler (tedarik dünyasında mağaza yok).
 
 Denenmedi: gerçek boyutta bir akış (50 aşama); dar ekran; klavyeyle gezinme; çizimin Design Slop Cop ile denetimi (hangi araç olduğu ve kurulumu sahibine soruldu).
 

@@ -1,6 +1,9 @@
 """The flow screen as proposed (A2.0): node, edge, card, legend, drawn from what the routes answer.
 
-    python3 docs/plans/flows/spike/design/draw.py OUT_DIR
+    python3 docs/plans/flows/spike/design/draw.py OUT_DIR [CARBON_ICONS]
+
+``CARBON_ICONS`` is an unpacked ``@carbon/icons`` (Apache-2.0; ``npm pack @carbon/icons``). The
+repository does not carry it: with it one more sheet is drawn, the places with a pictogram each.
 
 Reads ``data.json`` beside it (written by ``dump.py``: the answers of ``GET /flows/{name}`` and
 ``/metrics`` for the two sample worlds, nothing made up) and writes one HTML page a sheet. A
@@ -34,6 +37,9 @@ TR = {
     "musteri": {"new": "Yeni", "open": "Açık", "quoted": "Teklif", "ordered": "Sipariş",
                 "invoiced": "Fatura", "paid": "Ödeme", "lost": "Kayıp", "cancelled": "İptal"},
 }  # fmt: skip
+#: The pictogram of a place, by Carbon's own names.
+ICONS = {"vendor": "delivery-truck", "warehouse": "inventory-management", "factory": "industry",
+         "customer": "customer", "returned": "return"}  # fmt: skip
 THING = {"tedarik": "sipariş", "tedarik_places": "sipariş", "musteri": "aday"}
 
 SCALE, NODE_W, NODE_H, LEFT, TOP = 0.86, 108, 52, 28, 104
@@ -62,15 +68,24 @@ def along(points: list[tuple[float, float]], t: float) -> tuple[float, float]:
     return sum(k * p[0] for k, p in zip(w, points, strict=True)), sum(k * p[1] for k, p in zip(w, points, strict=True))
 
 
-def sheet(world: str, got: dict[str, Any], theme: str, picked: str) -> str:
+def pictogram(folder: Path, name: str) -> str:
+    """The paths of one of Carbon's 32 px icons, to be drawn in the text's colour."""
+    text = (folder / "svg" / "32" / f"{name}.svg").read_text(encoding="utf-8")
+    return text[text.index(">") + 1 : text.rindex("</svg>")]
+
+
+def sheet(world: str, got: dict[str, Any], theme: str, picked: str, icons: Path | None = None) -> str:
     look, figures, c = got["look"], got["metrics"], THEMES[theme]
     names, stages = TR[world], [s["id"] for s in look["definition"]["stages"]]
-    at = {s: (LEFT + x * SCALE, TOP + y * SCALE * 1.25) for s, (x, y) in look["positions"].items()}
+    node_w, node_h, inset = (NODE_W + 34, NODE_H + 8, 46) if icons else (NODE_W, NODE_H, 10)
+    wide = SCALE * (1.12 if icons else 1)
+    layer = 240 * wide  # the distance of two neighbouring layers on this sheet
+    at = {s: (LEFT + x * wide, TOP + y * SCALE * 1.25) for s, (x, y) in look["positions"].items()}
     order = {s: n for n, s in enumerate(stages)}
     moves = figures["transitions"]
     most = max((m["objects"].get("value") or 0) for m in moves) or 1
-    width = int(max(x for x, _ in at.values()) + NODE_W + LEFT)
-    height = int(max(y for _, y in at.values()) + NODE_H + 70)
+    width = int(max(x for x, _ in at.values()) + node_w + LEFT)
+    height = int(max(y for _, y in at.values()) + node_h + 70)
     out: list[str] = []
 
     # -- edges, under the nodes --------------------------------------------------------
@@ -81,23 +96,23 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str) -> str:
         back = order[move["to"]] < order[move["from"]] and a[0] > b[0]
         same_lane, gap = a[1] == b[1], abs(b[0] - a[0])
         if back:  # against the definition's order: dashed, from the corner that faces it
-            x1, y1 = a[0], a[1] if a[1] > b[1] else a[1] + NODE_H
-            x2, y2 = b[0] + NODE_W / 2, b[1] + NODE_H + 8 if a[1] > b[1] else b[1] - 8
+            x1, y1 = a[0], a[1] if a[1] > b[1] else a[1] + node_h
+            x2, y2 = b[0] + node_w / 2, b[1] + node_h + 8 if a[1] > b[1] else b[1] - 8
             points = [(x1, y1), (x1 - (x1 - x2) * 0.35, y1 - 34), (x2, y2 + 60 if a[1] > b[1] else y2 - 60), (x2, y2)]
             lx, ly = along(points, 0.45)[0], along(points, 0.45)[1] - 9
-        elif same_lane and gap > 240 * SCALE + 1:  # it skips a stage: an arc over the boxes between
-            x1, x2, y = a[0] + NODE_W * 0.72, b[0] + NODE_W * 0.28, a[1]
-            rise = 26 + 10 * (gap / (240 * SCALE) - 2)
+        elif same_lane and gap > layer + 1:  # it skips a stage: an arc over the boxes between
+            x1, x2, y = a[0] + node_w * 0.72, b[0] + node_w * 0.28, a[1]
+            rise = 26 + 10 * (gap / layer - 2)
             points = [(x1, y), (x1 + 30, y - rise * 1.6), (x2 - 30, y - rise * 1.6), (x2, y - 7)]
             lx, ly = along(points, 0.5)[0], along(points, 0.5)[1] - 7
         elif same_lane:
-            x1, x2, y = a[0] + NODE_W, b[0] - max(9.0, thick * 2.1) + 1, a[1] + NODE_H / 2
+            x1, x2, y = a[0] + node_w, b[0] - max(9.0, thick * 2.1) + 1, a[1] + node_h / 2
             points = [(x1, y), (x2, y)]
             lx, ly = (x1 + x2) / 2, y - 8 - thick / 2
         else:  # to the other lane: out of the corner, past whatever stands under the box
             down = b[1] > a[1]
-            x1, y1 = a[0] + NODE_W, a[1] + NODE_H if down else a[1]
-            x2, y2 = b[0] - max(9.0, thick * 2.1) + 1, b[1] + NODE_H / 2
+            x1, y1 = a[0] + node_w, a[1] + node_h if down else a[1]
+            x2, y2 = b[0] - max(9.0, thick * 2.1) + 1, b[1] + node_h / 2
             points = [(x1, y1), (x1 + 22, y2), (x1 + 44, y2), (x2, y2)]
             lx, ly = ((x1 + 44 + x2) / 2, y2 - 8) if x2 - x1 > 120 else (x1 + 58, (y1 + y2) / 2 - 12)
         kind = "edge back" if back else "edge"
@@ -124,12 +139,14 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str) -> str:
         chosen = " picked" if stage == picked else ""
         stock = figures["stock"][stage]
         held = " held" if stock.get("value") is None else ""
-        out.append(f'<g class="node{chosen}"><rect x="{x:.0f}" y="{y:.0f}" width="{NODE_W}" height="{NODE_H}"/>')
-        out.append(f'<text class="name" x="{x + 10:.0f}" y="{y + 21:.0f}">{names[stage]}</text>')
-        out.append(f'<text class="stock{held}" x="{x + NODE_W - 10:.0f}" y="{y + 40:.0f}" text-anchor="end">{shown(stock)}</text>')
+        out.append(f'<g class="node{chosen}"><rect x="{x:.0f}" y="{y:.0f}" width="{node_w}" height="{node_h}"/>')
+        if icons:
+            out.append(f'<g class="pict" transform="translate({x + 10:.0f},{y + (node_h - 28) / 2:.0f}) scale(0.875)">{pictogram(icons, ICONS[stage])}</g>')
+        out.append(f'<text class="name" x="{x + inset:.0f}" y="{y + 21:.0f}">{names[stage]}</text>')
+        out.append(f'<text class="stock{held}" x="{x + node_w - 10:.0f}" y="{y + node_h - 12:.0f}" text-anchor="end">{shown(stock)}</text>')
         share = (late.get(stage) or {}).get("share")
         if share and share.get("value"):
-            out.append(f'<text class="late" x="{x + 10:.0f}" y="{y + 40:.0f}">geç %{round(share["value"] * 100)}</text>')
+            out.append(f'<text class="late" x="{x + inset:.0f}" y="{y + node_h - 12:.0f}">geç %{round(share["value"] * 100)}</text>')
         out.append("</g>")
 
     svg = (
@@ -198,6 +215,7 @@ header span {{ color: {c['muted']}; }}
 svg.graph {{ display: block; background: {c['panel']}; border: 1px solid {c['line']}; }}
 .node rect {{ fill: {c['panel']}; stroke: {c['line']}; stroke-width: 1.5; }}
 .node.picked rect {{ stroke: {c['accent']}; stroke-width: 2.5; }}
+.pict {{ fill: {c['muted']}; }}
 .node .name {{ fill: {c['text']}; font-weight: 600; font-size: 13px; }}
 .node .stock {{ fill: {c['text']}; font-size: 20px; }}
 .node .stock.held, .held {{ fill: {c['muted']}; color: {c['muted']}; font-size: 14px; }}
@@ -238,9 +256,13 @@ def main() -> None:
         ("musteri", "musteri", "light", "ordered"),
         ("musteri-esik", "musteri_least5", "light", "ordered"),
     ]
+    icons = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+    if icons:
+        sheets.append(("tedarik-yerler-simge", "tedarik_places", "light", "warehouse"))
+        sheets.append(("tedarik-yerler-simge", "tedarik_places", "dark", "warehouse"))
     for name, key, theme, picked in sheets:
         world = key if key in TR else key.split("_")[0]
-        page = sheet(world, data[key], theme, picked)
+        page = sheet(world, data[key], theme, picked, icons if "simge" in name else None)
         (out / f"{name}-{theme}.html").write_text(page, encoding="utf-8")
         print(out / f"{name}-{theme}.html")
 
