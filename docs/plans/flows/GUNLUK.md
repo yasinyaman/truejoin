@@ -37,7 +37,13 @@ Düğüm, kenar, kart ve lejant, iki örnek dünyada rotaların verdiği gerçek
 
 **Çizimde olmayan:** doluluk (rota ortalama stok vermiyor), "Superset'te aç" (A3), zaman denetimi (A2.4), hareket.
 
-**Denenmedi:** 50 aşamalı akış, dar ekran, klavye, Design Slop Cop denetimi.
+**Denenmedi:** 50 aşamalı akış.
+
+**Genel durum panosu (aynı gün, sahibinin isteğiyle: "gösterişli bir pano", doluluk ilk sürümde).** Hareketli tek sayfa: `evidence/design/dashboard.html`. Veri rotalardan, haftada bir çağrıyla (`spike/design/buckets.py`, 18 çağrı); yerler simgeli, aralarında kalınlığı geçen sipariş olan şeritler ve hareket eden noktalar, her yerde son sekiz haftanın bekleyeni ve ortalaması, altta yer × hafta tablosu (zaman denetimi de o), seçili yerin içindeki adımlar. Design Slop Cop (`e2fab6c`): sistemin temasında 14'ün 0'ı; koyu tema zorlanınca "Perma dark", bırakıldı (sayfa sistemi izler). Sayfa kullanılarak denendi (`evidence/design/dashboard-tried.txt`).
+
+**Bulunan:** sonda duran yerde ortalamaya göre doluluk bir şey söylemiyor; `/metrics` geçişleri her çağrıda aynı sırayla vermiyor (sayılar aynı); haftalık seri 18 çağrı istiyor; özetle ayrıntıyı bugün yalnız betik birbirine bağlıyor.
+
+**Sahibine sorulan:** çizimin onayı; soyut görünüm için A mı B mi; sondaki yerlerde ortalama çizgisi.
 
 ## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
 

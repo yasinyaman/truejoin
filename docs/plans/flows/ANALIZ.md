@@ -495,7 +495,44 @@ Bir öneridir, ekran değildir: konsolun kodu kullanılmadı, yalnız yazı tipi
 
 Çizilmeyen: bir yere tıklanınca aşamalarının açılması (B yolunu ister); harita ya da coğrafi yerleşim; mağaza gibi tanımda olmayan yerler (tedarik dünyasında mağaza yok).
 
-Denenmedi: gerçek boyutta bir akış (50 aşama); dar ekran; klavyeyle gezinme; çizimin Design Slop Cop ile denetimi (hangi araç olduğu ve kurulumu sahibine soruldu).
+Denenmedi: gerçek boyutta bir akış (50 aşama).
+
+#### Genel durum panosu: hareketli öneri (A2.0, 2026-12-23; sahibinin onayını bekliyor)
+
+Sahibi çizimin "mümkün olduğunca etkileyici, genel durumu gösteren gösterişli bir pano" olmasını istedi ve doluluğun ilk sürümde olmasını onayladı. Öneri tek sayfadır ve hareket eder: `evidence/design/dashboard.html` (kendi içinde, ağ istemez; tarayıcıda açılır). Yine konsolun kodu değil; yazı tipi ve renkler konsolun (Carbon g10 ve g100, sistemin temasını izler).
+
+**Veri.** `spike/design/buckets.py` tedarik dünyasında iki onaylı akışı (yedi aşamalı `supply-chain` ve beş yerli `supply-places`, A yolu) rotalardan okur: son 30 gün için birer, sekiz haftanın her biri için birer `/metrics` çağrısı (toplam 18 çağrı, DuckDB'de 9 saniye; kaynağa yükü ölçülmedi). Sonuç `spike/design/buckets.json`; sayfayı ondan `spike/design/prototype.py` yazar. Sayfadaki her sayı bu yanıtlardandır. Sayfanın kendi hesapladığı iki şey vardır ve ikisi de sayfada söylenir: bir yerin sekiz hafta sonundaki bekleyeninin **ortalaması**, ve noktaların hızı (ortanca süreyi izler, 2,6 ile 9 saniye arasında; bir siparişin o anki yeri değildir).
+
+| | |
+|---|---|
+| Son 30 gün, koyu tema | ![](evidence/design/dashboard-dark.png) |
+| Aynısı, açık tema | ![](evidence/design/dashboard-light.png) |
+| Bir hafta seçilince (2–9 Haziran): sayılar, şeritler ve seçili sütun o haftanın | ![](evidence/design/dashboard-week.png) |
+| Telefon genişliği (412 px): tuval yana kayar | ![](evidence/design/dashboard-phone.png) |
+
+Önerilen:
+
+- **Üst sıra:** akıştaki sipariş, müşteriye teslim, depoya geç gelenlerin payı (kaç belgeden), teslim bekleyen tutar; her birinin yanında sekiz haftalık çizgisi, seçili hafta noktayla.
+- **Tuval:** yerler simgeleriyle; aralarında **kalınlığı geçen sipariş sayısı olan şeritler** ve şeridin içinde, her sipariş kendi kulvarında hareket eden noktalar. Şeridin üstünde geçen sayı, altında ortanca süre. Yer atlayan geçiş (satıcıdan müşteriye) yay. O hafta hiçbir şeyin geçmediği bağ ince noktalı çizgi.
+- **Doluluk:** her yerin içinde son sekiz haftanın bekleyeni sütunlarla, ortalaması kesik çizgiyle; büyük sayı o anki bekleyen, yanında `ort.`. "Kendi ortalamasına göre" böylece bir oranla değil, verinin kendisiyle görünür.
+- **Gecikme:** yerin altında uyarı simgesi ve yazıyla ("%50 geç, 2 belgeden"); yalnız renkle değil.
+- **Yer × hafta tablosu:** bekleyen sayılar, koyuluğu sayıyla artan tek renkle; aynı zamanda zaman denetimi: bir sütuna ya da hücreye basınca pano o haftaya geçer, "Haftaları oynat" sekiz haftayı sırayla gösterir.
+- **Seçili yer:** bekleyen, giren, çıkan, tutar ve **içindeki adımlar** (Depo: Kabul → Depo), ayrıntılı akışın sayılarıyla.
+
+Denenen (`evidence/design/dashboard-tried.txt`, `spike/design/try_dashboard.mjs`): noktalar hareket ediyor; bir yer seçilince kart değişiyor ve odak yerde kalıyor (klavyeyle Enter ve boşluk da seçer); "Haftaları oynat" sekiz haftayı gösterip duruyor; sayfa hatası yok. Hareketi azaltmayı isteyen sistemde noktalar durur.
+
+**Design Slop Cop** (`github.com/AdrianKrebs/design-slop-cop`, daha önce incelenen `e2fab6c` commit'inde; `spike/design/slopcop.mjs` onu bu makinenin Chrome'uyla çalıştırır, başka commit'te ya da değişmiş bir kopyada çalışmaz; yeni bir şey kurulmadı). Sonuç `evidence/design/slopcop.txt`: sistemin temasında **14 örüntünün 0'ı**. Koyu tema adresle zorlanınca 1 ("Perma dark"): **bırakıldı**, çünkü sayfa kalıcı koyu değildir, sistemin temasını izler; bayrak zorlamanın kendisinden gelir. Araç açılış sayfaları için yazılmıştır; bir panonun kötü olabileceği yerlerin çoğunu ölçmez.
+
+Bu denemenin bulduğu:
+
+- **Sonda duran yerde "ortalamaya göre doluluk" bir şey söylemez.** Müşteri ve İade'de bekleyen yalnız artar; son hafta hep ortalamanın üstündedir. Çizildi, ama ürüne böyle girmemeli: öneri, ortalama çizgisinin yalnız bir şeyin çıktığı yerlerde çizilmesi. Sahibin kararı.
+- **`/metrics` geçişleri her çağrıda aynı sırayla vermiyor.** `buckets.py` iki kez koşuldu; sayılar aynı, `transitions` listesinin sırası farklıydı (`evidence/design/buckets.txt` ikinci koşudur). Ekran sıraya güvenmemeli; rotanın sırayı sabitlemesi ayrı bir düzeltmedir (önce başarısız olan bir testle), A2.2'den önce.
+- **Haftalık seri 18 çağrı ister.** Ürün için tek çağrıda seri veren bir yol A2.4'te denenmeli; denenmedi.
+- **Özetten ayrıntıya inmek iki onaylı akışla yapıldı** (A yolu, yanına ayrıntılı akış). İkisinin birbirine ait olduğunu bugün yalnız bu betik biliyor; ürün için B yolu (aşamaya "yer" alanı) ya da iki akışı bağlayan bir alan gerekir. Sahibin kararı.
+
+Sayfada olmayan: eşiğin altındaki sayıların gösterimi (en küçük grup 1 iken çizildi; `< 5` hali yukarıdaki durağan çizimde); "Superset'te aç" (A3); müşteri akışı; kişinin sürüklediği konumlar; canlı değer (sayfa kayıtlı yanıtları gösterir).
+
+Denenmedi: gerçek boyutta bir akış; ekran okuyucu; Safari ve Firefox; gerçek bir kaynakta haftalık çağrıların süresi.
 
 #### Yerleşim ve yeniden tanıma denemesi (A1.4'ten önce, 2026-12-22)
 

@@ -65,7 +65,9 @@ def along(points: list[tuple[float, float]], t: float) -> tuple[float, float]:
         return x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
     u = 1 - t
     w = (u**3, 3 * u * u * t, 3 * u * t * t, t**3)
-    return sum(k * p[0] for k, p in zip(w, points, strict=True)), sum(k * p[1] for k, p in zip(w, points, strict=True))
+    return sum(k * p[0] for k, p in zip(w, points, strict=True)), sum(
+        k * p[1] for k, p in zip(w, points, strict=True)
+    )
 
 
 def pictogram(folder: Path, name: str) -> str:
@@ -74,7 +76,9 @@ def pictogram(folder: Path, name: str) -> str:
     return text[text.index(">") + 1 : text.rindex("</svg>")]
 
 
-def sheet(world: str, got: dict[str, Any], theme: str, picked: str, icons: Path | None = None) -> str:
+def sheet(
+    world: str, got: dict[str, Any], theme: str, picked: str, icons: Path | None = None
+) -> str:
     look, figures, c = got["look"], got["metrics"], THEMES[theme]
     names, stages = TR[world], [s["id"] for s in look["definition"]["stages"]]
     node_w, node_h, inset = (NODE_W + 34, NODE_H + 8, 46) if icons else (NODE_W, NODE_H, 10)
@@ -98,7 +102,12 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str, icons: Path 
         if back:  # against the definition's order: dashed, from the corner that faces it
             x1, y1 = a[0], a[1] if a[1] > b[1] else a[1] + node_h
             x2, y2 = b[0] + node_w / 2, b[1] + node_h + 8 if a[1] > b[1] else b[1] - 8
-            points = [(x1, y1), (x1 - (x1 - x2) * 0.35, y1 - 34), (x2, y2 + 60 if a[1] > b[1] else y2 - 60), (x2, y2)]
+            points = [
+                (x1, y1),
+                (x1 - (x1 - x2) * 0.35, y1 - 34),
+                (x2, y2 + 60 if a[1] > b[1] else y2 - 60),
+                (x2, y2),
+            ]
             lx, ly = along(points, 0.45)[0], along(points, 0.45)[1] - 9
         elif same_lane and gap > layer + 1:  # it skips a stage: an arc over the boxes between
             x1, x2, y = a[0] + node_w * 0.72, b[0] + node_w * 0.28, a[1]
@@ -114,7 +123,9 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str, icons: Path 
             x1, y1 = a[0] + node_w, a[1] + node_h if down else a[1]
             x2, y2 = b[0] - max(9.0, thick * 2.1) + 1, b[1] + node_h / 2
             points = [(x1, y1), (x1 + 22, y2), (x1 + 44, y2), (x2, y2)]
-            lx, ly = ((x1 + 44 + x2) / 2, y2 - 8) if x2 - x1 > 120 else (x1 + 58, (y1 + y2) / 2 - 12)
+            lx, ly = (
+                ((x1 + 44 + x2) / 2, y2 - 8) if x2 - x1 > 120 else (x1 + 58, (y1 + y2) / 2 - 12)
+            )
         kind = "edge back" if back else "edge"
         spelled = " ".join(f"{x:.0f},{y:.0f}" for x, y in points[1:])
         path = f"M{points[0][0]:.0f},{points[0][1]:.0f} {'L' if len(points) == 2 else 'C'}{spelled}"
@@ -124,13 +135,21 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str, icons: Path 
             f'<marker id="{tip}" viewBox="0 0 8 8" refX="1.5" refY="4" markerWidth="{size:.1f}" markerHeight="{size:.1f}" '
             'markerUnits="userSpaceOnUse" orient="auto"><path class="tip" d="M0,0 L8,4 L0,8 z"/></marker>'
         )
-        out.append(f'<path class="{kind}" d="{path}" stroke-width="{thick:.1f}" marker-end="url(#{tip})"/>')
+        out.append(
+            f'<path class="{kind}" d="{path}" stroke-width="{thick:.1f}" marker-end="url(#{tip})"/>'
+        )
         for n in range(count // TOKEN if count else 0):  # a token is TOKEN objects, never a row
             x, y = along(points, (n + 1) / (count // TOKEN + 1))
             out.append(f'<circle class="token" cx="{x:.1f}" cy="{y:.1f}" r="3.4"/>')
         days = shown(move["median_days"])
-        label = f"{shown(move['objects'])} · {days} gün" if count is not None else shown(move["objects"])
-        out.append(f'<text class="on-edge" x="{lx:.0f}" y="{ly:.0f}" text-anchor="middle">{label}</text>')
+        label = (
+            f"{shown(move['objects'])} · {days} gün"
+            if count is not None
+            else shown(move["objects"])
+        )
+        out.append(
+            f'<text class="on-edge" x="{lx:.0f}" y="{ly:.0f}" text-anchor="middle">{label}</text>'
+        )
 
     # -- nodes -------------------------------------------------------------------------
     late = figures.get("late") or {}
@@ -139,14 +158,22 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str, icons: Path 
         chosen = " picked" if stage == picked else ""
         stock = figures["stock"][stage]
         held = " held" if stock.get("value") is None else ""
-        out.append(f'<g class="node{chosen}"><rect x="{x:.0f}" y="{y:.0f}" width="{node_w}" height="{node_h}"/>')
+        out.append(
+            f'<g class="node{chosen}"><rect x="{x:.0f}" y="{y:.0f}" width="{node_w}" height="{node_h}"/>'
+        )
         if icons:
-            out.append(f'<g class="pict" transform="translate({x + 10:.0f},{y + (node_h - 28) / 2:.0f}) scale(0.875)">{pictogram(icons, ICONS[stage])}</g>')
+            out.append(
+                f'<g class="pict" transform="translate({x + 10:.0f},{y + (node_h - 28) / 2:.0f}) scale(0.875)">{pictogram(icons, ICONS[stage])}</g>'
+            )
         out.append(f'<text class="name" x="{x + inset:.0f}" y="{y + 21:.0f}">{names[stage]}</text>')
-        out.append(f'<text class="stock{held}" x="{x + node_w - 10:.0f}" y="{y + node_h - 12:.0f}" text-anchor="end">{shown(stock)}</text>')
+        out.append(
+            f'<text class="stock{held}" x="{x + node_w - 10:.0f}" y="{y + node_h - 12:.0f}" text-anchor="end">{shown(stock)}</text>'
+        )
         share = (late.get(stage) or {}).get("share")
         if share and share.get("value"):
-            out.append(f'<text class="late" x="{x + inset:.0f}" y="{y + node_h - 12:.0f}">geç %{round(share["value"] * 100)}</text>')
+            out.append(
+                f'<text class="late" x="{x + inset:.0f}" y="{y + node_h - 12:.0f}">geç %{round(share["value"] * 100)}</text>'
+            )
         out.append("</g>")
 
     svg = (
@@ -164,8 +191,15 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str, icons: Path 
         ("Tutar", shown(amounts["amount"][picked])),
     ]
     if picked in late:
-        rows.append(("Geç", f"%{round((late[picked]['share'].get('value') or 0) * 100)} · {shown(late[picked]['judged'])} belgede"))
-    evidence = next(s for s in look["definition"]["stages"] if s["id"] == picked)["evidence"]["source"]
+        rows.append(
+            (
+                "Geç",
+                f"%{round((late[picked]['share'].get('value') or 0) * 100)} · {shown(late[picked]['judged'])} belgede",
+            )
+        )
+    evidence = next(s for s in look["definition"]["stages"] if s["id"] == picked)["evidence"][
+        "source"
+    ]
     card = (
         f'<aside class="card"><h3>{names[picked]}</h3>'
         + "".join(f"<div><span>{k}</span><b>{html.escape(v)}</b></div>" for k, v in rows)
@@ -186,7 +220,9 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str, icons: Path 
     if any(order[m["to"]] < order[m["from"]] and at[m["from"]][0] > at[m["to"]][0] for m in moves):
         parts.append(f"<span>{line.format(back=' back', w=1.5)} geri dönüş</span>")
     if figures["least"] > 1:
-        parts.append(f'<span class="held">&lt; {figures["least"]}</span><span>eşiğin altında</span>')
+        parts.append(
+            f'<span class="held">&lt; {figures["least"]}</span><span>eşiğin altında</span>'
+        )
     legend = '<div class="legend">' + "".join(parts) + "</div>"
     body = "".join(
         f"<tr><th>{names[s]}</th><td>{shown(figures['stock'][s])}</td><td>{shown(figures['inflow'][s])}</td>"
@@ -199,49 +235,49 @@ def sheet(world: str, got: dict[str, Any], theme: str, picked: str, icons: Path 
     )
     window = f"{figures['from'][:10]} – {figures['to'][:10]}"
     head = (
-        f'<header><h2>{look["name"]}</h2><span>{figures["database"]}</span><span>{window}</span>'
-        f'<span>{shown(figures["counted"])} {THING[world]}</span></header>'
+        f"<header><h2>{look['name']}</h2><span>{figures['database']}</span><span>{window}</span>"
+        f"<span>{shown(figures['counted'])} {THING[world]}</span></header>"
     )
     css = f"""
 @font-face {{ font-family: "IBM Plex Sans"; font-weight: 400; src: url("{PLEX.as_uri()}/IBMPlexSans-Regular.woff2"); }}
 @font-face {{ font-family: "IBM Plex Sans"; font-weight: 600; src: url("{PLEX.as_uri()}/IBMPlexSans-SemiBold.woff2"); }}
-html {{ background: {c['bg']}; }}
-body {{ margin: 0; padding: 24px 28px 28px; width: {width}px; color: {c['text']};
+html {{ background: {c["bg"]}; }}
+body {{ margin: 0; padding: 24px 28px 28px; width: {width}px; color: {c["text"]};
   font: 400 14px/1.43 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: 0.16px; }}
 header {{ display: flex; align-items: baseline; gap: 20px; margin-bottom: 14px; }}
 header h2 {{ margin: 0; font-size: 20px; font-weight: 400; }}
-header span {{ color: {c['muted']}; }}
+header span {{ color: {c["muted"]}; }}
 .stage {{ display: flex; gap: 16px; align-items: flex-start; }}
-svg.graph {{ display: block; background: {c['panel']}; border: 1px solid {c['line']}; }}
-.node rect {{ fill: {c['panel']}; stroke: {c['line']}; stroke-width: 1.5; }}
-.node.picked rect {{ stroke: {c['accent']}; stroke-width: 2.5; }}
-.pict {{ fill: {c['muted']}; }}
-.node .name {{ fill: {c['text']}; font-weight: 600; font-size: 13px; }}
-.node .stock {{ fill: {c['text']}; font-size: 20px; }}
-.node .stock.held, .held {{ fill: {c['muted']}; color: {c['muted']}; font-size: 14px; }}
-.node .late {{ fill: {c['error']}; font-size: 12px; }}
-.edge {{ stroke: {c['muted']}; fill: none; }}
+svg.graph {{ display: block; background: {c["panel"]}; border: 1px solid {c["line"]}; }}
+.node rect {{ fill: {c["panel"]}; stroke: {c["line"]}; stroke-width: 1.5; }}
+.node.picked rect {{ stroke: {c["accent"]}; stroke-width: 2.5; }}
+.pict {{ fill: {c["muted"]}; }}
+.node .name {{ fill: {c["text"]}; font-weight: 600; font-size: 13px; }}
+.node .stock {{ fill: {c["text"]}; font-size: 20px; }}
+.node .stock.held, .held {{ fill: {c["muted"]}; color: {c["muted"]}; font-size: 14px; }}
+.node .late {{ fill: {c["error"]}; font-size: 12px; }}
+.edge {{ stroke: {c["muted"]}; fill: none; }}
 .edge.back {{ stroke-dasharray: 5 4; }}
-.tip {{ fill: {c['muted']}; }}
-.token {{ fill: {c['accent']}; }}
-.on-edge {{ fill: {c['muted']}; font-size: 12px; paint-order: stroke; stroke: {c['panel']}; stroke-width: 5px; }}
-.card {{ display: flex; gap: 28px; align-items: baseline; width: fit-content; background: {c['panel']};
-  border: 1px solid {c['line']}; padding: 10px 14px; margin-bottom: 18px; }}
+.tip {{ fill: {c["muted"]}; }}
+.token {{ fill: {c["accent"]}; }}
+.on-edge {{ fill: {c["muted"]}; font-size: 12px; paint-order: stroke; stroke: {c["panel"]}; stroke-width: 5px; }}
+.card {{ display: flex; gap: 28px; align-items: baseline; width: fit-content; background: {c["panel"]};
+  border: 1px solid {c["line"]}; padding: 10px 14px; margin-bottom: 18px; }}
 .card h3 {{ margin: 0; font-size: 14px; font-weight: 600; }}
 .card div {{ display: flex; flex-direction: column; }}
-.card span {{ color: {c['muted']}; font-size: 12px; }}
+.card span {{ color: {c["muted"]}; font-size: 12px; }}
 .card b {{ font-weight: 400; }}
-.legend {{ display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; margin: 10px 0 14px; color: {c['muted']}; font-size: 12px; }}
+.legend {{ display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; margin: 10px 0 14px; color: {c["muted"]}; font-size: 12px; }}
 .legend span {{ display: inline-flex; align-items: center; gap: 6px; }}
-table {{ border-collapse: collapse; background: {c['panel']}; }}
-th, td {{ padding: 7px 16px; border-bottom: 1px solid {c['line']}; text-align: right; font-weight: 400; }}
-thead th {{ font-weight: 600; background: {c['hover']}; }}
+table {{ border-collapse: collapse; background: {c["panel"]}; }}
+th, td {{ padding: 7px 16px; border-bottom: 1px solid {c["line"]}; text-align: right; font-weight: 400; }}
+thead th {{ font-weight: 600; background: {c["hover"]}; }}
 th:first-child {{ text-align: left; }}
 td {{ font-variant-numeric: tabular-nums; }}
 """
     return (
         f'<!doctype html><html lang="tr"><meta charset="utf-8"><title>{look["name"]}</title><style>{css}</style>'
-        f'<body>{head}{svg}{legend}{card}{table}</body></html>'
+        f"<body>{head}{svg}{legend}{card}{table}</body></html>"
     )
 
 
