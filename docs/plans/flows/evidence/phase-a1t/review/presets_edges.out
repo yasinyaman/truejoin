@@ -1,0 +1,33 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+bom              good ok {'x': {'entry': 'last'}} [] 0.0s
+crlf             good ok {'x': {'entry': 'last'}} [] 0.0s
+tab              good ok {} ['cannot be read (ScannerError)'] 0.0s
+bomb             good ok {} ["says what no preset says: 'a', 'b', 'c', 'd', 'e'"] 0.0s
+bomb_rules       good ok {} ['rules.entry: what is no single value is not one of first, last'] 0.0s
+dup              good ok {'x': {'grace_days': 9}} [] 0.0s
+rules_null       good ok {'x': {}} [] 0.0s
+self             good ok {} ['extends: x is on a ring: x > x, so x comes back to itself'] 0.0s
+name64           good ok {'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa': {}} [] 0.0s
+name65           good ok {} ["'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…' is no preset's name: lower-case letters, digits, '-' and '_', star"] 0.0s
+newline          good ok {} ["'x\\n' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"] 0.0s
+lookalike        good ok {} ["'аcme' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"] 0.0s
+case             good ok {} ["'X' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"] 0.0s
+hugehex          ESCAPES ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to i
+hugehex_preset   ESCAPES ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to i
+hugehex_extends  ESCAPES ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to i
+hugehex_key      good ok {} ['cannot be read (ScannerError)'] 0.0s
+hugehex_title    good ok {} ['title: has to be text'] 0.0s
+deep             good ok {} ['cannot be read (RecursionError)'] 0.7s
+octal            good ok {'x': {'grace_days': 8}} [] 0.0s
+sexagesimal      good ok {'x': {'grace_days': 90}} [] 0.0s
+surrogate        good ok {'x': {}} [] 0.0s
+tag              good ok {} ['cannot be read (ConstructorError)'] 0.0s
+empty            good ok {} ['cannot be read as a preset: it is no mapping'] 0.0s
+two_docs         good ok {} ['cannot be read (ComposerError)'] 0.0s
+[("'dang.yaml'", 'cannot be read (No such file or directory)'), ("'dir.yaml'", 'cannot be read: it is no file'), ("'f.yaml'", 'cannot be read: it is no file'), ("'loop.yaml'", 'cannot be read (Too many levels of symbolic links)'), ("'\\udcff.yaml'", "'\\udcff' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64")]
+folder is a file (RefusedFile(origin='firm', file='', why='the folder cannot be read (Not a directory)'),)
+folder is a link 5
+chain 203 {'grace_days': 199} {'grace_days': 'preset p199'}
+package missing Presets(usable={}, refused=(RefusedFile(origin='package', file='', why='the folder cannot be read (No such file or directory)'),))
+big 1 MB 5s ["says what no preset says: 'z'"]
+big 4 MB 25s ["says what no preset says: 'z'"]

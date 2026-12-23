@@ -1,0 +1,9 @@
+literals 1024962013 1015345153
+digests b826303949fa b826303949fa definitions differ: True
+kept: ['harmless', 'other']
+twin: harmless follows workorder counted 11 stock {'waiting': '3', 'running': '1', 'finished': '6'}
+twin: other FlowMisfitError The schema is not the one the flow 'other' was certified on: a column it reads has changed its type. It has to be certif
+alone: harmless FlowUnknownError No certified flow is called 'harmless'
+alone: other follows order counted 11 stock {'requested': '2', 'approved': '1', 'received': '0', 'stored': '2', 'produced': '3', 'delivered': '2', 'returned': '1'}
+harmless alone: {'waiting': '3', 'running': '1', 'finished': '6'}
+harmless beside its twin: {'waiting': '3', 'running': '1', 'finished': '6'} counted 11

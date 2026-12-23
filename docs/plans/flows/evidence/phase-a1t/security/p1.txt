@@ -1,0 +1,55 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+found in 0.004 usable ['acme', 'in', 'production', 'retail', 'services']
+   'firm/\x1b[31mred.yaml' | "'\\x1b[31mred' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"
+   'firm/...yaml' | "'..' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"
+   'firm/..yaml' | "'.' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"
+   'firm/Acme.yaml' | "'Acme' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"
+   'firm/acme\u0301.yaml' | "'acme\u0301' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"
+   'firm/a\u202eb.yaml' | "'a\\u202eb' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"
+   'firm/dev.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/dir.yaml' | 'cannot be read: it is no file'
+   'firm/dirout.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/fd.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/hard.yaml' | "preset: says 'outside', and the file is called 'hard'"
+   'firm/hop.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/lat.yaml' | 'cannot be read (UnicodeDecodeError)'
+   'firm/new\nline.yaml' | "'new\\nline' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"
+   'firm/nothere.yaml' | 'cannot be read (No such file or directory)'
+   'firm/notyaml.yaml' | 'cannot be read (ParserError)'
+   'firm/outside.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/passwd.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/pipe.yaml' | 'cannot be read: it is no file'
+   'firm/q2.yaml' | "rules.grace_days: 'TOPSECRET-VALUE' is not one of the whole numbers 0 to 365"
+   'firm/quote.yaml' | "says what no preset says: 'TOPSECRET-KEY'"
+   'firm/rel.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/rnd.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/self.yaml' | 'cannot be read (Too many levels of symbolic links)'
+   'firm/shadow.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/sock.yaml' | 'cannot be read: it is no file'
+   'firm/stdin.yaml' | 'is a link to outside the folder, which is not followed'
+   'firm/\udcff\udcfe.yaml' | "'\\udcff\\udcfe' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64"
+content of /etc/passwd or outside in it: False
+== a definition's name
+'../outside' flow: preset: Value error, '../outside' is no preset's name: lower-case letters, digits, '-' and '_', starting
+'/etc/passwd' flow: preset: Value error, '/etc/passwd' is no preset's name: lower-case letters, digits, '-' and '_', startin
+'passwd.yaml' flow: preset: Value error, 'passwd.yaml' is no preset's name: lower-case letters, digits, '-' and '_', startin
+'sub/in' flow: preset: Value error, 'sub/in' is no preset's name: lower-case letters, digits, '-' and '_', starting wit
+'acme\n' flow: preset: Value error, 'acme\n' is no preset's name: lower-case letters, digits, '-' and '_', starting wit
+'ACME' flow: preset: Value error, 'ACME' is no preset's name: lower-case letters, digits, '-' and '_', starting with 
+'acme ' flow: preset: Value error, 'acme ' is no preset's name: lower-case letters, digits, '-' and '_', starting with
+'acme' accepted: acme
+'\uff41cme' flow: preset: Value error, 'ａcme' is no preset's name: lower-case letters, digits, '-' and '_', starting with 
+'..' flow: preset: Value error, '..' is no preset's name: lower-case letters, digits, '-' and '_', starting with a 
+'' flow: preset: Value error, '' is no preset's name: lower-case letters, digits, '-' and '_', starting with a le
+'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa flow: preset: Value error, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…' is no preset's name
+'acme\x00' flow: preset: Value error, 'acme\x00' is no preset's name: lower-case letters, digits, '-' and '_', starting w
+== denial of service, each in a process of its own (20 s, 2 GB)
+bomb (0.0, 4, ["says what no preset says: 'a0', 'a1', 'a2', 'a3', 'a4'"])
+   merge file bytes 470
+merge (3.87, 4, ["says what no preset says: 'a0', 'a1', 'a2', 'a3', 'a4'"])
+deep (0.82, 4, ['cannot be read (RecursionError)'])
+big STILL RUNNING after 20 s, killed
+sparse (0.0, 4, ['cannot be read (MemoryError)'])
+chain (0.76, 3004, [])
+hexint ('RAISED', 'ValueError', 'Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_dig', 0.0)
+hexname ('RAISED', 'ValueError', 'Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_dig', 0.0)

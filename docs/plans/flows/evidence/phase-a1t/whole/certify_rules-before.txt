@@ -1,0 +1,38 @@
+
+== 1. check, the preset says grace_days: 2
+/tmp/phase-a1t/m1/depo.yaml: supply-depo, draft, on tedarik (86ff783833c5)
+  counted by these rules, from preset depo:
+    grace_days: 2 (preset depo)
+  ok    order_holds [requested]: No date goes backwards in 11 entries
+  info  order_holds [approved]: 1 of 8 entries came after a further stage and are not counted
+  ok    order_holds [received]: No date goes backwards in 7 entries
+  ok    order_holds [stored]: No date goes backwards in 7 entries
+  ok    order_holds [produced]: No date goes backwards in 5 entries
+
+== 2. the preset is changed: grace_days 45, entry last, backdated kept. certify of the same file:
+  info  unclaimed [stock_picking]: 1 of 17 rows are no object's
+  info  unclaimed [stock_move]: 1 of 10 rows are no object's
+  info  unclaimed [mrp_production]: 2 of 7 rows are no object's
+  info  small_groups: Fewer than 5 objects stand in requested, approved, stored, produced, delivered, returned
+  ok    clock_shift: 0 of 44 entries fall on another day 0 minutes from the database's clock (one offset all year: no daylight saving)
+Certified by sample-certifier: supply-depo (dd10ce62ec2a)
+
+== 3. stages in the wrong order, preset back to grace_days 2 alone: certify
+  info  small_groups: Fewer than 5 objects stand in requested, approved, delivered, returned
+  ok    clock_shift: 0 of 27 entries fall on another day 0 minutes from the database's clock (one offset all year: no daylight saving)
+Not certified: order_holds.
+Fix the definition, or accept by name: --accept order_holds
+   exit 0
+
+== 4. the same definition once the preset says backdated: kept: certify, with no --accept
+  info  unclaimed [stock_picking]: 1 of 17 rows are no object's
+  info  unclaimed [stock_move]: 1 of 10 rows are no object's
+  info  unclaimed [mrp_production]: 2 of 7 rows are no object's
+  info  small_groups: Fewer than 5 objects stand in requested, approved, delivered, stored, produced, returned
+  ok    clock_shift: 0 of 44 entries fall on another day 0 minutes from the database's clock (one offset all year: no daylight saving)
+Certified by sample-certifier: supply-wrong (566f6eef0164)
+
+== 5. what the trail kept of the certifications
+2
+   {'action': 'create', 'table': 'purchase_order,stock_picking,stock_move,mrp_production', 'actor': 'cli:root', 'status': 200} | keys: ['action', 'actor', 'at', 'change', 'database', 'event', 'filtered_columns', 'flow', 'is_write', 'masked_columns', 'request_id', 'restricted', 'roles', 'row_count', 'row_filtered', 'status', 'table', 'tenant']
+   {'action': 'create', 'table': 'purchase_order,stock_picking,stock_move,mrp_production', 'actor': 'cli:root', 'status': 200} | keys: ['action', 'actor', 'at', 'change', 'database', 'event', 'filtered_columns', 'flow', 'is_write', 'masked_columns', 'request_id', 'restricted', 'roles', 'row_count', 'row_filtered', 'status', 'table', 'tenant']

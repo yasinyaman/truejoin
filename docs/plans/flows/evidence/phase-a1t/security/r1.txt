@@ -1,0 +1,7 @@
+link race: 151 of 8528 listings read the file outside
+bytes 599
+merge bomb of 10 levels still running after 45 s: True RSS kB 909408
+the two differ: True
+reads during certifying 14 figures not of their digest 0 errors 0
+refused: checks say stop: order_holds
+certified, accepted = () [('info', '8 of 8 entries came after a further stage, and are counted where their')]

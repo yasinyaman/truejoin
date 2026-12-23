@@ -190,7 +190,7 @@ Sahibinin gerekliliği (2026-12-22). Öneri `ANALIZ.md` §5.11'de; denenmedi. A1
 - Denetim eşikleri `settings.flows.checks.*` (konsoldan, Türkçesiyle).
 - `GET /flows/{ad}` ve `flow show` yürürlükteki kuralları ve kaynağını söyler; belge (`docs/docs/flows.md`) her ayarı bir örnekle anlatır.
 
-**Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a1t.md`.
+**Faz sonu doğrulaması (kural 12):** ✅ yapıldı (2026-12-23). Rapor `evidence/phase-a1t.md`: iki güvenlik açığı (maskelemenin sessizce kapanması), bir orta güvenlik bulgusu, 3 önemli, 8 küçük bulgu, 3 tutarsızlık; PR #35–#40 ile kapandı. Sahibinin kararını bekleyenler raporun 6. bölümünde: kaybolan depo dosyası, `kept` iken `order_holds`'un durdurması, dashboards'ta maskeleme.
 
 ---
 

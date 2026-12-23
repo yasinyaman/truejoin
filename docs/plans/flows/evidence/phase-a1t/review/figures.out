@@ -1,0 +1,14 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+not run tsql [['9999-12-31']] ConversionException Conversion Error: Could not convert Timestamp(US) to Timestamp(NS)
+not run tsql [['9998-12-31']] ConversionException Conversion Error: Could not convert Timestamp(US) to Timestamp(NS)
+DIFFERS ('half-null composite key', 'equal', 'postgres') got {'a': 400.0} hand {'a': 600}
+DIFFERS ('half-null composite key', 'equal', 'mysql') got {'a': 400.0} hand {'a': 600}
+DIFFERS ('half-null composite key', 'equal', 'tsql') got {'a': 400.0} hand {'a': 600}
+DIFFERS ('half-null composite key', 'equal', 'oracle') got {'a': 400.0} hand {'a': 600}
+DIFFERS ('half-null composite key', 'equal', 'real pg') got {'a': 400.0} hand {'a': 600}
+DIFFERS ('one invoice number of two orders', 'equal', 'postgres') got {'b': 3000.0, 'a': 3000.0} hand {'a': 1500, 'b': 1500}
+DIFFERS ('one invoice number of two orders', 'equal', 'mysql') got {'b': 3000.0, 'a': 3000.0} hand {'a': 1500, 'b': 1500}
+DIFFERS ('one invoice number of two orders', 'equal', 'tsql') got {'b': 3000.0, 'a': 3000.0} hand {'a': 1500, 'b': 1500}
+DIFFERS ('one invoice number of two orders', 'equal', 'oracle') got {'b': 3000.0, 'a': 3000.0} hand {'a': 1500, 'b': 1500}
+DIFFERS ('one invoice number of two orders', 'equal', 'real pg') got {'a': 3000.0, 'b': 3000.0} hand {'a': 1500, 'b': 1500}
+194 comparisons, 10 differ

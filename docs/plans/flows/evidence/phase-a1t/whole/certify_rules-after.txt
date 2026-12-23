@@ -1,0 +1,68 @@
+
+== 1. check, the preset says grace_days: 2
+/tmp/phase-a1t/m1/depo.yaml: supply-depo, draft, on tedarik (86ff783833c5)
+  counted by these rules, from preset depo:
+    grace_days: 2 (preset depo)
+  ok    order_holds [requested]: No date goes backwards in 11 entries
+  info  order_holds [approved]: 1 of 8 entries came after a further stage and are not counted
+  ok    order_holds [received]: No date goes backwards in 7 entries
+  ok    order_holds [stored]: No date goes backwards in 7 entries
+  ok    order_holds [produced]: No date goes backwards in 5 entries
+
+== 2. the preset is changed: grace_days 45, entry last, backdated kept. certify of the same file:
+/tmp/phase-a1t/m1/depo.yaml: supply-depo, on tedarik (dd10ce62ec2a)
+  counted by these rules, from preset depo:
+    entry: last (preset depo)
+    backdated: kept (preset depo)
+    days: elapsed (default)
+    due_day: start (default)
+    grace_days: 45 (preset depo)
+    shared: by_line (default)
+  read at 2026-12-23 12:19 by this server's clock, with no offset to the database's (its time zone is not known here)
+Certified by sample-certifier: supply-depo (dd10ce62ec2a)
+
+== 3. stages in the wrong order, preset back to grace_days 2 alone: certify
+    shared: by_line (default)
+  read at 2026-12-23 12:20 by this server's clock, with no offset to the database's (its time zone is not known here)
+  WARN  has_objects: Nothing ever entered stored, produced
+  STOP  order_holds [delivered]: 4 of 5 entries came after a further stage and are not counted
+  STOP  order_holds [stored]: 7 of 7 entries came after a further stage and are not counted
+  STOP  order_holds [produced]: 5 of 5 entries came after a further stage and are not counted
+Not certified: order_holds.
+Fix the definition, or accept by name: --accept order_holds
+   exit 0
+
+== 4. the same definition once the preset says backdated: kept: certify, with no --accept
+/tmp/phase-a1t/m1/wrong.yaml: supply-wrong, on tedarik (566f6eef0164)
+  counted by these rules, from preset depo:
+    entry: first (default)
+    backdated: kept (preset depo)
+    days: elapsed (default)
+    due_day: start (default)
+    grace_days: 2 (preset depo)
+    shared: by_line (default)
+  read at 2026-12-23 12:20 by this server's clock, with no offset to the database's (its time zone is not known here)
+  STOP  order_holds [delivered]: 4 of 5 entries came after a further stage, and are counted where their dates put them (rules: backdated: kept)
+  STOP  order_holds [stored]: 7 of 7 entries came after a further stage, and are counted where their dates put them (rules: backdated: kept)
+  STOP  order_holds [produced]: 5 of 5 entries came after a further stage, and are counted where their dates put them (rules: backdated: kept)
+Not certified: order_holds.
+Fix the definition, or accept by name: --accept order_holds
+
+== 5. what the trail kept of the certifications
+1
+   {'action': 'create', 'table': 'purchase_order,stock_picking,stock_move,mrp_production', 'actor': 'cli:root', 'status': 200} | keys: ['action', 'actor', 'at', 'change', 'database', 'event', 'filtered_columns', 'flow', 'is_write', 'masked_columns', 'request_id', 'restricted', 'roles', 'row_count', 'row_filtered', 'status', 'table', 'tenant']
+
+== 6. the same with --accept order_holds, then what flow show says above the file
+  ok    clock_shift: 0 of 44 entries fall on another day 0 minutes from the database's clock (one offset all year: no daylight saving)
+Certified by sample-certifier: supply-wrong (566f6eef0164)
+# counted by these rules, from preset depo:
+#   entry: first (default)
+#   backdated: kept (preset depo)
+#   days: elapsed (default)
+#   due_day: start (default)
+#   grace_days: 2 (preset depo)
+#   shared: by_line (default)
+# checked by the default shares: WARN from 0.2, STOP from 0.5
+# accepted by name: order_holds
+"change": "flow certify dd10ce62ec2a, preset depo, rules entry=last backdated=kept grace_days=45"
+"change": "flow certify 566f6eef0164, preset depo, rules backdated=kept grace_days=2, accepted order_holds"

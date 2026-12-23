@@ -4,7 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `fix/preset-files-hardening` | A1T faz sonu incelemesi: bozuk, büyük, bağ olan ve iki kez yazılmış dosyalar (P1–P7) | PR açık |
+| `docs/phase-a1t-report` | A1T faz sonu raporu (kural 12): `evidence/phase-a1t.md` | PR açık |
+| `fix/preset-files-hardening` | A1T faz sonu incelemesi: bozuk, büyük, bağ olan ve iki kez yazılmış dosyalar (P1–P7) | `main`'de (PR #40) |
 | `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | `main`'de (PR #39) |
 | `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | `main`'de (PR #38) |
 | `fix/certify-says-its-rules` | A1T faz sonu denetimi: onaylayan hangi kurallarla onayladığını görür; `kept` durdurmayı kaldırmaz | `main`'de (PR #37) |
@@ -28,6 +29,17 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
+
+Kural 12'nin dört parçası `main`, `e5bdc6e` üzerinde yapıldı; rapor `evidence/phase-a1t.md`, kanıt `evidence/phase-a1t/`.
+
+- **Bulundu:** iki güvenlik açığı (konsoldan açılan maskelemenin sessizce kapanması: yeniden başlatmada ve komutlarda), bir orta güvenlik bulgusu (onaylayan kuralları görmüyordu), üç önemli, sekiz küçük bulgu, on not, üç tutarsızlık. İkisi bu fazdan eskiydi.
+- **Kapandı:** altı PR, hepsi `main`'de: #35 (`equal` bölmesi), #36 (konsol ayarları bağdaşmazsa açılmama), #37 (onay kurallarını söyler), #38 (komutlar birleşik ayarlarla), #39 (`lines_name_one`), #40 (ön ayar dosyaları). Her birinde eşikler önce yazıldı, test önce başarısız oldu, PR açılmadan önce kendi girdimle yeniden koşuldu.
+- **Kendi hatalarım:** #39'da ölçmeden yazdığım bir eşik (yanlış ucun durdurulması) yapımdan sonra ölçümle düzeltildi; #40'ın ilk yapımı Windows'ta olmayan çağrılara dayanıyordu; bütüne bakıştaki örnek kurulumumda maskeleme kuralı yanlış ada yazılmıştı (W2).
+- **Sahibinin kararını bekleyen:** depo dosyası kaybolunca sunucunun dosyanın ayarlarıyla açılması; `kept` iken `order_holds`'un durdurması (A1T.1'i sıkılaştırdı); dashboards'ın maskelenen çağıranı çağıran bazında reddetmesi.
+
+**Denenmedi:** gerçek SQL Server, Oracle, MySQL ve MariaDB üzerinde yeni cümleler; Windows; imaj (yalnız CI'da); onarımlardan sonra sunucunun bütün olarak yeniden kullanılması.
 
 ## 2026-12-23 — Ön ayar dosyaları, tanımlar ve saklanan akışlar sağlamlaştı (`fix/preset-files-hardening`)
 
