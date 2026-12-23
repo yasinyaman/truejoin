@@ -1,0 +1,3 @@
+['tsql', 'count,log,expr,unit'] at END {'tried': 3328, 'distinct statements': 2235} s 1262 bad 0 []
+accepted: ['attz-dq', 'cast-userdef-bare', 'datetrunc-dq', 'datetrunc-sq', 'in-dq', 'json-dq', 'json-extract-path', 'json-path-dq', 'left-dq', 'round-dq', 'substring-for', 'tochar-dq', 'trim-dq', 'trunc-fmt-dq', 'trunc-fmt-sq', 'tsql-convert-style', 'year-dq']
+refusals with SQL: []

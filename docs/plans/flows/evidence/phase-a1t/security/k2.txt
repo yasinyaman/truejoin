@@ -1,0 +1,5 @@
+hashes 67108864 seconds 260 collisions 2
+digests b826303949fa b826303949fa definitions differ: True
+kept: ['harmless', 'other']
+harmless alone: {'waiting': '3', 'running': '1', 'finished': '6'}
+harmless beside its twin: {'waiting': '3', 'running': '1', 'finished': '6'} counted 11

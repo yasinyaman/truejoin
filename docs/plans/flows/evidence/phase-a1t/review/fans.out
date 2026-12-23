@@ -1,0 +1,2 @@
+by_line [('link_fans', 'warn', 'One pay leads to as many as 2 records, and no share says how a measure is divided among them'), ('nobodys', 'pass', "0 of 3000 is nobody's, and in no amount")] stops []
+equal [('link_fans', 'info', 'One pay leads to as many as 2 records'), ('nobodys', 'pass', "0 of 3000 is nobody's, and in no amount")] stops []

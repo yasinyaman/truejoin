@@ -1,0 +1,3 @@
+mysql at END {'tried': 3456} s 421 bad 0 []
+accepted: ['attz-dq', 'cast-collate', 'cast-userdef-bare', 'datetrunc-dq', 'datetrunc-sq', 'in-dq', 'json-dq', 'json-extract-path', 'json-path-dq', 'left-dq', 'round-dq', 'substring-for', 'tochar-dq', 'trim-dq', 'year-dq']
+refusals with SQL: []

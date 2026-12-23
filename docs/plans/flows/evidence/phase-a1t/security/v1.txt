@@ -1,0 +1,329 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+tag-python     flow=('FlowError', "flow: not YAML (could not determine a constructor for the tag 'tag:yaml.org,2002:python/object/apply:os.system")
+               preset=('OK', "refused: 'p' cannot be used: cannot be read (ConstructorError)")
+tag-str        flow=('FlowError', "flow: rules: Value error, rules.grace_days: '5' is not one of the whole numbers 0 to 365")
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: '5' is not one of the whole numbers 0 to 365")
+tag-int        flow=('OK', 7)
+               preset=('OK', "{'grace_days': 7}")
+tag-int-inj    flow=('ValueError', 'invalid literal for int() with base 10: "7\' DAYS\'"')
+               preset=('OK', "refused: 'p' cannot be used: cannot be read (ValueError)")
+float          flow=('FlowError', 'flow: rules: Value error, rules.grace_days: 2.0 is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: 2.0 is not one of the whole numbers 0 to 365")
+exp            flow=('FlowError', "flow: rules: Value error, rules.grace_days: '1e2' is not one of the whole numbers 0 to 365")
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: '1e2' is not one of the whole numbers 0 to 365")
+expdot         flow=('FlowError', 'flow: rules: Value error, rules.grace_days: 100.0 is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: 100.0 is not one of the whole numbers 0 to 365")
+hex            flow=('OK', 16)
+               preset=('OK', "{'grace_days': 16}")
+oct            flow=('OK', 8)
+               preset=('OK', "{'grace_days': 8}")
+oct0o          flow=('FlowError', "flow: rules: Value error, rules.grace_days: '0o10' is not one of the whole numbers 0 to 365")
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: '0o10' is not one of the whole numbers 0 to 365")
+under          flow=('OK', 10)
+               preset=('OK', "{'grace_days': 10}")
+sexa           flow=('OK', 90)
+               preset=('OK', "{'grace_days': 90}")
+sexa-over      flow=('FlowError', 'flow: rules: Value error, rules.grace_days: 599 is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: 599 is not one of the whole numbers 0 to 365")
+true           flow=('FlowError', 'flow: rules: Value error, rules.grace_days: True is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: True is not one of the whole numbers 0 to 365")
+yes            flow=('FlowError', 'flow: rules: Value error, rules.grace_days: True is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: True is not one of the whole numbers 0 to 365")
+big            flow=('FlowError', 'flow: rules: Value error, rules.grace_days: 99999999999999999999999999999999999999999999999999 is not one of t')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: 99999999999999999999999999999999999999999999999999 i")
+huge-dec       flow=('ValueError', 'Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_int_max_str_')
+               preset=('OK', "refused: 'p' cannot be used: cannot be read (ValueError)")
+huge-hex       flow=('FlowError', 'flow: rules: Value error, Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_s')
+               preset=('ValueError', 'Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase th')
+negzero        flow=('OK', 0)
+               preset=('OK', "{'grace_days': 0}")
+neg            flow=('FlowError', 'flow: rules: Value error, rules.grace_days: -1 is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: -1 is not one of the whole numbers 0 to 365")
+366            flow=('FlowError', 'flow: rules: Value error, rules.grace_days: 366 is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: 366 is not one of the whole numbers 0 to 365")
+365            flow=('OK', 365)
+               preset=('OK', "{'grace_days': 365}")
+quote          flow=('FlowError', 'flow: rules: Value error, rules.grace_days: "2\' DAYS\'; DROP TABLE x--" is not one of the whole numbers 0 to 36')
+               preset=('OK', 'refused: \'p\' cannot be used: rules.grace_days: "2\' DAYS\'; DROP TABLE x--" is not one of the whole n')
+str2           flow=('FlowError', "flow: rules: Value error, rules.grace_days: '2' is not one of the whole numbers 0 to 365")
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: '2' is not one of the whole numbers 0 to 365")
+nan            flow=('FlowError', 'flow: rules: Value error, rules.grace_days: nan is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: nan is not one of the whole numbers 0 to 365")
+inf            flow=('FlowError', 'flow: rules: Value error, rules.grace_days: inf is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: inf is not one of the whole numbers 0 to 365")
+null           flow=('FlowError', 'flow: rules: Value error, rules.grace_days: NoneType is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: NoneType is not one of the whole numbers 0 to 365")
+list           flow=('FlowError', 'flow: rules: Value error, rules.grace_days: what is no single value is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: what is no single value is not one of the whole numb")
+map            flow=('FlowError', 'flow: rules: Value error, rules.grace_days: what is no single value is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: what is no single value is not one of the whole numb")
+date           flow=('FlowError', 'flow: rules: Value error, rules.grace_days: date is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: date is not one of the whole numbers 0 to 365")
+bin            flow=('FlowError', 'flow: rules: Value error, rules.grace_days: bytes is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: bytes is not one of the whole numbers 0 to 365")
+set            flow=('FlowError', 'flow: rules: Value error, rules.grace_days: what is no single value is not one of the whole numbers 0 to 365')
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: what is no single value is not one of the whole numb")
+unicode-digit  flow=('FlowError', "flow: rules: Value error, rules.grace_days: '２' is not one of the whole numbers 0 to 365")
+               preset=('OK', "refused: 'p' cannot be used: rules.grace_days: '２' is not one of the whole numbers 0 to 365")
+== merges, anchors, duplicate keys
+merge ('FlowError', 'flow: x-: Extra inputs are not permitted')
+m2 ('OK', {'grace_days': 3})
+m3 ('OK', {'grace_days': 3, 'entry': 'last'})
+m4 ('FlowError', 'flow: rules: Value error, rules.grace_days: "3\' x" is not one of the whole numbers 0 to 365')
+dup ('OK', {'grace_days': 9})
+key-int ('FlowError', "flow: rules: Value error, rules: no setting '1'; there are entry (first, last); backdated (dropped, kept); day")
+key-huge ('FlowError', 'flow: not YAML (while parsing a flow mapping   in "<unicode string>", line 69, column 8:     rules: {0xfffffff')
+seq ('FlowError', 'flow: rules: Value error, rules: a mapping of settings to values: entry (first, last); backdated (dropped, kep')
+extra ('FlowError', "flow: rules: Value error, rules: no setting 'sql'; there are entry (first, last); backdated (dropped, kept); d")
+entry-inj ('FlowError', "flow: rules: Value error, rules.entry: 'last) FROM x--' is not one of first, last")
+entry-case ('FlowError', "flow: rules: Value error, rules.entry: 'LAST' is not one of first, last")
+== SQL text of everything accepted: tokens from the settings
+postgres 1 deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN EXTRACT(YEAR FROM due) < 9999
+      THEN CASE
+        WHEN due = CAST(CAST(due AS DATE) AS TIMESTAMP)
+        THEN due + INTERVAL '23:59:59.999999'
+        ELSE due
+      END + INTERVAL '1 DAYS'
+      ELSE CASE
+        WHEN due = CAST(CAST(due AS DATE) AS TIMESTAMP)
+ 
+postgres 365 deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN EXTRACT(YEAR FROM due) < 9999
+      THEN CASE
+        WHEN due = CAST(CAST(due AS DATE) AS TIMESTAMP)
+        THEN due + INTERVAL '23:59:59.999999'
+        ELSE due
+      END + INTERVAL '365 DAYS'
+      ELSE CASE
+        WHEN due = CAST(CAST(due AS DATE) AS TIMESTAMP)
+mysql 1 deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN YEAR(due) < 9999
+      THEN CASE
+        WHEN due = CAST(CAST(due AS DATE) AS DATETIME(6))
+        THEN due + INTERVAL '86399999999' MICROSECOND
+        ELSE due
+      END + INTERVAL '1' DAY
+      ELSE CASE
+        WHEN due = CAST(CAST(due AS DATE) AS DATETIME(6))
+   
+mysql 365 deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN YEAR(due) < 9999
+      THEN CASE
+        WHEN due = CAST(CAST(due AS DATE) AS DATETIME(6))
+        THEN due + INTERVAL '86399999999' MICROSECOND
+        ELSE due
+      END + INTERVAL '365' DAY
+      ELSE CASE
+        WHEN due = CAST(CAST(due AS DATE) AS DATETIME(6))
+ 
+tsql 1 deadlines AS (
+  SELECT
+    id AS id,
+    turn AS turn,
+    CASE
+      WHEN YEAR(due) < 9999
+      THEN DATEADD(
+        DAY,
+        1,
+        CASE
+          WHEN due = CAST(CAST(due AS DATE) AS DATETIME2)
+          THEN DATEADD(NANOSECOND, 999999900, DATEADD(SECOND, 86399, due))
+          ELSE due
+        END
+      )
+      EL
+tsql 365 deadlines AS (
+  SELECT
+    id AS id,
+    turn AS turn,
+    CASE
+      WHEN YEAR(due) < 9999
+      THEN DATEADD(
+        DAY,
+        365,
+        CASE
+          WHEN due = CAST(CAST(due AS DATE) AS DATETIME2)
+          THEN DATEADD(NANOSECOND, 999999900, DATEADD(SECOND, 86399, due))
+          ELSE due
+        END
+      )
+      
+oracle 1 deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN EXTRACT(YEAR FROM due) < 9999
+      THEN CASE
+        WHEN due = CAST(TRUNC(due) AS TIMESTAMP)
+        THEN due + NUMTODSINTERVAL(86399.999999, 'SECOND')
+        ELSE due
+      END + NUMTODSINTERVAL(1, 'DAY')
+      ELSE CASE
+        WHEN due = CAST(TRUNC(due) AS TIMES
+oracle 365 deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN EXTRACT(YEAR FROM due) < 9999
+      THEN CASE
+        WHEN due = CAST(TRUNC(due) AS TIMESTAMP)
+        THEN due + NUMTODSINTERVAL(86399.999999, 'SECOND')
+        ELSE due
+      END + NUMTODSINTERVAL(365, 'DAY')
+      ELSE CASE
+        WHEN due = CAST(TRUNC(due) AS TIM
+== validation skipped by hand (model_copy)
+"2' DAYS' OR 1=1--" postgres OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN EXTRACT(YEAR FROM due) < 9999
+      THEN due + INTERVAL '2 DAYS' + INTERVAL ' OR 1=1-- DAYS'
+      ELSE due
+    END AS due
+  FRO
+"2' DAYS' OR 1=1--" mysql ParseError Expected END after CASE. Line 1, Col: 79.   SELECT id, turn, CASE WHEN YEAR(due) < 9999 THEN due + INTERVAL 2'
+"2' DAYS' OR 1=1--" tsql ParseError Expecting ). Line 1, Col: 70.   SELECT id, turn, CASE WHEN YEAR(due) < 9999 THEN DATEADD(DAY, 2[4m' DAYS'[0m
+"2' DAYS' OR 1=1--" oracle ParseError Expecting ). Line 1, Col: 92.   SELECT id, turn, CASE WHEN EXTRACT(YEAR FROM due) < 9999 THEN due + NUMTODSINT
+3.5 postgres OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE WHEN EXTRACT(YEAR FROM due) < 9999 THEN due + INTERVAL '3.5 DAYS' ELSE due END AS due
+  FROM limits
+), earliest AS (
+  SELECT
+    id,
+    M
+3.5 mysql OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE WHEN YEAR(due) < 9999 THEN due + INTERVAL '3.5' DAY ELSE due END AS due
+  FROM limits
+), earliest AS (
+  SELECT
+    id,
+    MIN(CASE WHEN t
+3.5 tsql OK deadlines AS (
+  SELECT
+    id AS id,
+    turn AS turn,
+    CASE WHEN YEAR(due) < 9999 THEN DATEADD(DAY, 3.5, due) ELSE due END AS due
+  FROM limits
+), earliest AS (
+  SELECT
+    id AS id,
+ 
+3.5 oracle OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN EXTRACT(YEAR FROM due) < 9999
+      THEN due + NUMTODSINTERVAL(3.5, 'DAY')
+      ELSE due
+    END AS due
+  FROM limits
+), earlie
+-4 postgres OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE WHEN EXTRACT(YEAR FROM due) < 9999 THEN due + INTERVAL '-4 DAYS' ELSE due END AS due
+  FROM limits
+), earliest AS (
+  SELECT
+    id,
+    MI
+-4 mysql OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE WHEN YEAR(due) < 9999 THEN due + INTERVAL '-4' DAY ELSE due END AS due
+  FROM limits
+), earliest AS (
+  SELECT
+    id,
+    MIN(CASE WHEN tu
+-4 tsql OK deadlines AS (
+  SELECT
+    id AS id,
+    turn AS turn,
+    CASE WHEN YEAR(due) < 9999 THEN DATEADD(DAY, -4, due) ELSE due END AS due
+  FROM limits
+), earliest AS (
+  SELECT
+    id AS id,
+  
+-4 oracle OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN EXTRACT(YEAR FROM due) < 9999
+      THEN due + NUMTODSINTERVAL(-4, 'DAY')
+      ELSE due
+    END AS due
+  FROM limits
+), earlies
+True postgres OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE WHEN EXTRACT(YEAR FROM due) < 9999 THEN due + INTERVAL 'True DAYS' ELSE due END AS due
+  FROM limits
+), earliest AS (
+  SELECT
+    id,
+    
+True mysql OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE WHEN YEAR(due) < 9999 THEN due + INTERVAL (TRUE) DAY ELSE due END AS due
+  FROM limits
+), earliest AS (
+  SELECT
+    id,
+    MIN(CASE WHEN 
+True tsql OK deadlines AS (
+  SELECT
+    id AS id,
+    turn AS turn,
+    CASE WHEN YEAR(due) < 9999 THEN DATEADD(DAY, (1 = 1), due) ELSE due END AS due
+  FROM limits
+), earliest AS (
+  SELECT
+    id AS i
+True oracle OK deadlines AS (
+  SELECT
+    id,
+    turn,
+    CASE
+      WHEN EXTRACT(YEAR FROM due) < 9999
+      THEN due + NUMTODSINTERVAL(TRUE, 'DAY')
+      ELSE due
+    END AS due
+  FROM limits
+), earli

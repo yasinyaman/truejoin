@@ -1,0 +1,275 @@
+0
+olap.unread_questions is sql but no model can write it (LLM provider not found: LLM provider 'openai' requires an API key. Set it in config (settings.llm.api_key) or set the OPENAI_API_KEY environment variable.): questions the vocabulary cannot read are refused
+[12/23/26 10:09:29] INFO     StreamableHTTP       streamable_http_manager.py:162
+                             session manager                                    
+                             started                                            
+                    INFO     OLAP mounted at /olap (sources:         olap.py:263
+                             tedarik), MCP at /mcp                              
+                    INFO     Scheduled 'auto-refresh'  threading_scheduler.py:65
+                             every 300s                                         
+                    INFO     Auto-refresh started (every 300s)    sources.py:615
+[12/23/26 10:09:30] INFO     OpenAPI spec enriched:    openapi_enrichment.py:139
+                             tedarik (18/96 paths                               
+                             matched)                                           
+                    INFO     OpenAPI enrichment refreshed: 0      catalog.py:525
+                             approved catalog(s), 1 from schema                 
+                             structure alone                                    
+                    INFO     Warp Engine started successfully!       app.py:1109
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 200 OK"                         
+[12/23/26 10:09:31] INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=50 status=200               
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 200 OK"                                  
+as kept [(200, 1), (200, {'preset': 'acme', 'rules': {'entry': {'value': 'last', 'from': 'preset production'}, 'backdated': {'value': 'kept', 'from': 'preset production'}, 'days': {'value': 'elapsed', 'from': 'default'}, 'due_day': {'value': 'start', 'from': 'default'}, 'grace_days': {'value': 3, 'from': 'preset acme'}, 'shared': {'value': 'by_line', 'from': 'default'}}}), (200, '57f4c2d630a2')] | show: 0 NoneType ['# counted by these rules, from preset acme:', '#   entry: last (preset production)'] | list: supply-chain  follows purchase_order (postgres), 7 stages, certified by a on 2026-12-23 (57f4c2d630a2)
+                    INFO     reader read tedarik rows=0           log_sink.py:82
+                             status=200                                         
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 409 Conflict"                   
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 409 Conflict"                            
+rule changed [(200, 0), (409, "The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again"), (409, "The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again")] | show: 1 SystemExit ["Error: The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again"] | list: supply-chain: changed by hand since it was certified, not served
+[12/23/26 10:09:32] INFO     reader read tedarik rows=0           log_sink.py:82
+                             status=200                                         
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 409 Conflict"                   
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 409 Conflict"                            
+a default rule removed [(200, 0), (409, "The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again"), (409, "The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again")] | show: 1 SystemExit ["Error: The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again"] | list: supply-chain: changed by hand since it was certified, not served
+[12/23/26 10:09:33] INFO     reader read tedarik rows=0           log_sink.py:82
+                             status=200                                         
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 409 Conflict"                   
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 409 Conflict"                            
+a non-default removed [(200, 0), (409, "The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again"), (409, "The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again")] | show: 1 SystemExit ["Error: The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again"] | list: supply-chain: changed by hand since it was certified, not served
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+[12/23/26 10:09:34] INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 200 OK"                         
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=50 status=200               
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 200 OK"                                  
+preset changed [(200, 1), (200, {'preset': 'other', 'rules': {'entry': {'value': 'last', 'from': 'preset production'}, 'backdated': {'value': 'kept', 'from': 'preset production'}, 'days': {'value': 'elapsed', 'from': 'default'}, 'due_day': {'value': 'start', 'from': 'default'}, 'grace_days': {'value': 3, 'from': 'preset acme'}, 'shared': {'value': 'by_line', 'from': 'default'}}}), (200, '57f4c2d630a2')] | show: 0 NoneType ['# counted by these rules, from preset other:', '#   entry: last (preset production)'] | list: supply-chain  follows purchase_order (postgres), 7 stages, certified by a on 2026-12-23 (57f4c2d630a2)
+[12/23/26 10:09:35] INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 200 OK"                         
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=50 status=200               
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 200 OK"                                  
+preset removed [(200, 1), (200, {'preset': None, 'rules': {'entry': {'value': 'last', 'from': 'preset production'}, 'backdated': {'value': 'kept', 'from': 'preset production'}, 'days': {'value': 'elapsed', 'from': 'default'}, 'due_day': {'value': 'start', 'from': 'default'}, 'grace_days': {'value': 3, 'from': 'preset acme'}, 'shared': {'value': 'by_line', 'from': 'default'}}}), (200, '57f4c2d630a2')] | show: 0 NoneType ['# counted by these rules:', '#   entry: last (preset production)'] | list: supply-chain  follows purchase_order (postgres), 7 stages, certified by a on 2026-12-23 (57f4c2d630a2)
+[12/23/26 10:09:36] INFO     reader read tedarik rows=0           log_sink.py:82
+                             status=200                                         
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 409 Conflict"                   
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 409 Conflict"                            
+rules removed [(200, 0), (409, "The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again"), (409, "The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again")] | show: 1 SystemExit ["Error: The file of the flow 'supply-chain' was changed by hand since it was certified: it is a draft, and has to be certified again"] | list: supply-chain: changed by hand since it was certified, not served
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 200 OK"                         
+[12/23/26 10:09:37] INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=50 status=200               
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 200 OK"                                  
+rules_from removed [(200, 1), (200, {'preset': 'acme', 'rules': {'entry': {'value': 'last', 'from': None}, 'backdated': {'value': 'kept', 'from': None}, 'days': {'value': 'elapsed', 'from': None}, 'due_day': {'value': 'start', 'from': None}, 'grace_days': {'value': 3, 'from': None}, 'shared': {'value': 'by_line', 'from': None}}}), (200, '57f4c2d630a2')] | show: 0 NoneType ['# counted by these rules, from preset acme:', '#   entry: last (not kept)'] | list: supply-chain  follows purchase_order (postgres), 7 stages, certified by a on 2026-12-23 (57f4c2d630a2)
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=0 status=200                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 200 OK"                         
+[12/23/26 10:09:38] INFO     reader read                          log_sink.py:82
+                             tedarik.purchase_order,stock_picking               
+                             ,stock_move,mrp_production                         
+                             flow=supply-chain rows=50 status=200               
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 200 OK"                                  
+rules_from changed [(200, 1), (200, {'preset': 'acme', 'rules': {'entry': {'value': 'last', 'from': 'preset retail'}, 'backdated': {'value': 'kept', 'from': 'preset production'}, 'days': {'value': 'elapsed', 'from': 'default'}, 'due_day': {'value': 'start', 'from': 'default'}, 'grace_days': {'value': 3, 'from': 'preset acme'}, 'shared': {'value': 'by_line', 'from': 'default'}}}), (200, '57f4c2d630a2')] | show: 0 NoneType ['# counted by these rules, from preset acme:', '#   entry: last (preset retail)'] | list: supply-chain  follows purchase_order (postgres), 7 stages, certified by a on 2026-12-23 (57f4c2d630a2)
+[12/23/26 10:09:39] WARNING  Stored flow skipped:              flow_store.py:157
+                             postgres-purchase-order-57f4c2d63                  
+                             0a2.yaml cannot be read:                           
+                             /tmp/tmp7k6yahqr/flows/postgres-p                  
+                             urchase-order-57f4c2d630a2.yaml:                   
+                             rules: Value error,                                
+                             rules.grace_days: 1000000000 is                    
+                             not one of the whole numbers 0 to                  
+                             365                                                
+                    INFO     reader read tedarik rows=0           log_sink.py:82
+                             status=200                                         
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    WARNING  Stored flow skipped:              flow_store.py:157
+                             postgres-purchase-order-57f4c2d63                  
+                             0a2.yaml cannot be read:                           
+                             /tmp/tmp7k6yahqr/flows/postgres-p                  
+                             urchase-order-57f4c2d630a2.yaml:                   
+                             rules: Value error,                                
+                             rules.grace_days: 1000000000 is                    
+                             not one of the whole numbers 0 to                  
+                             365                                                
+                    WARNING  Stored flow skipped:              flow_store.py:157
+                             postgres-purchase-order-57f4c2d63                  
+                             0a2.yaml cannot be read:                           
+                             /tmp/tmp7k6yahqr/flows/postgres-p                  
+                             urchase-order-57f4c2d630a2.yaml:                   
+                             rules: Value error,                                
+                             rules.grace_days: 1000000000 is                    
+                             not one of the whole numbers 0 to                  
+                             365                                                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 404 Not Found"                  
+                    WARNING  Stored flow skipped:              flow_store.py:157
+                             postgres-purchase-order-57f4c2d63                  
+                             0a2.yaml cannot be read:                           
+                             /tmp/tmp7k6yahqr/flows/postgres-p                  
+                             urchase-order-57f4c2d630a2.yaml:                   
+                             rules: Value error,                                
+                             rules.grace_days: 1000000000 is                    
+                             not one of the whole numbers 0 to                  
+                             365                                                
+                    WARNING  Stored flow skipped:              flow_store.py:157
+                             postgres-purchase-order-57f4c2d63                  
+                             0a2.yaml cannot be read:                           
+                             /tmp/tmp7k6yahqr/flows/postgres-p                  
+                             urchase-order-57f4c2d630a2.yaml:                   
+                             rules: Value error,                                
+                             rules.grace_days: 1000000000 is                    
+                             not one of the whole numbers 0 to                  
+                             365                                                
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 404 Not Found"                           
+rules huge [(200, 0), (404, "No certified flow is called 'supply-chain'"), (404, "No certified flow is called 'supply-chain'")] | show: 1 SystemExit ['                    WARNING  Stored flow skipped:              flow_store.py:157', '                             postgres-purchase-order-57f4c2d63                  '] | list: WARNING  Stored flow skipped:              flow_store.py:157
+                             postgres-purchase-or
+                    INFO     reader read tedarik rows=0           log_sink.py:82
+                             status=200                                         
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows                     
+                             "HTTP/1.1 200 OK"                                  
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain "HTTP/1.1 409 Conflict"                   
+                    INFO     HTTP Request: GET                   _client.py:1084
+                             http://testserver/api/v1/flows/supp                
+                             ly-chain/metrics?from=2026-06-01T00                
+                             :00:00&to=2026-07-01T00:00:00                      
+                             "HTTP/1.1 409 Conflict"                            
+forged [(200, 0), (409, "The SQL of the flow 'supply-chain' cannot be written by this version: it has to be looked at and certified again"), (409, "The SQL of the flow 'supply-chain' cannot be written by this version: it has to be looked at and certified again")] | show: 1 FlowError [] | list: supply-chain  follows purchase_order (postgres), 7 stages, certified by a on 2026-12-23 (21c4c97d9adb)
+                    INFO     Shutting down Warp Engine...            app.py:1113
+                    INFO     Auto-refresh stopped                 sources.py:621
+                    INFO     StreamableHTTP       streamable_http_manager.py:166
+                             session manager                                    
+                             shutting down                                      
+                    INFO     DuckDBStore closed              duckdb_store.py:161
+                    INFO     FusionApp closed                          app.py:66
+                    INFO     Disconnected connection for tedarik      app.py:757

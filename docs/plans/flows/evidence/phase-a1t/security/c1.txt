@@ -1,0 +1,91 @@
+NOTICE:  database "sec_a1t" does not exist, skipping
+== presets: files before/after
+firma  (firm)
+  entry: first, backdated: dropped, days: elapsed, due_day: start, grace_days: 1, shared: by_line
+production  (package)  Production and logistics
+  entry: last, backdated: kept, days: elapsed, due_day: start, grace_days: 2, shared: by_line
+retail  (package)  Retail
+  entry: first, backdated: dropped, days: calendar, due_day: end, grace_days: 0, shared: by_line
+services  (package)  Services and projects
+  entry: first, backdated: dropped, days: elapsed, due_day: start, grace_days: 5, shared: equal
+4 presets can be used, 0 files cannot.
+exit 0
+1a2
+> /tmp/security-a1t/cli/catalogs
+audit lines: 0
+== with the database down (port 1)
+4 presets can be used, 0 files cannot.
+== check, then the preset changes, then certify
+/tmp/security-a1t/cli/f.yaml: supply-chain, draft, on tedarik (3afdeb196909)
+  counted by these rules, from preset firma:
+    entry: first (default)
+    backdated: dropped (default)
+    days: elapsed (default)
+    due_day: start (default)
+    grace_days: 1 (preset firma)
+    shared: by_line (default)
+  read at 2026-12-23 09:58 by this server's clock, with no offset to the database's (its time zone is not known here)
+Nothing stops it (0 warning(s)).
+  read at 2026-12-23 09:58 by this server's clock, with no offset to the database's (its time zone is not known here)
+  info  order_holds [approved]: 1 of 8 entries came after a further stage, and are counted where their dates put them (rules: backdated: kept)
+  info  link_fans [material_of_production]: One production leads to as many as 2 records
+  info  routes_reach [receipt]: 1 of 8 lead only to what does not count or is not there
+  info  routes_reach [move]: 1 of 9 lead only to what does not count or is not there
+  info  routes_reach [production]: 1 of 5 lead only to what does not count or is not there
+  info  routes_reach [delivery]: 1 of 7 lead only to what does not count or is not there
+  info  excluded [objects.order.counts[0]]: 'state <> 'cancel'' leaves out 1 of 12 rows
+  info  excluded [objects.receipt.counts[0]]: 'picking_type_code = 'incoming'' leaves out 7 of 17 rows
+  info  excluded [objects.receipt.counts[1]]: 'return_id IS NULL' leaves out 1 of 17 rows
+  info  excluded [objects.receipt.counts[2]]: 'state = 'done'' leaves out 1 of 17 rows
+  info  excluded [objects.move.counts[0]]: 'state = 'done'' leaves out 1 of 10 rows
+  info  excluded [objects.production.counts[0]]: 'state = 'done'' leaves out 2 of 7 rows
+  info  excluded [objects.delivery.counts[0]]: 'picking_type_code = 'outgoing'' leaves out 10 of 17 rows
+  info  excluded [objects.delivery.counts[1]]: 'state = 'done'' leaves out 1 of 17 rows
+  info  excluded [objects.return.counts[0]]: 'return_id IS NOT NULL' leaves out 16 of 17 rows
+  info  excluded [objects.return.counts[1]]: 'state = 'done'' leaves out 1 of 17 rows
+  info  unclaimed [purchase_order]: 1 of 12 rows are no object's
+  info  unclaimed [stock_picking]: 1 of 17 rows are no object's
+  info  unclaimed [stock_move]: 1 of 10 rows are no object's
+  info  unclaimed [mrp_production]: 2 of 7 rows are no object's
+Certified by ayse: supply-chain (39656a344fc7)
+exit 0
+-- audit
+{"event": "catalog_change", "at": "2026-12-23T09:58:25.033444+00:00", "action": "create", "database": "tedarik", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "cli:root", "tenant": null, "roles": [], "request_id": "", "status": 200, "row_count": null, "row_filtered": false, "masked_columns": [], "filtered_columns": [], "change": "flow certify 39656a344fc7", "restricted": false, "is_write": true, "flow": "supply-chain"}
+-- show
+# counted by these rules, from preset firma:
+#   entry: last (preset firma)
+#   backdated: kept (preset firma)
+#   days: elapsed (default)
+#   due_day: start (default)
+#   grace_days: 60 (preset firma)
+#   shared: by_line (default)
+== a second certification with the preset changed again: does certify say it differs?
+Certified by ayse: supply-chain (817e5dfd46c9)
+Replaced: supply-chain (39656a344fc7)
+== one bad file (a 5000-digit hex number) beside a definition that names a packaged preset
+Error: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+           ~~~^^^^^^^
+ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+== links: existence of a path the command's user can see
+cannot be used  firm/a.yaml: is a link to outside the folder, which is not followed
+cannot be used  firm/b.yaml: cannot be read (No such file or directory)
+cannot be used  firm/c.yaml: cannot be read (No such file or directory)
+Error: preset: 'a' cannot be used: is a link to outside the folder, which is not followed
+Error: preset: there is no preset called 'none' here (firma, production, retail, services); write its rules under rules instead, and leave preset out
+== a title with escapes, a flow name with escapes
+esc  (firm)  '\x1b[2J\x1b]0;x\x07 hi'
+/tmp/security-a1t/cli/e.yaml: ab, draft, on tedarik (395c3d32777d)
+== the share settings raised: is it anywhere in the certification or the trail?
+  STOP  order_holds [requested]: 7 of 11 entries came after a further stage and are not counted
+1 check(s) say stop.
+  info  order_holds [requested]: 7 of 11 entries came after a further stage and are not counted
+  info  order_holds [approved]: 1 of 8 entries came after a further stage and are not counted
+  ok    order_holds [received]: No date goes backwards in 7 entries
+  ok    order_holds [stored]: No date goes backwards in 7 entries
+  ok    order_holds [produced]: No date goes backwards in 5 entries
+  ok    order_holds [delivered]: No date goes backwards in 5 entries
+  ok    order_holds [returned]: No date goes backwards in 1 entries
+Certified by mehmet: supply-chain (395c3d32777d)
+{"event": "catalog_change", "at": "2026-12-23T09:58:50.882919+00:00", "action": "update", "database": "tedarik", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "cli:root", "tenant": null, "roles": [], "request_id": "", "status": 200, "row_count": null, "row_filtered": false, "masked_columns": [], "filtered_columns": [], "change": "flow certify 395c3d32777d replacing 817e5dfd46c9", "restricted": false, "is_write": true, "flow": "supply-chain"}
+      share: product_uom_qty
+    by: mehmet

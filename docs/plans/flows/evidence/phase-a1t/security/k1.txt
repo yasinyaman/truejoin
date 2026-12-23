@@ -1,0 +1,4 @@
+hashes 33554432 seconds 127 collisions 1
+digests 89b8ab01b93d 89b8ab01b93d definitions differ: True
+the harmless flow's statements are the other's: True amount_total in what the harmless one is said to read: True
+kept: ['other']

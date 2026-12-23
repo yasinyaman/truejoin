@@ -1,0 +1,19 @@
+(1, 1) Shares(warn=Decimal('1.0'), stop=Decimal('1.0'))
+(0.5, 0.5) Shares(warn=Decimal('0.5'), stop=Decimal('0.5'))
+(5e-324, 1) Shares(warn=Decimal('5E-324'), stop=Decimal('1.0'))
+(1e-09, 1e-09) Shares(warn=Decimal('1E-9'), stop=Decimal('1E-9'))
+(nan, 0.5) refused: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are NaN and 0.5 [type=value_error, input_value={'wa
+(0.2, nan) refused: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.2 and NaN [type=value_error, input_value={'wa
+(0.2, inf) refused: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.2 and Infinity [type=value_error, input_value
+(-inf, 0.5) refused: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are -Infinity and 0.5 [type=value_error, input_valu
+('0.1', '0.3') Shares(warn=Decimal('0.1'), stop=Decimal('0.3'))
+(True, True) Shares(warn=Decimal('1.0'), stop=Decimal('1.0'))
+(False, 1) refused: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.0 and 1.0 [type=value_error, input_value={'wa
+(0, 1) refused: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.0 and 1.0 [type=value_error, input_value={'wa
+(-0.0, 1) refused: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are -0.0 and 1.0 [type=value_error, input_value={'w
+(0.2, 1.0000000000000002) refused: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.2 and 1.0000000000000002 [type=value_error, i
+(0.6, 0.5) refused: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5 [type=value_error, input_value={'wa
+(None, 0.5) refused: Input should be a valid number [type=float_type, input_value=None, input_type=NoneType]
+('x', 0.5) refused: Input should be a valid number, unable to parse string as a number [type=float_parsing, input_value='x', input_type=str]
+(0.2, '1e0') Shares(warn=Decimal('0.2'), stop=Decimal('1.0'))
+stop info warn stop warn

@@ -1,0 +1,108 @@
+### spellings
+== rules: {}\n
+/tmp/review-a1t/d.yaml: supply-chain, draft, on smoke (395c3d32777d)
+Nothing stops it (0 warning(s)).
+exit 0
+== rules:\n
+Error: /tmp/review-a1t/d.yaml: rules: Value error, rules: a mapping of settings to values: entry (first, last); backdated (dropped, kept); days (elapsed, calendar); due_day (start, end); grace_days (the whole numbers 0 t
+exit 1
+== rules: null\n
+Error: /tmp/review-a1t/d.yaml: rules: Value error, rules: a mapping of settings to values: entry (first, last); backdated (dropped, kept); days (elapsed, calendar); due_day (start, end); grace_days (the whole numbers 0 t
+exit 1
+== rules: {grace_days: 0}\n
+/tmp/review-a1t/d.yaml: supply-chain, draft, on smoke (395c3d32777d)
+Nothing stops it (0 warning(s)).
+exit 0
+== rules: {grace_days: 00}\n
+/tmp/review-a1t/d.yaml: supply-chain, draft, on smoke (395c3d32777d)
+Nothing stops it (0 warning(s)).
+exit 0
+== rules: {grace_days: 0.0}\n
+Error: /tmp/review-a1t/d.yaml: rules: Value error, rules.grace_days: 0.0 is not one of the whole numbers 0 to 365
+exit 1
+== rules: {grace_days: "0"}\n
+Error: /tmp/review-a1t/d.yaml: rules: Value error, rules.grace_days: '0' is not one of the whole numbers 0 to 365
+exit 1
+== rules: {grace_days: -0}\n
+/tmp/review-a1t/d.yaml: supply-chain, draft, on smoke (395c3d32777d)
+Nothing stops it (0 warning(s)).
+exit 0
+== rules: {entry: yes}\n
+Error: /tmp/review-a1t/d.yaml: rules: Value error, rules.entry: True is not one of first, last
+exit 1
+== rules: {grace_days: false}\n
+Error: /tmp/review-a1t/d.yaml: rules: Value error, rules.grace_days: False is not one of the whole numbers 0 to 365
+exit 1
+== rules: {grace_days: 2, grace_days: 0}\n
+/tmp/review-a1t/d.yaml: supply-chain, draft, on smoke (395c3d32777d)
+Nothing stops it (0 warning(s)).
+exit 0
+== rules: {entry: null}\n
+Error: /tmp/review-a1t/d.yaml: rules: Value error, rules.entry: NoneType is not one of first, last
+exit 1
+== rules: {shared: by_line, entry: first}\n
+/tmp/review-a1t/d.yaml: supply-chain, draft, on smoke (395c3d32777d)
+Nothing stops it (0 warning(s)).
+exit 0
+== preset: "acme\\n"\n
+Error: /tmp/review-a1t/d.yaml: preset: Value error, 'acme\n' is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64
+exit 1
+== rules: {grace_days: 366}\n
+Error: /tmp/review-a1t/d.yaml: rules: Value error, rules.grace_days: 366 is not one of the whole numbers 0 to 365
+exit 1
+== rules: {grace_days: 0xffffffffffffffffffffffffffffffffffffff
+Error: /tmp/review-a1t/d.yaml: rules: Value error, Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+exit 1
+### firm preset, certify, then removed
+Certified by a: supply-chain (f9ec345ac943)
+exit 0
+# counted by these rules, from preset acme:
+#   entry: first (definition)
+#   backdated: kept (preset production)
+#   days: elapsed (default)
+#   due_day: start (default)
+#   grace_days: 3 (preset acme)
+#   shared: by_line (default)
+format: truejoin-flow/0
+name: supply-chain
+Certified by a: supply-chain (f9ec345ac943)
+exit 0
+# counted by these rules, from preset acme:
+#   entry: first (definition)
+#   backdated: kept (definition)
+#   days: elapsed (definition)
+#   due_day: start (definition)
+#   grace_days: 3 (definition)
+#   shared: by_line (definition)
+format: truejoin-flow/0
+name: supply-chain
+Certified by a: supply-chain (f9ec345ac943)
+exit 0
+-- show's file, preset gone
+Error: preset: there is no preset called 'acme' here (production, retail, services); write its rules under rules instead, and leave preset out
+exit 1
+Error: preset: there is no preset called 'acme' here (production, retail, services); write its rules under rules instead, and leave preset out
+exit 1
+-- and every rule written with a preset nobody has
+preset: acme
+rules:
+  entry: first
+  backdated: kept
+  days: elapsed
+  due_day: start
+  grace_days: 3
+  shared: by_line
+objects:
+### huge number in one firm file
+  File "/home/claude/truejoin-review/truejoin/domain/flows/rules.py", line 80, in shown
+    text = str(value) if isinstance(value, str | int | float) else type(value).__name__
+           ~~~^^^^^^^
+ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+exit 1
+Error: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+exit 1
+Error: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+exit 1
+### fifo as folder entry and as the folder
+cannot be used  firm/p.yaml: cannot be read: it is no file
+3 presets can be used, 1 file cannot.

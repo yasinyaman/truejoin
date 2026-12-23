@@ -1,0 +1,89 @@
+== counted_by, who gets it
+okur          supply-chain  403 counted_by=False acme=False The flow 'supply-chain' reads what is masked for this caller
+okur          supply-plain  200 counted_by=True acme=True 
+okur          none-such     404 counted_by=False acme=False No certified flow is called 'none-such'
+finans        supply-chain  200 counted_by=True acme=True 
+finans        supply-plain  200 counted_by=True acme=True 
+finans        none-such     404 counted_by=False acme=False No certified flow is called 'none-such'
+denetci       supply-chain  200 counted_by=True acme=True 
+denetci       supply-plain  200 counted_by=True acme=True 
+denetci       none-such     404 counted_by=False acme=False No certified flow is called 'none-such'
+admin         supply-chain  403 counted_by=False acme=False The flow 'supply-chain' reads what is masked for this caller
+admin         supply-plain  200 counted_by=True acme=True 
+admin         none-such     404 counted_by=False acme=False No certified flow is called 'none-such'
+ruled         supply-chain  403 counted_by=False acme=False Flows are not available to a caller with row rules
+ruled         supply-plain  403 counted_by=False acme=False Flows are not available to a caller with row rules
+ruled         none-such     403 counted_by=False acme=False Flows are not available to a caller with row rules
+ruled-exempt  supply-chain  403 counted_by=False acme=False Flows are not available to a caller with row rules
+ruled-exempt  supply-plain  403 counted_by=False acme=False Flows are not available to a caller with row rules
+ruled-exempt  none-such     403 counted_by=False acme=False Flows are not available to a caller with row rules
+clerk-finance supply-chain  403 counted_by=False acme=False The flow 'supply-chain' reads what is masked for this caller
+clerk-finance supply-plain  200 counted_by=True acme=True 
+clerk-finance none-such     404 counted_by=False acme=False No certified flow is called 'none-such'
+nokey         supply-chain  401 counted_by=False acme=False Invalid API key
+nokey         supply-plain  401 counted_by=False acme=False Invalid API key
+nokey         none-such     401 counted_by=False acme=False Invalid API key
+no header 401 {"detail":"API key required"}
+counted_by: {"preset": "acme-gizli", "rules": {"entry": {"value": "last", "from": "preset production"}, "backdated": {"value": "kept", "from": "preset production"}, "days": {"value": "calendar", "from": "preset acme-gizli"}, "due_day": {"value": "end", "from": "preset acme-gizli"}, "grace_days": {"value": 4, "from": "definition"}, "shared": {"value": "equal", "from": "preset acme-gizli"}}}
+path/title in answer: False
+== differencing by a masked caller (amount_total masked), rules set
+120 reads: [('supply-chain', 403, False), ('supply-plain', 200, False)]
+figures a masked caller gets change with the masked column: False transitions only reordered: True
+== settings
+okur GET 403 PUT 403
+finans GET 403 PUT 403
+ruled GET 403 PUT 403
+nobody GET 401
+                 NaN NaN       (422, 'settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are NaN and NaN', (0.2, 0.5))
+                 NaN 0.5       (422, 'settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are NaN and 0.5', (0.2, 0.5))
+                 0.1 Infinity  (422, 'settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.1 and Infinity', (0.2, 0.5))
+           -Infinity 0.5       (422, 'settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are -Infinity and 0.5', (0.2, 0.5))
+               1e999 1         (422, 'settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are Infinity and 1.0', (0.2, 0.5))
+               "0.3" "0.6"     (200, '', (0.3, 0.6))
+               "nan" "1"       (422, 'settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are NaN and 1.0', (0.3, 0.6))
+                true true      (200, '', (1.0, 1.0))
+                null null      (422, 'settings.flows.checks.warn_share: Input should be a valid number; settings.flows.checks.stop_share: Input should be a valid number', (1.0, 1.0))
+               [0.1] 0.5       (422, 'settings.flows.checks.warn_share: Input should be a valid number', (1.0, 1.0))
+                   0 0         (422, 'settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.0 and 0.0', (1.0, 1.0))
+                -0.0 0.5       (422, 'settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are -0.0 and 0.5', (1.0, 1.0))
+              5e-324 5e-324    (200, '', (5e-324, 5e-324))
+  1.0000000000000001 1         (200, '', (1.0, 1.0))
+                   1 1         (200, '', (1.0, 1.0))
+unconfirmed (422, 'settings.flows.checks.stop_share can expose data or weaken a check: confirm it by its name', (1.0, 1.0))
+unconfirmed reset (422, 'settings.flows.checks.stop_share can expose data or weaken a check: confirm it by its name', (1.0, 1.0))
+presets_path (422, 'settings.flows.presets_path is read from the configuration file only', (1.0, 1.0))
+whole block (422, 'settings.flows.checks is not a setting the console can change', (1.0, 1.0))
+figures and digest the same at 1/1: True True
+reset confirmed (200, '', (0.2, 0.5))
+== the kept file edited by hand
+rules_from all default     look=200 metrics=200 figures same=True counted_by={"preset": "acme-gizli", "rules": {"entry": {"value": "last", "from": "default"}, "backdated": {"value": "kept", "from": "default"}, "days": {"value": "calendar", "from": "default"}, "due_day": {"value": "end", "from": "default"},
+rules_from forged preset   look=200 metrics=200 figures same=True counted_by={"preset": "acme-gizli", "rules": {"entry": {"value": "last", "from": "preset production"}, "backdated": {"value": "kept", "from": "preset production"}, "days": {"value": "calendar", "from": "preset acme-gizli"}, "due_day": {"valu
+rules_from injected        look=200 metrics=200 figures same=True counted_by={"preset": "acme-gizli", "rules": {"entry": {"value": "last", "from": null}, "backdated": {"value": "kept", "from": null}, "days": {"value": "calendar", "from": null}, "due_day": {"value": "end", "from": null}, "grace_days": {"val
+preset renamed             look=200 metrics=200 figures same=True counted_by={"preset": "iso-certified", "rules": {"entry": {"value": "last", "from": "preset production"}, "backdated": {"value": "kept", "from": "preset production"}, "days": {"value": "calendar", "from": "preset acme-gizli"}, "due_day": {"v
+preset gone                look=200 metrics=200 figures same=True counted_by={"preset": null, "rules": {"entry": {"value": "last", "from": "preset production"}, "backdated": {"value": "kept", "from": "preset production"}, "days": {"value": "calendar", "from": "preset acme-gizli"}, "due_day": {"value": "end
+grace 4->9                 look=409 metrics=409 figures same=False counted_by=The file of the flow 'supply-chain' was changed by hand since it was certified: 
+shared removed             look=409 metrics=409 figures same=False counted_by=The file of the flow 'supply-chain' was changed by hand since it was certified: 
+rules removed              look=409 metrics=409 figures same=False counted_by=The file of the flow 'supply-chain' was changed by hand since it was certified: 
+rules+preset removed       look=409 metrics=409 figures same=False counted_by=The file of the flow 'supply-chain' was changed by hand since it was certified: 
+grace '4' text             look=404 metrics=404 figures same=False counted_by=No certified flow is called 'supply-chain'
+grace injection            look=404 metrics=404 figures same=False counted_by=No certified flow is called 'supply-chain'
+grace true                 look=404 metrics=404 figures same=False counted_by=No certified flow is called 'supply-chain'
+== a preset changes after certifying
+figures same: True counted_by same: True
+== leaks: audit events 163 log chars 4814
+  SELECT                           trail=False log=False
+  SRVPATH                          trail=False log=False
+  TITLE-SECRET                     trail=False log=False
+  acme-gizli                       trail=False log=False
+  amount_total                     trail=False log=False
+  LOGMARK                          trail=False log=True
+  0.3                              trail=True log=False
+  warn_share                       trail=True log=False
+  3800                             trail=False log=False
+  /tmp/security-a1t/tmpnyrwig50    trail=False log=True
+['settings settings.flows.checks.stop_share,settings.flows.checks.warn_share', 'settings settings.flows.checks.stop_share,settings.flows.checks.warn_share', 'settings settings.flows.checks.stop_share,settings.flows.checks.warn_share']
+log lines about the kept file:
+Stored flow skipped: postgres-purchase-order-db16d4b2384c.yaml cannot be read: /tmp/security-a1t/tmpnyrwig50/a/flows/postgres-purchase-order-db16d4b2384c.yaml: rules: Value error, rules.grace_days: '4' is not one of the whole numbers 0 to 365
+Stored flow skipped: postgres-purchase-order-db16d4b2384c.yaml cannot be read: /tmp/security-a1t/tmpnyrwig50/a/flows/postgres-purchase-order-db16d4b2384c.yaml: rules: Value error, rules.grace_days: '4' is not one of the whole numbers 0 to 365
+Stored flow skipped: postgres-purchase-order-db16d4b2384c.yaml cannot be read: /tmp/security-a1t/tmpnyrwig50/a/flows/postgres-purchase-order-db16d4b2384c.yaml: rules: Value error, rules.grace_days: '4' is not one of the whole numbers 0 to 365
+Stored flow skipped: postgres-purchase-order-db16d4b2384c.yaml cannot be read: /tmp/security-a1t/tmpnyrwig50/a/flows/postgres-purchase-order-db16d4b2384c.yaml: rules: Valu
