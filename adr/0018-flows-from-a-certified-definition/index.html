@@ -1207,6 +1207,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#added-on-2026-12-23-a-definition-may-tune-how-it-is-counted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added on 2026-12-23: a definition may tune how it is counted
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#consequences" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1335,6 +1346,17 @@
     <span class="md-ellipsis">
       
         Added on 2026-12-23: a mask closes the flows that read what it masks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#added-on-2026-12-23-a-definition-may-tune-how-it-is-counted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added on 2026-12-23: a definition may tune how it is counted
       
     </span>
   </a>
@@ -1567,6 +1589,37 @@ refused every flow. A caller with row rules is refused as before. Whoever
 certifies a flow that a caller with no role will be refused is told so, and not
 stopped.</p>
 <p>Dashboards (ADR 16) still refuse any caller with a mask. That was not looked at.</p>
+<h2 id="added-on-2026-12-23-a-definition-may-tune-how-it-is-counted">Added on 2026-12-23: a definition may tune how it is counted<a class="headerlink" href="#added-on-2026-12-23-a-definition-may-tune-how-it-is-counted" title="Permanent link">&para;</a></h2>
+<p>Decision 11 fixed one way of counting for every flow. The owner requires that it
+can be set by sector and by firm (requirement G28). What was at issue is how to
+allow that without a certified figure ever changing under its reader, and
+without letting anybody write a rule of their own.</p>
+<ul>
+<li><strong>A setting is part of the definition.</strong> <code>rules</code> in the file, held to closed
+  sets, and those that are not the default are in the digest: a flow that sets
+  none has the digest it had, and a rule changed makes a draft. No expression, no
+  code.</li>
+<li><strong>A value has figures worked out by hand first</strong>, in both worlds, committed
+  before the code. Seven settings were tried
+  (<code>docs/plans/flows/spike/tuning/</code>, <code>evidence/tuning-trial.txt</code>) and the owner
+  took six: <code>entry</code>, <code>backdated</code>, <code>days</code>, <code>due_day</code>, <code>grace_days</code>, <code>shared</code>.</li>
+<li><strong>Two were left out though they worked.</strong> <code>shared: undivided</code> makes a known
+  wrong total something to choose; <code>re_entry: counted</code> brings back the double
+  counting the section of 22 December took away. Working days wait for a calendar.</li>
+<li><strong>A preset is where rules came from, not a link to them.</strong> Certifying writes
+  the resolved rules into the kept flow; the preset's name stays beside them,
+  outside the digest, and is never looked up to read a figure.</li>
+</ul>
+<p>Two settings on one record were worked out before the build as well
+(<code>together.yaml</code>). What that settled: <code>entry: last</code> is judged by rule 3 with the
+last document, so one that comes after a further stage takes its whole stage
+out; a due date gets its end of day and its grace before the earliest of several
+is chosen; an equal division is made at each step of a route, not once among the
+objects at its end.</p>
+<p>What it costs: with <code>entry: last</code> a document that arrives later changes what was
+said of a window already past, which the first document never did. The guide says
+so. The check that dates do not go backwards stops nothing under
+<code>backdated: kept</code>; it says how many do.</p>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A flow over a table that keeps only its present state starts empty and

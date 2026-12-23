@@ -562,6 +562,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#set-how-it-is-counted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set how it is counted
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Set how it is counted">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#presets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Presets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-it-changes-in-a-certification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it changes in a certification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-is-not-offered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is not offered
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-figures" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1302,6 +1352,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#set-how-it-is-counted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set how it is counted
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Set how it is counted">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#presets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Presets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-it-changes-in-a-certification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it changes in a certification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-is-not-offered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is not offered
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-figures" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1374,7 +1474,8 @@ design and its reasons are in
 <p>Figures only: there is no screen, a definition is written by hand, and
 certifying is done by command. The figures were held to two worlds worked
 out by hand, on PostgreSQL and MySQL; the SQL for SQL Server and Oracle is
-written and has not run on them. What one read costs a source database has
+written and has not run on them. The <a href="#set-how-it-is-counted">settings</a> ran
+on PostgreSQL only. What one read costs a source database has
 not been measured: it is some ten aggregates over whole tables.</p>
 </div>
 <h2 id="check-and-certify">Check and certify<a class="headerlink" href="#check-and-certify" title="Permanent link">&para;</a></h2>
@@ -1434,8 +1535,9 @@ the folder under a name of their own. A definition is not a secret: a kept file
 is as readable as the umask of whoever ran the command makes it, and the
 server's user has to be able to read it.</p>
 <h2 id="how-an-objects-way-is-counted">How an object's way is counted<a class="headerlink" href="#how-an-objects-way-is-counted" title="Permanent link">&para;</a></h2>
-<p>An object goes through its stages by these rules, and every figure is read from
-the way they give:</p>
+<p>An object goes through its stages by these rules, unless its definition <a href="#set-how-it-is-counted">sets
+one of them otherwise</a>, and every figure is read from the
+way they give:</p>
 <ol>
 <li>An object counts when its own conditions hold, and a document carries it only
    when every object on the document's route counts.</li>
@@ -1483,6 +1585,121 @@ a further stage of the same moment, which for dates is the same day, and every l
 row was an entry. A flow certified before stays certified and is read by the new
 rules: where stages fall on one day or a log repeats itself, its figures differ
 from the ones it gave.</p>
+<h2 id="set-how-it-is-counted">Set how it is counted<a class="headerlink" href="#set-how-it-is-counted" title="Permanent link">&para;</a></h2>
+<p>The rules above make some choices that firms make differently: a manufacturer's
+delivery is over with the last shipment, a retailer's with the first. A
+definition may set six of them:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders</span>
+<span class="nt">rules</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">entry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">last</span>
+<span class="w">  </span><span class="nt">grace_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Values (the first is what a flow that says nothing gets)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entry</code></td>
+<td><code>first</code>, <code>last</code>: the document a dated stage is entered with</td>
+</tr>
+<tr>
+<td><code>backdated</code></td>
+<td><code>dropped</code>, <code>kept</code>: a dated entry after a further dated stage (rule 3)</td>
+</tr>
+<tr>
+<td><code>days</code></td>
+<td><code>elapsed</code>, <code>calendar</code>: how the days of a move are counted</td>
+</tr>
+<tr>
+<td><code>due_day</code></td>
+<td><code>start</code>, <code>end</code>: what a due date that keeps only the day means</td>
+</tr>
+<tr>
+<td><code>grace_days</code></td>
+<td><code>0</code> to <code>365</code>: the days after a due date that are still in time</td>
+</tr>
+<tr>
+<td><code>shared</code></td>
+<td><code>by_line</code>, <code>equal</code>: how a document that leads to several records is divided</td>
+</tr>
+</tbody>
+</table>
+<p>The sets are closed: any other setting or value is refused when the file is
+read, with those there are.</p>
+<p><strong><code>entry: last</code>.</strong> An order ordered on 1 June is shipped on the 5th and again on
+the 12th. With <code>first</code> it was shipped on the 5th, 4 days after it was ordered;
+with <code>last</code> on the 12th, 11 days after. Three things follow:</p>
+<ul>
+<li>Rule 3 judges the document that was chosen. Paid on the 8th, the order was
+  shipped <strong>after</strong> a further stage: <code>backdated: dropped</code> leaves <code>shipped</code> out
+  altogether (ordered, paid), and the first shipment does not stand in for it.
+  With <code>kept</code> its way is ordered, paid, shipped, and it stands in <code>shipped</code>.</li>
+<li>A later document changes what was said of earlier windows. An order shipped in
+  June is in June's figures until a second shipment is dated in July: read again
+  after that, June no longer has it as shipped.</li>
+<li>A stage read from a log is entered at every row that says so, and a date in
+  the followed object's own row is one value: there the setting changes nothing.</li>
+</ul>
+<p><strong><code>backdated: kept</code>.</strong> An order received on 29 May was approved, by the date
+typed in, on 5 June. <code>dropped</code> leaves the approval out: received, stored. <code>kept</code>
+counts it where its date puts it: received, approved, stored. The check
+<code>order_holds</code> then stops nothing: it says, as information, how many entries came
+after a further stage and are counted all the same. Many of them may still mean
+that the stages are in the wrong order.</p>
+<p><strong><code>days: calendar</code>.</strong> Entered at 23:00 and left at 01:00 is 0.08 days by the
+clock and 1 by the calendar; 09:00 to 17:00 of one day is 0.33 and 0. It is the
+day of leaving less the day of entering, on the database's own clock.</p>
+<p><strong><code>due_day: end</code>.</strong> Due on 3 June, with no hour, and paid on 3 June at 15:00:
+late with <code>start</code>, because the date reads as midnight, and in time with <code>end</code>.
+A due date with a time in it is left as it is, and so is a payment that keeps
+only the day: due and paid on the 3rd is in time either way.</p>
+<p><strong><code>grace_days: 2</code>.</strong> Due on 3 June and paid on the 5th at 10:00: late by the
+start of the 3rd plus two days (the 5th, 00:00), and in time with <code>due_day: end</code>
+as well (the end of the 5th). Both are applied to each due date before the
+earliest of several is taken. A due date in the year 9999, which some write for
+"none", gets no days.</p>
+<p><strong><code>shared: equal</code>.</strong> An invoice of 3,000 bills one order by a line of 1,000 and
+another by a line of 2,000. <code>by_line</code> gives them 1,000 and 2,000, <code>equal</code> 1,500
+each. The records a document leads to are counted, not its lines: two lines to
+one order are one part. What leads to a record that does not count stays
+nobody's, and lines that name no record are together one part, nobody's too.
+Along a route each step divides again: a payment of two invoices, one of them
+for two orders, gives those a quarter each. Where the link is a <code>match</code> whose
+rows are records themselves (the moves that went into a production), it is
+divided evenly among those rows, as if the link had no <code>share</code>.</p>
+<p>A flow read from today's states has no moments, and no setting changes it.</p>
+<h3 id="presets">Presets<a class="headerlink" href="#presets" title="Permanent link">&para;</a></h3>
+<p><code>preset: production</code> starts from a named set of rules; what <code>rules</code> says is
+written over it. The order is: the defaults, the preset, the definition.
+Certifying writes the <strong>resulting</strong> rules, all six, into the kept flow, and
+keeps the preset's name beside them to say where they came from. A preset that
+changes later changes no certified flow; <code>flow check</code> of the definition then
+says which rules are no longer the certified ones.</p>
+<div class="admonition note">
+<p class="admonition-title">No presets yet</p>
+<p>There is no place to keep presets in this version: a definition that names
+one is refused when it is checked or certified. Write the rules instead.</p>
+</div>
+<h3 id="what-it-changes-in-a-certification">What it changes in a certification<a class="headerlink" href="#what-it-changes-in-a-certification" title="Permanent link">&para;</a></h3>
+<p>The rules that are not the default are part of the definition a certification is
+of: change one and the flow is a draft. A rule that says the default is the same
+as none, so a flow without rules has the digest it always had, and what was
+certified before there were rules still is. The preset's name is not part of it.</p>
+<p><code>flow show</code> prints the rules with the file; <code>GET /flows/{name}</code> gives all six in
+its <code>definition</code>, those at their default too.</p>
+<h3 id="what-is-not-offered">What is not offered<a class="headerlink" href="#what-is-not-offered" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A shared document counted whole for each</strong> (<code>shared: undivided</code>): the amounts
+  then add up to more than the documents. In the world this was tried on, 4,500
+  billed read as 7,500.</li>
+<li><strong>Counting an entry into the stage an object already stands in</strong> (<code>re_entry</code>):
+  it brings back what rule 5 is for, one wait counted as several.</li>
+<li><strong>Working days</strong> (<code>days: business</code>): they need the firm's own calendar.</li>
+</ul>
 <h2 id="read-the-figures">Read the figures<a class="headerlink" href="#read-the-figures" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>GET {api_prefix}/flows                          the certified flows that fit the database
 GET {api_prefix}/flows/{name}                   the definition, its evidence, where stages are drawn
