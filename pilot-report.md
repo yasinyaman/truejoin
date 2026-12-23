@@ -1,8 +1,8 @@
 # Pilot report
 
-- **Run:** 2026-12-23 11:46 UTC
+- **Run:** 2026-12-23 12:30 UTC
 - **Version:** truejoin 1.0.0
-- **As:** admin: no row rules; nothing masked
+- **As:** admin: no row rules; columns masked
 - **Questions file:** 1 questions, sha256 659b4bc15b5ee71d
 - **Databases:** none
 

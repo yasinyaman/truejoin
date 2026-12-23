@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | PR açık |
 | `fix/console-settings-fail-closed` | A1T faz sonu kontrolü: konsolun ayarları dosyayla bağdaşmazsa sunucu açılmaz | PR açık |
 | `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | PR açık |
 | `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | `main`'de (PR #33) |
@@ -23,6 +24,22 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — Komutlar konsolun ayarlarıyla çalışır (`fix/commands-use-console-settings`)
+
+Dayandığı eşikler `spike/commands-settings/THRESHOLDS.md`. Kanıt: `evidence/commands-settings-build.txt`.
+
+**Kusur:** maskeleme yalnız konsoldan açıkken `truejoin serve --transport stdio` maskeli kolonu ham veriyor, `truejoin pilot` "nothing masked" diyordu: ikisi de kabı kurduktan sonra dosyanın ayarlarını okuyordu.
+
+**Ne yapıldı:** bir komut ayarını `container.settings`'ten alıyor; dosyayı yükleyen tek yer `cli/loading.py`, onu kimin çağırdığını bir test sayıyor. `config show` sunucunun çalışacağı ayarları basıp hangisinin konsoldan geldiğini söylüyor; `config validate` kuralları birleşiğe uyguluyor. Geçersiz bir dosyanın hatası artık içindeki değeri göstermiyor.
+
+**Sıra:** önce testler; eski kodda 16 düştü, 31 geçti. Sonra yapım, sonra altı körleme: hepsinde en az bir test düştü.
+
+**Taramada görülen:** kusur yalnız `cli/main.py`'deydi (on yer). Katalog komutlarının örnek ve model ayarları zaten birleşikten okunuyordu.
+
+**Açık kaldı:** açık bir stdio oturumu konsoldaki değişikliği görmez, yeniden başlatılır (belgede). Deponun dosyası kaybolursa ya da tutulan bir yol yeni sürümde yoksa sunucu sessizce daha azıyla açılır (denendi, bilerek bırakıldı).
+
+**Denenmedi:** imaj ve duman testi, gerçek motorlar, gerçek bir stdio istemcisi.
 
 ## 2026-12-23 — Konsolun ayarları dosyayla bağdaşmayınca (`fix/console-settings-fail-closed`)
 

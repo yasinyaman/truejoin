@@ -36,3 +36,20 @@ yüzden aday karşılaştırması yapılmadı; yapımın eşikleri aşağıda, y
   `config validate --production` üretim kurallarını birleşik ayarlara uygular.
 - **Y5.** Deposu olmayan kurulumlarda hiçbir komutun çıktısı değişmez.
 - **Y6.** Bütün takım, ruff, biçim, mypy, belge derlemesi yeşil; CHANGELOG ve belgeler yapılanı söyler.
+
+## Yapım (2026-12-23, çıktı `evidence/commands-settings-build.txt`)
+
+Önce testler: değişmemiş kodda 16 düştü, 31 geçti (geçenler kabın ayarlarının zaten birleşik
+olduğunu gösterir, yapım hakkında bir şey kanıtlamaz).
+
+| Eşik | Ölçülen | Sonuç |
+|---|---|---|
+| Y1 | stdio kendi sürecinde, gerçek giriş çıkışından: `a***@example.com`; `pilot`: "columns masked" | tuttu |
+| Y2 | Dosyadan okuyan on yer, hepsi `cli/main.py`'de; katalog, akış ve dashboard komutları zaten birleşikten okuyordu | tuttu |
+| Y3 | Dosyayı kimin yüklediği kaynaktan sayılıyor; konsolda değişen 13 ayar 29 komutta görülüyor | tuttu |
+| Y4 | `config show` birleşiği basar, neyin nereden geldiğini yorumda söyler; `validate --production` birleşiğe bakar | tuttu |
+| Y5 | Deposuz üç dosya, iki ortam, 228 koşu: çıktıda fark yok | tuttu |
+| Y6 | 6889 geçti, 11 atlandı; kapsam %95,34; ruff, biçim, mypy ve belge derlemesi yeşil | tuttu |
+
+- Açık bir stdio oturumu başladığı ayarlarla sürer; konsoldaki değişikliği görmesi için yeniden
+  başlatılır. Belgede yazıyor.
