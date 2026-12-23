@@ -659,6 +659,23 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   settings it has (it used to go over to the file's) and says why. A store that does
   not decrypt with the key is said in one line too, and by `config validate`, which
   called it valid.
+- **Flows: `shared: equal` divides along a match too. Figures change without a new
+  certification.** A payment that carries a reference three orders have was given
+  whole to each of the three, though its flow said `shared: equal`, and
+  `link_fans` did not warn: 2,750 was shown of 950. It is now divided evenly among
+  the records it names, and the part of one that does not count is nobody's. And
+  where the lines of a `through` name a record by several columns, those with one
+  of them empty are together one part, as the guide said; each different half of a
+  key was a part of its own, so the records that were named got too little. **Whose
+  figures change:** the amounts of a flow whose rules say `equal`, itself or by a
+  preset (`services` does), with a measure whose route walks such a link, a match
+  from the record that names to those it names by a column that is not their key,
+  or a `through` with several columns and empty ones among them; and what the
+  `nobodys` check says of it. Such a flow stays certified (same digest, same
+  fingerprint) and gives the new figures from its next read on: look at it again.
+  Every other flow is read by the statements it had. Under `by_line`, the default,
+  such a match is still not divided and `link_fans` still warns of it
+  ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Flows: masking closes only the flows that read a masked column. More callers
   can read flows with this version.** With masking on, every caller not exempt
   from it was refused every flow. **Who gains access:** any key or user with
