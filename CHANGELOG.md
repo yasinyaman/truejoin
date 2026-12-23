@@ -118,6 +118,16 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   `settings.flows.checks.warn_share` (0.2) and `stop_share` (0.5), held as a pair
   and changed from the console by typing their names; they change no figure and
   no digest.
+  A stage may name the **place** it is in (`place`), and the figures can be read by
+  place: `GET /flows/{name}/metrics?by=place` (`stage` when left out; the answer says
+  which it is, as `by`). An object's entries are turned into entries into places, and
+  of those that follow one another in one place the first is kept: going between a
+  place's stages is no move, and leaving a place and coming back is a new entry. The
+  statements are the stages' own with one step added; what comes late stays a
+  stage's figure. A stage with no place is one of its own, by its id. A place is in the
+  definition's digest; a definition that names none keeps its digest, its file and
+  every statement. `GET /flows/{name}` lists the `places` with their stages, and
+  `flow check`, `flow certify` and `flow show` print them.
   The release smoke certifies a flow in the image, on its read-only root, and
   reads it ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**

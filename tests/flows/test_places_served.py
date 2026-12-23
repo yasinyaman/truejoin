@@ -1,4 +1,4 @@
-"""A flow's places served and certified: the route and the service.
+"""A flow's places served and certified: the route, the service and the commands.
 
 What the place view's figures are is held in ``adapters/test_places.py``.
 """
@@ -16,9 +16,11 @@ import pytest
 from tests.flows.adapters.test_places import PLACES, across_and_inside, gathered, summed
 from tests.flows.adapters.test_sqlglot_flow import changed
 from tests.flows.support import Served, load_world, moments_of
+from tests.flows.test_commands import Desk
 from tests.flows.test_masking import L_MONEY, Installation, get
 from tests.flows.test_routes import JUNE, Site
 from tests.flows.test_service import Counting
+from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
 from truejoin.application.flows.statements import Statements
 from truejoin.domain.flows.flow import Flow
 from truejoin.ports.flow_sql import FlowSqlError
@@ -216,3 +218,66 @@ async def test_a_flow_that_cannot_be_read_by_place_is_not_certified(tmp_path: Pa
         with pytest.raises(FlowSqlError, match="cannot be read by place"):
             await asked
     assert served.flows.kept() == []
+
+
+# -- the commands ----------------------------------------------------------------------
+
+TOLD = (
+    "its stages are gathered into these places:",
+    "  vendor: requested, approved",
+    "  warehouse: received, stored",
+    "  factory: produced",
+    "  customer: delivered",
+    "  returned: a stage with no place, its own",
+)
+
+
+@pytest.fixture
+def desk(tmp_path: Path) -> Desk:
+    desk = Desk(tmp_path)
+    desk.file.write_text(write_flow(GATHERED), encoding="utf-8")
+    return desk
+
+
+def test_whoever_checks_or_certifies_is_told_the_places(desk: Desk) -> None:
+    told = "\n".join(f"  {line}" for line in TOLD)
+    checked = desk.on("check")
+    assert checked.exit_code == 0 and told in checked.output
+    assert desk.served.flows.kept() == []
+    said = desk.on("certify", "--by", "ayse")
+    assert said.exit_code == 0 and told in said.output, said.output
+    # With the rules, before what the checks say and before it is kept.
+    assert said.output.index("shared: by_line") < said.output.index(TOLD[0])
+    assert said.output.index(TOLD[-1]) < said.output.index("read at")
+    kept = desk.served.flows.kept_as("supply-chain").flow
+    assert kept.places == GATHERED.places and kept.status == "certified"
+    (event,) = desk.served.events()
+    assert event["change"] == f"flow certify {GATHERED.digest}"
+
+
+def test_show_says_each_stages_place(desk: Desk) -> None:
+    desk.on("certify", "--by", "ayse")
+    shown = desk.run("show", "supply-chain").output
+    assert "\n".join(f"# {line}" for line in TOLD) in shown
+    assert shown.count("place: warehouse") == 2
+    again = read_flow(shown)
+    assert again.status == "certified" and again.places == GATHERED.places
+
+
+def test_other_places_than_the_certified_ones_are_said(desk: Desk) -> None:
+    note = "its places are not those of the certified supply-chain"
+    assert note not in desk.on("certify", "--by", "ayse").output
+    assert note not in desk.on("check").output
+    desk.file.write_text(write_flow(SUPPLY.flow), encoding="utf-8")  # they are gone from it
+    said = desk.on("certify", "--by", "ayse").output
+    assert f"{note}: certified with vendor: requested, approved; warehouse:" in said
+    assert "gathered into" not in said
+    desk.file.write_text(write_flow(GATHERED), encoding="utf-8")
+    assert f"{note}: that one says none" in desk.on("check").output
+
+
+def test_a_flow_with_no_place_is_told_and_shown_as_it_was(desk: Desk) -> None:
+    desk.file.write_text(write_flow(SUPPLY.flow), encoding="utf-8")
+    for said in (desk.on("certify", "--by", "ayse"), desk.run("show", "supply-chain")):
+        assert said.exit_code == 0 and "gathered" not in said.output
+        assert "its places" not in said.output and "place:" not in said.output
