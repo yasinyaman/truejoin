@@ -1,0 +1,30 @@
+the function alone: (entries, came after a further stage) -> today / M2, under kept
+    8 of 8  -> info / stop
+    7 of 11 -> info / stop
+    4 of 8  -> info / stop
+    2 of 10 -> info / warn
+    1 of 8  -> info / info
+    0 of 11 -> pass / pass
+   tedarik/supply-chain [backdated: kept] M0: stops []; order_holds ['approved info 1/8']
+   tedarik/supply-chain [backdated: kept] M2: stops []; order_holds ['approved info 1/8']
+   tedarik/supply-chain wrong order [backdated: kept] M0: stops []; most backwards 100%
+   tedarik/supply-chain wrong order [backdated: kept] M2: stops ['order_holds']; most backwards 100%
+   tedarik/work-orders [backdated: kept] M0: stops []; order_holds nothing backwards
+   tedarik/work-orders [backdated: kept] M2: stops []; order_holds nothing backwards
+   tedarik/work-orders: the wrong order cannot be written (list index out of range)
+   tedarik/supply-chain [kept, entry last] M0: stops []; order_holds ['approved info 1/8']
+   tedarik/supply-chain [kept, entry last] M2: stops []; order_holds ['approved info 1/8']
+   tedarik/supply-chain wrong order [kept, entry last] M0: stops []; most backwards 100%
+   tedarik/supply-chain wrong order [kept, entry last] M2: stops ['order_holds']; most backwards 100%
+   tedarik/work-orders [kept, entry last] M0: stops []; order_holds nothing backwards
+   tedarik/work-orders [kept, entry last] M2: stops []; order_holds nothing backwards
+   tedarik/work-orders: the wrong order cannot be written (list index out of range)
+   musteri/lead-to-payment [backdated: kept] M0: stops []; order_holds nothing backwards
+   musteri/lead-to-payment [backdated: kept] M2: stops []; order_holds nothing backwards
+   musteri/lead-to-payment wrong order [backdated: kept] M0: stops []; most backwards 100%
+   musteri/lead-to-payment wrong order [backdated: kept] M2: stops ['order_holds']; most backwards 100%
+   musteri/lead-to-payment [kept, entry last] M0: stops []; order_holds nothing backwards
+   musteri/lead-to-payment [kept, entry last] M2: stops []; order_holds nothing backwards
+   musteri/lead-to-payment wrong order [kept, entry last] M0: stops []; most backwards 100%
+   musteri/lead-to-payment wrong order [kept, entry last] M2: stops ['order_holds']; most backwards 100%
+{'N1': 'met', 'N2': 'met', 'N4': 'met'} | N3: read, not run: only the grading function is replaced
