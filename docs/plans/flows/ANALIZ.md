@@ -678,7 +678,7 @@ Yapımın gösterdiği: liste, maskelenen çağıran için her akışın okuduğ
 
 Denenmedi: dashboards (aynı çağıran bazlı reddi kullanıyor; ayrı karar); maskeli bir kolonun **eşleştirme anahtarı** olduğu akış dışında bir yol (akış onu okuduğu için R2'de zaten ret); ret mesajından öğrenilen (akışın maskeli bir kolon okuduğu: kolon adı zaten tanımda görünüyor); gerçek motorlar (kural SQL üretmiyor).
 
-### 5.11 İnce ayarlar: sektöre ve firmaya göre (öneri; **denenmedi**)
+### 5.11 İnce ayarlar: sektöre ve firmaya göre (öneri; yedi ayar denendi, A1T.0)
 
 Sahibinin gerekliliği (G28): sayma kuralları sektöre ya da firmaya göre ayarlanabilmeli. Bugün üç katman var ve yalnız ilki kullanıcının: akışın tanımı (dosya, yeniden onayla değişir), iki ayar (`flows.min_group`, `flows.storage_path`) ve kodda sabit duran sayma kuralları ile denetim eşikleri.
 
@@ -715,7 +715,38 @@ flowchart LR
 | Süre | geçen zaman / takvim günü / iş günü (firmanın takvimi) | iş günü: sonraya; takvim ister |
 | Denetim eşikleri | beşte bir uyarı, yarı dur | kurulum |
 
-Bu bir öneridir ve **hiçbiri denenmedi**: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
+#### Deneme (A1T.0, 2026-12-23)
+
+Eşikler, el sayıları ve elle yazılmış üç ön ayar denemeden önce işlendi (`0952d4b`: `spike/tuning/THRESHOLDS.md`, `hand.yaml`, `presets/`). Deneme (`spike/tuning/trial.py`, çıktı `evidence/tuning-trial.txt`) her değeri, **ürünün kendi derlediği sorgunun adı verilen tek bir adımını** değiştirerek kurdu ve varsayılandan farklı çıkan sayıların kümesini elle yazılanla birebir karşılaştırdı (tedarikte 87, müşteride 96 sayı; fazladan değişen ya da eksik kalan tek sayı "tutmadı" olurdu).
+
+| Ayar = değer | El sayıları | En az bir sayıyı değiştiriyor | Değişen adım |
+|---|---|---|---|
+| `entry = last` | tuttu (tedarikte 11 sayı) | evet | `firsts` |
+| `backdated = kept` | tuttu (tedarikte 8) | evet | `kept` |
+| `re_entry = counted` | tuttu (müşteride 4) | evet, eklenen bir satırla | `entries` |
+| `days = calendar` | tuttu (tedarikte 1, müşteride 6) | evet | `moves` |
+| `due_day = end` | tuttu (tedarikte 1) | evet, değiştirilen bir satırla | `limits` |
+| `grace_days = 2`, `5` | tuttu (2, 2 ve 1) | evet | `limits` |
+| `shared = equal` | tuttu | evet, eklenen bir satırla (iki lead ayrı durunca) | `documents` |
+| `shared = undivided` | tuttu (müşteride 2) | evet | `documents` |
+
+- **Varsayılan bugünkü sayıları veriyor**, ve `rules` yazmayan tanımın özeti bugünkü özet: onaylı akışlar onaylı kalır.
+- **Biçim tuttu**: üç ön ayar (üretim, perakende, hizmet) çözülünce her ayarın kapalı kümesinden tek değeri var; bilinmeyen ayar ve küme dışı değer (`-1`, `"2"`, `true`, boş) reddediliyor; sıra varsayılan → sektör → firma → tanım; aynı çözülmüş kurallar ön ayardan da gelse tanımdan da gelse aynı özeti, farklı kurallar farklı özeti veriyor.
+- **Ön ayarın değerleri bir arada** (ilk koşudan sonra eklendi): üç ön ayar iki dünyada, tek tek değerlerin el sayılarının birleşimini verdi (üretim tedarikte 21 sayı). Birleşim beklentisi, bu dünyalarda ayarların farklı siparişlere ve farklı sayılara dokunmasına dayanıyor; **aynı kayda iki ayarın birden dokunduğu durum denenmedi**.
+- **İlk koşu** (`evidence/tuning-trial-first-run.txt`) iki yerde durdu ve ikisi de denemenin kendi hatasıydı, el sayılarının değil: eşik dosyası takvim günü için `timed` adımını söylüyordu, o adım yalnız MySQL sorgusunda var (PostgreSQL ortancayı son SELECT'te alıyor), değişiklik ikisinde de olan `moves`'a taşındı; özet denemesinde bir yazım hatası vardı. El sayılarına dokunulmadı.
+
+Denemenin gösterdikleri, öneriyi değiştirenler:
+
+- **`shared = undivided` bilinen yanlış toplamı seçilebilir yapar**: ortak faturanın tamamı her lead'e yazılır, aşamaların toplamı faturaların toplamını aşar (müşteride 4500 yerine 7500: `expected.yaml`'ın "consolidated_invoice" tuzağının verdiği sayı). İlk sürüme **önerilmiyor**.
+- **`re_entry = counted`, faz sonu incelemesinin 7. bulgusunu ayar olarak geri getirir** (aynı aşamaya yeniden giriş, `open > open` geçişi, bölünen bekleme). İsteyen bir sektör örneği yok; ilk sürüme **önerilmiyor**.
+- **`backdated = kept` altında `order_holds` denetimi anlamını yitirir** (düşen giriş kalmaz); yapımda denetim bu ayarı bilmeli.
+- Takvim günü veritabanının saatinde alınır; saat dilimi taşıyan kolon denenmedi.
+
+Denenmedi: `days: business` (firmanın takvimi gerekir); denetim eşikleri (sayı değiştirmez); T-SQL ve Oracle metinleri (deneme PostgreSQL ve MySQL metnini DuckDB'de koşuyor) ve gerçek motorlar; `entry = last` ile son belgenin daha ileri bir aşamadan **sonraya** düştüğü durum (kural 3 onu düşürür; dünyalarda yok); eşleştirme bağındaki pay kolonu (`material_of_production`): hiçbir ölçü ondan geçmiyor; ön ayar dosyası değişince onaylı akışın eski değerlerle kalması (depo gerekir, A1T.1).
+
+**İlk sürümün ayarları: sahibi öneriyi onayladı (2026-12-23, "Onaylıyorum").** İçeride: `entry` (first, last), `backdated` (dropped, kept), `days` (elapsed, calendar), `due_day` (start, end), `grace_days` (0 ila 365), `shared` (by_line, equal). Dışarıda: `shared = undivided`, `re_entry = counted`, `days = business` (takvimle birlikte, sonra), denetim eşikleri (A1T.2'de kurulum ayarı olarak).
+
+İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
 ## 6. Gereklilikler (varsayımların dışında)
 

@@ -1,0 +1,6 @@
+# Perakende: ilk belge sayılır; vade gününün sonuna kadar ödenen zamanındadır; takvim günü.
+preset: perakende
+title: Perakende
+rules:
+  due_day: end
+  days: calendar

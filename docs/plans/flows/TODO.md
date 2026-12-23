@@ -174,11 +174,12 @@ Kontrol noktası MySQL koşusu CI'da görülünce **kapandı** (2026-12-23). Mar
 
 Sahibinin gerekliliği (2026-12-22). Öneri `ANALIZ.md` §5.11'de; denenmedi. A1'in faz sonu bulguları kapandıktan sonra başlar (aynı gün kuralı bu ayarların üstüne oturduğu için).
 
-### [ ] A1T.0 Deneme: hangi ayar, hangi değer, hangi sayı (O)
+### [x] A1T.0 Deneme: hangi ayar, hangi değer, hangi sayı (O) — yapıldı 2026-12-23; liste onaylandı
 - §5.11'deki aday ayarların her değeri için iki dünyada sayılar **elle** çıkarılır ve denemeden önce commit edilir; deneme aynılarını tanımdan kurar (`spike/tuning/`). Tutmayan değer "tutmadı" diye yazılır ve yapılmaz.
 - `rules` bloğunun ve ön ayar dosyasının biçimi üç gerçek örnekle sınanır: bir üretim, bir perakende, bir hizmet firması için elle yazılmış ön ayar; "tahmin edilecek bir şey kalmadı mı".
 - Ölçüt: `rules` yazmayan tanım bugünkü sayıları verir; her ayar değeri en az bir sayıyı değiştirir (değiştirmeyen ayar sınanmamıştır: veri eklenir).
 - **🛑** İlk sürüme girecek ayarların listesi, denemenin sonucuyla sahibine gelir.
+- **Sonuç** (`ANALIZ.md` §5.11 "Deneme", `evidence/tuning-trial.txt`): yedi ayarın on iki değeri iki dünyada elle çıkarılan sayıları birebir verdi; biçim ve özet tuttu; üç ön ayar değerleri bir arada tuttu. **Sahibi onayladı (2026-12-23):** `entry`, `backdated`, `days` (elapsed, calendar), `due_day`, `grace_days`, `shared` (by_line, equal). Dışarıda: `shared = undivided` (bilinen yanlış toplam), `re_entry = counted` (bulgu 7'yi geri getirir), `days = business`.
 
 ### [ ] A1T.1 Model ve üretici (B)
 - `rules` tanımın parçası, özetin içinde; kapalı değer kümeleri; ön ayarın çözülmesi (ad ve çözülmüş değerler saklanır). Üretici her değeri dört lehçede yazar.
