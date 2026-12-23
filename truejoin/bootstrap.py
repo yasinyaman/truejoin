@@ -325,18 +325,19 @@ def console_settings_misfit(settings: AppSettings) -> str:
     return ""
 
 
-def console_settings_problem(settings: AppSettings) -> str:
-    """Why nothing starts on these settings and the console's over them, or "".
+def settings_to_run(settings: AppSettings) -> tuple[AppSettings, list[str] | None]:
+    """What the server runs on over ``settings`` (the file's), and what the console decided.
 
-    The check ``build_container`` makes: the store's key, and the fit.
+    The same settings ``build_container`` gives a container, without building one (the
+    databases added from the console are not in them). None: there is no store.
+
+    Raises:
+        ConfigurationError: The store cannot be read, or its settings do not fit.
     """
-    try:
-        service = _settings_service(settings)
-        if service is not None:
-            _with_the_consoles(service)
-    except ConfigurationError as e:
-        return e.message
-    return ""
+    service = _settings_service(settings)
+    if service is None:
+        return settings, None
+    return _with_the_consoles(service), service.in_force()
 
 
 def _databases(settings: AppSettings, gateways: DatabaseGatewayFactory) -> DatabaseService | None:
