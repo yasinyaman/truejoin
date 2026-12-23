@@ -161,12 +161,12 @@ Durum (2026-12-22): servisten, `min_group` 1 ile, `expected.yaml`'daki her sayı
 | DuckDB çifti | tedarik 24'ün 24'ü (siparişler 22, iş emirleri 2), müşteri 27'nin 27'si |
 | Gerçek PostgreSQL 16, tedarik (test) | 24'ün 24'ü; analitik depoda tablo 0 |
 | Gerçek PostgreSQL 16, müşteri (PostgreSQL'e çevrilerek, elle, test değil) | 27'nin 27'si |
-| Gerçek MySQL, müşteri (test) | **koşmadı**: bu ortamda yok; `tests/flows/integration/test_served_real.py` CI'da MySQL 8 ile koşar |
+| Gerçek MySQL 8, müşteri (test) | CI'da geçti: `test_served_real.py` 3'ün 3'ü, `test_flow_sql_real.py` 10'un 10'u, atlanan yok (Actions koşusu `51223608424`, `690429f`; önce PR #25'in koşusunda) |
 | Gerçek MariaDB | **koşmadı**, CI'da da yok: test düzeni MySQL kabını kullanıyor; `WARP_MYSQL_HOST` ile bir MariaDB gösterilirse aynı test onda koşar |
 
-Kontrol noktası MySQL koşusu görülene kadar **kapanmadı**.
+Kontrol noktası MySQL koşusu CI'da görülünce **kapandı** (2026-12-23). MariaDB koşmadı.
 
-**Faz sonu doğrulaması (kural 12):** entegrasyon, sistemin tamamı, kod incelemesi, güvenlik denetimi; rapor `evidence/phase-a1.md`. Rapor depoya girmeden sıradaki faza başlanmaz.
+**Faz sonu doğrulaması (kural 12):** ✅ yapıldı (2026-12-22/23). Rapor `evidence/phase-a1.md`: 1 yüksek güvenlik bulgusu, 2 önemli, 6 küçük, 3 tutarsızlık; PR #27, #28, #29 ile kapandı. Açık kalan tek karar S1 (maskeleme açıkken akışların herkese kapalı olması), sahibinde.
 
 ---
 

@@ -2,7 +2,7 @@
 
 Plan kuralı 12 (`CLAUDE.md`, "A phase ends with a check of the whole"). Kontrol edilen: `main`, `654c75d` (PR #25'in birleşmesi, A1.5), 2026-12-22. Fazın başladığı commit: `69ba159`.
 
-Sonuç: **bir yüksek güvenlik bulgusu, iki önemli, altı küçük bulgu, üç not ve bütüne bakışta üç tutarsızlık.** Yüksek bulgu ve servis bulguları kapandı ve `main`'de; aynı-gün kuralı PR #29'da. Bir tutarsızlık (S1) sahibin kararını bekliyor. Kontrol edilmeyenler en sonda.
+Sonuç: **bir yüksek güvenlik bulgusu, iki önemli, altı küçük bulgu, üç not ve bütüne bakışta üç tutarsızlık.** Bulguların hepsi kapandı ve `main`'de (PR #27, #28, #29; `690429f`). Bir tutarsızlık (S1) sahibin kararını bekliyor. Kontrol edilmeyenler en sonda.
 
 ## 1. Entegrasyon
 
@@ -76,7 +76,11 @@ Tutan (ayrıntı `findings.md`): kim neyi çağırabilir (401/403 tablosu), kıs
 |---|---|---|
 | #27 | Servis bulguları (2, 3, 4, 5, 6, 8, notlar, S2, S3) | 6/6; smoke 30 kontrol (ret olayı ayrı sayılıyor) |
 | #28 | YÜKSEK-1 | 6/6 |
-| #29 | Bulgu 1 ve 7 (sayma kuralı 3 ve 4 değişti, kural 5 eklendi; deneme `spike/sameday/`, `evidence/sameday-trial.txt`, yapım `evidence/sameday-build.txt`) | AYNI-GUN-CI |
+| #29 | Bulgu 1 ve 7 (sayma kuralı 3 ve 4 değişti, kural 5 eklendi; deneme `spike/sameday/`, `evidence/sameday-trial.txt`, yapım `evidence/sameday-build.txt`) | 6/6 |
+
+Üç onarımdan sonra `main` (`690429f`, 2026-12-23): Actions koşusu `51223608424` 6/6 başarılı. Entegrasyon 73 geçti, 37 atlandı; akışların MySQL testleri atlanmadan geçti (`test_flow_sql_real.py` 10, `test_served_real.py` 3); gerçek imajda smoke 30 kontrol; `demo-check` 12'nin 12'si. Doküman yayını `51223608680` başarılı.
+
+Aynı-gün kuralı yerelde (`bc301b7`): 2106 test, PostgreSQL entegrasyonu 13 geçti; inceleyicinin `s1`, `s6`, `s7` betikleri düzeldi (giriş `placed` 2 → 5; `waiting` 4 → 2, bekleme 1,0 → 3,0 gün; `quoted > paid` yok); elle çıkardığım beş yeni durum dört lehçede tuttu.
 
 İki onarım bir arada, yerelde (`ec78b6d`): akışlar, dashboards, birleşik, uçtan uca ve `bench/tests` 2017 geçti; PostgreSQL entegrasyonu 10 geçti, 8 atlandı.
 
@@ -92,6 +96,9 @@ Sahibin kabulü bekleniyor; hiçbiri bir çağıranın okuyamayacağını okumas
 | `FlowChecker`'ın kontrol başına 60 sn sınırı (yalnız komutlar) sessiz bağlantıda aşılabilir | Sunucuyu etkilemiyor |
 | Profil dosyaları hâlâ `0600`; imajın salt okunur kökünde `./profiles` yazılamıyor | Dashboards'ın konusu, bu fazın değil |
 | Vazgeçilen bir sorgu kaynakta sürüyor mu | Ölçülmedi |
+| Hiçbir şey değiştirmeyen günlük satırı, araya tarihli bir aşama girmişse nesneyi geri götürür | Kural 5 kapsamıyor; yeni kural uydurulmadı. Günlüğe bir koşul çözer (`flows.md`); A1T ayarlarına aday |
+| Tam gece yarısı atılmış saat damgası gün gibi okunur | Aynı-gün kuralının bedeli; tanım biçimi değişmesin diye değerden okunuyor |
+| Aynı-gün kuralıyla büyük veride bir sayı 1,5 ila 3 kat uzun sürer (50.000 kayıt: DuckDB 0,62 → 1,56 sn, PostgreSQL 4,0 → 7,8 sn) | Ölçüldü, kabul edilebilir bulundu; daha büyüğü ölçülmedi |
 | Küçük grup gizleme korumadır denemez (gizlenen 7 sayının 5'i geri çıkarılabiliyor) | ADR 18 öyle yazıyor; gösterim kararı |
 
 ## 7. Kontrol edilmeyenler
@@ -101,5 +108,7 @@ Sahibin kabulü bekleniyor; hiçbiri bir çağıranın okuyamayacağını okumas
 - İmaj burada kurulamadı (Docker Hub'a erişim yok): `make smoke` ve `make demo-check` yalnız CI'da.
 - Aynı anda onaylayan iki süreç; sunucu okurken komutun yazması (yalnız kod okundu).
 - Tekrarlanan toplamların kaynağa yükü.
+- Onarımlardan sonra sunucu yeniden elle kullanılmadı: bütüne bakış `654c75d` üzerindeydi; sonrası için dayanak onarımların kendi testleri, betiklerin yeniden koşulması ve `690429f` üzerindeki CI.
+- Saat dilimi taşıyan kolonlarda gece yarısı (yalnız cast denendi, akış değil).
 - Konsolda akış ekranı yok (A2); bakılan, var olan ekranların bozulmadığıydı.
 - `bench.redteam` ve gece koşusunun işleri.

@@ -4,11 +4,12 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `fix/flow-same-day` | A1 faz sonu incelemesi: aynı güne düşen aşamalar, değişmeyen günlük satırı (bulgu 1 ve 7) | bitti; PR açılmadı. MySQL testi CI'da koşacak |
-| `fix/allow-list-reread` | A1 faz sonu denetimi: izinli listenin atlatılması kapandı | bitti; PR açılmadı |
-
-| `fix/flow-service-hardening` | A1 sonu incelemesi: servis, depo, komut ve rota bulguları | bitti; PR açılmadı |
-| `feat/a1.5-flow-service` | A1.5: servis, rotalar, komutlar | bitti; PR açılmadı. MySQL testi ve imajın duman testi CI'da koşacak |
+| `docs/phase-a1-report` | A1 faz sonu: bütünün kontrolü, rapor ve kanıtlar | PR açık |
+| `fix/flow-same-day` | A1 faz sonu incelemesi: aynı güne düşen aşamalar, değişmeyen günlük satırı (bulgu 1 ve 7) | `main`'de (PR #29); MySQL testi CI'da geçti |
+| `fix/allow-list-reread` | A1 faz sonu denetimi: izinli listenin atlatılması kapandı | `main`'de (PR #28) |
+| `fix/flow-service-hardening` | A1 sonu incelemesi: servis, depo, komut ve rota bulguları | `main`'de (PR #27); imajın duman testi 30 kontrol |
+| `plan/tunable-rules` | G28: sektöre ve firmaya göre ince ayar; faz A1T planı | `main`'de (PR #26) |
+| `feat/a1.5-flow-service` | A1.5: servis, rotalar, komutlar | `main`'de (PR #25); MySQL testi ve imajın duman testi CI'da geçti |
 | `feat/a1.4-flow-store` | A1.4: depo, parmak izi, yerleşim | `main`'de (PR #23) |
 | `feat/a1.3-flow-checks` | A1.3: kontroller; tuzakların bugünkü yeri | `main`'de (PR #22); MySQL testi CI'da geçti |
 | `feat/a0.2-adr-18-accepted` | A0.1 ve A0.2: onaylar, ADR 18 kabul | `main`'de (PR #21) |
@@ -17,6 +18,23 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — Faz A1 sonu: bütünün kontrolü (`docs/phase-a1-report`)
+
+Kural 12'nin ilk uygulanışı. Rapor `evidence/phase-a1.md`; inceleyicilerin bulguları, betikleri ve konsol görüntüleri `evidence/phase-a1/` altında.
+
+**Ne bulundu:** bir yüksek güvenlik bulgusu (izinli listenin atlatılması, onaylanan ifadeyle keyfi SQL; dashboards profillerinde akışlardan eski), iki önemli (aynı güne düşen aşamalar; takılan kaynağın okuma yerlerini tutması), altı küçük bulgu, üç not ve bütüne bakışta üç tutarsızlık. Hiçbiri testlerde görünmüyordu: 5426 test geçiyordu.
+
+**Ne kapattı:** PR #27 (servis), #28 (izinli liste), #29 (sayma kuralları). Üçünde de sıra aynıydı: eşik, deneme, düşen test, onarım, kuralın kör edilmesi. Güvenlik onarımında yalnız geri okumak eşikleri tutmadı ve öyle yazıldı; aynı-gün kuralında beş yoldan biri on durumun onunu verdi.
+
+**Kuralın kendisi için öğrenilenler:**
+
+- İnceleyen ve denetleyen yazmamış olmalı; ikisi de yazarın testlerinin tutturduğu şeyi değil, tutturmadığını aradı (aynı gün, sessiz bağlantı, tırnaklı işlenen).
+- Açık depoda güvenlik bulgusunun ayrıntısı onarımdan sonra yazılır: rapor bu yüzden üç onarımın ardından geldi.
+- Onarımlar birbirine dokunuyor (ikisi de üreticide): sıra önce güvenlik, sonra kural oldu; günlük dosyası her birleşmede çakıştı ve elle birleştirildi.
+- Bu ortamda imaj kurulamıyor; `make smoke` ve `make demo-check` için CI koşusu sayıldı ve rapor koşunun adını veriyor.
+
+**Açık kalan:** S1 (maskeleme açıkken akışların herkese kapalı olması) sahibin kararı; seçenekler denenip getirilecek. Bırakılanlar raporun 6. bölümünde, kontrol edilmeyenler 7. bölümünde.
 
 ## 2026-12-22 — Aynı güne düşen aşamalar ve değişmeyen günlük satırı (`fix/flow-same-day`)
 
