@@ -1,0 +1,7 @@
+# Hizmet ve proje işleri: ortak fatura eşit bölünür; her kayıt günlüğe yazıldığı için tekrar sayılmaz.
+preset: hizmet
+title: Hizmet ve proje
+rules:
+  shared: equal
+  re_entry: ignored
+  grace_days: 5

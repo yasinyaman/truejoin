@@ -1,0 +1,110 @@
+# Elle çıkarıldı, data.sql satırlarından ve expected.yaml'daki gün tablolarından; hiçbir koşudan
+# kopyalanmadı. Her kayıt: ayar, değer, dünya, (varsa) dünyaya eklenen/değişen satır ve
+# varsayılandan FARKLI çıkması gereken sayılar: "sayı.neyin.ne zaman" -> {ad: yeni değer}.
+# Yazılmayan her sayı varsayılanla aynı kalmalı. 0, o adın artık çıkmaması demek.
+#
+# Tedarik günleri (expected.yaml'ın tablosu), saatler 08:00; P006'nın girişi 05-31 22:30, yerleştirmesi
+# 06-05 22:30. Pencereler: mayıs [04-30 21:00, 05-31 21:00), haziran [05-31 21:00, 06-30 21:00).
+# Müşteri: lead 09:00, günlük satırı 10:00, belgeler yalnız gün. Mayıs [05-01, 06-01), haziran [06-01, 07-01).
+
+entry:
+  last:
+    # Birden çok belgesi olan girişler: P001 teslim 05-12 ve 05-20 (son: 05-20); P002 yerleştirme 05-11
+    # ve 05-13 (son: 05-13); P003 ve P004 teslim 06-16 ve 07-06 (son: 07-06, okuma anından sonra).
+    tedarik:
+      stock.as_of: {produced: 3, delivered: 2}            # P003, P004 henüz teslim edilmedi: üretimde
+      inflow.june: {delivered: 2}                         # P002, P005
+      outflow.june: {produced: 1}                         # yalnız P002
+      transitions.june: {"produced > delivered": 1}
+      amount.amount.as_of: {produced: 2900, delivered: 1800}   # 900+1500+500; 1000+800
+      days.may: {"received > stored": 5, "stored > produced": 13, "produced > delivered": 14}
+      #   received>stored: P002 6, P003 4 -> 5.  stored>produced: P001 14, P002 12 -> 13.  P001 05-06 -> 05-20: 14
+      days.june: {"produced > delivered": 10}             # yalnız P002: 05-25 -> 06-04
+    musteri: {}                                           # hiçbir lead'in bir aşamada iki belgesi yok
+
+backdated:
+  kept:
+    # P008: istek 05-25, giriş 05-29, onay 06-05 (geç girilmiş), yerleştirme 06-12. Düşmezse yolu:
+    # requested > received > approved > stored.
+    tedarik:
+      inflow.june: {approved: 2}                          # P010 ve P008
+      outflow.june: {approved: 3}                         # P005, P006 ve P008
+      transitions.june: {"received > stored": 3, "received > approved": 1, "approved > stored": 1}
+      days.june: {"received > stored": 5, "received > approved": 7, "approved > stored": 7}
+      #   received>stored: P004 5, P006 5, P007 7 -> 5 (P008'in 14'ü çıktı)
+    musteri: {}                                           # geri tarihli giriş yok
+
+re_entry:
+  # Dünyada aynı aşamayı yeniden söyleyen satır yok: müşteri dünyasına bir satır eklenir.
+  # LEAD-08 05-28'den beri açık; 06-20 10:00'da "Open -> Open" diyen bir satır.
+  ignored:
+    musteri:
+      with: "INSERT INTO `tabVersion` VALUES ('v18', 'Opportunity', 'OPP-08', 'Open', 'Open', '2026-06-20 10:00:00')"
+      changes: {}                                         # varsayılan: satır hiçbir sayıyı değiştirmez
+  counted:
+    musteri:
+      with: "INSERT INTO `tabVersion` VALUES ('v18', 'Opportunity', 'OPP-08', 'Open', 'Open', '2026-06-20 10:00:00')"
+      changes:
+        inflow.june: {open: 3}                            # 5, 9 ve yeniden 8
+        outflow.june: {open: 5}                           # 5, 7, 9, 12 ve 8
+        transitions.june: {"open > open": 1}
+        days.june: {"open > open": 23}                    # 05-28 10:00 -> 06-20 10:00
+    tedarik: {}                                           # günlüğü yok
+
+days:
+  calendar:
+    # Gün farkı: çıkış günü eksi giriş günü, veritabanının saatinde.
+    tedarik:
+      days.june: {"approved > received": 11}              # P006: 05-20 08:00 -> 05-31 22:30 (11,60 idi)
+    musteri:
+      days.may: {"new > open": 5.5, "open > quoted": 7, "quoted > lost": 14}
+      #   new>open: 2,3,4,7,9,14 -> 5,5 (5,54 idi).  open>quoted: L3 8, L4 7, L6 7 -> 7 (6,58 idi).  L4 05-13 -> 05-27 10:00
+      days.june: {"new > open": 6, "open > quoted": 7, "ordered > cancelled": 16}
+      #   L9 6 (6,04 idi).  open>quoted: L5 6, L7 15, L9 7 -> 7 (6,58 idi).  L6 05-25 -> 06-10 10:00 (16,42 idi)
+
+due_day:
+  # Yalnız gün tutan vade, saatli bir girişle karşılaşınca fark eder. Dünyalarda böyle bir çift yok:
+  # tedarikte P002'nin planlanan tarihi 05-07 gece yarısı yapılır (girişi 05-07 08:00).
+  start:
+    tedarik:
+      with: "UPDATE purchase_order SET date_planned = '2026-05-07 00:00:00' WHERE id = 2"
+      changes: {}                                         # varsayılan: 08:00 > 00:00, P002 yine geç
+  end:
+    tedarik:
+      with: "UPDATE purchase_order SET date_planned = '2026-05-07 00:00:00' WHERE id = 2"
+      changes:
+        late.received.may: {late_share: 0.25}             # geç kalan yalnız P004; P002, P003, P008 zamanında
+    musteri: {}                                           # ödemeler yalnız gün, vade gününde ödenen yok
+
+grace_days:
+  "2":
+    tedarik:
+      late.received.may: {late_share: 0.25}               # P002 tam 2 gün (geç değil), P004 3 gün (geç)
+      late.received.june: {late_share: 0}                 # P007 tam 2 gün
+    musteri: {}                                           # LEAD-01 ve 02 beş gün geç
+  "5":
+    tedarik:
+      late.received.may: {late_share: 0}
+      late.received.june: {late_share: 0}
+    musteri:
+      late.paid.may: {late_share: 0}                      # vade 05-15, ödeme 05-20: tam 5 gün
+
+shared:
+  # INV-01 (3000) iki lead'in: satırlarıyla LEAD-01 1000, LEAD-02 2000. İkisi her an aynı aşamada
+  # durduğu için "eşit" bu dünyada hiçbir toplamı değiştirmez; bölmeden ise ikisine de 3000 yazar.
+  equal:
+    musteri: {}
+    tedarik: {}                                           # ölçü izlenen nesnenin kendisinde: bölünen yok
+  undivided:
+    musteri:
+      amount.billed.june_start: {paid: 6000}              # 3000 + 3000
+      amount.billed.as_of: {paid: 7500}                   # 3000 + 3000 + 1500 (expected.yaml'ın tuzağı)
+    tedarik: {}
+  # "Eşit"i görmek için iki lead ayrılır: LEAD-02'nin fırsatı 06-25'te kaybedildi diye bir satır.
+  # Bu satır varsayılan sayıları da değiştirir; o yüzden üç değer için de as_of'taki `billed` tam yazılı.
+  apart:
+    with: "INSERT INTO `tabVersion` VALUES ('v19', 'Opportunity', 'OPP-02', 'Converted', 'Lost', '2026-06-25 10:00:00')"
+    billed_as_of:
+      by_line:   {invoiced: 900, paid: 2500, lost: 2000}  # paid: L1 1000 + L3 1500
+      equal:     {invoiced: 900, paid: 3000, lost: 1500}  # paid: L1 1500 + L3 1500
+      undivided: {invoiced: 900, paid: 4500, lost: 3000}  # paid: L1 3000 + L3 1500
