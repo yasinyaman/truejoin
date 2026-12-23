@@ -767,6 +767,43 @@ Yapımın gösterdikleri:
 
 Denenmedi: gerçek MySQL, SQL Server ve Oracle (üçünün metni DuckDB'de okundu); saat dilimi taşıyan kolonlar; bir aşamada çok belgesi olan büyük veride `entry: last`'in süresi.
 
+#### Ön ayarlar, denetim eşikleri, kaynak (A1T.2 denemesi, 2026-12-23)
+
+Beklenenler ve uydurma ön ayar dosyaları denemeden önce işlendi (`2a05f46`: `spike/presets/THRESHOLDS.md`, `hand.yaml`, `packaged/`, `firm/`). Deneme (`spike/presets/trial.py`, çıktı `evidence/presets-trial.txt`) biçimi küçük bir çözücüyle kurdu; kuralların kapalı kümeleri, akışın çözülmesi, özet ve denetimlerin dedikleri ürünün kendisinden (A1T.1).
+
+| Eşik | Ne | Sonuç |
+|---|---|---|
+| P1 | On tanım: çözülmüş kurallar, her ayarın kaynağı, reddedilenler | tuttu (10'da 10) |
+| P2 | İki klasörün listesi: 5 kullanılabilir, 9 reddedilen dosya nedeniyle, alt klasöre bakılmıyor | tuttu |
+| P3 | Özet: ön ayardan gelen ile elle yazılan aynı; ad ve kaynak özete girmiyor; kuralsız tanım bugünkü | tuttu |
+| P4 | Ad olmayan yedi ad (`../acme`, `acme.yaml`, `alt/gizli`, boş, 65 harf, büyük harf, boşluklu) hiçbir dosya açtırmıyor | tuttu |
+| P5 | Denetimlerin dedikleri 19 pay ve eşik çiftinde; geçersiz eşik çiftleri | tuttu |
+| P6 | Tedarikte `approved`: 8 girişin 1'i düşüyor; 0,2'de bilgi, 0,1'de uyarı, durdurma eşiği 0,125'e inince durdurma; öteki 37 sonuç değişmiyor | tuttu |
+
+```mermaid
+flowchart LR
+  V[Varsayılanlar] --> S[Paketteki ön ayar<br/>örn. production]
+  S --> F[Firmanın ön ayarı<br/>extends: production]
+  F --> T[Tanımın rules bloğu]
+  T --> C[Çözülmüş altı kural<br/>+ her birinin kaynağı]
+  C --> O[Onay: kurallar özete girer;<br/>ön ayarın adı ve kaynaklar girmez]
+```
+
+Biçimin kararları, denemenin tuttuğu haliyle:
+
+- Ön ayar dosyası dört anahtar taşır: `preset` (dosya adıyla aynı), `title`, `extends` (tek bir ön ayar), `rules`. Başkası reddedilir.
+- **Firma, paketteki bir adı alamaz**; paketteki ön ayarı `extends` ile temel alır. Bir ad tek bir şeyi söyler.
+- Kaynak, o değeri söyleyen **son** katmandır: tanım ön ayarın söylediğini yinelerse kaynak tanımdır.
+- **Ad yola çevrilmez**: klasörler listelenir, tanımdaki ad bulunan adlarla karşılaştırılır.
+- Bozuk bir dosya ötekileri düşürmez; nedeniyle listelenir ve adını veren tanım o nedenle reddedilir.
+- Eşikler: `0 < warn_share ≤ stop_share ≤ 1`; eşiğe eşit pay eşiği geçmiş sayılır (bugünkü davranış).
+
+Denemenin gösterdiği bir kusur (yapımda düzeltilecek): halkadaki ikinci dosyaya "öyle bir ön ayar yok" dendi, çünkü ilki çoktan düşmüştü. İkisine de halkada oldukları söylenmeli.
+
+**Pakete konacak sektör ön ayarlarının içeriği bir denemeyle kanıtlanamaz**: hangi sektörün hangi değeri istediği alan bilgisidir. Üç ön ayar (`production`, `retail`, `services`) "başlangıç noktası" diye konur, belgede öyle anlatılır ve değerleri sahibindedir.
+
+Denenmedi: konsol (A2); imajın salt okunur kökünde firmanın klasörü; eşiklerin konsoldan değişmesi (ayar altyapısı var, bu ayarlar yok); çalışırken klasöre dosya eklenmesi.
+
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
 ## 6. Gereklilikler (varsayımların dışında)
