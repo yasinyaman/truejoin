@@ -1,0 +1,32 @@
+databases:
+  - name: tedarik
+    type: postgresql
+    host: 127.0.0.1
+    port: 5544
+    database: a15probe
+    username: flows
+    password: flows
+    options: {pool_size: 4, ssl: false}
+settings:
+  auto_discover_tables: true
+  enable_raw_query: false
+  auth:
+    enabled: true
+    public_paths: ["/health"]
+    api_keys:
+      - {key: probe-admin-key-000000000001, name: admin, permissions: [read, query, admin]}
+      - {key: probe-reader-key-00000000002, name: reader, permissions: [read]}
+      - key: probe-tenant-key-00000000003
+        name: tenant
+        permissions: [read, query]
+        row_filters: {purchase_order: [{column: partner_id, value: 1}]}
+      - key: probe-other-filter-key-00004
+        name: elsewhere
+        permissions: [read]
+        row_filters: {res_partner: [{column: id, value: 1}]}
+      - {key: probe-query-only-key-0000005, name: queryonly, permissions: [query]}
+  masking: {enabled: false}
+  audit: {enabled: true, file: /tmp/security-a1/logs/audit.jsonl}
+  catalog: {storage_path: /tmp/security-a1/catalogs, auto_cross_reference: false}
+  flows: {storage_path: /tmp/security-a1/data/flows, min_group: 1}
+olap: {temp_directory: /tmp/security-a1/data/tmp, terms: "off"}
