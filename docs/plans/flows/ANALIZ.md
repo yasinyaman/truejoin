@@ -818,6 +818,14 @@ Yapımın gösterdikleri:
 
 Denenmedi: imaj (duman testine bir kontrol eklendi, 34 oldu; sonucu CI gösterir); ayar sayfası tarayıcıda; gerçek bir ConfigMap bağlaması; büyük-küçük harf ayırmayan dosya sistemi.
 
+#### `equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda (A1T faz sonu, 2026-12-23)
+
+**Deneme** (`spike/equal-match/THRESHOLDS.md`, el sayıları `hand.yaml`, çıktı `evidence/equal-match-trial.txt`). İncelemenin bulgusu: ödeme siparişi bir numarayla adlandırıyor ve numarayı üç sipariş taşıyorsa `equal` bölmüyordu, 950'nin 2750'si gösteriliyordu. Aday G1 (adlandırılan farklı kayıtlara eşit böl; yarım boş anahtarlı satırlar tek pay) altı örnekte, dört lehçede ve gerçek PostgreSQL 16'da elle bulunan sayıları verdi. G2 (bölme, yalnız uyar) seçilmedi.
+
+**Yapım** (`50b8242`, kanıt `evidence/equal-match-build.txt`). El sayıları ürünün kendi üreticisinden, dört lehçede ve PostgreSQL 16.16'da çıktı. `by_line` değişmedi: bölünmez, `link_fans` uyarır. `equal` demeyen ya da böyle bir bağı olmayan 412 derlemenin 7.380 cümlesi bayt bayt aynı, hiçbir özet değişmedi; ötekilerin tutarları yeniden onaysız değişir. 50.000 ödeme ve 150.000 siparişte tutar `by_line`'ın 1,09 katı sürüyor (en kötüsü PostgreSQL'de `nobodys`: 2,03 kat).
+
+Açık kalan (`spike/equal-match/not_unique.py`): `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor, iki ayarda da, ve hiçbir denetim söylemiyor. Düzeltmesi denenmedi.
+
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
 ## 6. Gereklilikler (varsayımların dışında)

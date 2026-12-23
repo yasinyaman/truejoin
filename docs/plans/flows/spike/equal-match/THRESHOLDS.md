@@ -84,3 +84,30 @@ yeniden üretilmedi).
 - **Y6.** Kılavuz (`flows.md`), CHANGELOG (onaylı akışların sayıları değişebilir: `equal`
   diyen ve böyle bir bağı olanlar) ve CLAUDE.md yapılanı söyler.
 - **Y7.** Bütün takım, ruff, biçim, mypy, belge derlemesi yeşil.
+
+## Yapım (2026-12-23, `50b8242`, kanıt `evidence/equal-match-build.txt`)
+
+G1 derleyicinin içine yazıldı (`_divided_by`, `_evenly`). Y1–Y7 tuttu.
+
+| Eşik | Ölçülen |
+|---|---|
+| Y1 | Yeni testler eski kodda 28 düştü, 20 geçti; yapımdan sonra 48'i geçti |
+| Y2 | `equal` demeyen ya da böyle bir bağı olmayan 412 derlemenin 7.380 cümlesi `main`'dekiyle bayt bayt aynı; özetlerin hiçbiri değişmedi |
+| Y3 | `equal` `info`, `by_line` `WARN` |
+| Y4 | PostgreSQL 16.16'da beş durum ve iki yollu dört durum |
+| Y5 | Tutar: DuckDB'de 0,58'e 0,64 sn, PostgreSQL'de 3,2'ye 3,5 sn (1,09 kat). `nobodys`: 1,30 ve 2,03 kat |
+| Y6 | Kılavuz, CHANGELOG, CLAUDE.md yazıldı; belge derlemesi `--strict` geçti |
+| Y7 | Takım (`c13f5a2`): 6.701 geçti, 11 atlandı; ruff, biçim, mypy, belge derlemesi yeşil |
+
+Denemenin adayından üç fark; denemenin sayıları üçünde de aynı:
+
+- **Belgenin hangi yollardan ayrıldığı değişmedi.** Aday, iki yollu bir belgede adlandırılan
+  kaydın var olup olmadığına bakıyordu. Yapım, `by_line`'da ve satırlarda olduğu gibi, belgenin bir
+  şey adlandırıp adlandırmadığına bakıyor: hiçbir siparişin taşımadığı numaranın yarısı kimsenindir.
+- **İki kolonu aynı kolonu adlandıran bağ** (`{ref: ref, other: ref}`): aday ikisinden birini
+  düşürüyordu; yapımda ikisi de aranıyor.
+- **Anahtarıyla adlandırılan kayıt bölünmüyor**: tek kayıttır, cümlesi eskisi gibi kaldı.
+
+`through.to` tekil olmayan bir kolonu adlandırınca (`not_unique.py`, beklenen koşudan önce yazıldı)
+şüphe **gerçek** çıktı, `main`'de de var ve burada düzeltilmedi: 900'lük ödeme, tek satır, numarası
+iki siparişte: her sipariş 900 alıyor (`equal` ve `by_line`), `link_fans` "en çok 1" deyip geçiyor.

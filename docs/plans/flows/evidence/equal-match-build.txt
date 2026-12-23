@@ -1,0 +1,134 @@
+# The build of `shared: equal` along a match (candidate G1), 2026-12-23. Branch fix/equal-on-match,
+# over 0fc9b79 (the trial). Tests 0d0e73d, before the code; code 50b8242; guide, changelog and the
+# tests as they stand c13f5a2. Two cores, with other work running on them (load average about 3).
+
+## Failed first (Y1)
+`pytest tests/flows/adapters/test_equal_on_match.py` at 0d0e73d, over the compiler of main:
+28 failed, 20 passed. The stages given, and by hand (the same in the four dialects):
+  got {'opened': '1850.00', 'sent': '900.00'}
+  by hand {'opened': '650.00', 'sent': '300.00'}
+  got {'opened': '950.00', 'sent': '900.00'}
+  by hand {'opened': '350.00', 'sent': '300.00'}
+  got {'opened': '1200.00', 'sent': '1200.00'}
+  by hand {'opened': '600.00', 'sent': '600.00'}
+  got {'opened': '200.00', 'sent': '0.00'}
+  by hand {'opened': '400.00', 'sent': '0.00'}
+  got {'opened': '900.00', 'sent': '300.00'}
+  by hand {'opened': '500.00', 'sent': '100.00'}
+  got {'opened': '1200.00', 'sent': '600.00'}
+  by hand {'opened': '400.00', 'sent': '200.00'}
+  got {'opened': '100.00', 'sent': '100.00'}
+  by hand {'opened': '50.00', 'sent': '50.00'}
+Failed:
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[match_fans-three_orders_of_one_reference-postgres]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[match_fans-three_orders_of_one_reference-mysql]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[match_fans-three_orders_of_one_reference-tsql]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[match_fans-three_orders_of_one_reference-oracle]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[match_fans-one_of_them_does_not_count-postgres]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[match_fans-one_of_them_does_not_count-mysql]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[match_fans-one_of_them_does_not_count-tsql]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[match_fans-one_of_them_does_not_count-oracle]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[two_steps-a_number_of_two_invoices-postgres]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[two_steps-a_number_of_two_invoices-mysql]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[two_steps-a_number_of_two_invoices-tsql]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[two_steps-a_number_of_two_invoices-oracle]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[half_empty_key-four_lines_one_names_an_order-postgres]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[half_empty_key-four_lines_one_names_an_order-mysql]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[half_empty_key-four_lines_one_names_an_order-tsql]
+  test_equal_on_match.py::test_a_document_is_divided_among_the_records_it_leads_to[half_empty_key-four_lines_one_names_an_order-oracle]
+  test_equal_on_match.py::test_a_document_of_two_ways_is_halved_and_each_half_divided[both_lead_somewhere-postgres]
+  test_equal_on_match.py::test_a_document_of_two_ways_is_halved_and_each_half_divided[both_lead_somewhere-mysql]
+  test_equal_on_match.py::test_a_document_of_two_ways_is_halved_and_each_half_divided[both_lead_somewhere-tsql]
+  test_equal_on_match.py::test_a_document_of_two_ways_is_halved_and_each_half_divided[both_lead_somewhere-oracle]
+  test_equal_on_match.py::test_a_document_of_two_ways_is_halved_and_each_half_divided[no_line-postgres]
+  test_equal_on_match.py::test_a_document_of_two_ways_is_halved_and_each_half_divided[no_line-mysql]
+  test_equal_on_match.py::test_a_document_of_two_ways_is_halved_and_each_half_divided[no_line-tsql]
+  test_equal_on_match.py::test_a_document_of_two_ways_is_halved_and_each_half_divided[no_line-oracle]
+  test_equal_on_match.py::test_two_columns_that_name_one_have_both_to_hold[postgres]
+  test_equal_on_match.py::test_two_columns_that_name_one_have_both_to_hold[mysql]
+  test_equal_on_match.py::test_two_columns_that_name_one_have_both_to_hold[tsql]
+  test_equal_on_match.py::test_two_columns_that_name_one_have_both_to_hold[oracle]
+The 20 that passed prove nothing of the change: what the old code gave right already (a reference
+no order carries, two ways where the match leads nowhere, link_fans, a match by the key).
+
+## Two cases the trial did not have
+- A match of two columns that name the same one ({ref: ref, other: ref}): the trial's candidate
+  turned the match round into a mapping and kept one of the two. The build keeps pairs.
+- By which ways a document leaves, where it has two routes: the trial's candidate asked whether the
+  record it names is there; the build asks, as under by_line and as of a line, whether it names one.
+  Of 600 with a line to order 7 and a reference no order carries, 300 is nobody's (not 0).
+The trial's own figures are the same either way. A match by the key of the record it names is not
+divided: it names one record, and its statements stay as they were.
+
+## Y1: the hand figures, by the package's compiler, four dialects: met
+hand.yaml's five cases, `by_line` where it gives it, and what is nobody's; 48 tests pass.
+
+## Y2: statements of main (e5bdc6e) and of 50b8242: met
+`spike/equal-match/statements.py`, 7,608 statements of 424 compiled flows, figures and checks:
+  digests that differ: 0
+  untouched: 412 compiled flows (52 of them say equal), 7380 statements, 0 differ
+  touched: 12 compiled flows (12 of them say equal), 228 statements, 48 differ
+Untouched: every flow of the two worlds and of the tests, with no rules and with each setting; the
+three small flows with such a link or key under by_line; and equal with a match by the key.
+Touched: those three under equal: amount, nobodys and the two counts of undated documents, each in
+four dialects (3 x 4 x 4 = 48). link_fans and routes_reach are the same there too.
+
+## Y3: link_fans: met
+info under equal and warn under by_line, most 3 in both (three_orders_of_one_reference,
+one_of_them_does_not_count). It counts what a document names: a reference two orders carry and no
+payment names is no fan. The docstring of `walked` says that equal divides every link.
+
+## Y4: PostgreSQL 16.16, the real engine: met
+`pytest tests/flows/integration -m integration -k postgresql`: 13 passed, among them
+test_an_equal_division_along_a_match_on_postgresql (the five cases, and the four of two ways).
+
+## Y5: the grown case (spike/equal-match/measure.py), median of 7 in turn: met
+load average before: 3.2 on 2 cores
+DuckDB
+  amount   by_line 0.583 s, equal 0.635 s: 1.09 times, met
+  nobodys  by_line 0.087 s, equal 0.113 s: 1.30 times, met
+  by_line: {'sent': 22500000.0, 'opened': 22500000.0}, 45000000 given, nobody's 0, of 15000000
+  equal: {'sent': 7500000.0, 'opened': 7500000.0}, 15000000 given, nobody's 0, of 15000000
+PostgreSQL 16
+  amount   by_line 3.208 s, equal 3.485 s: 1.09 times, met
+  nobodys  by_line 0.360 s, equal 0.732 s: 2.03 times, met
+  by_line: {'opened': 22500000.0, 'sent': 22500000.0}, 45000000 given, nobody's 0, of 15000000
+  equal: {'opened': 7500000.0, 'sent': 7500000.0}, 15000000 given, nobody's 0, of 15000000
+
+## Y6: flows.md, CHANGELOG.md and CLAUDE.md say it; mkdocs build --strict: met
+
+## Y7: the whole suite and the tools, at c13f5a2: met
+pytest: 6701 passed, 11 skipped, 114 deselected (the integration tests) in 28 min 23 s. ruff check
+and format (702 files), mypy (319 files) and mkdocs build --strict: clean.
+
+## Made blind, one at a time (tests/flows/adapters/test_equal_on_match.py)
+  not divided along a match: 24 failed, 24 passed in 37.21s
+  by_line divided along a match too: 4 failed, 44 passed in 35.24s
+  two columns naming one collapse: 4 failed, 44 passed in 33.84s
+  half-empty keys apart: 4 failed, 44 passed in 27.73s
+  divided when named by its key: 4 failed, 44 passed in 38.09s
+  ways left by asked of the records named: 5 failed, 43 passed in 35.44s
+  link_fans over the reached table: 1 failed, 47 passed in 33.02s
+  WARN under equal: 2 failed, 46 passed in 31.05s
+
+## Not in this build: a through.to that is not unique (spike/equal-match/not_unique.py)
+Real, on main as here (run on both, the same). `right` and `expected` were committed before the run.
+one line, number 7, equal (four dialects agree)
+   right:    opened 450, sent 450; fans 2
+   expected: opened 900, sent 900; fans 1
+   got:      opened 900.00, sent 900.00, 1800.00 of 900; link_fans pass, most 1; nobodys pass
+two lines, numbers 7 and 8, equal (four dialects agree)
+   right:    opened 600, sent 300; fans 3
+   expected: opened 900, sent 450; fans 2
+   got:      opened 900.00, sent 450.00, 1350.00 of 900; link_fans info, most 2; nobodys pass
+one line, number 7, by_line (four dialects agree)
+   right:    at most 900 in all, or a WARN; fans 2
+   expected: opened 900, sent 900; fans 1
+   got:      opened 900.00, sent 900.00, 1800.00 of 900; link_fans pass, most 1; nobodys pass
+two lines, numbers 7 and 8, by_line (four dialects agree)
+   right:    at most 900 in all, or a WARN; fans 3
+   expected: opened 900, sent 450; fans 2
+   got:      opened 900.00, sent 450.00, 1350.00 of 900; link_fans warn, most 2; nobodys pass
+
+## Not run
+MySQL, SQL Server and Oracle themselves (their texts only, read by DuckDB); the image; the demo.
