@@ -457,3 +457,71 @@ class TestCertifying:
     def test_the_short_digest_is_the_start_of_the_long_one(self):
         flow = a_flow()
         assert len(flow.digest) == 12 and flow.definition.startswith(f"sha256:{flow.digest}")
+
+
+class TestPlaces:
+    def test_a_stage_with_no_place_is_one_of_its_own(self):
+        flow = a_flow()
+        assert flow.places == {s: (s,) for s in ("placed", "shipped", "cancelled")}
+        assert not flow.says_places
+        assert flow.stands_in("place") == flow.stands_in("stage") == tuple(flow.places)
+
+    def test_places_are_in_the_order_of_their_first_stages(self):
+        # The second stage alone, and the first and the last together.
+        flow = a_flow({"stages.0.place": "zone", "stages.2.place": "zone"})
+        assert list(flow.places.items()) == [
+            ("zone", ("placed", "cancelled")),
+            ("shipped", ("shipped",)),
+        ]
+        assert flow.says_places and flow.stands_in("place") == ("zone", "shipped")
+        assert flow.stands_in("stage") == ("placed", "shipped", "cancelled")
+
+    @pytest.mark.parametrize(
+        "name", ["Zone", "1st", "the zone", "zone-a", "", "x' OR '1'='1", "şube", "_zone"]
+    )
+    def test_a_place_is_named_as_a_stage_is(self, name):
+        with pytest.raises(ValueError, match=r"stages\.shipped\.place: .* lower-case letters"):
+            a_flow({"stages.1.place": name})
+        with pytest.raises(ValueError, match="stages: .* lower-case letters"):
+            a_flow({"stages.1.id": name, "late": []})
+
+    @pytest.mark.parametrize("name", ["placed", "shipped"])
+    def test_a_place_is_not_called_as_a_stage_is_its_own_too(self, name):
+        with pytest.raises(ValueError, match=rf"stages\.shipped\.place: '{name}' is the id"):
+            a_flow({"stages.1.place": name})
+
+    def test_a_flow_of_today_has_places_too(self):
+        flow = a_flow_of_today({"stages.0.place": "store", "stages.1.place": "store"})
+        assert flow.places == {"store": ("waiting", "packed")}
+
+    def test_a_place_is_in_the_definition(self):
+        flow = certified()
+        said = {**flow.model_dump(by_alias=True)}
+        assert Flow.model_validate(said).status == "certified"
+        said["stages"][0]["place"] = "zone"
+        placed = Flow.model_validate(said)
+        assert placed.status == "draft"
+        again = placed.certify(by="ayse", at=NOW)
+        assert again.status == "certified"
+        digests = {
+            a_flow(changes).definition
+            for changes in (
+                {},
+                {"stages.0.place": "zone"},
+                {"stages.0.place": "area"},
+                {"stages.1.place": "zone"},
+                {"stages.0.place": "zone", "stages.1.place": "zone"},
+            )
+        }
+        assert len(digests) == 5
+
+    def test_a_definition_that_says_no_place_has_the_digest_it_had(self):
+        # Of these two on 676ce17, before a stage could name one.
+        assert (
+            a_flow().definition
+            == "sha256:cb51bacc7b7d1ff60c7eb7edc6d2c40350f961f1aa81609cd15e6182a86aaebe"
+        )
+        assert (
+            a_flow_of_today().definition
+            == "sha256:fe877a57eacf4b2c50173734e5a774d3d48a633dea07de3fdd7c469a71be42d0"
+        )

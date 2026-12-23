@@ -20,6 +20,17 @@ Every figure is read from the same few steps, each a common table expression:
   moments, that is the object's way. An entry into the stage it already stands in is
   none. It leaves a stage when it enters the next.
 
+In the place view the stages are gathered into the definition's places, by one step more.
+What was ``entries`` is ``stage_entries``, and an object's entries into places are read from it:
+
+- ``in_place``: each entry with the place its stage is in. It keeps the stage's own ``step``,
+  so entries of one moment stay in the stages' order wherever a place's stages stand.
+- ``place_turns``, ``entries``: of entries that follow one another in one place the first.
+  A place is entered once, and again when the object has been elsewhere.
+
+``visits`` and what follows are read from those as from the stages'. How late an entry is
+stays a stage's figure: its statement is the stage view's own.
+
 A measure of another object than the followed one is read from its documents:
 
 - ``documents``: each document, on each way it reaches a followed object, with the
@@ -81,6 +92,7 @@ from truejoin.domain.flows.flow import (
     Late,
     Link,
     Stage,
+    View,
 )
 from truejoin.domain.flows.rules import RulesError, said_rules
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
@@ -193,10 +205,15 @@ _TODAY_ONLY = (
 class SqlglotFlowCompiler:
     """Implements :class:`truejoin.ports.flow_sql.FlowSqlCompiler`."""
 
-    def compile(self, flow: Flow, schema: Mapping[str, TableFacts] | None = None) -> CompiledFlow:
-        """Write the figures of ``flow`` as SELECTs in its own dialect."""
+    def compile(
+        self,
+        flow: Flow,
+        schema: Mapping[str, TableFacts] | None = None,
+        by: View = "stage",
+    ) -> CompiledFlow:
+        """Write the figures of ``flow`` as SELECTs in its own dialect, by stage or by place."""
         checked = CheckedFlow.of(flow, schema)
-        writer = FlowWriter(flow, checked)
+        writer = FlowWriter(flow, checked, by)
         today = all(stage.kind == "snapshots" for stage in flow.stages)
         return CompiledFlow(
             queries=dict(writer.of_today() if today else writer.of_moves()),
@@ -310,9 +327,18 @@ class _Lines:
 class FlowWriter:
     """Writes the statements of one checked flow."""
 
-    def __init__(self, flow: Flow, checked: CheckedFlow) -> None:
+    def __init__(self, flow: Flow, checked: CheckedFlow, by: View = "stage") -> None:
         self._flow = flow
         self._checked = checked
+        #: Of a flow that says no place the views are one, letter for letter.
+        self._by_place = by == "place" and flow.says_places
+        if self._by_place:
+            taken = sorted(set(_PLACE_STEPS) & {table.lower() for table in flow.tables})
+            if taken:  # a step stands before a table of its name in what is read after it
+                raise FlowSqlError(
+                    f"the flow cannot be read by place: it reads a table called '{taken[0]}', "
+                    "which is what a step of the place view is called"
+                )
         try:
             # Its values are written into the SQL. A flow that was read holds only what
             # there is; one made without being validated may hold anything.
@@ -329,7 +355,8 @@ class FlowWriter:
     # -- a flow with moments ----------------------------------------------
 
     def of_moves(self) -> Iterator[tuple[tuple[Figure, str | None], FlowQuery]]:
-        entries = self._entries()
+        of_stages = self._entries()
+        entries = self._gathered(of_stages) if self._by_place else of_stages
         visits = [*entries, self._visits()]
         counted = self._parsed("SELECT COUNT(DISTINCT id) FROM entries").where(
             _before("moment", "at")
@@ -393,6 +420,8 @@ class FlowWriter:
             ),
         )
 
+        # A stage's figure in either view: from its own entries.
+        visits = [*of_stages, self._visits()]
         for late in self._flow.late:
             share = self._parsed(_LATE).where(
                 exp.column("stage", table="v").eq(exp.Literal.string(late.stage)),
@@ -442,6 +471,28 @@ class FlowWriter:
             ("stands_at", self._parsed(_STANDS)),
             ("in_turn", self._parsed(_TURNS)),
             ("entries", self._parsed(_ENTRIES)),
+        ]
+
+    def _gathered(self, steps: list[tuple[str, exp.Query]]) -> list[tuple[str, exp.Query]]:
+        """The same steps up to every entry into a place, from those up to every entry."""
+        *before, (_, entries) = steps
+        place = exp.Case(
+            this=exp.column("stage"),
+            ifs=[
+                exp.If(this=exp.Literal.string(stage), true=exp.Literal.string(name))
+                for name, stages in self._flow.places.items()
+                for stage in stages
+            ],
+        )
+        in_place = exp.select("id", "step", exp.alias_(place, "stage"), "moment", "written").from_(
+            "stage_entries"
+        )
+        return [
+            *before,
+            ("stage_entries", entries),
+            ("in_place", in_place),
+            ("place_turns", self._parsed(_PLACE_TURNS)),
+            ("entries", self._parsed(_PLACE_ENTRIES)),
         ]
 
     def _in_order(self) -> exp.Query:
@@ -731,15 +782,23 @@ class FlowWriter:
 
         yield ("counted", None), self._query([], standing(where=[]), ["objects"], [])
         # Each stage on its own: an object two conditions hold for shows in both, and
-        # the stocks then add up to more than what counts.
+        # the stocks then add up to more than what counts. In a place it is once, by
+        # however many of the place's stages it stands there.
+        within = (
+            self._flow.places
+            if self._by_place
+            else {stage.id: (stage.id,) for stage in self._flow.stages}
+        )
         stock = [
-            standing(
-                exp.Literal.string(stage.id),
-                where=holding([self._checked.today[stage.id]], "x"),
-            )
-            for stage in self._flow.stages
+            standing(exp.Literal.string(name), where=[self._any_of(stages)])
+            for name, stages in within.items()
         ]
         yield ("stock", None), self._query([], all_of(stock), ["stage", "objects"], [])
+
+    def _any_of(self, stages: Sequence[str]) -> exp.Expr:
+        """That a record stands in one of ``stages`` now."""
+        holds = holding([self._checked.today[stage] for stage in stages], "x")
+        return holds[0] if len(holds) == 1 else exp.paren(exp.or_(*holds))
 
     # -- a statement -------------------------------------------------------
 
@@ -839,6 +898,16 @@ _TURNS = (
 _ENTRIES = (
     "SELECT id, step, stage, moment, written FROM in_turn "
     "WHERE stood_in IS NULL OR stood_in <> step"
+)
+#: The steps only the place view has.
+_PLACE_STEPS = ("stage_entries", "in_place", "place_turns")
+_PLACE_TURNS = (
+    "SELECT id, step, stage, moment, written, "
+    "LAG(stage) OVER (PARTITION BY id ORDER BY moment, step) AS stood_in FROM in_place"
+)
+_PLACE_ENTRIES = (
+    "SELECT id, step, stage, moment, written FROM place_turns "
+    "WHERE stood_in IS NULL OR stood_in <> stage"
 )
 _VISITS = (
     "SELECT id, stage, moment AS entered, written, "

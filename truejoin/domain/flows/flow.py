@@ -56,6 +56,9 @@ FLOW_FORMAT = "truejoin-flow/0"
 #: today's state is kept).
 StageKind = Literal["milestones", "chain", "history", "snapshots"]
 
+#: What a flow's figures are given by: its stages, or the places they are gathered into.
+View = Literal["stage", "place"]
+
 #: The fields each kind of stage is read from; it takes no others.
 _FIELDS: dict[StageKind, tuple[str, ...]] = {
     "milestones": ("at",),
@@ -163,7 +166,12 @@ class Log(_Strict):
 
 
 class Stage(_Strict):
-    """A place an object can stand in, and where the moment of entering it is read from."""
+    """What an object can stand in, and where the moment of entering it is read from.
+
+    Stages that say the same ``place`` are one in the place view: an object enters it once,
+    with the first of its stages it comes to, and going from one of them to another is no
+    move there. One that says none is a place of its own, called by its id.
+    """
 
     id: str
     object: str
@@ -176,6 +184,7 @@ class Stage(_Strict):
     becomes: str | None = None
     #: ``snapshots``: the condition that holds for an object standing here now.
     where: str | None = None
+    place: str | None = None
     evidence: Vouched = Field(default_factory=Evidence)
 
 
@@ -259,8 +268,7 @@ class Flow(_Strict):
         }
         for place, names in named.items():
             for name in names:
-                if not _NAME.match(name):
-                    raise FlowError(f"{place}: '{name}' must be lower-case letters, digits and _")
+                _named(place, name)
         self._object(self.follows, "follows")
         for name, one in self.objects.items():
             _written(f"objects.{name}.counts", *(condition.expr for condition in one.counts))
@@ -274,6 +282,13 @@ class Flow(_Strict):
             if ids.count(stage.id) > 1:
                 raise FlowError(f"stages: '{stage.id}' is used twice")
             self._check_stage(stage)
+            if stage.place is not None:
+                _named(f"stages.{stage.id}.place", stage.place)
+                if stage.place in ids:
+                    raise FlowError(
+                        f"stages.{stage.id}.place: '{stage.place}' is the id of a stage, and "
+                        "would be read as either"
+                    )
         self._check_kinds()
         self._check_routes()
         for name, measure in self.measures.items():
@@ -428,6 +443,23 @@ class Flow(_Strict):
         )
 
     @property
+    def says_places(self) -> bool:
+        return any(stage.place is not None for stage in self.stages)
+
+    @property
+    def places(self) -> dict[str, tuple[str, ...]]:
+        """Its places in the order of their first stages, each with the stages in it."""
+        found: dict[str, tuple[str, ...]] = {}
+        for stage in self.stages:
+            place = stage.place or stage.id
+            found[place] = (*found.get(place, ()), stage.id)
+        return found
+
+    def stands_in(self, by: View) -> tuple[str, ...]:
+        """What an object stands in, in order: the stages, or the places."""
+        return tuple(self.places) if by == "place" else tuple(stage.id for stage in self.stages)
+
+    @property
     def definition(self) -> str:
         """A digest of what the flow's figures are read from.
 
@@ -436,7 +468,7 @@ class Flow(_Strict):
         outside a quoted value, nor the flow's name, titles, reasons,
         evidence, layout and drill. Of its rules, those that are not the
         default are, so that a flow that sets none has the digest it had
-        before there were any. The preset's name is not: it says where the
+        before there were any; and so are the places its stages say. The preset's name is not: it says where the
         rules came from, and stands in only while they were not looked up.
         """
         canonical: dict[str, Any] = {
@@ -479,6 +511,8 @@ class Flow(_Strict):
             canonical["rules"] = rules
         if self._unlooked:
             canonical["preset"] = self.preset
+        if self.says_places:
+            canonical["places"] = {s.id: s.place for s in self.stages if s.place is not None}
         text = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -557,6 +591,11 @@ class Flow(_Strict):
     def as_draft(self) -> Flow:
         """This flow with no certification: how one from outside is taken in."""
         return self.model_copy(update={"certification": None})
+
+
+def _named(place: str, name: str) -> None:
+    if not _NAME.match(name):
+        raise FlowError(f"{place}: '{name}' must be lower-case letters, digits and _")
 
 
 def _written(place: str, *expressions: str | None) -> None:

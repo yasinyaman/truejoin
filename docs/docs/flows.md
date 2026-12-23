@@ -96,7 +96,9 @@ nothing is said.
 
 **Certify** first says what is about to be certified, before anything is kept: the
 six rules the flow is counted by with [where each came from](#where-a-rule-came-from),
-and which of them differ from those of the certified flow of the same name. A
+the [places](#places-stages-gathered-together) its stages are gathered into when it
+says any, and which of the rules and places differ from those of the certified flow of
+the same name. A
 [preset](#presets) may have changed since `flow check`; the presets are read once
 here, so the rules printed are the ones certified.
 
@@ -425,12 +427,84 @@ default included.
   it brings back what rule 5 is for, one wait counted as several.
 - **Working days** (`days: business`): they need the firm's own calendar.
 
+## Places: stages gathered together
+
+Ten stages are what a definition needs and more than a person wants to look at. A
+stage may say the **place** it is in, and the figures can then be read by place:
+
+```yaml
+stages:
+  - {id: requested, object: order, kind: milestones, at: ordered_at, place: vendor}
+  - {id: approved, object: order, kind: milestones, at: approved_at, place: vendor}
+  - {id: received, object: receipt, kind: chain, at: received_at, place: warehouse}
+  - {id: stored, object: move, kind: chain, at: stored_at, place: warehouse}
+  - {id: delivered, object: delivery, kind: chain, at: sent_at}
+```
+
+The places here are `vendor`, `warehouse` and `delivered`: a stage that says none is a
+place of its own, called by its id. They are in the order of their first stages. A
+place is named as a stage is (lower-case letters, digits and `_`), and not as any
+stage of the flow is.
+
+There is one rule. An object's entries into stages, as the [rules above](#how-an-objects-way-is-counted)
+leave them, are turned into entries into places, and **of entries that follow one
+another in one place only the first is kept**. An order requested on 1 March,
+approved on the 3rd, received on the 9th and stored on the 10th:
+
+| By stage | By place |
+|---|---|
+| `requested` 1 March, `approved` 3 March, `received` 9 March, `stored` 10 March | `vendor` 1 March, `warehouse` 9 March |
+| three moves: 2, 6 and 1 days | one move, `vendor` to `warehouse`: 8 days |
+
+So:
+
+- What stands in a place, and its amount, is what stands in its stages together. What
+  entered and left it is that of its stages less the moves between them.
+- An object that skips a place's first stage is in the place all the same, from the
+  stage it did enter.
+- One that leaves a place and comes back has entered it twice, as a lost lead that is
+  opened again has.
+- The stages of a place need not stand next to each other. Entries of the same moment
+  keep the order of the stages.
+- The days of a move run from entering the one place to entering the next. They are not
+  the days of the stages added up: a median is not.
+- In a flow of today's states a place holds what stands in any of its stages now; an
+  object that two of their conditions hold for is there once.
+
+```text
+GET {api_prefix}/flows/{name}/metrics?from=&to=&by=place
+```
+
+gives the same answer with places where the stages were. `by` is `stage` when it is
+left out, the answer says which it is, and any other word is refused with 422. A flow
+that says no place answers with each stage as its own.
+
+**How late an entry is stays a stage's**: `late` is by stage in both answers, since a
+due date is held against one stage and not against a place.
+
+A [small group](#small-groups) is judged by the place's own number: with the least at
+five, two stages of three orders each are held back and the place of six is given. Who
+may read is the same for both, and the place view reads nothing the
+other does not.
+
+A place is part of the definition a certification is of: name one, or move a stage to
+another, and the flow has to be certified again. A definition that names none has the
+digest it always had, and stays certified. The checks are of stages. `flow check` and
+`flow certify` print the places, and that they are not those of the certified flow of
+the name where so; `flow show` prints them above the file. A flow that says places and
+reads a table called `stage_entries`, `in_place` or `place_turns` is refused: these are
+steps of the statements that read it by place.
+
+The figures by place were held to a case worked out by hand and to both worlds, whose
+stages they have to add up from, on PostgreSQL. The same tests are written for MySQL and
+Oracle.
+
 ## Read the figures
 
 ```text
 GET {api_prefix}/flows                          the certified flows that fit the database
-GET {api_prefix}/flows/{name}                   the definition, its evidence, its rules and their sources
-GET {api_prefix}/flows/{name}/metrics?from=&to= the figures of one window
+GET {api_prefix}/flows/{name}                   the definition, its evidence, its places, its rules and their sources
+GET {api_prefix}/flows/{name}/metrics?from=&to= the figures of one window; with &by=place, by place
 ```
 
 `?database=` names the database; with exactly one configured it may be left
@@ -441,7 +515,7 @@ the window, and says why it has no more.
 
 ```json
 {
-  "name": "orders", "from": "2026-06-01T00:00:00", "to": "2026-07-01T00:00:00", "least": 5,
+  "name": "orders", "from": "2026-06-01T00:00:00", "to": "2026-07-01T00:00:00", "by": "stage", "least": 5,
   "counted": {"value": 212},
   "stock": {"placed": {"value": 31}, "shipped": {"value": null, "below": 5}},
   "...": "inflow, outflow, transitions with their median days, measures, late"
@@ -449,7 +523,7 @@ the window, and says why it has no more.
 ```
 
 `transitions` lists the moves in the definition's order: by the stage a move
-leaves, then by the one it comes to.
+leaves, then by the one it comes to; by place, in the order of the places.
 
 Before each read the tables are compared with what they were when the flow
 was certified. A column it reads that is of another kind answers 409: the

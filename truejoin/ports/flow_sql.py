@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Any, Literal, Protocol
 
 from truejoin.domain.flows.checks import Check
-from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.flow import Flow, View
 from truejoin.ports.dataset_sql import TableFacts
 
 #: What can be asked of a flow, and the columns each answer has:
@@ -39,6 +39,9 @@ from truejoin.ports.dataset_sql import TableFacts
 #:   judged; ``judged``; ``undated``).
 #:
 #: A stage or a move with nothing in it may have no row.
+#:
+#: In the place view the same figures are of the flow's places, under the same columns:
+#: ``stage`` holds a place, and a move is between two of them. ``late`` is of a stage there too.
 Figure = Literal[
     "counted", "stock", "inflow", "outflow", "transitions", "amount", "undated", "days", "late"
 ]  # fmt: skip
@@ -109,15 +112,24 @@ class CompiledFlow:
 
 
 class FlowSqlCompiler(Protocol):
-    def compile(self, flow: Flow, schema: Mapping[str, TableFacts] | None = None) -> CompiledFlow:
-        """Write the figures of ``flow`` as SELECTs in its own dialect.
+    def compile(
+        self,
+        flow: Flow,
+        schema: Mapping[str, TableFacts] | None = None,
+        by: View = "stage",
+    ) -> CompiledFlow:
+        """Write the figures of ``flow`` as SELECTs in its own dialect, in one view.
+
+        Of a flow that says no place the two views are the same statements. What a flow
+        touches is the same in both.
 
         With ``schema`` (table name to facts), every table and column the
         flow names must be in it.
 
         Raises:
             FlowSqlError: For an expression that is more than a scalar over
-                its own table, or a name the schema lacks.
+                its own table, a name the schema lacks, or a table called as a
+                step of the place view is.
         """
         ...
 
