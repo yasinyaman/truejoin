@@ -8,7 +8,9 @@ Whoever may write in the firm's folder is not thereby one who may read what this
 can. A link is followed when it ends in the folder (Kubernetes mounts a ConfigMap as links
 within it); nothing outside is ever looked at, and every other link gets the same words, so
 that none tells whether a path is there. What was judged is what is read: the file is opened
-from the folder down, following no link, and read from what was opened.
+from the folder down, following no link, and read from what was opened. That last takes calls
+Windows has not: there a file swapped for a link after it was judged is followed, and all the
+rest holds.
 
 A file is small and plain (:mod:`~truejoin.adapters.outbound.flows.yaml_text`), and whatever
 else it brings about is its own refusal and takes no other preset down.
@@ -23,7 +25,7 @@ from collections.abc import Callable, Iterator
 from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 from truejoin.adapters.outbound.flows.yaml_text import YamlRefused, read_plain
 from truejoin.domain.flows.presets import (
@@ -44,24 +46,38 @@ _MOST_BYTES = 64 * 1024
 #: How many links one file may stand behind; a loop ends here.
 _MOST_LINKS = 40
 _LEADS_OUT = "cannot be read: it is a link that leads nowhere or outside the folder"
+_NO_FILE = "cannot be read: it is no file"
+
+#: Opens the file some steps below a folder, both judged already, and gives its descriptor.
+Opener = Callable[[Path, tuple[str, ...]], int]
 
 
 class PresetFiles:
     """Implements :class:`truejoin.ports.flow_presets.FlowPresets`.
 
     ``firm`` is a folder that need not be there; none at all when it is empty. ``package``
-    stands in for the package's own folder, for a test.
+    stands in for the package's own folder, for a test, and ``opener`` for what this system
+    opens the firm's files with. The package's are nobody's to swap, and are opened as any.
     """
 
-    def __init__(self, firm: str | Path | None, package: Traversable | None = None) -> None:
+    def __init__(
+        self,
+        firm: str | Path | None,
+        package: Traversable | None = None,
+        opener: Opener | None = None,
+    ) -> None:
         self._firm = Path(firm) if firm else None
         self._package = package
+        self._opener = opener or _OPENER
 
     def found(self) -> Presets:
         read: list[Preset] = []
         refused: list[RefusedFile] = []
         for origin, listed in (("package", self._packaged), ("firm", self._firms)):
             _gather(origin, listed, read, refused)  # type: ignore[arg-type]
+            if origin == "package" and not (read or refused):
+                why = "the folder holds no preset, and the package has some"
+                refused.append(RefusedFile("package", "", why))
         return Presets.gathered(read, refused)
 
     def _packaged(self) -> Iterator[tuple[str, Callable[[], str]]]:
@@ -78,7 +94,7 @@ class PresetFiles:
         except FileNotFoundError:
             return
         for name in names:
-            yield name, lambda name=name: _within(folder, name)  # type: ignore[misc]
+            yield name, lambda name=name: _within(folder, name, self._opener)  # type: ignore[misc]
 
 
 def _gather(
@@ -125,7 +141,7 @@ def _text_of(file: BinaryIO) -> str:
     return raw.decode("utf-8")
 
 
-def _within(folder: Path, name: str) -> str:
+def _within(folder: Path, name: str, opener: Opener) -> str:
     """The text of a file listed in ``folder``.
 
     Raises:
@@ -135,7 +151,7 @@ def _within(folder: Path, name: str) -> str:
     root = folder.resolve()
     place, linked = _followed(root, folder.absolute(), name)
     try:
-        opened = _open_below(root, place.relative_to(root).parts)
+        opened = opener(root, place.relative_to(root).parts)
     except OSError as error:
         became_a_link = error.errno in (errno.ELOOP, errno.ENOTDIR)
         if became_a_link or (linked and error.errno == errno.ENOENT):
@@ -143,7 +159,7 @@ def _within(folder: Path, name: str) -> str:
         raise
     if not stat.S_ISREG(os.fstat(opened).st_mode):
         os.close(opened)
-        raise PresetError("cannot be read: it is no file")
+        raise PresetError(_NO_FILE)
     return _text_of(os.fdopen(opened, "rb"))
 
 
@@ -182,6 +198,28 @@ def _followed(root: Path, spelled: Path, name: str) -> tuple[Path, bool]:
     return at, links > 0
 
 
+def _opener_of(system: Any) -> Opener:
+    """The careful opener where ``system`` (the module ``os``) has all it uses."""
+    flags = ("O_NOFOLLOW", "O_DIRECTORY", "O_NONBLOCK")
+    careful = all(hasattr(system, flag) for flag in flags) and system.open in system.supports_dir_fd
+    return _open_below if careful else _open_plainly
+
+
+def _open_plainly(root: Path, steps: tuple[str, ...]) -> int:
+    """As :func:`_open_below`, with what every system has: a step that has become a link since
+    it was judged is followed.
+
+    Raises:
+        PresetError: It is no file. Asked before it is opened: a pipe would be waited for, and
+            Windows does not open a folder.
+    """
+    place = root.joinpath(*steps)
+    if not stat.S_ISREG(os.lstat(place).st_mode):
+        raise PresetError(_NO_FILE)
+    # Windows reads a file as text, and to the first Ctrl-Z, unless told otherwise.
+    return os.open(place, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+
+
 def _open_below(root: Path, steps: tuple[str, ...]) -> int:
     """A descriptor of the file ``steps`` below ``root``. No step may be a link by now."""
     at = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
@@ -194,6 +232,10 @@ def _open_below(root: Path, steps: tuple[str, ...]) -> int:
             os.close(at)
         at = below
     return at
+
+
+#: Decided once, when this is loaded.
+_OPENER = _opener_of(os)
 
 
 def _kind(error: Exception) -> str:

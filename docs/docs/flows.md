@@ -348,14 +348,16 @@ It exits 0 also when there are such files. Refused is:
   well; aliases and merge keys it may use;
 - a link that does not end in the folder. Whether it leads outside, to nothing or round
   to itself, the same is said of it, so that it does not tell what is outside. One that
-  ends in the folder is followed, which is how Kubernetes mounts a ConfigMap.
+  ends in the folder is followed, which is how Kubernetes mounts a ConfigMap. That a
+  file swapped for a link while it is being read is not followed either takes calls that
+  Linux and macOS have; on a system without them (Windows) the rest holds.
 
 One such file takes no other down, except the presets that rest on it; a definition
 that names it is refused with the same reason, unless it says all six rules itself
 (below). Only files that end in `.yaml` directly in the folder are looked at,
 not those in folders within it.
 
-While the **package's** own folder cannot be read (a broken installation), no preset can
+While the **package's** own folder cannot be read or holds no preset (a broken installation), no preset can
 be used, the firm's included: which names are the package's is then not known.
 `flow presets` says so, and `flow check` and `flow certify` do of a definition that
 names one. The firm's folder unread takes only the firm's presets away.

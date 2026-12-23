@@ -88,6 +88,12 @@ def shown_key(key: object) -> str:
     return shown(shown(key) if isinstance(key, int) else str(key))
 
 
+def quoted(name: str) -> str:
+    """The name a file gives something, in quotes: whole as long as a flow's may be, and as
+    :func:`shown` writes it when it is longer or holds what is not to be printed."""
+    return f"'{name}'" if name.isprintable() and len(name) <= 100 else shown(name)
+
+
 def counted_by(said: Mapping[str, str | int]) -> Rules:
     """What a flow that says ``said`` is counted by."""
     whole: dict[str, Any] = {**DEFAULTS, **said}

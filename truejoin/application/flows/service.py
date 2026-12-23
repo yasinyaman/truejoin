@@ -38,7 +38,7 @@ from truejoin.domain.flows.flow import Flow, FlowError, Layout
 from truejoin.domain.flows.layout import Move, laid_out, placed
 from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import Presets, is_preset_name, no_name, sources_of
-from truejoin.domain.flows.rules import DEFAULTS
+from truejoin.domain.flows.rules import DEFAULTS, quoted
 from truejoin.domain.gateway.table_filter import select_tables
 from truejoin.ports.database import DatabaseGateway, DatabaseGatewayFactory
 from truejoin.ports.flow_presets import FlowPresets
@@ -322,7 +322,7 @@ class Flows:
         )
         if len(served) != len(flow.tables):
             raise FlowMisfitError(
-                f"The flow '{flow.name}' reads a table this server does not serve "
+                f"The flow {quoted(flow.name)} reads a table this server does not serve "
                 "(settings.excluded_tables, or the database's included_tables)"
             )
 
@@ -385,7 +385,7 @@ class Flows:
             )
             if here is None:
                 raise FlowMisfitError(
-                    f"The flow '{flow.name}' reads what is no longer in the database"
+                    f"The flow {quoted(flow.name)} reads what is no longer in the database"
                 )
             moves = await self._moves(await self.statements.of(flow), gateway)
         others = [*self.store.all(), *self.store.altered()]
@@ -425,7 +425,7 @@ class Flows:
         dialect = DIALECT_OF.get(config.type.lower())
         if dialect != flow.dialect:
             raise FlowMisfitError(
-                f"The flow '{flow.name}' is written for {flow.dialect} and the database is "
+                f"The flow {quoted(flow.name)} is written for {flow.dialect} and the database is "
                 f"{config.type}"
             )
         self._refuse_withheld(flow, config)

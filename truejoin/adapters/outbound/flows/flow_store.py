@@ -27,6 +27,7 @@ from typing import Any
 import yaml
 
 from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
+from truejoin.adapters.outbound.flows.yaml_text import read_no_key_twice
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.flows.flow import Flow, Layout
 from truejoin.domain.flows.passed import PassedBy, passed_in
@@ -131,7 +132,7 @@ class FileFlowStore:
 
     def _read(self, path: Path) -> StoredFlow:
         try:
-            content: Any = yaml.safe_load(path.read_text(encoding="utf-8"))
+            content: Any = read_no_key_twice(path.read_text(encoding="utf-8"))
             if not isinstance(content, dict) or content.get("format") != STORED_FORMAT:
                 raise ValueError(f"not a {STORED_FORMAT} file")
             flow = read_flow(

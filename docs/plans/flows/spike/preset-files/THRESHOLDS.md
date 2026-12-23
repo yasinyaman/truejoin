@@ -101,3 +101,13 @@ Yapımda denemeden ayrılan ya da ona eklenen yerler:
   da okunamayan dosyanın yerine, kendi tanımı bugünkü gibi yeniden yazılır.
 - **Altı kuralı yazan tanım, ön ayarı yalnız yokken değil, bozukken de** onaylanır: ondan bir şey
   alınmıyor.
+- **Açma iki yolla.** Dikkatli açma `O_NOFOLLOW`, `O_DIRECTORY`, `O_NONBLOCK` ve `dir_fd` ister;
+  Windows'ta yoklar ve ilk hali orada firmanın her dosyasını reddederdi. Hangisinin kullanılacağına
+  modül yüklenirken bir kez bakılıyor; çağrılar yoksa düz açma: aynı yargı, düz dosya mı diye
+  açmadan önce ve sonra bakma, aynı 64 kB. Eksik kalan yalnız, yargı ile açma arasında dosyanın bağ
+  ile değiştirilmesi. İki yol, değişime bağlı olmayan 14 bozuk dosyada aynı sözü veriyor. Paketin
+  kendi ön ayarları ikisinden de geçmiyor (`importlib.resources` ile açılıyor), ikisinde de
+  kullanılıyor. Windows'un kendisinde koşulmadı.
+- **Paketin klasörü okunuyor ama içinde hiç ön ayar yoksa** o da okunamamış sayılıyor (P5). Üçünden
+  biri ya da ikisi eksikse bu görülmez.
+- **Saklanan akış dosyasında iki kez yazılmış anahtar** da reddediliyor: dosya okunamayan dosyadır.

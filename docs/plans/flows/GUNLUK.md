@@ -44,9 +44,11 @@ Dayandığı deneme `spike/preset-files/` (bulgular P1–P7, eşikler), `evidenc
 - Yarış testinin ilk hali aynı süreçte bir iş parçacığıydı ve 2000 listelemede yalnız 29 değişiklik yapabildi; şimdi ayrı süreç.
 - `test_a_file_its_reader_may_not_open_is_told` okuma hatasını `Path.read_text`'e koyuyordu; dosya artık `os.open` ile açıldığı için hata oraya taşındı, beklenen sonuç aynı.
 
+**`main` ile birleştikten sonra eklendi:** ilk hal Windows'ta olmayan çağrılara dayanıyordu ve orada firmanın her ön ayarını reddederdi. Artık çağrılar yoksa düz açma kullanılıyor; onda yalnız okuma sırasında dosyanın bağ ile değiştirilmesine karşı koruma yok. Boş paket klasörü P5'e girdi; saklanan dosyada iki kez yazılmış anahtar ve servis retlerinde ham yazılan akış adı düzeltildi. Yeni testlerin dokuzu önce düştü. Açma yolu ilk yazışta her `PresetFiles` kurulurken seçiliyordu; `os.open`'ı değiştiren iki eski test bunu gösterdi, artık modül yüklenirken seçiliyor.
+
 **Hiçbir sayı değişmedi:** depodaki tanımların özetleri, dört lehçede 1064 sorgunun metni ve bütün ön ayarlar önceki kodla aynı.
 
-**Denenmedi:** gerçek bir 12 karakter çakışması (testte özet kısaltıldı); gerçek ConfigMap; okunamayan paket klasörü (testte yerine geçen kuruldu); Linux dışında bir sistem; imaj.
+**Denenmedi:** gerçek bir 12 karakter çakışması (testte özet kısaltıldı); gerçek ConfigMap; okunamayan paket klasörü (testte yerine geçen kuruldu); Linux dışında bir sistem (Windows yalnız çağrıları silinmiş bir süreçle taklit edildi); imaj.
 
 ## 2026-12-23 — Onaylayan, hangi kurallarla onayladığını görür (`fix/certify-says-its-rules`)
 

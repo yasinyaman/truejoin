@@ -40,7 +40,7 @@ from truejoin.domain.flows.checks import CHECKS, SHARES, Shares, blocking
 from truejoin.domain.flows.flow import Flow
 from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import Presets
-from truejoin.domain.flows.rules import counted_by, shown
+from truejoin.domain.flows.rules import counted_by, quoted
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.access import AccessScope
 from truejoin.domain.governance.audit import AuditEvent
@@ -189,7 +189,7 @@ def _plain(text: str) -> str:
 def _called(flow: Flow) -> str:
     """The name a file gives its flow: as it is, or quoted when it holds what is not to be
     printed as it is."""
-    said = shown(flow.name)
+    said = quoted(flow.name)
     return flow.name if said == f"'{flow.name}'" else said
 
 

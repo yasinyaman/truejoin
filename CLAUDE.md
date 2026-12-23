@@ -470,10 +470,11 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   each check, certify and `flow presets`, and **never on a read**. A folder is listed and names are
   compared: no name becomes a path, no sub-folder is looked into, no link is followed out of the
   folder. A file is read to 64 kB, by a loader that refuses aliases, merge keys and a key written twice
-  (`yaml_text.py`; a definition is refused only the last), once, from the descriptor that was judged;
+  (`yaml_text.py`; a definition and a kept flow are refused only the last), once, from the descriptor that was
+  judged (`_open_below`; `_open_plainly` where a system lacks its calls, Windows: a swap is followed there);
   every link that does not end in the folder gets one sentence. One bad file is told with its reason and
   takes nothing else down, whatever it brings about; a refusal quotes a file only through `shown` and
-  names no path outside. **The package's folder unread, no preset resolves** (whose a name is, is not
+  names no path outside. **The package's folder unread or empty, no preset resolves** (whose a name is, is not
   known). A definition that says all six rules takes nothing from its preset, which may be gone. Where each rule came from
   (`default`, `preset <name>`, `definition`) is kept beside the flow (`StoredFlow.rules_from`), not in
   it: a definition cannot claim it, and it is no part of the digest. Not kept (`sources` of None) is
