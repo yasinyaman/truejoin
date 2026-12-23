@@ -1,0 +1,20 @@
+# Elle: tek tablo, dört tarihli aşama (a, b, c, d), üç yer. Koşudan önce yazıldı (2026-12-23).
+# Saatler 10:00: aynı güne düşme kurallarının dışında kalsın diye.
+places: {P: [a], Q: [b, c], R: [d]}
+at: "2026-04-01 00:00:00"
+window: {from: "2026-03-01 00:00:00", to: "2026-04-01 00:00:00"}
+orders:  # id, a, b, c, d (gün; ay.gün), boş = yok
+  - {id: 1, a: "03-01", b: "03-03", c: "03-05", d: "03-09"}   # P, Q (b sonra c: Q bir kez), R
+  - {id: 2, a: "03-02", b: null,    c: "03-06", d: null}      # Q'ya ilk aşamasını atlayarak girer
+  - {id: 3, a: "03-04", b: "03-10", c: null,    d: null}
+  - {id: 4, a: "03-05", b: null,    c: null,    d: null}
+  - {id: 5, a: "02-10", b: "02-12", c: "02-20", d: "03-02"}   # Q'ya pencereden önce girdi
+  - {id: 6, a: "03-08", b: null,    c: null,    d: "03-20"}   # Q'yu hiç görmez
+expected:
+  counted: 6
+  stock: {P: 1, Q: 2, R: 3}                 # P: 4; Q: 2, 3; R: 1, 5, 6
+  inflow: {P: 5, Q: 3, R: 3}                # P: 1,2,3,4,6; Q: 1,2,3; R: 1,5,6
+  outflow: {P: 4, Q: 2}                     # P: 1,2,3,6; Q: 1,5
+  transitions: {"P > Q": 3, "Q > R": 2, "P > R": 1}
+  days: {"P > Q": 4, "Q > R": 12, "P > R": 12}   # P>Q: 2,4,6; Q>R: 6 (03-03..03-09), 18 (02-12..03-02); P>R: 12
+# A yolu (Q yalnız b ile okunursa) 2 numarayı Q'da görmez: bekleyen P 2, Q 1 olur. Yanlıştır.

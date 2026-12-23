@@ -12,7 +12,7 @@ figures is who may read them.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -32,6 +32,23 @@ def given(value: Decimal | None, about: int, least: int) -> Given:
     return Given(None, below=least) if 0 < about < least else Given(value)
 
 
+def in_order(stages: Sequence[str], moves: Iterable[Move]) -> list[Move]:
+    """``moves`` as the definition orders its ``stages`` (or its places): by the one left, then the one come to.
+
+    A source promises no order for its rows, so theirs is none. A move of a stage the
+    definition does not have goes last, by name, and is not left out.
+    """
+    order = {stage: number for number, stage in enumerate(stages)}
+    last = len(order)
+
+    def place(move: Move) -> tuple[int, int, Move]:
+        if move[0] in order and move[1] in order:
+            return order[move[0]], order[move[1]], move
+        return last, last, move
+
+    return sorted(moves, key=place)
+
+
 @dataclass(frozen=True, slots=True)
 class LateGiven:
     """How late the entries into one stage were."""
@@ -45,7 +62,10 @@ class LateGiven:
 
 @dataclass(frozen=True, slots=True)
 class FlowFigures:
-    """What a flow says of one window, each figure as it is given."""
+    """What a flow says of one window, each figure as it is given.
+
+    What is by stage here is by place in the place view, all but ``late``.
+    """
 
     least: int
     #: The objects that count by the end of the window: about itself, as every count here is.
@@ -55,7 +75,7 @@ class FlowFigures:
     #: By stage, in the window: entries and leavings, so an object that came twice is two.
     inflow: Mapping[str, Given] = field(default_factory=dict)
     outflow: Mapping[str, Given] = field(default_factory=dict)
-    #: By move, in the window.
+    #: By move, in the window; these and their days in the order of :func:`in_order`.
     transitions: Mapping[Move, Given] = field(default_factory=dict)
     #: The median days of each move: about the moves behind it.
     days: Mapping[Move, Given] = field(default_factory=dict)
@@ -64,6 +84,7 @@ class FlowFigures:
     amounts: Mapping[str, Mapping[str, Given]] = field(default_factory=dict)
     #: By measure: its documents that have no date and are in no amount.
     undated: Mapping[str, Given] = field(default_factory=dict)
+    #: By stage in either view.
     late: Mapping[str, LateGiven] = field(default_factory=dict)
     #: Why the figures it does not have cannot be had, where there is a reason.
     without: str = ""

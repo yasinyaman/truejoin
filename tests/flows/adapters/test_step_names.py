@@ -20,6 +20,7 @@ from sqlglot import exp
 
 from bench.discovery.worlds import ENGINE_OF
 from tests.flows.adapters.test_flow_rules import reading, ruled
+from tests.flows.adapters.test_places import PLACES, gathered
 from tests.flows.adapters.test_same_day import RECORDS, Rows
 from tests.flows.adapters.test_sqlglot_flow import DIALECTS, FLOWS, changed
 from tests.flows.domain.test_rules import OTHERWISE
@@ -74,7 +75,7 @@ def written() -> frozenset[str]:
     """Every step in the statements of the worlds and a trial flow, in the four dialects, with
     the rules at their default and with each set otherwise."""
     flows = [load_world(world).flows[name] for world, name in FLOWS]
-    return frozenset(
+    by_stage = frozenset(
         step
         for flow in [*flows, RECORDS]
         for dialect in DIALECTS
@@ -83,6 +84,18 @@ def written() -> frozenset[str]:
         for query in compiler.compile(ruled(flow, dialect, **rules)).queries.values()
         for step in steps_in(query, dialect)
     )
+    # And read by place: the worlds' flows with their stages in places.
+    placed = [gathered(load_world(world).flow, places) for world, places in PLACES.items()]
+    by_place = frozenset(
+        step
+        for flow in placed
+        for dialect in DIALECTS
+        for query in SqlglotFlowCompiler()
+        .compile(ruled(flow, dialect), by="place")
+        .queries.values()
+        for step in steps_in(query, dialect)
+    )
+    return by_stage | by_place
 
 
 def test_the_names_refused_are_those_of_the_statements_and_no_others() -> None:

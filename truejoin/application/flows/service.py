@@ -33,8 +33,8 @@ from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusabl
 from truejoin.application.flows.statements import Statements
 from truejoin.application.settings import DatabaseConfig, Settings
 from truejoin.domain.flows.checks import SHARES, CheckReport, CheckResult, Shares, blocking
-from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given
-from truejoin.domain.flows.flow import Flow, FlowError, Layout
+from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given, in_order
+from truejoin.domain.flows.flow import Flow, FlowError, Layout, View
 from truejoin.domain.flows.layout import Move, laid_out, placed
 from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import Presets, is_preset_name, no_name, sources_of
@@ -172,6 +172,8 @@ class CertifiedFlow:
 class FlowReading:
     stored: StoredFlow
     figures: FlowFigures
+    #: What they are by.
+    by: View = "stage"
 
 
 @dataclass(frozen=True)
@@ -268,11 +270,22 @@ class Flows:
     def ruled_otherwise(self, flow: Flow) -> dict[str, tuple[str | int, str | int]]:
         """The rules of a resolved ``flow`` that are not those of the certified flow of its
         name: each setting with its value here and there. None where nothing is certified."""
-        kept = next((one.flow for one in self.kept() if one.flow.name == flow.name), None)
+        kept = self._certified_as(flow.name)
         if kept is None:
             return {}
         here, there = asdict(flow.counted_by), asdict(kept.counted_by)
         return {name: (here[name], there[name]) for name in here if here[name] != there[name]}
+
+    def gathered_otherwise(self, flow: Flow) -> Flow | None:
+        """The certified flow of ``flow``'s name, where the places the two say are not the
+        same. None where they are, or nothing is certified."""
+        kept = self._certified_as(flow.name)
+        if kept is None or _said_places(kept) == _said_places(flow):
+            return None
+        return kept
+
+    def _certified_as(self, name: str) -> Flow | None:
+        return next((one.flow for one in self.kept() if one.flow.name == name), None)
 
     @property
     def shares(self) -> Shares:
@@ -389,7 +402,7 @@ class Flows:
                 )
             moves = await self._moves(await self.statements.of(flow), gateway)
         others = [*self.store.all(), *self.store.altered()]
-        before = next((s.flow for s in self.kept() if s.flow.name == flow.name), None)
+        before = self._certified_as(flow.name)
         now = datetime.now(UTC)
         certified = _placed(flow, before, moves).certify(
             by=by, at=now, accepted=tuple(r.name for r in checked.report.stops)
@@ -432,6 +445,8 @@ class Flows:
         return config
 
     async def _checked(self, flow: Flow, gateway: DatabaseGateway) -> Checked:
+        if flow.says_places:  # that it can be read by them is known before it is certified
+            await self.statements.of(flow, "place")
         at, config, shares = self.clock(), self.settings.settings.flows, self.shares
         schema = await self._in_time(facts_of(gateway, flow.tables))
         report = await FlowChecker(self.checks).check(
@@ -498,9 +513,9 @@ class Flows:
         except FlowMisfitError:
             return False
 
-    async def _written(self, stored: StoredFlow) -> CompiledFlow:
+    async def _written(self, stored: StoredFlow, by: View = "stage") -> CompiledFlow:
         try:
-            return await self.statements.of(stored.flow)
+            return await self.statements.of(stored.flow, by)
         except FlowSqlError:
             raise FlowMisfitError(
                 f"The SQL of the flow '{stored.flow.name}' cannot be written by this version: "
@@ -560,8 +575,12 @@ class Flows:
         start: datetime,
         end: datetime,
         may_read: MayRead | None = None,
+        by: View = "stage",
     ) -> FlowReading:
         """The figures of one window: what stands where at its end, and what moved in it.
+
+        By the flow's stages or by the places they are gathered into; the share that came
+        late is a stage's in both.
 
         Raises:
             FlowRefusedError: As :meth:`look`; or no window.
@@ -576,10 +595,11 @@ class Flows:
         config = self._for(stored.flow, database)
         async with self._turn(self.slots), self._opened(config) as gateway:
             await self._fit(stored, config, gateway)
-            compiled = await self.statements.of(stored.flow)
+            compiled = await self._written(stored, by)
             ask = _Asking(compiled, gateway, start, end, self.query_seconds)
-            figures = await _figures(stored.flow, ask, self.settings.settings.flows.min_group)
-        return FlowReading(stored, figures)
+            least = self.settings.settings.flows.min_group
+            figures = await _figures(stored.flow, by, ask, least)
+        return FlowReading(stored, figures, by)
 
     @asynccontextmanager
     async def _turn(self, places: asyncio.Semaphore) -> AsyncIterator[None]:
@@ -642,15 +662,19 @@ class _Asking:
         }
 
 
-async def _figures(flow: Flow, ask: _Asking, least: int) -> FlowFigures:
-    """Every figure ``flow`` has, each given or held back by what it is about."""
+async def _figures(flow: Flow, by: View, ask: _Asking, least: int) -> FlowFigures:
+    """Every figure ``flow`` has, each given or held back by what it is about.
+
+    A place's is judged by its own number, whatever its stages' would be.
+    """
+    names = flow.stands_in(by)
 
     def count(number: int | Decimal) -> Given:
         return given(Decimal(number), int(number), least)
 
     def counts(found: Mapping[str, int]) -> dict[str, Given]:
         # A stage with nothing in it has no row.
-        return {stage.id: count(found.get(stage.id, 0)) for stage in flow.stages}
+        return {name: count(found.get(name, 0)) for name in names}
 
     counted = count(await ask.number("counted", "objects"))
     stock = counts(await ask.by_stage("stock"))
@@ -658,22 +682,21 @@ async def _figures(flow: Flow, ask: _Asking, least: int) -> FlowFigures:
         return FlowFigures(least, counted, stock, without=ask.compiled.without)
     inflow = counts(await ask.by_stage("inflow"))
     outflow = counts(await ask.by_stage("outflow"))
-    moves = await ask.by_move("transitions")
+    made = await ask.by_move("transitions")
+    moves = in_order(names, made)
     days = await ask.by_move("days", "days")
     amounts: dict[str, dict[str, Given]] = {}
     undated: dict[str, Given] = {}
-    for name, measure in flow.measures.items():
-        parts = {row["stage"]: row for row in await ask.rows("amount", name)}
-        amounts[name] = {
-            stage.id: given(
-                Decimal(str(parts[stage.id]["amount"])), int(parts[stage.id]["objects"]), least
-            )
-            if stage.id in parts
+    for measure, one in flow.measures.items():
+        parts = {row["stage"]: row for row in await ask.rows("amount", measure)}
+        amounts[measure] = {
+            name: given(Decimal(str(parts[name]["amount"])), int(parts[name]["objects"]), least)
+            if name in parts
             else Given(Decimal(0))
-            for stage in flow.stages
+            for name in names
         }
-        if measure.at:
-            undated[name] = count(await ask.number("undated", "documents", name))
+        if one.at:
+            undated[measure] = count(await ask.number("undated", "documents", measure))
     late: dict[str, LateGiven] = {}
     for rule in flow.late:
         (row,) = await ask.rows("late", rule.stage)
@@ -689,12 +712,17 @@ async def _figures(flow: Flow, ask: _Asking, least: int) -> FlowFigures:
         stock=stock,
         inflow=inflow,
         outflow=outflow,
-        transitions={move: count(made) for move, made in moves.items()},
-        days={move: given(days.get(move), int(made), least) for move, made in moves.items()},
+        transitions={move: count(made[move]) for move in moves},
+        days={move: given(days.get(move), int(made[move]), least) for move in moves},
         amounts=amounts,
         undated=undated,
         late=late,
     )
+
+
+def _said_places(flow: Flow) -> list[tuple[str, tuple[str, ...]]]:
+    """The places it says, in their order; none where every stage is only its own."""
+    return list(flow.places.items()) if flow.says_places else []
 
 
 def _finite(flow: Flow) -> None:

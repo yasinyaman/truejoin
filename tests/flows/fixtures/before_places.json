@@ -1,0 +1,38 @@
+{
+  "supply-chain": {
+    "definition": "sha256:395c3d32777dc6503b12ad07e85b7b20a3163eda18e6049e03ca933316d163a8",
+    "file": "382929c3777dd34ffb13863c581f0d0de8989c050771a4898c6360af02e50b00",
+    "figures.postgres": "fca8fa7705190f7b2e250758e5a0d39ee6ac4a3f13df60ab55e9b20d6821ee17",
+    "checks.postgres": "e07a54740793df1312b076a83d9bcc82df3be2e67d6445cfd6ab79e07434b448",
+    "figures.mysql": "e7c6b9c2fdd78cb1b0312b75e4827c4d57169ee9ebe28065df314b5838512c37",
+    "checks.mysql": "04b52fdc7acb56f52210433f7b69bf3506afed8a4a91161c0db74e213091e34a",
+    "figures.tsql": "016d13fc7890f7a35c1c49c9e38a7675cb682ce9a3a197c08e9818bd2e22565c",
+    "checks.tsql": "1084f594f38b5987d4bda48f0869d953052a7f1013bdd5c367395d153af9d9f0",
+    "figures.oracle": "5822c5d0efb8a44c4c72cb258f655df7079fffd909477bafe6abb1600a0088fe",
+    "checks.oracle": "43dbe53e346c2558160a83e94df01ba1a70f68c3ab28792284cde09369ce8dcc"
+  },
+  "work-orders": {
+    "definition": "sha256:64de9a69d264b8385f672a3cd23db4e35cf8b110a9958d934a5f6643781173cd",
+    "file": "40df3f4bf609ebb253e9c0e5d147dbe7a5e3c789c4aec6bbc61dcec1fa5e3f75",
+    "figures.postgres": "48c79037e536b5ef041d4a570a03dab04d1dbe3ffe0da1b5546dea7116e8f646",
+    "checks.postgres": "07dff6902c20b8dca0f9781621a1a02cc9de6f5a6f4c27d2b79dbc272d9d268d",
+    "figures.mysql": "3633e9dc8bdb22663e5e908c249ce0d821339481da153adec87a3d3bfbc3e4c7",
+    "checks.mysql": "37891ec26d5dcfe80f57c66718ff99bfcc720303370d187a1876116f380e284a",
+    "figures.tsql": "ebcb0d87c70df52db4102e5893085d01848263da35cba3d7bb5eb422f9ffaf64",
+    "checks.tsql": "f390c1a3a974b79b1f3830e2f22ebac03270c97ff3652bf577150ca54d70a3da",
+    "figures.oracle": "d59ef06fb834009919b745b215b6a384efc28e868f14ff1db541fa5a9b77567f",
+    "checks.oracle": "183bb94ec3cd065263b71ea28345f8660a24218a048128210add0877b7bc1cbe"
+  },
+  "lead-to-payment": {
+    "definition": "sha256:6d24e73086c0a2f6326a7837f453e85a674f60e33441de22f15edad3ca01757c",
+    "file": "29e2baf6a491830bc8eeeac5223d127d3934887572f9e05579b0ddf97f13770a",
+    "figures.postgres": "44ef97c1c4a6430b0a52131961b1b04139b11dbe1f88ccf90ff966a8ed48d524",
+    "checks.postgres": "8b576321862fe988d49a7d53ff5b71b6546f9dccb69ff96a6bc1bfb30acac97a",
+    "figures.mysql": "36a51c0663756f3e0b525796b503049721df36f73a1c4cfd8698f2eeaa13b5f6",
+    "checks.mysql": "3e0d99217701a7146c367ee71588f457dc39fd2be9fd8b7d7fb05a1235277ca3",
+    "figures.tsql": "6e07a9d0a804fe1ac5d77b9e4102e777a84cd51a6907ec11549cb2c2bed40ae9",
+    "checks.tsql": "e5f4cf50900a2a798262eb59ec37975095b512c01785103b4e134b7642693780",
+    "figures.oracle": "67344ab795989a0c9201497d86b416a8a99c8c961cbd12e14a79ed3096ffbbfa",
+    "checks.oracle": "aea618245da5acbb580657127de3460039dcaff1056553108f4c2d7bcfc4d159"
+  }
+}

@@ -118,6 +118,16 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   `settings.flows.checks.warn_share` (0.2) and `stop_share` (0.5), held as a pair
   and changed from the console by typing their names; they change no figure and
   no digest.
+  A stage may name the **place** it is in (`place`), and the figures can be read by
+  place: `GET /flows/{name}/metrics?by=place` (`stage` when left out; the answer says
+  which it is, as `by`). An object's entries are turned into entries into places, and
+  of those that follow one another in one place the first is kept: going between a
+  place's stages is no move, and leaving a place and coming back is a new entry. The
+  statements are the stages' own with one step added; what comes late stays a
+  stage's figure. A stage with no place is one of its own, by its id. A place is in the
+  definition's digest; a definition that names none keeps its digest, its file and
+  every statement. `GET /flows/{name}` lists the `places` with their stages, and
+  `flow check`, `flow certify` and `flow show` print them.
   The release smoke certifies a flow in the image, on its read-only root, and
   reads it ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**
@@ -1547,13 +1557,19 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   first served. **Which definitions:** those that name, for an object, a `through` or a
   log, a table called `dated`, `firsts`, `kept`, `logged`, `still_in`, `stands_at`,
   `in_turn`, `entries`, `visits`, `documents`, `dates`, `totals`, `moves`, `timed`,
-  `placed`, `limits`, `deadlines`, `earliest`, `followed`, `parted` or `worth`, in capitals
+  `placed`, `stage_entries`, `in_place`, `place_turns`, `limits`, `deadlines`, `earliest`,
+  `followed`, `parted` or `worth`, in capitals
   or not. All of them are refused, also where the figures happened to be right (a flow of
   today's states, a step that comes last). **What to do:** `truejoin flow check` and
   `certify` name the table; a flow certified before is no longer read (409). Such a table
   cannot be read by a flow: give the data a table of another name and certify the flow on
   that. A view of another name is not enough, since a flow reads only what the database
   lists as a table ([docs/docs/flows.md](docs/docs/flows.md)).
+- **Flows: the moves of `/flows/{name}/metrics` come in the definition's order.**
+  `transitions` was listed as the database happened to return its rows, so two calls
+  over the same data could give the same figures in another order. A move is now placed
+  by the stage it leaves and then by the one it comes to, as the definition orders its
+  stages. No figure, statement or digest changes.
 - **Security: masking turned on from the console did not hold over `truejoin serve
   --transport stdio` or `truejoin pilot`.** Both took their caller's scope from the
   configuration file: with masking on in the console and not in the file, a stdio client
