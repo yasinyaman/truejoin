@@ -45,3 +45,36 @@ ve süreç yeniden başlar.
 E1'i tutmayan aday yapılmaz. E1'i tutanlardan F2, ancak F1'in açılmadığı bir durumda
 **tehlikeli hiçbir ayarı dışarıda bırakmadan** açılabiliyorsa yapılır; yoksa daha yalın olan
 F1 yapılır. Tutmayan eşik tutmadı diye yazılır.
+
+## Sonuç (2026-12-23, `trial.py`, çıktı `evidence/settings-fallback-trial.txt`)
+
+| | E1 | E2 | E3 | E4 | Açıldığı durumlar |
+|---|---|---|---|---|---|
+| F0 | **tutmadı** (D1, D2, D3'te maskeleme kapalı açıldı) | tuttu | hiç reddetmediği için sınanmadı | sınanmadı | D1–D5 |
+| F1 | tuttu | tuttu | tuttu | tuttu | D4, D5 |
+| F2 | tuttu | tuttu | tuttu | tuttu | D4, D5 |
+
+- D2 ve D3 bu fazdan eski tetikleyicilerdir: açık yalnız pay çiftiyle gelmedi, çift ona
+  sıradan bir yol ekledi.
+- F2, F1'in açılmadığı hiçbir durumda açılmadı: üçünde de dışarıda kalacak ayar tehlikeliydi.
+  Karar kuralına göre **F1 yapılır**.
+- D6: depoda gizli bir değer varken başka anahtarla üç aday da `DatabaseStoreKeyError` ile
+  durdu; bugün de açılmıyor. Depoda gizli değer yokken yanlış anahtarın fark edilmediği
+  denenmedi.
+- E5 koşulmadı, okunarak görüldü: adaylar yalnız dosyayı, depoyu ve anahtarı okuyor.
+- İlk koşu (`evidence/settings-fallback-trial-first-run.txt`) D6'da denemenin kendi hatasıyla
+  durdu: konsolun değiştiremediği bir yol (`settings.llm.api_key`) yazılmıştı. D1–D5'in
+  sonuçları iki koşuda aynı.
+
+## Yapımın eşikleri (yapımdan önce, 2026-12-23)
+
+- **Y1.** D1, D2, D3 gerçek uygulamayla (`build_app` ve yaşam döngüsü): sunucu açılmaz, hiçbir
+  istek yanıtlanmaz. Önce başarısız olan test budur.
+- **Y2.** Dosya düzeltilince açılır; maskeli kolon maskeli okunur; konsolun öteki ayarları yerinde.
+- **Y3.** `truejoin config validate`, deposu ve anahtarı olan bir kurulumda D1–D3'te 1 ile çıkar
+  ve ayarları adıyla söyler; D4–D5'te 0.
+- **Y4.** Ayarları yükleyen her komut aynı durumu tek satırla söyler, 1 ile çıkar, döküm basmaz.
+- **Y5.** Çalışırken yeniden kurulum (bir ayar ya da veritabanı değişikliği) bağdaşmazlığa
+  düşerse eski kuşak eski ayarlarıyla hizmete devam eder; istek nedenini alır.
+- **Y6.** Reddin metninde, günlükte ve denetim izinde hiçbir gizli değer yoktur.
+- **Y7.** Bütün takım, ruff, biçim, mypy, belge derlemesi yeşil; kapsam eşiğin altına düşmez.
