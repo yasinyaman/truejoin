@@ -6,7 +6,8 @@ database is still the one it was certified on; then one aggregate for each figur
 source. Nothing is loaded into the analytics store, and nothing here holds it.
 
 Who may ask is not decided here: the figures are of every row, so whoever serves them
-refuses a caller something is withheld from (``http/routes/flows.py``).
+refuses a caller row rules apply to, and says of each flow, by the columns it reads, whether
+the caller may have it (``may_read``; ``http/routes/flows.py``).
 
 A database is looked up by its name at each call. The list changes while the server runs,
 so none of it is kept.
@@ -61,6 +62,8 @@ QUERY_SECONDS = 30.0
 _EVER = (datetime(1900, 1, 1), datetime(2100, 1, 1))
 #: A flow's name is the last part of its address.
 _ADDRESS = re.compile(r"\w[\w .-]{0,99}")
+#: Whether whoever asks may have what is read from these columns, by table.
+MayRead = Callable[[Mapping[str, frozenset[str]]], bool]
 
 
 def is_address(name: str) -> bool:
@@ -82,6 +85,10 @@ class FlowAlteredError(FlowRefusedError):
 
 class FlowMisfitError(FlowRefusedError):
     """The database is not, or is no longer, one the flow was certified on."""
+
+
+class FlowWithheldError(FlowRefusedError):
+    """The flow reads a column that whoever asks may not see. Does not say which."""
 
 
 class FlowWindowError(FlowRefusedError):
@@ -351,6 +358,15 @@ class Flows:
         )
         return Checked(report, at)
 
+    async def reads(self, flow: Flow) -> Mapping[str, frozenset[str]]:
+        """Every column ``flow`` names, by table: those of its conditions, dates, shares and
+        units too. Asks no database.
+
+        Raises:
+            FlowSqlError: Its SQL cannot be written.
+        """
+        return (await self.statements.of(flow)).touched
+
     async def _moves(self, compiled: CompiledFlow, gateway: DatabaseGateway) -> list[Move]:
         """Every move the source has seen; none for a flow of today's states."""
         if ("transitions", None) not in compiled.queries:
@@ -360,8 +376,10 @@ class Flows:
 
     # -- reading -------------------------------------------------------------------
 
-    async def fitting(self, database: str) -> list[Reusable]:
+    async def fitting(self, database: str, may_read: MayRead | None = None) -> list[Reusable]:
         """The certified flows that fit ``database``, exact matches first, then newest.
+
+        With ``may_read``, only those it allows; the source is asked nothing about the rest.
 
         Raises:
             FlowRefusedError: Too busy, or no answer.
@@ -369,6 +387,9 @@ class Flows:
         config = self.database(database)
         dialect = DIALECT_OF.get(config.type.lower())
         kept = await asyncio.to_thread(self.kept)
+        if may_read is not None:
+            here = [stored for stored in kept if stored.flow.dialect == dialect]
+            kept = [stored for stored in here if await self._allowed(stored, may_read)]
         if dialect is None or not kept:
             return []
         async with self._turn(self.looks), self._opened(config) as gateway:
@@ -383,17 +404,43 @@ class Flows:
             == set(select_tables(one.stored.flow.tables, config.included_tables, excluded))
         ]
 
-    async def look(self, name: str, database: str) -> Reusable:
+    async def _allowed(self, stored: StoredFlow, may_read: MayRead) -> bool:
+        """Whether ``may_read`` allows it. Not when what it reads cannot be told."""
+        try:
+            return may_read((await self._written(stored)).touched)
+        except FlowMisfitError:
+            return False
+
+    async def _written(self, stored: StoredFlow) -> CompiledFlow:
+        try:
+            return await self.statements.of(stored.flow)
+        except FlowSqlError:
+            raise FlowMisfitError(
+                f"The SQL of the flow '{stored.flow.name}' cannot be written by this version: "
+                "it has to be looked at and certified again"
+            ) from None
+
+    async def _kept_for(self, name: str, may_read: MayRead | None) -> StoredFlow:
+        """The certified flow called ``name``, judged as it is kept now: what is read after
+        this is this definition, whatever is certified under the name meanwhile."""
+        stored = await asyncio.to_thread(self.kept_as, name)
+        if may_read is not None and not may_read((await self._written(stored)).touched):
+            raise FlowWithheldError(
+                f"The flow '{stored.flow.name}' reads what is masked for this caller"
+            )
+        return stored
+
+    async def look(self, name: str, database: str, may_read: MayRead | None = None) -> Reusable:
         """The certified flow called ``name``, and how it fits ``database``.
 
         A stage its file has no place for is given one among the others, by the
         definition's order alone: the data's moves are asked for when it is certified.
 
         Raises:
-            FlowRefusedError: There is none, its file was changed, or it does not fit;
-                or too busy, or no answer.
+            FlowRefusedError: There is none, its file was changed, ``may_read`` does not
+                allow it, or it does not fit; or too busy, or no answer.
         """
-        stored = await asyncio.to_thread(self.kept_as, name)
+        stored = await self._kept_for(name, may_read)
         config = self._for(stored.flow, database)
         async with self._turn(self.looks), self._opened(config) as gateway:
             found = await self._fit(stored, config, gateway)
@@ -402,13 +449,7 @@ class Flows:
     async def _fit(
         self, stored: StoredFlow, config: DatabaseConfig, gateway: DatabaseGateway
     ) -> Reusable:
-        try:
-            await self.statements.of(stored.flow)
-        except FlowSqlError:
-            raise FlowMisfitError(
-                f"The SQL of the flow '{stored.flow.name}' cannot be written by this version: "
-                "it has to be looked at and certified again"
-            ) from None
+        await self._written(stored)
         here = await self._in_time(
             fingerprint_here(self.statements, self.profiler_for(gateway, config), stored.flow)
         )
@@ -425,19 +466,26 @@ class Flows:
             )
         return Reusable(stored, match)
 
-    async def read(self, name: str, database: str, start: datetime, end: datetime) -> FlowReading:
+    async def read(
+        self,
+        name: str,
+        database: str,
+        start: datetime,
+        end: datetime,
+        may_read: MayRead | None = None,
+    ) -> FlowReading:
         """The figures of one window: what stands where at its end, and what moved in it.
 
         Raises:
             FlowRefusedError: As :meth:`look`; or no window.
         """
+        stored = await self._kept_for(name, may_read)
         if start.tzinfo is not None or end.tzinfo is not None:
             raise FlowWindowError(
                 "A window is on the database's own clock: write its moments without an offset"
             )
         if start >= end:
             raise FlowWindowError("A window's start has to come before its end")
-        stored = await asyncio.to_thread(self.kept_as, name)
         config = self._for(stored.flow, database)
         async with self._turn(self.slots), self._opened(config) as gateway:
             await self._fit(stored, config, gateway)

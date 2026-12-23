@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import getpass
+import logging
 import sys
 from collections.abc import Callable, Coroutine
 from pathlib import Path
@@ -21,6 +22,7 @@ from typing import Any
 
 import click
 
+from truejoin.adapters.inbound.http.olap import masked_caller, masking_policy
 from truejoin.application.container import Container
 from truejoin.application.flows.service import (
     CertifiedFlow,
@@ -31,9 +33,14 @@ from truejoin.application.flows.service import (
 )
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.flows.checks import CHECKS, blocking
+from truejoin.domain.flows.flow import Flow
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
+from truejoin.domain.governance.access import AccessScope
 from truejoin.domain.governance.audit import AuditEvent
+from truejoin.domain.governance.masking import CatalogMasking, semantic_types_of
 from truejoin.ports.flow_store import FlowStoreError
+
+logger = logging.getLogger(__name__)
 
 _MARKS = {"pass": "ok  ", "info": "info", "warn": "WARN", "stop": "STOP"}
 
@@ -100,6 +107,34 @@ def _show(checked: Checked, accepted: frozenset[str] = frozenset()) -> None:
         click.echo(f"  {mark}  {result.name}{about}: {result.message}")
 
 
+async def _say_masked(container: Container, database: str, flow: Flow) -> None:
+    """Say, when it is so, that callers with no role will be refused ``flow``: it reads what
+    the approved catalog, as it is now, has masked for them.
+
+    Not a check: it is about who reads and not about the data, stops nothing, and may be
+    otherwise tomorrow. The server decides again at every read.
+    """
+    config, flows = container.settings.settings.masking, container.flows
+    if flows is None or not masked_caller(config, ()):
+        return
+    try:
+        labels = semantic_types_of(container.repository.load(database))
+    except Exception as error:  # the flow is as it is, whatever became of the catalog
+        logger.warning("Could not load the catalog of %s: %s", database, type(error).__name__)
+        return
+    if not labels:
+        return
+    masking = CatalogMasking(masking_policy(config), labels)
+    nobody = AccessScope(masked=True, masking={database: masking})
+    count = len(nobody.masked_of(database, await flows.reads(flow)))
+    if count:
+        columns = "1 column that is" if count == 1 else f"{count} columns that are"
+        click.echo(
+            f"  note  it reads {columns} masked for a caller with no role: such callers "
+            "will be refused this flow"
+        )
+
+
 @flow.command()
 @_database
 @_file
@@ -112,11 +147,12 @@ def check(ctx: click.Context, database: str, path: Path) -> None:
     """
 
     async def work() -> None:
-        _, flows = _container(ctx)
+        container, flows = _container(ctx)
         asked = flows.read_flow(path.read_text(encoding="utf-8"), str(path))
         checked = await flows.check(asked, database)
         click.echo(f"{path}: {asked.name}, {asked.status}, on {database} ({asked.digest})")
         _show(checked)
+        await _say_masked(container, database, asked)
         stops = checked.report.stops
         if stops:
             click.echo(f"{len(stops)} check(s) say stop.", err=True)
@@ -160,6 +196,7 @@ def certify(
         _record(container, database, done)
         _show(done.checked, accepted)
         kept = done.stored.flow
+        await _say_masked(container, database, kept)
         click.echo(f"Certified by {who}: {kept.name} ({kept.digest})")
         for old in done.replaced:
             click.echo(f"Replaced: {old.flow.name} ({old.flow.digest})")

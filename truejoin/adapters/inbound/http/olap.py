@@ -44,15 +44,19 @@ OLAP_PREFIX = "/olap"
 Guard = Callable[[Request], Awaitable[None]]
 
 
-def masked_types(masking: MaskingConfig, roles: Sequence[str]) -> dict[str, str]:
-    """The semantic types masked for a caller with these roles, with their strategies."""
-    policy = MaskingPolicy(
+def masking_policy(masking: MaskingConfig) -> MaskingPolicy:
+    """The configured rules, as what decides by a caller's roles. Without the hash key."""
+    return MaskingPolicy(
         rules=dict(masking.rules),
         by_role={role: dict(rules) for role, rules in masking.by_role.items()},
         exempt_roles=tuple(masking.exempt_roles),
         enabled=masking.enabled,
     )
-    return policy.for_roles(roles)
+
+
+def masked_types(masking: MaskingConfig, roles: Sequence[str]) -> dict[str, str]:
+    """The semantic types masked for a caller with these roles, with their strategies."""
+    return masking_policy(masking).for_roles(roles)
 
 
 def masked_caller(masking: MaskingConfig, roles: Sequence[str]) -> bool:

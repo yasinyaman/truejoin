@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | bitti; PR açılmadı. İmajın duman testi CI'da koşacak |
 | `fix/flow-same-day` | A1 faz sonu incelemesi: aynı güne düşen aşamalar, değişmeyen günlük satırı (bulgu 1 ve 7) | bitti; PR açılmadı. MySQL testi CI'da koşacak |
 | `fix/allow-list-reread` | A1 faz sonu denetimi: izinli listenin atlatılması kapandı | bitti; PR açılmadı |
 
@@ -17,6 +18,71 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — Maske, yalnız okuduğu kolon maskeli olan akışı kapatır (`fix/flows-under-masking`)
+
+Dayandığı deneme `ANALIZ.md` §5.10 "Maskeleme ve akışlar", `spike/masking/`, `evidence/masking-trial.txt`; kodu alınmadı. R2 yapıldı: maskelenen çağıran, akışın okuduğu kolonlardan biri **onun rolleri için** maskeliyse o akıştan reddedilir, değilse sunulur. Karar her istekte, çalışan sürecin o anki etiketleriyle verilir (`runtime.maskings`; kopya tutulmaz). Satır kuralı olan yine her akıştan reddedilir. Sayı, SQL, tanımın biçimi, özet ve depo aynı.
+
+| Çağıran × akış (gerçek uygulama; liste, bakış, sayılar) | Önce | Sonra |
+|---|---|---|
+| `okur` × `supply-chain` (tutarlı) | 403 | 403, listede de yok |
+| `okur` × ölçüsüz, `work-orders` | 403 | 200 |
+| `finans` × üçü | 403 | 200 |
+| `denetci` (muaf) × üçü | 200 | 200 |
+| maskeleme açık, akışların okumadığı bir kolon etiketli: yönetici ve düz `read` anahtarı (S1) | 403 | 200 |
+| maskelenen çağıran, etiketi olmayan veritabanı | 403 | 403 |
+
+Ham çıktılar: `evidence/masking-build.txt`.
+
+**Sıra:** testler önce yazıldı ve eski kodla koşuldu: `tests/flows/test_masking.py`'nin o günkü 40 testinin 18'i düştü. Geçen 22'si değişiklik hakkında bir şey kanıtlamaz: eski kural da reddettiği için geçen ret testleri, muaf rol, satır kuralları, onaylayana bir şey denmeyen durumlar ve `touched` testi. Sonra yazıldı, kurallar tek tek kör edildi:
+
+| Kör edilen | Düşen (`test_masking.py`, sonda 43 test) |
+|---|---|
+| ret yine çağıran bazlı | 17 |
+| maskeye bakılmıyor | 14 |
+| etiketsiz veritabanında maskelenecek şey yok sayılıyor | 6 |
+| etiketsizlik yalnız akış yargılanırken soruluyor, listenin başında değil | 1 |
+| veritabanlarının eşlemesi açılışta kopyalanıyor | 2 |
+| etiketler de kopyalanıyor | 3 |
+| liste süzülmüyor | 12 |
+| etiketin harf büyüklüğü korunuyor | 4 (biri `domain/test_masking.py`) |
+| akışın harf büyüklüğü korunuyor | 1 (`domain/test_masking.py`) |
+| maske reddi denetim izine yazılmıyor | 1 |
+| satır kuralına bakılmıyor | 2 |
+| yargılandıktan sonra adıyla yeniden bakılıyor | 1 |
+| onaylayana söylenmiyor | 2 |
+
+İlk ikisi 40 testle koşuldu.
+
+"Harf büyüklüğü" ilk körlemede hiçbir testi düşürmedi: testler yalnız etiketi büyük harfle yazıyordu, akışı değil. Akışın adları büyük harfli olan durum (Oracle'ın bildirdiği gibi) eklendi.
+
+**Yazarken bulunanlar:**
+
+- **Yargılanan ile okunan aynı tanım olmalı.** Rota önce "bu akış ne okuyor" deyip sonra adıyla okutsaydı, arada o adla onaylanan başka bir tanımın sayıları yargılanmadan verilirdi. Karar servise işlev olarak veriliyor (`may_read`); servis elindeki tanımı yargılayıp onu okuyor. Testi var.
+- **Ret, pencerenin hatasından önce gelir.** Ters ya da farklı saat dilimli pencere maskelenen çağırana 422 veriyordu.
+- **`touched` gerçekten hepsi mi:** iki dünyanın akışları, listede olmayan bütün kolonlar silinmiş tablolarda koşuldu; bütün sayılar aynı.
+- **Geçişlerin sırası belirsiz.** `transitions` listesi kaynağın döndürdüğü sırada geliyor ve iki okuma arasında değişebiliyor; sayılar aynı. Bu dalda değiştirilmedi.
+
+**Listenin bedeli** (`spike/masking/list_cost.py`, `evidence/masking-list-cost.txt`; DuckDB, akışların yarısı tutarı okuyor):
+
+| Saklanan akış | Muaf: ilk liste; sonrakiler | Maskelenen: ilk liste; sonrakiler | Yalnız yargılama (1; 1000 etiketli tablo) |
+|---|---|---|---|
+| 1 | 182 ms; 39 ms | 483 ms; 21 ms | 0,1; 0,2 ms |
+| 20 | 5,4 sn; 0,60 sn | 5,3 sn; 0,44 sn | 1,6; 3,0 ms |
+| 100 | 25,4 sn; 2,5 sn | 20,4 sn; 2,2 sn | 5,8; 10,6 ms |
+
+Bedel yargılama değil, akışların ilk kez yazılması ve kaynağın kataloğuna bakılması; ikisi de önceden vardı. Maskelenen çağıranın listesi çoğunlukla daha ucuz, çünkü kapalı akış kaynağa sorulmuyor. Yazma iş parçacığında (testi var). 100 akışta ilk listenin 20 saniyeyi geçmesi bu dalın işi değil ama bilinmeli.
+
+**Seçilen varsayılanlar** (sahibin onayına açık):
+
+- Onaylı kataloğu olup hiçbir kolonu etiketlemeyen veritabanı da "etiketsiz" sayılır: maskelenen çağırana kapalı. Tablo rotaları ile `/olap` arasındaki var olan ayrımda `/olap`'ın yolu.
+- Adlar harf büyüklüğüne bakılmadan karşılaştırılır; yalnız harf büyüklüğü farklı iki kolondan biri maskeliyse ikisi de maskeli sayılır (kapalı düşer).
+- Kapalı akış adıyla sorulunca 404 değil 403: var olduğu öğrenilir, hangi kolonun kapattığı öğrenilmez.
+- Onaylayana söylenen, on üç kontrolden biri değil, ayrı bir satır. Kontroller kaynağa sorulan toplamlardır, `--accept` ile kabul edilir ve onaya yazılır; bu ise kimin okuyacağıyla ilgili, bir şeyi durdurmaz ve yarın değişebilir.
+
+**Duman testi:** `payments` maskeli kolon okumuyor (`islemler.islem_id`, `durum`; etiketli tek kolon `musteriler.tc_kimlik`), yönetici artık onu alıyor. Koşulunda `tc_kimlik` okuyan küçük bir akış eklendi (`customers`): yöneticiye kapalı, `dpo`'ya açık. 30 kontrol 33 oldu. İmajla **koşulmadı** (Docker yok). Aynı betik kaynaktan çalışan sunucuya ve PostgreSQL 16'ya karşı koştu: 33'ün 32'si geçti, kalan biri kabın kendisini soruyor (kök olmayan kullanıcı, salt okunur dosya sistemi).
+
+**Denenmedi:** imajın duman testi; gerçek MySQL, SQL Server ve Oracle (kural SQL üretmiyor); dashboards (çağıran bazlı reddi duruyor, ayrı karar); üzerinde etiket olmayan bir görünümden (view) maskeli kolonu okuyan akış: tablo rotalarındaki gibi, görünümün kendi etiketi yoksa maskeli sayılmaz.
 
 ## 2026-12-22 — Aynı güne düşen aşamalar ve değişmeyen günlük satırı (`fix/flow-same-day`)
 

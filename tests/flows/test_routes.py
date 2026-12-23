@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from tests.flows.support import Served, load_world
+from truejoin.adapters.inbound.http.app import olap_maskings
 from truejoin.adapters.inbound.http.auth import AuthManager
 from truejoin.adapters.inbound.http.routes.flows import create_flows_router
 from truejoin.application.settings import ApiKeyConfig, AuthConfig, DatabaseConfig, MaskingConfig
@@ -43,7 +44,12 @@ class Site:
         self.served = Served(folder, *(worlds or ("tedarik",)), **served)
         app = FastAPI()
         app.include_router(
-            create_flows_router(self.served.container, auth and AuthManager(auth), env)
+            create_flows_router(
+                self.served.container,
+                auth and AuthManager(auth),
+                env,
+                olap_maskings(self.served.container),
+            )
         )
         self.client = TestClient(app, raise_server_exceptions=False)
         for world in worlds or ("tedarik",):
@@ -77,7 +83,7 @@ def test_nobody_unknown_and_nobody_without_read_is_answered(site: Site, path: st
 @pytest.mark.parametrize("key", ["k-ruled", "k-elsewhere"])
 def test_a_caller_with_row_rules_is_refused(site: Site, path: str, key: str) -> None:
     refused = site.get(path, key=key)
-    assert refused.status_code == 403 and "row rules or masked columns" in refused.json()["detail"]
+    assert refused.status_code == 403 and "row rules" in refused.json()["detail"]
     # As /olap records what it refuses: who, what they asked for, and nothing of it.
     (event,) = site.served.events()
     assert (event["event"], event["action"], event["status"]) == ("data_access", "read", 403)

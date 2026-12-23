@@ -8,7 +8,7 @@ instead: an :class:`AccessScope` says which rows and which masks apply, and a
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -67,6 +67,35 @@ class AccessScope:
                 f"labels in this process, so its tables cannot be served masked."
             )
         return masking.masks_for(table, self.roles if self.mask_roles is None else self.mask_roles)
+
+    def masked_of(
+        self, source: str, reads: Mapping[str, Collection[str]]
+    ) -> frozenset[tuple[str, str]]:
+        """Which of the columns ``reads`` names, by table, are masked for this caller.
+
+        For a figure over whole tables, which no mask can be put into: what reads one of
+        these is not theirs to see. Names are compared without their case, as row rules
+        are: a label written in another case than the reader's still counts.
+
+        Raises:
+            PolicyError: As :meth:`masks_for`, also when ``reads`` is empty.
+        """
+        if not self.masked:
+            return frozenset()
+        self.masks_for(source, "")  # raises where nothing is known of the source
+        read = {table.casefold() for table in reads}
+        masked: dict[str, set[str]] = {}
+        # A copy: a catalog approved meanwhile changes the labels in place, from a thread.
+        for table in list(self.masking[source].semantic_types):
+            if table.casefold() in read:
+                columns = {column.casefold() for column in self.masks_for(source, table)}
+                masked.setdefault(table.casefold(), set()).update(columns)
+        return frozenset(
+            (table, column)
+            for table, columns in reads.items()
+            for column in columns
+            if column.casefold() in masked.get(table.casefold(), ())
+        )
 
     def under_default_masks(self) -> AccessScope:
         """This caller, masked as someone with no roles is: no exemption, no role's own rule.

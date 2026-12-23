@@ -14,11 +14,14 @@ import yaml
 from sqlglot import exp
 
 from truejoin import __version__
+from truejoin.adapters.inbound.http.olap import masked_caller, masking_policy
 from truejoin.adapters.outbound.catalog_store.file_store import CatalogFileStore
 from truejoin.adapters.outbound.flows.flow_files import read_flow
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
 from truejoin.adapters.outbound.yaml_config import load_config
-from truejoin.application.settings import FlowsConfig, validate_production_config
+from truejoin.application.settings import FlowsConfig, MaskingConfig, validate_production_config
+from truejoin.domain.governance.access import AccessScope
+from truejoin.domain.governance.masking import CatalogMasking, semantic_types_of
 from truejoin.ports.dataset_sql import TableFacts
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -195,21 +198,32 @@ class TestSmokeStack:
         assert api["read_only"] is True and api["cap_drop"] == ["ALL"]
         assert api["environment"]["APP_ENV"] == "production"
 
-    def test_its_flow_reads_the_smoke_database_and_is_mounted_where_the_check_looks(self):
+    def test_its_flows_read_the_smoke_database_and_are_mounted_where_the_check_looks(self):
         schema = {}
         for tree in sqlglot.parse((self.SMOKE / "init.sql").read_text(), dialect="postgres"):
             if isinstance(tree, exp.Create):
                 columns = frozenset(column.name for column in tree.find_all(exp.ColumnDef))
                 schema[tree.find(exp.Table).name] = TableFacts(columns)
-        text = (self.SMOKE / "flows" / "payments.yaml").read_text()
-        flow = read_flow(text)
-        assert flow.status == "draft"
-        assert SqlglotFlowCompiler().compile(flow, schema).queries
+        config = yaml.safe_load((self.SMOKE / "config.yaml").read_text())
+        rules = MaskingConfig(**config["settings"]["masking"])
+        labels = semantic_types_of(CatalogFileStore(self.SMOKE / "catalogs").load("smoke"))
+        # The admin key, which has no role: what the smoke expects of it follows from these.
+        admin = AccessScope(
+            masked=masked_caller(rules, ()),
+            masking={"smoke": CatalogMasking(masking_policy(rules), labels)},
+        )
+        masked = {"payments": set(), "customers": {("musteriler", "tc_kimlik")}}
+        assert {f.stem for f in (self.SMOKE / "flows").glob("*.yaml")} == set(masked)
+        for name, columns in masked.items():
+            flow = read_flow((self.SMOKE / "flows" / f"{name}.yaml").read_text())
+            assert (flow.name, flow.status) == (name, "draft")
+            compiled = SqlglotFlowCompiler().compile(flow, schema)
+            assert compiled.queries and admin.masked_of("smoke", compiled.touched) == columns
+            assert f'certify("{name}")' in (ROOT / "scripts" / "smoke.py").read_text()
         compose = yaml.safe_load((self.SMOKE / "docker-compose.yml").read_text())
         assert "./flows:/app/definitions:ro" in compose["services"]["api"]["volumes"]
-        assert "/app/definitions/payments.yaml" in (ROOT / "scripts" / "smoke.py").read_text()
+        assert 'f"/app/definitions/{name}.yaml"' in (ROOT / "scripts" / "smoke.py").read_text()
         # Kept where the default says, which has to be a place the image may write.
-        config = yaml.safe_load((self.SMOKE / "config.yaml").read_text())
         assert "storage_path" not in config["settings"]["flows"]
         assert FlowsConfig().storage_path == "./data/flows"
         assert "data:/app/data" in compose["services"]["api"]["volumes"]

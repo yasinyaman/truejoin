@@ -100,12 +100,12 @@ make smoke
 ```
 
 builds the image, starts that stack and runs `scripts/smoke.py` against it:
-twenty-nine checks that a tenant reads its own rows over REST, MCP and metrics
+thirty-three checks that a tenant reads its own rows over REST, MCP and metrics
 with the personal column masked and never another tenant's from the cache,
 that joins follow the declared keys, that a wrong join is repaired, that a
-question in words is answered, that a flow is certified and read on the
-read-only root, and that each read left one audit event with no
-SQL in it. It is the release check; run it from a clean checkout.
+question in words is answered, that flows are certified and read on the
+read-only root and one over a masked column is refused whoever it is masked
+for, and that each read left one audit event with no SQL in it. It is the release check; run it from a clean checkout.
 
 For Claude Desktop or another stdio client:
 
