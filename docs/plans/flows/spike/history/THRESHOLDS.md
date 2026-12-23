@@ -30,3 +30,32 @@ Tutmayan eşik tutmadı diye yazılır. Hiçbir yol H2'yi tutmuyorsa pano geçmi
 ## Denenmeyecek
 
 Tutarın ve gecikmenin tek ifadede sekiz kovası; kaynağa yük (başka sorgular koşarken); SQL Server, Oracle, MySQL.
+
+## Sonuç (2026-12-23; `evidence/history-trial.txt`, PostgreSQL 16, iki çekirdek, başka iş koşmazken)
+
+| Yol | İfade | 50.000 kayıt | 200.000 kayıt |
+|---|---|---|---|
+| İlk görüntü (30 gün, bütün sayılar) | 7 | 7,43 sn | 20,91 sn |
+| T | 56 | 52,32 sn | 182,04 sn (tek tur) |
+| Ö | 24 | 24,61 sn | 86,83 sn (tek tur) |
+| Ö+ | 32 | 32,98 sn | 107,72 sn (tek tur) |
+| K | 3 | 4,64 sn | 12,55 sn |
+
+| | Sonuç |
+|---|---|
+| H1 | **tutmadı**: 7,43 sn (eşik 2 sn) |
+| H2 | **hiçbir yol tutmadı**; en yakını K: 4,64 sn ve 12,55 sn (eşik 3 ve 10 sn) |
+| H3 | tuttu: K, T'nin 0,089'u |
+| H4 | tuttu (48 karşılaştırma): K'nın sayıları T'ninkilerle aynı |
+| H5 | tuttu (64 karşılaştırma): iki dünya, dört lehçe |
+
+Eşiklerden sapma: 200.000 kayıtta T, Ö ve Ö+ tek tur ölçüldü, atılan tur olmadan (üç tur bir saatten uzun sürerdi); ilk görüntü ve K yazıldığı gibi ölçüldü. İlk koşu aynı anda koşan testlerle çakıştığı için atıldı ve baştan koşuldu; atılan koşunun 50.000'lik sayıları yakındı (7,25 / 60,23 / 25,88 / 28,54 sn).
+
+Denemenin iki kusuru (koşudan önce düzeltildi): DuckDB'de Oracle'ın tek satırlı tablosu (`DUAL`) yok, deneme onu kendi kurdu; derleyicinin adımları yeniden yazdırılınca Oracle lehçesinde değer yer tutucuları bozuldu, adımlar artık harfi harfine alınıyor.
+
+## Ne anlama geliyor
+
+- **Süreyi kova sayısı değil, ifade sayısı belirliyor.** Her ifade girişleri baştan hesaplar: 50.000 kayıtta ifade başına bir saniye kadar. K sekiz haftayı üç ifadeye indirir ve T'nin on birde biri sürer; yine de eşiğin üstünde.
+- **H1 panonun değil, bugünkü rotanın bulgusudur:** `/metrics` yedi ifade okur ve bu büyüklükte, ifadeler art arda koşunca, 7 saniye sürer. Servisin aynı anda okuması (`READS_AT_ONCE`) ölçülmedi; iki çekirdekli bu makinede kaynak da aynı makinedeydi.
+- Yazıldığı gibi: hiçbir yol H2'yi tutmadığı için pano geçmişi ilk görüntüden sonra doldurur. Geçmişin yolu K'dır (rota: bekleyen, sayılan, giren; sekiz an, üç ifade).
+- **Sıradaki deneme (eşikleri ayrıca, ölçümden önce):** bütün sayıları, adımları paylaşan **tek ifadede** okumak. PostgreSQL birden çok kez okunan adımı bir kez hesaplar; öbür motorlar farklı davranır. Tutarsa hem ilk görüntü hem geçmiş bir ifadenin süresine iner.

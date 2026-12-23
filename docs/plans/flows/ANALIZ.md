@@ -534,6 +534,51 @@ Sayfada olmayan: eşiğin altındaki sayıların gösterimi (en küçük grup 1 
 
 Denenmedi: gerçek boyutta bir akış; ekran okuyucu; Safari ve Firefox; gerçek bir kaynakta haftalık çağrıların süresi.
 
+#### Yerler: aşamaları yere toplayan adım (B yolu; A2.0a, 2026-12-23)
+
+Sahibi panoyu ve B yolunu onayladı. Öneri: bir aşama bir `place` adı taşır; yer görünümünde nesnenin girişleri yere çevrilir ve art arda aynı yere düşenlerin ilki kalır. Beş sayma kuralı bundan sonra aynen uygulanır; derleyiciye eklenen bir adımdır.
+
+```mermaid
+flowchart LR
+  E["entries<br/>(kurallardan sonra kalan girişler)"] --> P["in_place<br/>aşama → yer"]
+  P --> T["place_turns<br/>önceki giriş hangi yerdeydi"]
+  T --> N["entries<br/>yere ilk giriş"]
+  N --> V["visits ve ötesi<br/>(değişmez)"]
+  E -. yer verilmemişse .-> V
+```
+
+Eşikler ve elle sayılar ölçümden önce yazıldı (`spike/places/THRESHOLDS.md`, `hand.yaml`, commit `c8aa34a`); deneme paketin kodunu değiştirmeden adımı koşu için ekledi (`spike/places/trial.py`). Sonuç `evidence/places-trial.txt`:
+
+| | Sonuç |
+|---|---|
+| Yerin bekleyeni, tutarı = aşamalarınınkinin toplamı; geçişler = yerler arası ayrıntılı geçişlerin toplamı; giren ve çıkan, yer içi geçişler düşülünce (iki dünya, her an ve pencere) | tuttu (42 karşılaştırma) |
+| Yerler arası ortanca gün, girişlerden Python'da bağımsız okunanla | aynı |
+| Elle sayılar (bir yerin ilk aşamasını atlayan sipariş dahil), dört lehçe ve gerçek PostgreSQL 16 | aynı |
+| Yer verilmeyince yazılan SQL | bayt bayt aynı |
+| Büyütülmüş durumda süre (50.000 kayıt, PostgreSQL) | 1,07 kat (eşik 1,5) |
+| Dört lehçede aynı sayılar | **yazıldığı gibi tutmadı:** Oracle lehçesinin gün sayısı DuckDB'de tam güne iniyor; aşamaların kendi sayısı da aynı biçimde ayrışıyor (adımdan değil, denemenin DuckDB'sinden). Gerçek Oracle'da denenmedi |
+
+İki şey öğrenildi. **A yolu genel olarak yanlış:** yeri ilk aşamasından okuyan kaba tanım, o aşamayı atlayan siparişi yerde görmez (elle durumda bekleyen P 2, Q 1; doğrusu P 1, Q 2). Panonun önerisi tedarik dünyasında A'nın sayılarıyla çizildi ve orada B ile 17 sayının 17'si aynı, çünkü hiçbir sipariş bir yerin ilk aşamasını atlamıyor. **Yerden çıkıp dönmek** (kayıptan yeniden açılan aday) ayrı bir giriş olarak sayılıyor.
+
+Denenmedi: yalnız bugünü tutan akış; `place` alanının tanımdaki biçimi, özeti ve denetimleri; yerlerin konumu; gerçek SQL Server, Oracle, MySQL.
+
+#### Geçmiş: panonun sekiz haftası (A2.0a, 2026-12-23)
+
+Pano her yerde son sekiz haftanın bekleyenini gösterir. Dört yol ölçüldü (`spike/history/THRESHOLDS.md`, ölçümden önce; `spike/history/trial.py`; `evidence/history-trial.txt`), gerçek PostgreSQL 16'da, büyütülmüş durumda:
+
+| Yol | İfade | 50.000 kayıt | 200.000 kayıt |
+|---|---|---|---|
+| İlk görüntü: son 30 günün bütün sayıları (bugünkü `/metrics`) | 7 | 7,4 sn | 20,9 sn |
+| T: bugünkü rota sekiz kez | 56 | 52,3 sn | 182 sn |
+| Ö: yalnız bekleyen, sayılan, tutar; sekiz an | 24 | 24,6 sn | 86,8 sn |
+| K: sekiz an **bir ifadede** (bekleyen, sayılan, giren) | 3 | 4,6 sn | 12,6 sn |
+
+**Eşikler tutmadı:** ilk görüntü 2 saniyenin (7,4), geçmiş 3 ve 10 saniyenin (en iyisi K: 4,6 ve 12,6) üstünde. Tutanlar: K'nın sayıları T'ninkilerle aynı (48 karşılaştırma) ve dört lehçede iki dünyada bugünkü ifadelerle aynı (64).
+
+Süreyi ifade sayısı belirliyor: her ifade girişleri baştan hesaplıyor, 50.000 kayıtta ifade başına bir saniye kadar. İlk görüntünün 7 saniyesi panonun değil bugünkü rotanın bulgusudur. Geçmiş için K seçildi ve pano onu ilk görüntüden sonra doldurur. Sıradaki deneme, bütün sayıları adımları paylaşan tek ifadede okumaktır; denenmedi.
+
+Ölçülmedi: servisin aynı anda okuması; kaynağın başka bir makinede olması; SQL Server, Oracle, MySQL.
+
 #### Yerleşim ve yeniden tanıma denemesi (A1.4'ten önce, 2026-12-22)
 
 Soru üçtü: aşamalar nereye konur; yeni bir aşama gelince eskiler yerinde kalır mı; bir veritabanı, akışın ondan okuduklarıyla yeniden tanınır mı. `spike/store/hand.yaml` elle çıkarılıp denemeden önce commit edildi (`8d1a566`); `spike/store/trial.py` geçişleri ürünün üreticisinden (iki dünya, DuckDB), akışın okuduklarını üreticinin `touched`'ından, parmak izini dashboards'ın kendi `fingerprint_of`'undan aldı.

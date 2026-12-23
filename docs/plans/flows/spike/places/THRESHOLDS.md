@@ -40,3 +40,33 @@ Eşik değil, raporlanır: A yolunun (yerin ilk aşamasını tutan kaba tanım) 
 ## Denenmeyecek
 
 Yalnız bugünü tutan akış (`snapshots`: yalnız bekleyen vardır, toplamdır); tanımın biçimi ve onayı (`place` alanının özeti, denetimler, konumlar); en küçük grup eşiği (sunucu yerin kendi sayısını yargılar, yeni bir şey yok); gerçek SQL Server, Oracle, MySQL.
+
+## Sonuç (2026-12-23; `evidence/places-trial.txt`, ilk koşu `evidence/places-trial-first-run.txt`)
+
+| | Sonuç |
+|---|---|
+| Y1 | **tuttu** (12 karşılaştırma) |
+| Y2 | **tuttu** (18) |
+| Y3 | **tuttu** (4) |
+| Y4 | **tuttu** (8) |
+| Y5 | **tuttu** (8): geçiş sayıları ve ortanca günler Python'da bağımsız okunanla aynı |
+| Y6 | **tuttu**: dört lehçe ve gerçek PostgreSQL 16, elle sayılarla aynı |
+| Y7 | **yazıldığı gibi tutmadı** (148 karşılaştırmanın 3'ü): Oracle lehçesinin `days` sayısı DuckDB'de tam güne iniyor (14,3 yerine 14). Aşamaların **kendi** `days` sayısı da aynı iki lehçe arasında aynı biçimde ayrışıyor: fark eklenen adımdan değil, DuckDB'nin Oracle'ın `DATE`'ini saatsiz okumasından. Öbür bütün sayılar dört lehçede aynı. Oracle'da yerlerin gün sayısı gerçek Oracle'da denenmedi |
+| Y8 | **tuttu** (16): yer verilmeyince yazılan SQL bayt bayt aynı |
+| Y9 | **tuttu**: 1,07 kat (bir önceki koşuda 1,28); 50.000 kayıtta bütün sayılar aşamalarla 8,0 sn, yerlerle 8,6 sn |
+
+Eşik olmayanlar:
+
+- **A yolu genel olarak yanlış.** `hand.yaml`'da yeri ilk aşamasından okuyan kaba tanım 2 numaralı siparişi Q'da görmüyor: bekleyen P 2, Q 1 (elle: P 1, Q 2). Tedarik dünyasında A ile B'nin 17 sayısının 17'si aynı, çünkü orada hiçbir sipariş bir yerin ilk aşamasını atlamıyor. Panonun önerisi A'nın sayılarıyla çizilmişti; o dünyada doğrular, kural olarak değil.
+- Yerden çıkıp geri dönmek çalışıyor: müşteri dünyasında haziranda `gone > lead` (kayıptan yeniden açılan) bir geçiş.
+
+İlk koşunun iki kusuru (denemenin, önerinin değil): eklenen adıma `placed` adı verilmişti, MySQL'in ortanca adımlarından biri de o adı taşıyor (yapımda adımın adı başka olmalı: `in_place`); ortanca gün, testlerin iki haneye yuvarlayan `ask()`'iyle okunup yuvarlanmamışla karşılaştırılmıştı.
+
+**Bir yan bulgu, eşiklerin dışında:** büyütülmüş durumda bir ifade PostgreSQL'de bir saniyeden uzun sürüyor ve `/metrics` yedi ifade okuyor: bu makinede 8 saniye. A2.0'ın "ilk ölçüler ≤ 2 sn" eşiği 50 aşamalı bir akış içindi, 50.000 kayıt için değil; geçmiş denemesi (`spike/history/`) bunu ayrıca ölçüyor.
+
+## Yapım (A2.1a) için
+
+- Adım `entries`'ten sonra, `visits`'ten önce; adı `in_place` ve `place_turns`. Sıra aşamaların kendi sırası (`step`) ile kalır: yerler tanımda ardışık olmasa da aynı ana düşen girişler doğru sıralanır.
+- `late` aşamanın sayısıdır: yer görünümünde ayrıntılı ifadeyle okunur.
+- Elle sayılar `hand.yaml`; dört lehçede ve iki dünyada bu denemenin karşılaştırmaları test olur.
+- Denenmeyenler yapımda denenir: `snapshots` akışı, tanımın biçimi (`place` özete girer), denetimler, konumlar, gerçek Oracle.

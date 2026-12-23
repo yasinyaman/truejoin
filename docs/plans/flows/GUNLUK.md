@@ -43,7 +43,13 @@ Düğüm, kenar, kart ve lejant, iki örnek dünyada rotaların verdiği gerçek
 
 **Bulunan:** sonda duran yerde ortalamaya göre doluluk bir şey söylemiyor; `/metrics` geçişleri her çağrıda aynı sırayla vermiyor (sayılar aynı); haftalık seri 18 çağrı istiyor; özetle ayrıntıyı bugün yalnız betik birbirine bağlıyor.
 
-**Sahibine sorulan:** çizimin onayı; soyut görünüm için A mı B mi; sondaki yerlerde ortalama çizgisi.
+**Sahibinin kararı (2026-12-23):** pano onaylandı; soyut görünüm B yolu; ortalama çizgisi yalnız bir şeyin çıktığı yerlerde. `TODO.md` A2.0 kapandı, A2.0a (denemeler) ve A2.1a (yapım) eklendi.
+
+**A2.0a denemeleri (aynı gün; eşikler ve elle sayılar ölçümden önce, `c8aa34a` ve `4099054`):**
+
+- **Yerler** (`spike/places/`): eklenen bir adımla yerin sayıları aşamalarınkinin toplamı, ortanca gün bağımsız okunanla aynı, elle sayılar dört lehçede ve gerçek PostgreSQL'de aynı, yer verilmeyince SQL bayt bayt aynı, süre 1,07 kat. Dört lehçe eşiği yazıldığı gibi tutmadı (Oracle'ın gün sayısı DuckDB'de tam güne iniyor; aşamaların kendi sayısı da öyle). A yolunun genel olarak yanlış olduğu görüldü (ilk aşamayı atlayan nesne).
+- **Geçmiş** (`spike/history/`): eşikler tutmadı. İlk görüntü 50.000 kayıtta 7,4 sn (eşik 2); sekiz hafta en iyi yolla (K: bir ifadede sekiz an) 4,6 sn (eşik 3). Süreyi ifade sayısı belirliyor. Sıradaki deneme: bütün sayılar tek ifadede.
+- **Geçişlerin sırası:** `fix/flow-transitions-order`, önce başarısız olan iki testle; sıra tanımın sırası. Haftalık döküm düzeltilmiş kodda iki kez koşuldu: bayt bayt aynı.
 
 ## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
 
