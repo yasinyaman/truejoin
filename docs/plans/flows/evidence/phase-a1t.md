@@ -99,10 +99,10 @@ Tutan (ayrıntı `findings.md`): kapalı kümelerin dışında hiçbir değer SQ
 |---|---|---|---|---|
 | #35 | `equal` bağda böler; yarım anahtarlar tek pay | `spike/equal-match/`, `evidence/equal-match-trial.txt`, `-build.txt` | 6701 geçti | 6/6 |
 | #36 | Konsolun ayarları bağdaşmazsa sunucu açılmaz (G1, W1) | `spike/settings-fallback/`, `evidence/settings-fallback-*.txt` | 6842 geçti, kapsam %95,28 | 6/6 |
-| #37 | Onay kurallarını söyler; `kept` durdurmayı kaldırmaz (ORTA-1, D4) | `spike/certify-rules/`, `evidence/certify-rules-*.txt` | 6705 geçti | birleştirildiği commit'te koşu bitmeden birleşti; sonraki `main` koşusu aşağıda |
+| #37 | Onay kurallarını söyler; `kept` durdurmayı kaldırmaz (ORTA-1, D4) | `spike/certify-rules/`, `evidence/certify-rules-*.txt` | 6705 geçti | 6/6 (koşu birleştirmeden sonra bitti) |
 | #38 | Komutlar birleşik ayarlarla çalışır (G2) | `spike/commands-settings/`, `evidence/commands-settings-*.txt` | 6889 geçti, kapsam %95,34 | 6/6 |
-| #39 | `lines_name_one`: bir satır tek kayıt adlandırır | `spike/line-names-several/`, `evidence/line-names-several-*.txt` | 6837 geçti | birleştirildiği commit'te koşu bitmeden birleşti; sonraki `main` koşusu aşağıda |
-| #40 | Ön ayar dosyaları, saklanan dosyalar, önbellek (3, 5, 6, 7, N1, D1, D2, D3, D5) | `spike/preset-files/`, `evidence/preset-files-*.txt` | 7003 geçti | PR'da |
+| #39 | `lines_name_one`: bir satır tek kayıt adlandırır | `spike/line-names-several/`, `evidence/line-names-several-*.txt` | 6837 geçti | 6/6 (koşu birleştirmeden sonra bitti) |
+| #40 | Ön ayar dosyaları, saklanan dosyalar, önbellek (3, 5, 6, 7, N1, D1, D2, D3, D5) | `spike/preset-files/`, `evidence/preset-files-*.txt` | 7003 geçti | 6/6 (koşu birleştirmeden sonra bitti) |
 
 Her onarımda eşikler ölçümden önce yazıldı ve işlendi; her birinin testi önce başarısız oldu (sırasıyla 28, 148, 2, 16, 42 ve 39 test). Her PR'ı açmadan önce kendi girdimle yeniden koştum (`whole/*-after.txt`).
 
@@ -112,7 +112,7 @@ Onarımlar sırasında kendi yaptığım ve düzelttiğim hatalar:
 - **Windows (#40).** İlk yapım yalnız Linux ve macOS'ta olan çağrıları kullanıyordu; proje işletim sisteminden bağımsız olduğunu söylüyor. Yalın bir açıcıya düşüş eklendi.
 - **Denemelerin kendi hataları** her seferinde ilk koşunun çıktısıyla birlikte kanıt olarak duruyor (`evidence/*-first-run.txt`).
 
-`main`, beş onarımdan sonra (`67510f6`): Actions koşusu `51344153409`.
+`main`, altı onarımdan sonra (`bba3493`): Actions koşusu `51347061801`: 7 işin 7'si başarılı (doküman yayını `51347062004` dahil). 7197 test geçti (3.12 ve 3.13), kapsam %95,39; `bench/tests` 277; entegrasyon 78 geçti, 37 atlandı; duman testi 34 kontrol; demo 12/12.
 
 ## 6. Bırakılanlar
 
