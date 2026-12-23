@@ -80,3 +80,24 @@ testlerine bırakıldı.
   cümleleriyle yargılanmaz; biri ötekinin dosyasının yerine yazılmaz, neden söylenir.
 - **Y7.** Depodaki bütün ön ayarlar ve tanımlar bugünküyle aynı okunur; hiçbir sayı, cümle ve
   özet değişmez. Bütün takım, ruff, biçim, mypy, belge derlemesi yeşil.
+
+## Yapım (2026-12-23, dal `fix/preset-files-hardening`)
+
+Ölçülenler ve Y1–Y7'nin sonucu: `evidence/preset-files-build.txt`. Önerilenin hepsi yapıldı.
+Yapımda denemeden ayrılan ya da ona eklenen yerler:
+
+- **İki kez yazılmış anahtar okunurken aranıyor, değer kurulurken değil.** Denemenin yükleyicisi
+  değer kurulurken bakıyordu; birleştirme anahtarı, birleştirdiği eşlemeyi yerinde değiştirdiği
+  için, başka yere birleştirilmiş bir eşleme sonradan "iki kez yazılmış" sanılabilirdi. Depodaki
+  dokuz tanımın hiçbiri birleştirme anahtarı kullanmadığından R4 bunu göstermezdi.
+- **Bağlar klasörün içinden adım adım izleniyor, dışarıya hiç bakılmıyor.** Yalnız "nerede bitiyor"
+  diye bakmak yetmiyordu: `../yol/../klasör/dosya.yaml` diye yazılmış bir bağ, `yol` varsa
+  izleniyor, yoksa reddediliyordu; P3'ün sızdırdığı bilgi buradan da çıkıyordu.
+- **Dosya klasörden başlayarak, her adımda bağ izlenmeden açılıyor.** Yalnız son adıma bakmak,
+  aradaki bir klasörün bağ ile değiştirilmesini kaçırırdı.
+- **Paketin klasörü listelenemeyince `importlib` "böyle paket yok" diyor** (`OSError` değil);
+  o da "klasör okunamadı" sayılıyor.
+- **Aynı 12 karakterli ikinci tanım, akışın adı aynı olsa da reddediliyor.** Elle değiştirilmiş ya
+  da okunamayan dosyanın yerine, kendi tanımı bugünkü gibi yeniden yazılır.
+- **Altı kuralı yazan tanım, ön ayarı yalnız yokken değil, bozukken de** onaylanır: ondan bir şey
+  alınmıyor.

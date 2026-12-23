@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `fix/preset-files-hardening` | A1T faz sonu incelemesi: bozuk, büyük, bağ olan ve iki kez yazılmış dosyalar (P1–P7) | PR açık |
 | `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | PR açık |
 | `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | `main`'de (PR #33) |
 | `trial/tuning` | A1T.0: ince ayar denemesi (G28) | `main`'de (PR #32); ayar listesi onaylandı (altı ayar) |
@@ -22,6 +23,27 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — Ön ayar dosyaları, tanımlar ve saklanan akışlar sağlamlaştı (`fix/preset-files-hardening`)
+
+Dayandığı deneme `spike/preset-files/` (bulgular P1–P7, eşikler), `evidence/preset-files-today.txt` ve `preset-files-trial.txt`. Kanıt: `evidence/preset-files-build.txt`.
+
+**Ne yapıldı:** ön ayar dosyası en çok 64 kB okunuyor; takma ad, birleştirme anahtarı ve iki kez yazılmış anahtar reddediliyor (tanımda yalnız sonuncusu). Klasörde bitmeyen her bağ aynı cümleyi alıyor; yargılanan ne ise okunan o. Bir dosyanın getirdiği her şey o dosyanın reddi. Paketin klasörü okunamıyorsa hiçbir ön ayar çözülmüyor. Altı kuralı kendi yazan tanım, ön ayarı yokken de onaylanıyor. Derlenmiş cümleler tanımın tam özetiyle tutuluyor; 12 karakteri aynı başka bir tanım saklanan dosyanın yerine geçmiyor.
+
+**Sıra:** önce testler. Eski kodda 49 testin 39'u düştü; geçen onu bugünkü davranışın kaldığını gösterir, değişiklik hakkında bir şey kanıtlamaz. Sonra yapım, sonra 17 körleme.
+
+**Yazarken bulunanlar:**
+
+- Denemenin yükleyicisi, başka bir eşlemeye birleştirilmiş eşlemeyi "iki kez yazılmış" sanabilirdi. Anahtarlara artık değer kurulmadan bakılıyor.
+- Dışarıdan geçip klasöre dönen bağ (`../yol/../klasör/x.yaml`) `yol`un var olup olmadığını söylüyordu. Dışarıya artık hiç bakılmıyor.
+- Paketin klasörü gerçekten listelenemeyince hata `OSError` değil "böyle paket yok" oluyor; eski kod dökümle biterdi.
+- Bir körleme (dışarıya bakmak) ilk testte yakalanmadı: test dışarıya klasör koyuyordu, bağ koymuyordu. Test keskinleştirildi.
+- Yarış testinin ilk hali aynı süreçte bir iş parçacığıydı ve 2000 listelemede yalnız 29 değişiklik yapabildi; şimdi ayrı süreç.
+- `test_a_file_its_reader_may_not_open_is_told` okuma hatasını `Path.read_text`'e koyuyordu; dosya artık `os.open` ile açıldığı için hata oraya taşındı, beklenen sonuç aynı.
+
+**Hiçbir sayı değişmedi:** depodaki tanımların özetleri, dört lehçede 1064 sorgunun metni ve bütün ön ayarlar önceki kodla aynı.
+
+**Denenmedi:** gerçek bir 12 karakter çakışması (testte özet kısaltıldı); gerçek ConfigMap; okunamayan paket klasörü (testte yerine geçen kuruldu); Linux dışında bir sistem; imaj.
 
 ## 2026-12-23 — A1T.2: ön ayarlar, denetim eşikleri, kaynak (`feat/a1t.2-presets`)
 
