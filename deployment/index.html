@@ -1899,11 +1899,11 @@ capabilities, the database password as a mounted file.</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>smoke
 </code></pre></div>
 <p>builds the image, starts that stack and runs <code>scripts/smoke.py</code> against it:
-thirty-three checks that a tenant reads its own rows over REST, MCP and metrics
+thirty-four checks that a tenant reads its own rows over REST, MCP and metrics
 with the personal column masked and never another tenant's from the cache,
 that joins follow the declared keys, that a wrong join is repaired, that a
 question in words is answered, that flows are certified and read on the
-read-only root and one over a masked column is refused whoever it is masked
+read-only root, that the shipped presets are in the image and one over a masked column is refused whoever it is masked
 for, and that each read left one audit event with no SQL in it. It is the release check; run it from a clean checkout.</p>
 <p>For Claude Desktop or another stdio client:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-i<span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/config:/app/config:ro"</span><span class="w"> </span>-e<span class="w"> </span><span class="nv">APP_ENV</span><span class="o">=</span>development<span class="w"> </span><span class="se">\</span>
@@ -2570,6 +2570,11 @@ not match across a restart.</p>
 <td><code>settings.flows.storage_path</code> (<code>/app/data/flows</code> in the image)</td>
 <td>The certified <a href="../flows/">flows</a>, with where their stages are drawn</td>
 <td>Certify them again from their files</td>
+</tr>
+<tr>
+<td><code>settings.flows.presets_path</code> (<code>/app/data/flow-presets</code> in the image)</td>
+<td>The firm's own <a href="../flows/#a-firms-own-presets">presets</a> of counting rules, when it has any. Only read: it may be a read-only mount elsewhere, such as a ConfigMap through the chart's <code>extraVolumes</code></td>
+<td>Certified flows keep their rules; a definition that names one is refused until it is back</td>
 </tr>
 <tr>
 <td><code>/app/data</code></td>

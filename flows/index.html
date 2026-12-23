@@ -548,6 +548,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Check and certify">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-which-share-a-check-says-more" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From which share a check says more
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#masked-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Masked columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -578,6 +606,28 @@
     <span class="md-ellipsis">
       
         Presets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-firms-own-presets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A firm's own presets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-a-rule-came-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a rule came from
       
     </span>
   </a>
@@ -1338,6 +1388,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Check and certify">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-which-share-a-check-says-more" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From which share a check says more
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#masked-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Masked columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1368,6 +1446,28 @@
     <span class="md-ellipsis">
       
         Presets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-firms-own-presets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A firm's own presets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-a-rule-came-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a rule came from
       
     </span>
   </a>
@@ -1483,7 +1583,8 @@ not been measured: it is some ten aggregates over whole tables.</p>
 truejoin<span class="w"> </span>flow<span class="w"> </span>certify<span class="w"> </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>orders.yaml<span class="w"> </span>--by<span class="w"> </span>ayse
 truejoin<span class="w"> </span>flow<span class="w"> </span>certify<span class="w"> </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>orders.yaml<span class="w"> </span>--accept<span class="w"> </span>units<span class="w">    </span><span class="c1"># a stop somebody has looked at</span>
 truejoin<span class="w"> </span>flow<span class="w"> </span>list
-truejoin<span class="w"> </span>flow<span class="w"> </span>show<span class="w"> </span>orders<span class="w">                                     </span><span class="c1"># as a file</span>
+truejoin<span class="w"> </span>flow<span class="w"> </span>show<span class="w"> </span>orders<span class="w">                                     </span><span class="c1"># as a file, and its rules above it</span>
+truejoin<span class="w"> </span>flow<span class="w"> </span>presets<span class="w">                                         </span><span class="c1"># the presets a definition can name</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">truejoin-flow/0</span>
 <span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders</span>
@@ -1512,6 +1613,39 @@ has to see every row a figure is about: what a policy in the database hides from
 it is in no figure.</p>
 <p>The checks read the database's dates by this server's clock, with no offset:
 which time zone a database keeps cannot be said yet.</p>
+<h3 id="from-which-share-a-check-says-more">From which share a check says more<a class="headerlink" href="#from-which-share-a-check-says-more" title="Permanent link">&para;</a></h3>
+<p>Four checks compare a part with a whole: entries that come after a further stage
+(<code>order_holds</code>), what is nobody's, what has no date, and entries that fall on another
+day by the reader's clock. Two settings say from which part on:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>From this part on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>settings.flows.checks.warn_share</code></td>
+<td><code>0.2</code></td>
+<td>the check says <code>WARN</code> instead of <code>info</code></td>
+</tr>
+<tr>
+<td><code>settings.flows.checks.stop_share</code></td>
+<td><code>0.5</code></td>
+<td><code>order_holds</code> says <code>STOP</code>; the others never do</td>
+</tr>
+</tbody>
+</table>
+<p>A part equal to the share has passed it. The two are held as a pair,
+<code>0 &lt; warn_share &lt;= stop_share &lt;= 1</code>; where they are equal, <code>order_holds</code> goes from
+<code>info</code> to <code>STOP</code>. They change what a check says and no figure, so changing them
+makes no draft: a flow certified before stays certified, and the next check or
+certification goes by the new ones, with no restart. The console asks for their
+names to be typed: raised, they let a definition whose stages are in the wrong
+order pass without a word.</p>
+<h3 id="masked-columns">Masked columns<a class="headerlink" href="#masked-columns" title="Permanent link">&para;</a></h3>
 <p>When masking is on and the flow reads a column that is masked for a caller with
 no role, by the database's approved catalog as it is now, both commands say so
 in one line: how many such columns, and that such callers will be refused the
@@ -1674,23 +1808,135 @@ divided evenly among those rows, as if the link had no <code>share</code>.</p>
 <p>A flow read from today's states has no moments, and no setting changes it.</p>
 <h3 id="presets">Presets<a class="headerlink" href="#presets" title="Permanent link">&para;</a></h3>
 <p><code>preset: production</code> starts from a named set of rules; what <code>rules</code> says is
-written over it. The order is: the defaults, the preset, the definition.
-Certifying writes the <strong>resulting</strong> rules, all six, into the kept flow, and
-keeps the preset's name beside them to say where they came from. A preset that
-changes later changes no certified flow; <code>flow check</code> of the definition then
-says which rules are no longer the certified ones.</p>
-<div class="admonition note">
-<p class="admonition-title">No presets yet</p>
-<p>There is no place to keep presets in this version: a definition that names
-one is refused when it is checked or certified. Write the rules instead.</p>
+written over it. Three ship with the package:</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>production</code></td>
+<td><code>entry: last</code>, <code>backdated: kept</code>, <code>grace_days: 2</code></td>
+</tr>
+<tr>
+<td><code>retail</code></td>
+<td><code>due_day: end</code>, <code>days: calendar</code></td>
+</tr>
+<tr>
+<td><code>services</code></td>
+<td><code>shared: equal</code>, <code>grace_days: 5</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Starting points</p>
+<p>These three are guesses at where a firm of that kind might begin. Nothing
+was measured that says a manufacturer allows two days or a consultancy five.
+Check each value against how your firm counts.</p>
 </div>
+<h3 id="a-firms-own-presets">A firm's own presets<a class="headerlink" href="#a-firms-own-presets" title="Permanent link">&para;</a></h3>
+<p>A firm keeps its own as files in <code>settings.flows.presets_path</code>
+(<code>./data/flow-presets</code> by default; no folder means none), one preset in each:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># data/flow-presets/acme.yaml</span>
+<span class="nt">preset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">acme</span><span class="w">                </span><span class="c1"># the file's name</span>
+<span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Acme</span><span class="w">                 </span><span class="c1"># may be left out</span>
+<span class="nt">extends</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">production</span><span class="w">         </span><span class="c1"># one other preset to rest on; may be left out</span>
+<span class="nt">rules</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">grace_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+</code></pre></div>
+<p>A definition with <code>preset: acme</code> and <code>rules: {entry: first}</code> is then counted by:</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Value</th>
+<th>Came from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entry</code></td>
+<td><code>first</code></td>
+<td><code>definition</code></td>
+</tr>
+<tr>
+<td><code>backdated</code></td>
+<td><code>kept</code></td>
+<td><code>preset production</code></td>
+</tr>
+<tr>
+<td><code>days</code></td>
+<td><code>elapsed</code></td>
+<td><code>default</code></td>
+</tr>
+<tr>
+<td><code>due_day</code></td>
+<td><code>start</code></td>
+<td><code>default</code></td>
+</tr>
+<tr>
+<td><code>grace_days</code></td>
+<td><code>3</code></td>
+<td><code>preset acme</code></td>
+</tr>
+<tr>
+<td><code>shared</code></td>
+<td><code>by_line</code></td>
+<td><code>default</code></td>
+</tr>
+</tbody>
+</table>
+<p>The order is: the defaults, the lowest preset of the <code>extends</code> chain and each on
+top of it, the preset that was named, the definition. A rule came from the
+<strong>last</strong> of them that says it, also when it repeats what the one before said.</p>
+<p><code>truejoin flow presets</code> lists the presets that can be used, each with what it
+rests on and the rules it ends with, and the files that give none, each with why.
+It exits 0 also when there are such files. Refused is:</p>
+<ul>
+<li>a file that cannot be read, or says a key other than those four, or a rule or a
+  value there is none of;</li>
+<li>a file whose <code>preset</code> is not its own name. A name is lower-case letters, digits,
+  <code>-</code> and <code>_</code>, starting with a letter, at most 64. <code>Acme.yaml</code> is therefore none, and
+  never stands in for <code>acme</code>;</li>
+<li>a name the package has: a name means one thing. Rest on the packaged preset with
+  <code>extends</code> instead;</li>
+<li><code>extends</code> to a preset that is not there or cannot be used, and presets that rest on
+  one another in a ring;</li>
+<li>a link that leads out of the folder. One that stays in it is followed, which is how
+  Kubernetes mounts a ConfigMap.</li>
+</ul>
+<p>One such file takes no other down; a definition that names it is refused with the
+same reason. Only files that end in <code>.yaml</code> directly in the folder are looked at,
+not those in folders within it.</p>
+<p>The files are read at each check and each certification, so an edited preset is
+what the next <code>flow check</code> goes by, and never to read a figure. Certifying writes the
+<strong>resulting</strong> rules, all six, into the kept flow, with the preset's name and where
+each rule came from beside them. A preset that is changed, broken or removed later
+changes no certified flow and nothing <code>flow show</code> says of it; <code>flow check</code> of the
+definition then says which rules are no longer the certified ones, or why the
+preset cannot be used.</p>
+<h3 id="where-a-rule-came-from">Where a rule came from<a class="headerlink" href="#where-a-rule-came-from" title="Permanent link">&para;</a></h3>
+<p><code>flow check</code> prints the six rules of the draft with their sources, <code>flow show</code>
+those of the certified flow, as comments above its file, and <code>GET /flows/{name}</code>
+gives them as <code>counted_by</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"preset"</span><span class="p">:</span><span class="w"> </span><span class="s2">"acme"</span><span class="p">,</span><span class="w"> </span><span class="nt">"rules"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"entry"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"first"</span><span class="p">,</span><span class="w"> </span><span class="nt">"from"</span><span class="p">:</span><span class="w"> </span><span class="s2">"definition"</span><span class="p">},</span><span class="w"> </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="p">{}}}</span>
+</code></pre></div>
+<p>For a flow certified before sources were kept they are not guessed: <code>flow show</code>
+says <code>not kept</code> and the route gives <code>null</code>, unless the flow says no rule at all,
+which makes each the default. Certify it again to have them. The file <code>flow show</code>
+prints says every rule itself, so a flow certified from it has <code>definition</code> as the
+source of each.</p>
 <h3 id="what-it-changes-in-a-certification">What it changes in a certification<a class="headerlink" href="#what-it-changes-in-a-certification" title="Permanent link">&para;</a></h3>
 <p>The rules that are not the default are part of the definition a certification is
 of: change one and the flow is a draft. A rule that says the default is the same
 as none, so a flow without rules has the digest it always had, and what was
-certified before there were rules still is. The preset's name is not part of it.</p>
-<p><code>flow show</code> prints the rules with the file; <code>GET /flows/{name}</code> gives all six in
-its <code>definition</code>, those at their default too.</p>
+certified before there were rules still is. The preset's name and the sources are
+not part of it: a kept file in which somebody changed only those is still certified.</p>
+<p><code>GET /flows/{name}</code> gives all six rules in its <code>definition</code> too, those at their
+default included.</p>
 <h3 id="what-is-not-offered">What is not offered<a class="headerlink" href="#what-is-not-offered" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>A shared document counted whole for each</strong> (<code>shared: undivided</code>): the amounts
@@ -1702,7 +1948,7 @@ its <code>definition</code>, those at their default too.</p>
 </ul>
 <h2 id="read-the-figures">Read the figures<a class="headerlink" href="#read-the-figures" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>GET {api_prefix}/flows                          the certified flows that fit the database
-GET {api_prefix}/flows/{name}                   the definition, its evidence, where stages are drawn
+GET {api_prefix}/flows/{name}                   the definition, its evidence, its rules and their sources
 GET {api_prefix}/flows/{name}/metrics?from=&amp;to= the figures of one window
 </code></pre></div>
 <p><code>?database=</code> names the database; with exactly one configured it may be left

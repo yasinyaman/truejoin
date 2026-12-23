@@ -1346,6 +1346,10 @@ answered. <code>config/reference.yaml</code> lists every setting with comments.<
 <td>Where certified profiles and flows are kept</td>
 </tr>
 <tr>
+<td><code>settings.flows.presets_path</code></td>
+<td>The folder of the firm's own <a href="../flows/#a-firms-own-presets">presets</a> (<code>./data/flow-presets</code>): which files of the server are read is not said from a browser</td>
+</tr>
+<tr>
 <td><code>olap.enabled</code>, <code>olap.database</code>, <code>olap.memory_limit</code>, <code>olap.threads</code>, <code>olap.external_access</code>, <code>olap.temp_directory</code>, <code>olap.max_temp_directory_size</code></td>
 <td>The DuckDB engine itself</td>
 </tr>
@@ -1371,7 +1375,8 @@ store's <code>key_env</code> names another:</p>
 <p>Every other setting: the API's limits and exports, raw SQL, masking rules,
 what the audit trail keeps of a question, the catalog and analysis options,
 the models (<code>settings.llm.*</code>), the languages catalogs are written in, the analytics engine's budgets,
-cache, how often loaded data is reloaded (<code>olap.refresh_interval</code>), rate limit and grounding, remote sources, and the MCP profile and tools.</p>
+cache, how often loaded data is reloaded (<code>olap.refresh_interval</code>), rate limit and grounding, remote sources, the MCP profile and tools,
+and for <a href="../flows/#from-which-share-a-check-says-more">flows</a> the least group shown and the shares a check warns and stops from.</p>
 <ul>
 <li><strong>At once.</strong> A change is checked as a whole (every validator, and the
   production rules under <code>APP_ENV=production</code>), kept, and served by a new
@@ -1387,8 +1392,12 @@ cache, how often loaded data is reloaded (<code>olap.refresh_interval</code>), r
   manage it there. A value that reads the environment (<code>${VAR}</code>) stays in the file.</li>
 <li><strong>Sensitive settings</strong> (raw SQL, masking, where samples and questions are
   sent, sample values in the OpenAPI spec, keeping question text, the models,
-  remote sources, the backup path, the debug routes, the MCP profile and tools)
+  remote sources, the backup path, the debug routes, the MCP profile and tools, a flow's
+  least group and the shares its checks are graded by)
   are applied only after their names are typed back.</li>
+<li><strong>Two that are one pair.</strong> <code>settings.flows.checks.warn_share</code> (0.2) and <code>stop_share</code> (0.5)
+  have to hold <code>0 &lt; warn_share &lt;= stop_share &lt;= 1</code> together, in the file as in the console: a
+  change of one that would break it is refused and the old pair stands. Change both in one save.</li>
 <li><strong>Secrets</strong> (<code>*.api_key</code>) are encrypted in the store and never shown; a
   blank value keeps the one kept.</li>
 <li><strong>Who.</strong> Only a caller with the <code>admin</code> permission (an API key, or a signed-in
