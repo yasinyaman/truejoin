@@ -240,7 +240,7 @@ objects at its end.
 What it costs: with `entry: last` a document that arrives later changes what was
 said of a window already past, which the first document never did. The guide says
 so. The check that dates do not go backwards stops nothing under
-`backdated: kept`; it says how many do.
+`backdated: kept`; it says how many do. (Changed the same day, below: it stops.)
 
 ## Added on 2026-12-23: presets are files, and each rule says where it came from
 
@@ -269,6 +269,28 @@ apart. The format was tried first (`docs/plans/flows/spike/presets/`,
 
 The three packaged presets are starting points. No trial can show what a sector
 needs, and the guide says so.
+
+## Added on 2026-12-23: whoever certifies is told the rules, and `kept` takes no stop away
+
+A security review found that who may write a firm's preset had a say in a
+certification that the certifier did not see. `flow check` said the rules and
+`flow certify` did not, so a preset changed between the two was certified unread;
+and under `backdated: kept` the check of the stages' order stopped nothing, so a
+preset could take away a stop somebody would have had to accept by name. Both were
+reproduced and the remedy tried first
+(`docs/plans/flows/spike/certify-rules/`, `evidence/certify-rules-trial.txt`; the
+build is in `evidence/certify-rules-build.txt`).
+
+- **Certifying says the rules before anything is kept**, with their sources and how
+  they differ from the certified flow of the name. The presets are read once: what is
+  said is what is certified.
+- **`order_holds` is graded by the same shares whatever `backdated` says.** This takes
+  back what was built the same day: a definition most of whose entries come after a
+  further stage needs `--accept order_holds` under `kept` too. The worlds' flows need
+  none under any packaged preset.
+- **What it passed by is kept beside the flow and told to the audit trail**: the
+  preset's name, the rules that are not the default and the shares. It is a record of
+  the certification, so it is in no digest, and where it was not kept that is said.
 
 ## Consequences
 

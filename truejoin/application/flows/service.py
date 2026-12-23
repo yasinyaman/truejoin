@@ -32,10 +32,11 @@ from truejoin.application.flows.patience import in_time
 from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusable_here
 from truejoin.application.flows.statements import Statements
 from truejoin.application.settings import DatabaseConfig, Settings
-from truejoin.domain.flows.checks import CheckReport, CheckResult, blocking
+from truejoin.domain.flows.checks import SHARES, CheckReport, CheckResult, Shares, blocking
 from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given
 from truejoin.domain.flows.flow import Flow, FlowError, Layout
 from truejoin.domain.flows.layout import Move, laid_out, placed
+from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import Presets, is_preset_name, no_name, sources_of
 from truejoin.domain.gateway.table_filter import select_tables
 from truejoin.ports.database import DatabaseGateway, DatabaseGatewayFactory
@@ -125,6 +126,8 @@ class Checked:
     at: datetime
     #: No profile or flow says which zone a database's clock is in yet, so there is no other.
     offset_minutes: int = 0
+    #: The shares it was graded by.
+    shares: Shares = SHARES
 
 
 class FlowBlockedError(FlowRefusedError):
@@ -259,6 +262,11 @@ class Flows:
         here, there = asdict(flow.counted_by), asdict(kept.counted_by)
         return {name: (here[name], there[name]) for name in here if here[name] != there[name]}
 
+    @property
+    def shares(self) -> Shares:
+        """The shares of a whole the checks of this installation warn and stop from."""
+        return self.settings.settings.flows.checks.shares
+
     # -- which database ------------------------------------------------------------
 
     def database(self, name: str | None = None) -> DatabaseConfig:
@@ -322,9 +330,17 @@ class Flows:
             return await self._checked(flow, gateway)
 
     async def certify(
-        self, flow: Flow, database: str, *, by: str, accepted: frozenset[str] = frozenset()
+        self,
+        flow: Flow | Resolved,
+        database: str,
+        *,
+        by: str,
+        accepted: frozenset[str] = frozenset(),
     ) -> CertifiedFlow:
         """Certify ``flow`` as it reads now, once its checks pass, and keep it.
+
+        Whoever told a person the rules first hands in what :meth:`resolved` gave: the presets
+        are not read again, so what is certified is what was told.
 
         Every stage gets a place: the one the file brings, else the one it had in the
         kept flow of the same name, else a free one among those. Every other kept flow of
@@ -337,13 +353,14 @@ class Flows:
             FlowRefusedError, FlowSqlError, FlowError: As :meth:`check`.
             FlowStoreError: It cannot be kept.
         """
-        if not is_address(flow.name):
+        given = flow.flow if isinstance(flow, Resolved) else flow
+        if not is_address(given.name):
             raise FlowRefusedError(
                 "A flow's name is part of its address: letters, digits, spaces, '_', '-' and "
                 "'.', starting with a letter or digit, at most 100"
             )
-        _finite(flow)
-        found = await asyncio.to_thread(self.resolved, flow)
+        _finite(given)
+        found = flow if isinstance(flow, Resolved) else await asyncio.to_thread(self.resolved, flow)
         flow = found.flow
         config = self._for(flow, database)
         async with self._opened(config) as gateway:
@@ -366,7 +383,13 @@ class Flows:
             by=by, at=now, accepted=tuple(r.name for r in checked.report.stops)
         )
         # A flow that says no rule is kept as it always was: each is the default.
-        stored = self.store.save(certified, here, now, found.rules_from if flow.rules else None)
+        stored = self.store.save(
+            certified,
+            here,
+            now,
+            found.rules_from if flow.rules else None,
+            PassedBy.of(flow, checked.shares),
+        )
         unfinished = []
         for other in others:
             if other.name != stored.name and other.flow.name == flow.name:
@@ -397,7 +420,7 @@ class Flows:
         return config
 
     async def _checked(self, flow: Flow, gateway: DatabaseGateway) -> Checked:
-        at, config = self.clock(), self.settings.settings.flows
+        at, config, shares = self.clock(), self.settings.settings.flows, self.shares
         schema = await self._in_time(facts_of(gateway, flow.tables))
         report = await FlowChecker(self.checks).check(
             flow,
@@ -405,10 +428,10 @@ class Flows:
             at=at,
             offset_minutes=0,
             least=config.min_group,
-            shares=config.checks.shares,
+            shares=shares,
             schema=schema,
         )
-        return Checked(report, at)
+        return Checked(report, at, shares=shares)
 
     async def reads(self, flow: Flow) -> Mapping[str, frozenset[str]]:
         """Every column ``flow`` names, by table: those of its conditions, dates, shares and

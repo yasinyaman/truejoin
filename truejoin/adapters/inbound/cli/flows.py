@@ -19,6 +19,7 @@ import logging
 import sys
 from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import asdict
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -32,10 +33,12 @@ from truejoin.application.flows.service import (
     FlowBlockedError,
     FlowRefusedError,
     Flows,
+    Resolved,
 )
 from truejoin.domain.dashboards.checks import CheckReport
-from truejoin.domain.flows.checks import CHECKS, blocking
+from truejoin.domain.flows.checks import CHECKS, SHARES, Shares, blocking
 from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import Presets
 from truejoin.domain.flows.rules import counted_by
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
@@ -151,6 +154,33 @@ def _rules(flow: Flow, sources: Mapping[str, str | None]) -> list[str]:
     ]
 
 
+def _by_shares(shares: Shares) -> str:
+    """From which shares the checks speak, and whether they are the usual ones."""
+    if shares == SHARES:
+        return f"checked by the default shares: {_from(shares)}"
+    return (
+        f"checked by shares that are not the default: {_from(shares)} "
+        f"(the default: {_from(SHARES)})"
+    )
+
+
+def _from(shares: Shares) -> str:
+    return f"WARN from {_number(shares.warn)}, STOP from {_number(shares.stop)}"
+
+
+def _number(share: Decimal) -> str:
+    return f"{share.normalize():f}"
+
+
+def _say_ruled(flows: Flows, found: Resolved) -> None:
+    """Say the rules of ``found`` with where each came from, and the shares when somebody
+    set them: what a person goes by when they certify it."""
+    for line in _rules(found.flow, found.rules_from):
+        click.echo(f"  {line}")
+    if flows.shares != SHARES:
+        click.echo(f"  {_by_shares(flows.shares)}")
+
+
 def _plain(text: str) -> str:
     """Text of a file, or its name, with nothing in it a terminal acts on or cannot print."""
     return text if text.isprintable() else ascii(text)
@@ -186,8 +216,7 @@ def check(ctx: click.Context, database: str, path: Path) -> None:
         asked = found.flow
         checked = await flows.check(asked, database)
         click.echo(f"{path}: {asked.name}, {asked.status}, on {database} ({asked.digest})")
-        for line in _rules(asked, found.rules_from):
-            click.echo(f"  {line}")
+        _say_ruled(flows, found)
         _show(checked)
         _say_ruled_otherwise(flows, asked)
         await _say_masked(container, database, asked)
@@ -217,15 +246,22 @@ def certify(
 ) -> None:
     """Certify the definition as it reads now, once its checks pass, and keep it.
 
-    It takes the place of the kept flow of the same name. The file is not changed.
+    It takes the place of the kept flow of the same name. The file is not changed. First of
+    all it says the rules the flow is counted by, and how they differ from the kept one's.
     """
 
     async def work() -> None:
         container, flows = _container(ctx)
-        asked = flows.read_flow(path.read_text(encoding="utf-8"), str(path))
+        found = flows.resolved(flows.read_flow(path.read_text(encoding="utf-8"), str(path)))
+        asked = found.flow
+        # Before anything is kept: a preset may have changed since the check. What is said
+        # here is what is certified, and the presets are not read a second time.
+        click.echo(f"{path}: {_plain(asked.name)}, on {database} ({asked.digest})")
+        _say_ruled(flows, found)
+        _say_ruled_otherwise(flows, asked)
         who, accepted = by or _login() or "cli", frozenset(accept)
         try:
-            done = await flows.certify(asked, database, by=who, accepted=accepted)
+            done = await flows.certify(found, database, by=who, accepted=accepted)
         except FlowBlockedError as blocked:
             _show(blocked.checked, accepted)
             _say_blocked(blocked)
@@ -276,8 +312,11 @@ def _say_blocked(blocked: FlowBlockedError) -> None:
 
 
 def _record(container: Container, database: str, done: CertifiedFlow) -> None:
-    """Audit what was certified here: names and digests only, never the definition's text."""
+    """Audit what was certified here and what it passed by: names, digests, the rules' and
+    the shares' values, never the definition's text or a figure."""
     login = _login()
+    certification = done.stored.flow.certification
+    accepted = certification.accepted if certification else ()
     kept, old = done.stored.flow, ",".join(one.flow.digest for one in done.replaced)
     failed = ", ".join(dict.fromkeys(f"{left.step} ({left.kind})" for left in done.unfinished))
     container.audit.record(
@@ -288,10 +327,25 @@ def _record(container: Container, database: str, done: CertifiedFlow) -> None:
             actor=f"cli:{login}" if login else "cli",
             change=f"flow certify {kept.digest}"
             + (f" replacing {old}" if old else "")
+            + _passed(done.stored.passed_by)
+            + (f", accepted {' '.join(accepted)}" if accepted else "")
             + (f", not finished: {failed}" if failed else ""),
             flow=kept.name,
         )
     )
+
+
+def _passed(by: PassedBy | None) -> str:
+    """What the trail is told of ``by``: a part for each thing that is not the default."""
+    if by is None:
+        return ""
+    said = [f"preset {by.preset}"] if by.preset else []
+    if by.rules:
+        said.append("rules " + " ".join(f"{rule}={value}" for rule, value in by.rules.items()))
+    if by.shares != SHARES:
+        warn, stop = _number(by.shares.warn), _number(by.shares.stop)
+        said.append(f"shares warn={warn} stop={stop}")
+    return "".join(f", {part}" for part in said)
 
 
 @flow.command(name="list")
@@ -322,7 +376,7 @@ def show(ctx: click.Context, name: str) -> None:
     """Print a certified flow as the file it can be certified from again.
 
     Above it, as comments, the rules it is counted by and where each came from when it was
-    certified. A preset it names is not looked at: the flow holds the rules themselves.
+    certified, the shares its checks went by and the checks that were accepted. A preset it names is not looked at: the flow holds the rules themselves.
     """
     _, flows = _container(ctx)
     try:
@@ -333,6 +387,10 @@ def show(ctx: click.Context, name: str) -> None:
         click.echo(f"# {line}")
     if None in stored.sources.values():
         click.echo("# It was certified before where a rule came from was kept.")
+    passed, certification = stored.passed_by, stored.flow.certification
+    click.echo(f"# {_by_shares(passed.shares) if passed else 'checked by which shares: not kept'}")
+    if certification and certification.accepted:
+        click.echo(f"# accepted by name: {', '.join(certification.accepted)}")
     click.echo(flows.write_flow(stored.flow), nl=False)
 
 
