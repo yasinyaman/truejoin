@@ -652,6 +652,13 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   changes, and a flow already certified stays certified and is served as before:
   run `truejoin flow check` on those that name records so
   ([docs/docs/flows.md](docs/docs/flows.md)).
+- **`truejoin config show` prints what the server would run with**, the console's settings
+  included, and says in comments which are the console's and which the file's. It printed
+  the file's alone and called them effective. Without a usable key it still does, and says so.
+  With no store for the console's settings its output is what it was.
+- **`truejoin config validate` applies the production rules, and its note about the
+  assistant, to the settings the server would run with.** It looked at the file alone and
+  could call valid what the server then refused.
 - **Flows: `certify` says the rules it certifies by, and `backdated: kept` no longer
   takes a stop away.** `truejoin flow certify` prints, before anything is kept, the
   six counting rules with where each came from and how they differ from the
@@ -1519,6 +1526,19 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Security: masking turned on from the console did not hold over `truejoin serve
+  --transport stdio` or `truejoin pilot`.** Both took their caller's scope from the
+  configuration file: with masking on in the console and not in the file, a stdio client
+  read the masked columns raw, and a pilot's report and comparison were made unmasked and
+  said "nothing masked". stdio also took the tools it offers (`mcp.tools`, `mcp.profile`), the
+  term layer (`olap.terms`) and the production rules from the file, and `pilot` the term
+  layer. They now run on what the server runs on. **After upgrading**, end the stdio
+  sessions that are open: one keeps the settings it started with. The HTTP server was not
+  affected, nor were `catalog`, `flow`, `profile` and `dashboard`.
+- **A configuration file that does not validate no longer prints what it holds.** The
+  commands printed pydantic's text, which quotes the value it was given: a secret in the
+  wrong shape, or beside a wrong value, could be shown. They print the setting and what is
+  wrong with it, in one line.
 - **`truejoin serve`, `catalog`, `flow`, `profile` and `dashboard` print one line, not a
   traceback, for a configuration that cannot be loaded**: a file that is not there, a
   secret file it names that is not, a setting that does not validate. `serve` checks

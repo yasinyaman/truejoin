@@ -46,7 +46,7 @@ class SettingsMisfitError(SettingsError):
     """
 
     def __init__(self, error: ValidationError, held: Iterable[str]) -> None:
-        super().__init__(_readable(error))
+        super().__init__(readable(error))
         items = error.errors(include_input=False, include_context=False, include_url=False)
         self.paths = _at_fault([".".join(str(p) for p in i["loc"]) for i in items], held)
         self.said = "; ".join(i["msg"] for i in items)
@@ -184,6 +184,14 @@ class SettingsService:
         # Out of the handler: a traceback would print pydantic's error beside this one.
         raise misfit
 
+    def in_force(self) -> list[str]:
+        """The settings the console decides now: kept in the store and not the file's."""
+        return sorted(
+            path
+            for path in self.stored().values
+            if path in self._paths and not self.locked_reason(path)
+        )
+
     def effective(self, current: Settings) -> list[dict[str, Any]]:
         """Every setting the console shows, as the server runs with it now."""
         stored = self.stored().values
@@ -315,9 +323,11 @@ class SettingsService:
         return stored
 
 
-def _readable(error: ValidationError) -> str:
+def readable(error: ValidationError) -> str:
+    """Where it failed and what was said, never what was given (it may be a secret)."""
     return "; ".join(
-        f"{'.'.join(str(p) for p in item['loc'])}: {item['msg']}" for item in error.errors()
+        f"{'.'.join(str(p) for p in item['loc'])}: {item['msg']}".removeprefix(": ")
+        for item in error.errors()
     )
 
 

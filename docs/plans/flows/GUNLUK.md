@@ -5,10 +5,11 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | Dal | Görev | Durum |
 |---|---|---|
 | `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | PR açık |
-| `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | `main`'de (PR #35) |
-| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | `main`'de (PR #34) |
+| `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | `main`'de (PR #38) |
 | `fix/certify-says-its-rules` | A1T faz sonu denetimi: onaylayan hangi kurallarla onayladığını görür; `kept` durdurmayı kaldırmaz | `main`'de (PR #37) |
 | `fix/console-settings-fail-closed` | A1T faz sonu kontrolü: konsolun ayarları dosyayla bağdaşmazsa sunucu açılmaz | `main`'de (PR #36) |
+| `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | `main`'de (PR #35) |
+| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | `main`'de (PR #34) |
 | `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | `main`'de (PR #33) |
 | `trial/tuning` | A1T.0: ince ayar denemesi (G28) | `main`'de (PR #32); ayar listesi onaylandı (altı ayar) |
 | `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
@@ -52,6 +53,22 @@ Dayandığı deneme `spike/line-names-several/THRESHOLDS.md`, `evidence/line-nam
 - Ölçüm betiğinin siparişleri "sayılır" demiyordu; düzeltmeden sonra kontrol 0 deyince görüldü, betik düzeltilip yeniden ölçüldü.
 
 **Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri; imaj.
+
+## 2026-12-23 — Komutlar konsolun ayarlarıyla çalışır (`fix/commands-use-console-settings`)
+
+Dayandığı eşikler `spike/commands-settings/THRESHOLDS.md`. Kanıt: `evidence/commands-settings-build.txt`.
+
+**Kusur:** maskeleme yalnız konsoldan açıkken `truejoin serve --transport stdio` maskeli kolonu ham veriyor, `truejoin pilot` "nothing masked" diyordu: ikisi de kabı kurduktan sonra dosyanın ayarlarını okuyordu.
+
+**Ne yapıldı:** bir komut ayarını `container.settings`'ten alıyor; dosyayı yükleyen tek yer `cli/loading.py`, onu kimin çağırdığını bir test sayıyor. `config show` sunucunun çalışacağı ayarları basıp hangisinin konsoldan geldiğini söylüyor; `config validate` kuralları birleşiğe uyguluyor. Geçersiz bir dosyanın hatası artık içindeki değeri göstermiyor.
+
+**Sıra:** önce testler; eski kodda 16 düştü, 31 geçti. Sonra yapım, sonra altı körleme: hepsinde en az bir test düştü.
+
+**Taramada görülen:** kusur yalnız `cli/main.py`'deydi (on yer). Katalog komutlarının örnek ve model ayarları zaten birleşikten okunuyordu.
+
+**Açık kaldı:** açık bir stdio oturumu konsoldaki değişikliği görmez, yeniden başlatılır (belgede). Deponun dosyası kaybolursa ya da tutulan bir yol yeni sürümde yoksa sunucu sessizce daha azıyla açılır (denendi, bilerek bırakıldı).
+
+**Denenmedi:** imaj ve duman testi, gerçek motorlar, gerçek bir stdio istemcisi.
 
 ## 2026-12-23 — Onaylayan, hangi kurallarla onayladığını görür (`fix/certify-says-its-rules`)
 
