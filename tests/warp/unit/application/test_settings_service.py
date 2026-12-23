@@ -8,7 +8,12 @@ from pydantic import ValidationError
 
 from truejoin.adapters.outbound.settings_store.encrypted_json import EncryptedJsonSettingsStore
 from truejoin.application.settings import FlowsConfig, Settings
-from truejoin.application.settings_service import SettingsError, SettingsService, model_paths
+from truejoin.application.settings_service import (
+    SettingsError,
+    SettingsMisfitError,
+    SettingsService,
+    model_paths,
+)
 from truejoin.domain.settings_catalog import (
     BOOTSTRAP,
     DANGEROUS,
@@ -239,3 +244,50 @@ def test_the_store_encrypts_secrets(tmp_path):
     loaded = EncryptedJsonSettingsStore(path, key).load().values
     assert loaded["settings.llm.default.api_key"].value == "sk-secret"
     assert loaded["olap.cache_ttl"].changed_by is None
+
+
+class TestMisfit:
+    """What the store holds does not validate over the file: which settings are named."""
+
+    def _misfit(self, held, **file):
+        kept = StoredSettings({path: StoredSetting(value=value) for path, value in held.items()})
+        store = MemoryStore()
+        store.save(kept)
+        paths = frozenset(file.pop("file_paths", ()))
+        with pytest.raises(SettingsMisfitError) as misfit:
+            SettingsService(store, Settings(**file).with_file_paths(paths)).merged()
+        return misfit.value
+
+    def test_only_what_is_under_the_place_it_failed_at(self):
+        checks = "settings.flows.checks"
+        misfit = self._misfit(
+            {f"{checks}.warn_share": 0.6, "settings.flows.min_group": 9, "olap.cache_ttl": 5}
+        )
+        assert misfit.paths == (f"{checks}.warn_share",)
+        assert "0.6 and 0.5" in misfit.refusal
+
+    def test_a_setting_the_failure_is_inside_of(self):
+        # The place is `settings.excluded_tables.0`: below the setting, not above it.
+        misfit = self._misfit({"settings.excluded_tables": [1], "settings.masking.enabled": True})
+        assert misfit.paths == ("settings.excluded_tables",)
+
+    def test_a_name_that_only_begins_alike_is_not_under_it(self):
+        misfit = self._misfit({"olap.cache_ttl": "soon", "olap.cache_size": 5})
+        assert misfit.paths == ("olap.cache_ttl",)
+
+    def test_all_of_them_when_it_failed_at_the_root(self):
+        held = {"mcp.tools": ["search_terms"], "settings.masking.enabled": True}
+        misfit = self._misfit(held, olap={"terms": "off"})
+        assert misfit.paths == ("mcp.tools", "settings.masking.enabled")
+
+    def test_what_the_file_locks_is_not_named(self):
+        held = {"mcp.tools": ["search_terms"], "settings.pagination.max_limit": 5}
+        locked = {"settings.pagination.max_limit"}
+        misfit = self._misfit(held, olap={"terms": "off"}, file_paths=locked)
+        assert misfit.paths == ("mcp.tools",)
+
+    def test_a_secret_of_the_wrong_shape_is_named_and_never_shown(self):
+        misfit = self._misfit({"settings.llm.default.api_key": ["made-up-key-1"]})
+        assert misfit.paths == ("settings.llm.default.api_key",)
+        assert "made-up-key-1" not in str(misfit) + misfit.refusal + repr(misfit.__dict__)
+        assert misfit.__context__ is None and misfit.__cause__ is None

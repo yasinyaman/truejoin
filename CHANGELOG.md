@@ -636,6 +636,22 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **The server refuses to start when the settings kept from the console do not fit the
+  configuration file. One that used to start now stops.** It started on the file's
+  settings alone and wrote one line to the log: everything changed from the console
+  was dropped, masking included, and a masked column was read raw. A later change
+  of the file is enough: a `stop_share` below the console's `warn_share`, a
+  `masking.hash_secret` taken out while the console holds a `hash` rule, `olap.terms`
+  turned off while the console's `mcp.tools` names a term tool. It now exits with 1
+  and names the console's settings at fault, what is wrong with them and the way back:
+  write the setting to change in the file, which then decides. **Before upgrading**,
+  look for "The settings changed from the console do not apply" in the log: a server
+  that wrote it has been running without them. `truejoin config validate` makes the same
+  check when `TRUEJOIN_SECRET_KEY` is there, and so does every command that loads the
+  configuration. A running server that meets this while rebuilding goes on with the
+  settings it has (it used to go over to the file's) and says why. A store that does
+  not decrypt with the key is said in one line too, and by `config validate`, which
+  called it valid.
 - **Flows: `shared: equal` divides along a match too. Figures change without a new
   certification.** A payment that carries a reference three orders have was given
   whole to each of the three, though its flow said `shared: equal`, and
@@ -1471,6 +1487,10 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **`truejoin serve`, `catalog`, `flow`, `profile` and `dashboard` print one line, not a
+  traceback, for a configuration that cannot be loaded**: a file that is not there, a
+  secret file it names that is not, a setting that does not validate. `serve` checks
+  this before it starts anything, and exits with 1.
 - **An expression could pass the allow list and be written as other SQL.**
   Dashboard profiles and flows hold every expression to a list of what a
   scalar over their own tables is made of. The list judged the parsed

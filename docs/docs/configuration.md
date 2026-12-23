@@ -68,8 +68,10 @@ and for [flows](flows.md#from-which-share-a-check-says-more) the least group sho
   least group and the shares its checks are graded by)
   are applied only after their names are typed back.
 - **Two that are one pair.** `settings.flows.checks.warn_share` (0.2) and `stop_share` (0.5)
-  have to hold `0 < warn_share <= stop_share <= 1` together, in the file as in the console: a
-  change of one that would break it is refused and the old pair stands. Change both in one save.
+  have to hold `0 < warn_share <= stop_share <= 1` together. In the console, a change of one that
+  would break it is refused and the old pair stands: change both in one save. In the file,
+  writing one of them can break the pair with the one the console holds, and then the server
+  [does not start](#when-the-consoles-settings-do-not-fit-the-file).
 - **Secrets** (`*.api_key`) are encrypted in the store and never shown; a
   blank value keeps the one kept.
 - **Who.** Only a caller with the `admin` permission (an API key, or a signed-in
@@ -87,6 +89,37 @@ and for [flows](flows.md#from-which-share-a-check-says-more) the least group sho
 The same is available over the API: `GET`, `PUT /settings`
 (`{"changes": {path: value}, "reset": [path], "confirm": [path]}`) under the
 API prefix.
+
+## When the console's settings do not fit the file
+
+The console's settings were checked against the file as it was when they were changed.
+A later change of the file can leave the two at odds: it writes a `stop_share` below the
+`warn_share` the console holds, it no longer has the `masking.hash_secret` a `hash` rule of
+the console's needs, or it turns `olap.terms` off while the console's `mcp.tools` names a term
+tool. Then **the server does not start**: starting on the file alone would drop everything
+the console holds, masking included. It says which of the console's settings are at
+fault, what is wrong, and exits with 1:
+
+```text
+Error: the settings kept from the console do not fit the configuration file:
+settings.flows.checks.warn_share (Value error, 0 < warn_share <= stop_share <= 1 has to hold,
+and they are 0.6 and 0.5). ...
+```
+
+(one line; broken here). Where the fault cannot be put down to one block, every setting
+the console holds over the file is named, and the reason says which matter.
+
+- **To get back**, write the setting to change in the file. What the file writes is locked,
+  so the file's value decides and the console's is passed over; the console's other
+  settings stay as they are. Or undo the change of the file. The store needs no touching.
+- **Before a restart**, `truejoin config validate` makes the same check, when
+  `TRUEJOIN_SECRET_KEY` is in its environment, and exits with 1 the same way.
+- **Every command** that loads the configuration says it too, in one line, and does nothing.
+  `truejoin users` and `truejoin config show`, which need no key, make the check only when
+  the key is there.
+- **A server already running** goes on with the settings it has. A change of the settings
+  that meets the misfit is refused with the reason and not kept, and one made elsewhere is
+  not picked up: the reason is in the log.
 
 ## Moving an existing file to the console
 

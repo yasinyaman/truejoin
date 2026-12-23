@@ -4,8 +4,9 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | PR açık |
-| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | PR açık |
+| `fix/console-settings-fail-closed` | A1T faz sonu kontrolü: konsolun ayarları dosyayla bağdaşmazsa sunucu açılmaz | PR açık |
+| `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | `main`'de (PR #35) |
+| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | `main`'de (PR #34) |
 | `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | `main`'de (PR #33) |
 | `trial/tuning` | A1T.0: ince ayar denemesi (G28) | `main`'de (PR #32); ayar listesi onaylandı (altı ayar) |
 | `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
@@ -23,6 +24,27 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — Konsolun ayarları dosyayla bağdaşmayınca (`fix/console-settings-fail-closed`)
+
+Dayandığı deneme `spike/settings-fallback/` (F1), `evidence/settings-fallback-trial.txt`. Kanıt: `evidence/settings-fallback-build.txt`.
+
+**Kusur:** birleşim geçerli değilse sunucu bir günlük satırı yazıp yalnız dosyanın ayarlarıyla açılıyordu; konsolda açılmış maskeleme düşüyor, maskeli kolon ham okunuyordu.
+
+**Ne yapıldı:** `build_container` artık açılmıyor; bağdaşmayan ayarları adıyla, nedenini ve dönüş yolunu söylüyor (dosyaya yazılan yol kilitlenir, dosya karar verir). Adları `SettingsMisfitError` buluyor; sunucu, `config validate` ve bütün komutlar aynı kodu kullanıyor. `truejoin serve` bunu sunucuyu başlatmadan söylüyor: tek satır, çıkış 1.
+
+**Sıra:** önce testler; eski kodda 148 düştü, 35 geçti. Sonra yapım, sonra sekiz körleme: hepsinde en az bir test düştü.
+
+**Yazarken bulunanlar:**
+
+- Çalışan sunucu da aynı yoldan düşüyordu: ayar değişikliği ya da yoklama yeniden kurarken dosyanın ayarlarına geçiyordu. Artık eski kuşak sürüyor.
+- pydantic'in kendi hata metni girdiyi alıntılıyor (D2'de `hash_secret` alanıyla maskeleme bloğu); dökümde bir gizli değer görünebilirdi. Ret, o hatayı taşımadan yükseltiliyor.
+- Başka anahtarla yazılmış depoya `config validate` "valid" diyordu; artık söylüyor.
+- Olmayan bir gizli dosya 26 komutta Python dökümü basıyordu; hepsinde tek satır.
+
+**Açık kaldı:** `serve --transport stdio` ve `pilot`, çağıranın maskesini birleşimden değil dosyadan kuruyor: yalnız konsolda açılmış maskeleme orada uygulanmıyor (denendi, kanıt dosyasında). Bu dalın dışında, ayrı onarım ister.
+
+**Denenmedi:** imaj ve duman testi (Docker yok), gerçek motorlar, çok işçili sunucu, tarayıcıda konsol.
 
 ## 2026-12-23 — A1T faz sonu: `equal` eşleştirme bağında bölüyor (`fix/equal-on-match`)
 
