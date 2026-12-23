@@ -152,7 +152,7 @@ def statements(
     flow: Flow, figures: tuple[str, ...], windows: list[tuple[dt.datetime, dt.datetime]]
 ) -> list[tuple[str, str, dict[str, Any]]]:
     out = []
-    for (figure, of), query in SqlglotFlowCompiler().compile(flow).queries.items():
+    for (figure, _of), query in SqlglotFlowCompiler().compile(flow).queries.items():
         if figure not in figures:
             continue
         for start, end in windows:
