@@ -1,0 +1,3 @@
+preset: yetim
+extends: yok
+rules: {}

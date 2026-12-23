@@ -1,0 +1,5 @@
+preset: acme
+title: Acme A.Ş.
+extends: uretim
+rules:
+  grace_days: 3
