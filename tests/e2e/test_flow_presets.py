@@ -130,6 +130,11 @@ def test_the_thresholds_change_while_the_server_runs(tmp_path, monkeypatch) -> N
         ):
             refused = change(CHECKS, **wrong)
             assert refused.status_code == 422 and "warn_share <= stop_share" in refused.text
+        # A share is a number: true is no 1.
+        for path in CHECKS:
+            refused = change(CHECKS, **{path.rsplit(".", 1)[1]: True})
+            assert refused.status_code == 422 and path in refused.text, refused.text
+            assert "not true or false" in refused.text
         assert approved() == ("STOP", 1)
         assert change(CHECKS, warn_share=0.3, stop_share=0.6).status_code == 200
         assert approved() == ("info", 0)
@@ -143,3 +148,13 @@ def test_config_validate_holds_the_pair_in_a_file(tmp_path, pair, code) -> None:
     said = CliRunner().invoke(main, ["config", "validate", "-c", str(file)])
     assert said.exit_code == code, said.output
     assert ("warn_share <= stop_share" in said.output) == bool(code)
+
+
+@pytest.mark.parametrize("name", ["warn_share", "stop_share"])
+def test_config_validate_refuses_a_share_that_is_true(tmp_path, name) -> None:
+    file = tmp_path / "database.yaml"
+    checks = {"warn_share": 0.2, "stop_share": 1, name: True}
+    file.write_text(yaml.safe_dump({"settings": {"flows": {"checks": checks}}}))
+    said = CliRunner().invoke(main, ["config", "validate", "-c", str(file)])
+    assert said.exit_code == 1, said.output
+    assert f"settings.flows.checks.{name}" in said.output and "not true or false" in said.output

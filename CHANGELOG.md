@@ -636,6 +636,20 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Flows: `certify` says the rules it certifies by, and `backdated: kept` no longer
+  takes a stop away.** `truejoin flow certify` prints, before anything is kept, the
+  six counting rules with where each came from and how they differ from the
+  certified flow of the same name, as `flow check` does: a preset changed between
+  the two was certified without a word. **A definition with `backdated: kept` half or
+  more of whose entries into a stage come after a further stage now needs
+  `--accept order_holds`** (and warns from a fifth on; both are
+  `settings.flows.checks.*`): the check said so as information only, so whoever wrote
+  the preset could remove the stop. No figure, statement or digest changes, and what
+  is certified stays certified. The preset's name, the rules that are not the
+  default and the shares a certification went by are kept beside the flow
+  (`passed_by`), printed by `flow show` ("not kept" for a flow certified before) and
+  named in the audit event with the checks accepted. `settings.flows.checks.warn_share`
+  and `stop_share` refuse `true` and `false`, which were read as 1 and 0.
 - **Flows: masking closes only the flows that read a masked column. More callers
   can read flows with this version.** With masking on, every caller not exempt
   from it was refused every flow. **Who gains access:** any key or user with

@@ -14,6 +14,7 @@ from typing import Protocol
 
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import sources_of
 from truejoin.domain.flows.rules import DEFAULTS
 
@@ -32,6 +33,9 @@ class StoredFlow:
     #: Where each rule came from when it was certified (``domain/flows/presets.py``). Not a
     #: part of the flow, whose file could then claim it. None where it was not kept.
     rules_from: Mapping[str, str] | None = None
+    #: What its certification passed by (``domain/flows/passed.py``); no part of the flow
+    #: either. None where it was not kept.
+    passed_by: PassedBy | None = None
 
     @property
     def sources(self) -> dict[str, str | None]:
@@ -54,6 +58,7 @@ class FlowStore(Protocol):
         fingerprint: Fingerprint,
         now: datetime,
         rules_from: Mapping[str, str] | None = None,
+        passed_by: PassedBy | None = None,
     ) -> StoredFlow:
         """Keep a certified flow; one of the same definition is replaced.
 
@@ -70,7 +75,8 @@ class FlowStore(Protocol):
 
         Nor is anything a flow that the store did not name. A stage whose kept
         position is no place (not a finite number) comes back without one, and one whose
-        word of where its rules came from is not that comes back without it.
+        word of where its rules came from, or of what it passed by, is not that comes back
+        without it.
         """
         ...
 

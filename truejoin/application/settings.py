@@ -630,6 +630,14 @@ class FlowChecksConfig(BaseModel):
         # By their text: 0.2 is a fifth, and not the nearest number a float has to it.
         return Shares(Decimal(str(self.warn_share)), Decimal(str(self.stop_share)))
 
+    @field_validator("warn_share", "stop_share", mode="before")
+    @classmethod
+    def _a_number(cls, value: Any) -> Any:
+        # True is 1.0 to pydantic: a share that stops next to nothing.
+        if isinstance(value, bool):
+            raise ValueError("has to be a number, not true or false")
+        return value
+
     @model_validator(mode="after")
     def _a_pair(self) -> "FlowChecksConfig":
         _ = self.shares

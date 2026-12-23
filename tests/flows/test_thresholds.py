@@ -49,8 +49,41 @@ def test_the_clock_is_graded_by_them_too() -> None:
     assert checks.clock_shift(1, 10, 60).outcome == "info"
 
 
-def test_entries_that_are_kept_stop_nothing_at_any_share() -> None:
-    assert checks.order_holds("s", 10, 9, kept=True, shares=shares(0.01, 0.01)).outcome == "info"
+#: Every grading of ``order_holds`` in ``hand.yaml``, and those the trial of 2026-12-23 ran.
+KEPT = [
+    *((asked[1:], says) for asked, says in PURE if asked[0] == "order_holds"),
+    ((8, 8, 0.2, 0.5), "stop"), ((7, 11, 0.2, 0.5), "stop"), ((4, 8, 0.2, 0.5), "stop"),
+    ((2, 10, 0.2, 0.5), "warn"), ((1, 8, 0.2, 0.5), "info"), ((0, 11, 0.2, 0.5), "pass"),
+    ((9, 10, 0.01, 0.01), "stop"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("asked", "says"), KEPT, ids=str)
+def test_entries_that_are_kept_are_graded_like_those_that_are_dropped(asked, says) -> None:
+    part, whole, warn, stop = asked
+    kept, dropped = (
+        checks.order_holds("s", int(whole), int(part), kept=kept, shares=shares(warn, stop))
+        for kept in (True, False)
+    )
+    assert kept.outcome == dropped.outcome == says
+    # Only the sentence differs, and only where something goes backwards.
+    assert (kept.message == dropped.message) == (part == 0)
+    assert ("backdated: kept" in kept.message) == (part > 0)
+
+
+@pytest.mark.parametrize("name", ["warn_share", "stop_share"])
+@pytest.mark.parametrize("value", [True, False])
+def test_true_and_false_are_no_share(name, value) -> None:
+    given = {"warn_share": 0.2, "stop_share": 1, name: value}
+    with pytest.raises(ValidationError, match="not true or false") as refused:
+        Settings.model_validate({"settings": {"flows": {"checks": given}}})
+    (error,) = refused.value.errors()
+    assert error["loc"] == ("settings", "flows", "checks", name)
+
+
+def test_a_number_written_as_text_is_the_number_as_before() -> None:
+    config = FlowsConfig.model_validate({"checks": {"warn_share": "0.25", "stop_share": "1"}})
+    assert (config.checks.warn_share, config.checks.stop_share) == (0.25, 1.0)
 
 
 NO_NUMBER = [[float("nan"), 0.5], [0.2, float("nan")], [0.2, float("inf")]]

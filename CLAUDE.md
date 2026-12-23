@@ -467,9 +467,20 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   (`default`, `preset <name>`, `definition`) is kept beside the flow (`StoredFlow.rules_from`), not in
   it: a definition cannot claim it, and it is no part of the digest. Not kept (`sources` of None) is
   said and never guessed.
+- **Whoever certifies is told the rules first** (`cli/flows.py::certify`): the six with their sources
+  and how they differ from the certified flow of the name, before anything is kept. The presets are
+  read once for it: the command hands `Flows.certify` the `Resolved` it printed, never the flow to be
+  resolved again. What the certification passed by (`domain/flows/passed.py`: the preset's name, the
+  rules that are not the default, the shares) is kept beside the flow (`StoredFlow.passed_by`), is in
+  no digest, and is in the audit event's `change`, where only what is not the default is named, with
+  the checks accepted.
+- **No rule takes a stop away**: `order_holds` is graded by the shares under `backdated: kept` as
+  without it, and only its sentence differs. A preset may be written by somebody the certifier does
+  not know.
 - **The shares a check warns and stops from are settings** (`settings.flows.checks.*`, a pair:
   `0 < warn_share <= stop_share <= 1`), passed to the gradings as `Shares`; a new grading by a share
-  takes them too. They change what a check says and no figure, so they are in no digest.
+  takes them too. They change what a check says and no figure, so they are in no digest. `true` and
+  `false` are refused as one (pydantic reads `true` as 1).
 - **Nothing is loaded into the analytics store.** One aggregate a figure, at the source, for one
   window; `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
   A read's load on a source is not measured.
