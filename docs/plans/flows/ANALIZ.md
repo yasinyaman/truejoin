@@ -637,6 +637,43 @@ Sonuç: küçük grubu göstermemek **bir gösterim kuralıdır, koruma değildi
 
 Denenmedi: imajın kendisi (CI'da duman testi gösterecek); bir okumanın kaynağa bindirdiği yük (bir okuma on kadar toplam sorgu); aynı anda çok okuma.
 
+#### Maskeleme ve akışlar (faz A1 sonu, bulgu S1; 2026-12-23)
+
+Bulgu: maskeleme açıkken akışlar, hiçbir maskeli kolonu okumasalar bile, maskeden muaf olmayan herkese (yönetici anahtarı dahil) kapalıydı; ret çağıran bazındaydı. Sahibin sözü: "akışı oluştururken maskelemeyi hariç tut." Bu iki türlü okunabiliyor (maskeleme akışlarda sayılmasın; ya da akış maskeli kolonları dışarıda bıraksın), o yüzden ikisi de, bugünkü durum ve bir dördüncüsü ölçüldü. Eşikler denemeden önce yazıldı (`ecb8f86`, `spike/masking/THRESHOLDS.md`).
+
+| Kural | Ne yapar | E1 sızıntı | E2 karışmazlık | E3 bayatlama | E4 kullanılabilirlik | E5 kapalı düşme |
+|---|---|---|---|---|---|---|
+| R0 | bugünkü: maskelenen çağıran her akıştan reddedilir | tuttu | tuttu | tuttu | **tutmadı** | tuttu |
+| R1 | maskeleme akışlarda hiç sayılmaz | **tutmadı** | **tutmadı** | **tutmadı** | tuttu | **tutmadı** |
+| R2 | okurken, akış ve çağıran başına: akışın okuduğu bir kolon bu çağıran için maskeliyse ret | tuttu | tuttu | tuttu | tuttu | tuttu |
+| R3 | onaylarken: maskeli kolon okuyan akış onaylanmaz; okurken bakılmaz | tuttu | tuttu | **tutmadı** | tuttu | **tutmadı** |
+
+Kanıt: `evidence/masking-trial.txt` (`.venv/bin/python docs/plans/flows/spike/masking/trial.py`; sayılar ürünün kendi servisinden, en küçük grup 5).
+
+- **R1 maskeyi korumuyor.** Tutarı maskeli 60 siparişin **57'sinin tutarı kuruşu kuruşuna** geri çıkarıldı: pencerenin sonu her gün bir gün kaydırılıp aşamanın tutarından bir önceki çıkarılınca. Küçük grup gizleme açıktı; yalnız ilk üç günü kapattı. ADR 18'in "gizleme gösterimdir, koruma değildir" sözünün ölçülmüş hali.
+- **R3 tek başına bayatlar.** Onaydan sonra katalog bir kolonu maskeli diye etiketlerse akış sunulmaya devam ediyor; etiketi olmayan kaynakta da sunuyor. Ayrıca fazla kapatıyor: tutarı görmeye yetkili `finance` rolü ve muaf `auditor` da tutarlı akışı alamıyor (akış hiç onaylanamadığı için).
+- **R2 hepsini tuttu.** Maskeli kolon okumayan akış herkese açık (S1 kapanır); tutarı okuyan akış, tutarı maskeli olana kapalı, tutarı görebilen role açık.
+- **Karışmazlık ilk koşuda bir şey göstermiyordu** (`evidence/masking-trial-first-run.txt`): en küçük grup 5 iken bu küçük dünyanın bütün tutarları zaten gizli, yani değişen bir sayı görülemezdi. Aynı soru hiçbir şey gizlenmeden (en küçük grup 1) yeniden soruldu: tutarlı akışın 3 penceresinin 3'ü değişti, maskeli kolon okumayan iki akışın hiçbiri değişmedi. Üreticinin "okunan kolonlar" listesine (`touched`) bu yüzden güveniliyor.
+
+```mermaid
+flowchart TD
+  I[Akış okuma isteği: çağıran, akış, veritabanı] --> S{Satır kuralı var mı?}
+  S -- evet --> X[403, denetim izine yazılır]
+  S -- hayır --> M{Çağıran maskeleniyor mu?}
+  M -- hayır --> O[Sunulur]
+  M -- evet --> E{Kaynağın etiketi var mı?<br/>onaylı katalog}
+  E -- hayır --> X
+  E -- evet --> K{Akışın okuduğu kolonlardan biri<br/>bu çağıranın rolleri için maskeli mi?}
+  K -- evet --> X
+  K -- hayır --> O
+```
+
+Yapılacak olan R2, ve onaylayana bir bildirim: akış, rolsüz bir çağıran için maskeli kolon okuyorsa `flow check` ve `flow certify` bunu söyler (durdurmaz: tutarı görebilenler için akış meşrudur). Sahibin sözünün güvenli okuması budur: akış maskeli bir şey okumuyorsa maskeleme onu kapatmaz; okuyorsa yalnız o kolonu göremeyenlere kapanır.
+
+**R1 yapılmadı ve sahibi açıkça istemeden yapılmayacak**: maskelenen değerleri, verisi maskelenen kişilerin aleyhine açığa çıkarıyor.
+
+Denenmedi: dashboards (aynı çağıran bazlı reddi kullanıyor; ayrı karar); maskeli bir kolonun **eşleştirme anahtarı** olduğu akış dışında bir yol (akış onu okuduğu için R2'de zaten ret); ret mesajından öğrenilen (akışın maskeli bir kolon okuduğu: kolon adı zaten tanımda görünüyor); gerçek motorlar (kural SQL üretmiyor).
+
 ### 5.11 İnce ayarlar: sektöre ve firmaya göre (öneri; **denenmedi**)
 
 Sahibinin gerekliliği (G28): sayma kuralları sektöre ya da firmaya göre ayarlanabilmeli. Bugün üç katman var ve yalnız ilki kullanıcının: akışın tanımı (dosya, yeniden onayla değişir), iki ayar (`flows.min_group`, `flows.storage_path`) ve kodda sabit duran sayma kuralları ile denetim eşikleri.
