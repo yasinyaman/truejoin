@@ -195,9 +195,19 @@ def test_every_link_that_does_not_end_in_the_folder_gets_one_sentence(
     assert set(found.usable) == PACKAGED | {"acme"}
 
 
-def test_a_link_that_passes_outside_does_not_tell_what_is_there(firm: Path, tmp_path: Path) -> None:
+@pytest.mark.parametrize("kind", ["folder", "file", "link"])
+def test_a_link_that_passes_outside_does_not_tell_what_is_there(
+    firm: Path, tmp_path: Path, kind: str
+) -> None:
     # It comes back into the folder: refused or followed, the same whether "there" is there.
-    (tmp_path / "there").mkdir()
+    there = tmp_path / "there"
+    (tmp_path / "far" / "away").mkdir(parents=True)
+    if kind == "folder":
+        there.mkdir()
+    elif kind == "file":
+        there.write_text("")
+    else:
+        there.symlink_to(tmp_path / "far" / "away")
     for name in ("there", "gone"):
         write(firm / "real", name)
         (firm / f"{name}.yaml").symlink_to(f"../{name}/../{firm.name}/real/{name}.yaml")
