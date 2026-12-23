@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -196,6 +197,16 @@ def test_the_figures_of_a_window_with_small_groups_held_back(site: Site) -> None
     assert said["without"] == ""
     # Whole numbers are whole, and no number is beside a figure held back.
     assert isinstance(said["counted"]["value"], int)
+
+
+def test_the_transitions_are_listed_alike_whatever_order_the_source_answers_in(
+    site: Site,
+) -> None:
+    listed = []
+    for backwards in (False, True):
+        site.served.factory.hands_back = partial(sorted, key=str, reverse=backwards)
+        listed.append(site.get("/flows/supply-chain/metrics").json()["transitions"])
+    assert listed[0] == listed[1]
 
 
 def test_a_flow_of_today_gives_what_it_has_and_says_why_no_more(site: Site) -> None:
