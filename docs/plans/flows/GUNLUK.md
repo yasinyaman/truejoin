@@ -4,8 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | bitti; PR açılmadı |
-| `trial/tuning` | A1T.0: ince ayar denemesi (G28) | PR açık; ayar listesi onaylandı (altı ayar) |
+| `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | PR açık |
+| `trial/tuning` | A1T.0: ince ayar denemesi (G28) | `main`'de (PR #32); ayar listesi onaylandı (altı ayar) |
 | `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
 | `docs/phase-a1-report` | A1 faz sonu: bütünün kontrolü, rapor ve kanıtlar | `main`'de (PR #30) |
 | `fix/flow-same-day` | A1 faz sonu incelemesi: aynı güne düşen aşamalar, değişmeyen günlük satırı (bulgu 1 ve 7) | `main`'de (PR #29); MySQL testi CI'da geçti |

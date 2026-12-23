@@ -181,7 +181,7 @@ Sahibinin gerekliliği (2026-12-22). Öneri `ANALIZ.md` §5.11'de; denenmedi. A1
 - **🛑** İlk sürüme girecek ayarların listesi, denemenin sonucuyla sahibine gelir.
 - **Sonuç** (`ANALIZ.md` §5.11 "Deneme", `evidence/tuning-trial.txt`): yedi ayarın on iki değeri iki dünyada elle çıkarılan sayıları birebir verdi; biçim ve özet tuttu; üç ön ayar değerleri bir arada tuttu. **Sahibi onayladı (2026-12-23):** `entry`, `backdated`, `days` (elapsed, calendar), `due_day`, `grace_days`, `shared` (by_line, equal). Dışarıda: `shared = undivided` (bilinen yanlış toplam), `re_entry = counted` (bulgu 7'yi geri getirir), `days = business`.
 
-### [ ] A1T.1 Model ve üretici (B)
+### [x] A1T.1 Model ve üretici (B) — yapıldı 2026-12-23 (`feat/a1t.1-flow-rules`); kanıt `evidence/tuning-build.txt`, `spike/tuning/together.yaml`
 - `rules` tanımın parçası, özetin içinde; kapalı değer kümeleri; ön ayarın çözülmesi (ad ve çözülmüş değerler saklanır). Üretici her değeri dört lehçede yazar.
 - Ölçüt: denemenin el sayıları üretilen SQL'den çıkar; kural değişince özet değişir ve akış yeniden onay ister; ön ayar dosyası değişince onaylı akışın sayıları değişmez.
 
