@@ -265,14 +265,14 @@ class TestWhileRunning:
     def test_the_file_changed_and_a_setting_is_changed(self, installation, running):
         assert _put(running, {WARN: 0.6, STOP: 0.9}).status_code == 200
         generation = running.app.state.generation
-        kept = installation.store.read_bytes()
+        kept = installation.service().stored()
         installation.write(MISFITS["D1"].after)
         refused = _put(running, {"settings.pagination.max_limit": 2})
         assert refused.status_code == 422
         assert WARN in refused.json()["detail"] and "stop_share" in refused.json()["detail"]
         assert not any(secret in refused.text for secret in SECRETS)
         assert running.app.state.generation is generation
-        assert installation.store.read_bytes() == kept
+        assert installation.service().stored() == kept
         self._still_serves(running)
 
     def test_the_store_changed_underneath_and_a_setting_is_changed(self, installation, running):

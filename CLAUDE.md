@@ -231,6 +231,10 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   builds on a shadow `FastAPI`, `swap` puts its routes in, `_retire` closes the old one later
   (`http/app.py`). Anything the lifespan builds belongs in `_build`, and must be closed by its
   stack; a new setting needs no live wiring, but a new bootstrap one belongs in `BOOTSTRAP`.
+  Nothing starts on less than the console holds: when its settings do not fit the file,
+  `build_container` raises `ConfigurationError`, which names the settings at fault
+  (`SettingsMisfitError`), and a running generation goes on. The way back is the file: a path
+  it writes is locked, and the console's value is skipped.
 - **Databases change at run time.** `LiveDatabases` (`http/app.py`) attaches and detaches a
   database added from the console (`database_store.path`): REST routes (recorded per database in
   `runtime.routes_of`, the admin routes moved back first), `settings.databases`, maskings and the

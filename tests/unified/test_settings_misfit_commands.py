@@ -7,7 +7,7 @@ import pytest
 from click.testing import CliRunner, Result
 from cryptography.fernet import Fernet
 
-from tests.e2e.test_settings_misfit import FITS, MISFITS, SECRETS, WARN, Installation
+from tests.e2e.test_settings_misfit import FITS, MISFITS, SECRETS, Installation
 from truejoin.adapters.inbound.cli import main as cli
 
 #: ``CONFIG`` is the configuration file and ``ANY`` a file that exists.
@@ -41,7 +41,7 @@ COMMANDS = {
     "dashboard auto": "dashboard -c CONFIG auto -d shop",
     "dashboard status": "dashboard -c CONFIG status -d shop -f ANY",
     "dashboard publish": "dashboard -c CONFIG publish -d shop -f ANY",
-    "dashboard unpublish": "dashboard -c CONFIG unpublish -d shop -f ANY",
+    "dashboard unpublish": "dashboard -c CONFIG unpublish -d shop -f ANY --yes",
     "users list": "users list -c CONFIG",
     "users add": "users add someone --password made-up-password-1 -c CONFIG",
     "users passwd": "users passwd someone --password made-up-password-1 -c CONFIG",
@@ -104,16 +104,8 @@ def test_every_command_of_the_tree_is_asked():
 
 
 @pytest.mark.parametrize("command", COMMANDS)
-def test_a_command_says_the_misfit(installation, command):
-    installation.come_to(MISFITS["D1"])
-    result = _run(installation, COMMANDS[command])
-    _says_it_in_one_line(result)
-    assert WARN in result.output and "0 < warn_share <= stop_share" in result.output
-
-
-@pytest.mark.parametrize("command", ["config validate", "serve", "flow list", "users list"])
 @pytest.mark.parametrize("name", MISFITS)
-def test_each_misfit_is_named(installation, name, command):
+def test_a_command_says_the_misfit(installation, name, command):
     installation.come_to(MISFITS[name])
     result = _run(installation, COMMANDS[command])
     _says_it_in_one_line(result)

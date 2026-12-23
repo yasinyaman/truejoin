@@ -79,7 +79,7 @@ from truejoin.application.olap.tools import ToolService
 from truejoin.application.olap.views import MaterializedViewService
 from truejoin.application.settings import DatabaseConfig, legacy_env_overlay
 from truejoin.application.settings import Settings as AppSettings
-from truejoin.application.settings_service import SettingsError, SettingsService
+from truejoin.application.settings_service import SettingsMisfitError, SettingsService
 from truejoin.domain.gateway.errors import ConfigurationError
 from truejoin.domain.governance.access import PSEUDONYM_FUNCTION
 from truejoin.domain.governance.masking import mask_value
@@ -174,15 +174,16 @@ def build_container(
     mining_factory: MiningFactory | None = None,
     chat_model_factory: ChatModelFactory | None = None,
 ) -> Container:
-    """Wire the default adapters; any of them can be replaced (tests, embedding)."""
+    """Wire the default adapters; any of them can be replaced (tests, embedding).
+
+    Raises:
+        ConfigurationError: A console store cannot be read, or its settings do not fit the
+            file's: nothing is ever built on less than the console holds.
+    """
     gateways = gateway_factory or DatabaseFactory()
     settings_service = _settings_service(settings)
     if settings_service is not None:
-        try:
-            settings = settings_service.merged()
-        except SettingsError as e:
-            # The server still starts, on the file's settings; the console shows the rest.
-            logger.error("The settings changed from the console do not apply: %s", e)
+        settings = _with_the_consoles(settings_service)
     databases = _databases(settings, gateways)
     managed: frozenset[str] = frozenset()
     if databases is not None:
@@ -289,6 +290,53 @@ def _settings_service(settings: AppSettings) -> SettingsService | None:
             f"settings_store.path is set but {config.key_env} holds no usable key ({e})"
         ) from e
     return SettingsService(store, settings)
+
+
+def _with_the_consoles(service: SettingsService) -> AppSettings:
+    """The file's settings with the console's over them.
+
+    Raises:
+        ConfigurationError: They do not fit together, or the store does not decrypt.
+    """
+    try:
+        return service.merged()
+    except SettingsMisfitError as e:
+        why = e.refusal
+    except DatabaseStoreKeyError as e:
+        why = f"the settings kept from the console cannot be read: {e}"
+    # Out of the handler: whoever prints this error's traceback prints this one alone.
+    raise ConfigurationError(why)
+
+
+def console_settings_misfit(settings: AppSettings) -> str:
+    """How the console's settings do not fit ``settings`` (the file's), or "".
+
+    For a command that reads the file alone and needs no key: a store that cannot be
+    read here says nothing about the fit, and is "" too.
+    """
+    try:
+        service = _settings_service(settings)
+        if service is not None:
+            service.merged()
+    except SettingsMisfitError as e:
+        return e.refusal
+    except (ConfigurationError, DatabaseStoreKeyError):
+        pass
+    return ""
+
+
+def console_settings_problem(settings: AppSettings) -> str:
+    """Why nothing starts on these settings and the console's over them, or "".
+
+    The check ``build_container`` makes: the store's key, and the fit.
+    """
+    try:
+        service = _settings_service(settings)
+        if service is not None:
+            _with_the_consoles(service)
+    except ConfigurationError as e:
+        return e.message
+    return ""
 
 
 def _databases(settings: AppSettings, gateways: DatabaseGatewayFactory) -> DatabaseService | None:
