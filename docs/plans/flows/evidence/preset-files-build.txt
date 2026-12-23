@@ -1,0 +1,272 @@
+# The build of the hardened preset files, 2026-12-23. Branch fix/preset-files-hardening, over
+# b7fe0a3 (main e5bdc6e). Thresholds: spike/preset-files/THRESHOLDS.md, "Yapımın eşikleri", written
+# before. Python 3.13, two cores, two other test runs on the machine at the time. Temporary paths
+# are written <tmp>.
+
+# Scripts: spike/preset-files/build_times.py (Y2), build_listing.py (Y2, Y4), build_race.py (Y3),
+# build_same.py (Y7: run on both and compared).
+
+## Y1: the tests on the code before the build (the assertions, then the names)
+## uv run --frozen pytest -q --no-cov -p no:cacheprovider tests/flows/test_hardened_files.py --tb=line
+truejoin/domain/flows/rules.py:80: ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+truejoin/domain/flows/rules.py:80: ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+truejoin/domain/flows/rules.py:80: ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+truejoin/domain/flows/presets.py:84: ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+truejoin/domain/flows/rules.py:65: ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+truejoin/domain/flows/rules.py:80: ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
+tests/flows/test_hardened_files.py:109: RecursionError: with the text of the file
+tests/flows/test_hardened_files.py:120: AssertionError: assert '100000000000...000000000000…' == 'a number of ...han 60 digits'
+tests/flows/test_hardened_files.py:120: AssertionError: assert '-10000000000...000000000000…' == 'a number of ...han 60 digits'
+tests/flows/test_hardened_files.py:132: assert 'alias' in "says what no preset says: 'a0', 'a1', 'a2', 'a3'"
+tests/flows/test_hardened_files.py:132: assert 'alias' in "says what no preset says: 'a0', 'a1', 'a2', 'a3', 'a4'"
+tests/flows/test_hardened_files.py:74: AssertionError: assert {'acme', 'bad...', 'services'} == {'acme', 'pro...', 'services'}
+tests/flows/test_hardened_files.py:74: AssertionError: assert {'acme', 'bad...', 'services'} == {'acme', 'pro...', 'services'}
+tests/flows/test_hardened_files.py:74: AssertionError: assert {'acme', 'bad...', 'services'} == {'acme', 'pro...', 'services'}
+tests/flows/test_hardened_files.py:74: AssertionError: assert {'acme', 'bad...', 'services'} == {'acme', 'pro...', 'services'}
+tests/flows/test_hardened_files.py:165: AssertionError: assert {'good', 'large', 'twice'} == {'good'}
+tests/flows/test_hardened_files.py:193: AssertionError: {'firm/folder.yaml': 'is a link to outside the folder, which is not followed', 'firm/gone.yaml': 'cannot be read (No s...m/inside.yaml': 'cannot be read (No such file or dire
+tests/flows/test_hardened_files.py:205: AssertionError: assert ('there' in {'production': Preset(name='production', origin='package', rules={'entry': 'last', 'backdated': 'kept', 'grace_days': ...xtends=None), 'acme': Preset(name=
+tests/flows/test_hardened_files.py:265: AssertionError: assert ([PosixPath('<tmp>/test_what_becomes_a_link_as_it0/presets/swap.yaml')] and 'what-is-outside' not in 'Presets(usa... refused=())'
+tests/flows/test_hardened_files.py:265: AssertionError: assert ([PosixPath('<tmp>/test_what_becomes_a_link_as_it1/presets/real/swap.yaml')] and 'what-is-outside' not in 'Presets(usa... refused=())'
+tests/flows/test_hardened_files.py:290: AssertionError: assert 'what-is-outside' not in 'Presets(usa... refused=())'
+tests/flows/test_hardened_files.py:74: AssertionError: assert {'acme', 'bad...', 'services'} == {'acme', 'pro...', 'services'}
+tests/flows/test_hardened_files.py:74: AssertionError: assert {'acme', 'bad...', 'services'} == {'acme', 'pro...', 'services'}
+tests/flows/test_hardened_files.py:311: assert 'writes the key 1 twice' in "rules: no setting '1'; there are entry (first, last); backdated (dropped, kept); days (elapsed, calendar); due_day (start, end); grace_days (the whole num
+tests/flows/test_hardened_files.py:318: assert ('twice' in "says what no preset says: 'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk…'")
+tests/flows/test_hardened_files.py:323: Failed: DID NOT RAISE FlowError
+tests/flows/test_hardened_files.py:342: ModuleNotFoundError: No module named 'truejoin.adapters.outbound.flows.yaml_text'
+tests/flows/test_hardened_files.py:355: ModuleNotFoundError: No module named 'truejoin.adapters.outbound.flows.yaml_text'
+tests/flows/test_hardened_files.py:395: AssertionError: assert {'acme': Pres...extends=None)} == {}
+tests/flows/test_hardened_files.py:406: ModuleNotFoundError: No module named 'truejoin.adapters.outbound.flows.presets'
+tests/flows/test_hardened_files.py:428: AssertionError: Error: preset: 'acme' cannot be used: extends: there is no preset called 'production'
+tests/flows/test_hardened_files.py:448: AssertionError: Error: preset: there is no preset called 'acme' here (production, retail, services); write its rules under rules instead, and leave preset out
+tests/flows/test_hardened_files.py:491: assert (('amount', 'amount') in {('counted', None): FlowQuery(sql='WITH dated AS (\n  SELECT\n    x."id" AS id,\n    1 AS step,\n    \'requested\' AS ...D left_at < :to\nGROUP BY\n  stage', 
+tests/flows/test_hardened_files.py:505: Failed: DID NOT RAISE FlowStoreError
+tests/flows/test_hardened_files.py:533: Failed: DID NOT RAISE FlowSqlError
+tests/flows/test_hardened_files.py:533: Failed: DID NOT RAISE FlowSqlError
+tests/flows/test_hardened_files.py:533: Failed: DID NOT RAISE FlowSqlError
+tests/flows/test_hardened_files.py:533: Failed: DID NOT RAISE FlowSqlError
+tests/flows/test_hardened_files.py:542: AssertionError: assert ('\x1b' not in '/tmp/pytest...rning(s)).\n'
+FAILED tests/flows/test_hardened_files.py::test_a_very_long_number_is_its_files_refusal[rules]
+FAILED tests/flows/test_hardened_files.py::test_a_very_long_number_is_its_files_refusal[preset]
+FAILED tests/flows/test_hardened_files.py::test_a_very_long_number_is_its_files_refusal[extends]
+FAILED tests/flows/test_hardened_files.py::test_a_very_long_number_is_its_files_refusal[key]
+FAILED tests/flows/test_hardened_files.py::test_a_very_long_number_is_its_files_refusal[setting]
+FAILED tests/flows/test_hardened_files.py::test_a_very_long_number_is_its_files_refusal[negative]
+FAILED tests/flows/test_hardened_files.py::test_what_nobody_foresaw_is_its_files_refusal_too
+FAILED tests/flows/test_hardened_files.py::test_any_number_can_be_shown[1] - ...
+FAILED tests/flows/test_hardened_files.py::test_any_number_can_be_shown[-1]
+FAILED tests/flows/test_hardened_files.py::test_nested_merge_keys_are_refused_before_they_are_worked_out[4]
+FAILED tests/flows/test_hardened_files.py::test_nested_merge_keys_are_refused_before_they_are_worked_out[6]
+FAILED tests/flows/test_hardened_files.py::test_a_preset_uses_no_alias_and_no_merge_key[preset: &a bad\ntitle: *a-alias]
+FAILED tests/flows/test_hardened_files.py::test_a_preset_uses_no_alias_and_no_merge_key[preset: bad\nrules: {<<: {grace_days: 3}}-merge key]
+FAILED tests/flows/test_hardened_files.py::test_a_preset_uses_no_alias_and_no_merge_key[<<: {title: x}\npreset: bad-merge key]
+FAILED tests/flows/test_hardened_files.py::test_a_file_is_read_to_64_kb_and_no_further
+FAILED tests/flows/test_hardened_files.py::test_the_packages_own_files_are_held_to_the_same
+FAILED tests/flows/test_hardened_files.py::test_every_link_that_does_not_end_in_the_folder_gets_one_sentence
+FAILED tests/flows/test_hardened_files.py::test_a_link_that_passes_outside_does_not_tell_what_is_there
+FAILED tests/flows/test_hardened_files.py::test_what_becomes_a_link_as_it_is_opened_is_not_followed[file]
+FAILED tests/flows/test_hardened_files.py::test_what_becomes_a_link_as_it_is_opened_is_not_followed[folder]
+FAILED tests/flows/test_hardened_files.py::test_a_file_swapped_for_a_link_while_it_is_listed_never_gives_what_is_outside
+FAILED tests/flows/test_hardened_files.py::test_a_preset_that_writes_a_key_twice_is_refused[preset: bad\nrules:\n  grace_days: 3\n  grace_days: 200-'grace_days']
+FAILED tests/flows/test_hardened_files.py::test_a_preset_that_writes_a_key_twice_is_refused[preset: bad\ntitle: a\n'title': b-'title']
+FAILED tests/flows/test_hardened_files.py::test_a_preset_that_writes_a_key_twice_is_refused[preset: bad\nrules: {1: a, 0x1: b}-1]
+FAILED tests/flows/test_hardened_files.py::test_a_key_of_a_preset_is_quoted_no_longer_than_any_value
+FAILED tests/flows/test_hardened_files.py::test_a_definition_that_writes_a_key_twice_is_refused_by_the_key
+FAILED tests/flows/test_hardened_files.py::test_a_mapping_merged_before_it_is_read_is_not_taken_for_twice_written
+FAILED tests/flows/test_hardened_files.py::test_every_preset_and_definition_of_the_repository_reads_as_plain_yaml_does
+FAILED tests/flows/test_hardened_files.py::test_no_preset_resolves_while_the_packages_folder_is_unread
+FAILED tests/flows/test_hardened_files.py::test_a_package_that_is_not_there_at_all_is_a_folder_unread
+FAILED tests/flows/test_hardened_files.py::test_the_commands_say_why_no_preset_resolves
+FAILED tests/flows/test_hardened_files.py::test_what_show_prints_is_certified_again_though_its_preset_is_gone
+FAILED tests/flows/test_hardened_files.py::test_a_definition_is_never_judged_by_the_statements_of_another
+FAILED tests/flows/test_hardened_files.py::test_a_kept_file_never_takes_the_place_of_another_definitions
+FAILED tests/flows/test_hardened_files.py::test_no_rule_reaches_the_sql_unchecked[1) OR (1=1]
+FAILED tests/flows/test_hardened_files.py::test_no_rule_reaches_the_sql_unchecked[366]
+FAILED tests/flows/test_hardened_files.py::test_no_rule_reaches_the_sql_unchecked[True]
+FAILED tests/flows/test_hardened_files.py::test_no_rule_reaches_the_sql_unchecked[2.0]
+FAILED tests/flows/test_hardened_files.py::test_check_prints_a_flows_name_with_nothing_a_terminal_acts_on
+39 failed, 10 passed, 2 warnings in 12.24s
+The ten that passed hold what is to stay as it is, and prove nothing of the build: a link that ends
+in the folder is followed, aliases and merges in a definition, the firm's folder unread, a rule left
+to a missing preset (six), the same definition over a file changed or broken. Two failed for want of
+the new module only (the two loaders against yaml.safe_load).
+Added after the build: no file is left open (never run on the old code); the link that passes
+outside, in three kinds. The race's swapping was moved from a thread to a process.
+test_preset_files.py::test_a_file_its_reader_may_not_open_is_told put its error into
+Path.read_text; files are opened by os.open now, so it is put there. What it asserts is unchanged.
+
+## Y2: the time of each refusal, beside one good preset (one run)
+ 0.003 s  number of 5000 hex digits (5035 bytes): rules.grace_days: a number of more than 60 digits is not one of the whole numbers 0 to 365
+ 0.024 s  number filling 64 kB, hex (65534 bytes): preset: says a number of more than 60 digits, and the file is called 'bad'
+ 0.025 s  number filling 64 kB, decimal (65534 bytes): cannot be read (ValueError)
+ 0.343 s  number filling 64 kB, base 60 (65535 bytes): preset: says a number of more than 60 digits, and the file is called 'bad'
+ 0.718 s  nested lists (65536 bytes): cannot be read (RecursionError)
+ 0.006 s  nested blocks (65536 bytes): cannot be read (RecursionError)
+ 0.803 s  list of 32k items (65536 bytes): preset: says what is no single value, and the file is called 'bad'
+ 0.605 s  list of 21k empty mappings (65536 bytes): preset: says what is no single value, and the file is called 'bad'
+ 0.289 s  keys (59379 bytes): says what no preset says: '0', '1', '2', '3', '4'
+ 0.573 s  explicit keys (65536 bytes): writes the key 'a' twice
+ 0.254 s  tags (65530 bytes): preset: says what is no single value, and the file is called 'bad'
+ 0.182 s  anchors (57399 bytes): preset: says what is no single value, and the file is called 'bad'
+ 0.027 s  quotes (65536 bytes): preset: says "''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''…", and the file is called 'bad'
+ 0.028 s  date-like (65526 bytes): preset: says '222222222222222222222222222222222222222222222222222222222222…', and the file is called 'bad'
+ 0.031 s  digits and underscores (65526 bytes): preset: says '1___________________________________________________________…', and the file is called 'bad'
+ 0.001 s  merge keys, 4 levels (300 bytes): uses an alias (*), which a preset may not
+ 0.001 s  merge keys, 6 levels (424 bytes): uses an alias (*), which a preset may not
+ 0.001 s  merge keys, 7 levels (486 bytes): uses an alias (*), which a preset may not
+ 0.001 s  merge keys, 8 levels (548 bytes): uses an alias (*), which a preset may not
+ 0.001 s  merge keys, 12 levels (812 bytes): uses an alias (*), which a preset may not
+ 0.000 s  300 MB (314572800 bytes): is larger than 64 kB, which no preset is
+slowest 0.803
+
+## Y2, Y4: the commands with the bad files there (click's runner, the worlds on DuckDB)
+$ truejoin flow presets
+acme  (firm)  Acme  production > acme
+  entry: last, backdated: kept, days: elapsed, due_day: start, grace_days: 3, shared: by_line
+production  (package)  Production and logistics
+  entry: last, backdated: kept, days: elapsed, due_day: start, grace_days: 2, shared: by_line
+retail  (package)  Retail
+  entry: first, backdated: dropped, days: calendar, due_day: end, grace_days: 0, shared: by_line
+services  (package)  Services and projects
+  entry: first, backdated: dropped, days: elapsed, due_day: start, grace_days: 5, shared: equal
+cannot be used  firm/big.yaml: is larger than 64 kB, which no preset is
+cannot be used  firm/gone.yaml: cannot be read: it is a link that leads nowhere or outside the folder
+cannot be used  firm/long-extends.yaml: extends: a number of more than 60 digits is no preset's name: lower-case letters, digits, '-' and '_', starting with a letter, at most 64
+cannot be used  firm/long.yaml: rules.grace_days: a number of more than 60 digits is not one of the whole numbers 0 to 365
+cannot be used  firm/loop.yaml: cannot be read: it is a link that leads nowhere or outside the folder
+cannot be used  firm/slow.yaml: uses an alias (*), which a preset may not
+cannot be used  firm/there.yaml: cannot be read: it is a link that leads nowhere or outside the folder
+cannot be used  firm/twice.yaml: writes the key 'grace_days' twice
+4 presets can be used, 8 files cannot.
+exit 0
+$ truejoin flow check  (a definition naming retail)
+/flow.yaml: supply-chain, draft, on tedarik (9ae83d1ecf95)
+Nothing stops it (0 warning(s)).
+exit 0
+$ truejoin flow presets  (the package's folder unread)
+cannot be used  firm/there.yaml: cannot be read: it is a link that leads nowhere or outside the folder
+cannot be used  firm/twice.yaml: writes the key 'grace_days' twice
+cannot be used  firm/acme.yaml: the package's presets are not known: the folder cannot be read (Not a directory)
+0 presets can be used, 10 files cannot.
+exit 0
+
+## Y3: a process puts a link to outside and a plain file in one place in turn, while it is listed
+before (e5bdc6e): 8000 listings: {'is a link to outside the folder, which is not followed': 7789, 'outside': 25, 'inside': 181, 'cannot be read (Invalid argument)': 5}
+after: 8000 listings: {'inside': 73, 'cannot be read: it is a link that leads nowhere or outside the folder': 7927}
+In the suite: 2000 listings, bounded by their number. Beside it the change is made to happen exactly
+as the file, or a folder on its way, is opened: refused in both; before, both were read.
+
+## Y7: digests, statements and presets, before (0 lines of the build) and after
+229 lines, compared with cmp: identical. Digests of 7 definitions (the 2 others of the 9 are of the
+trial's older format and are refused by both, in the same words), 1064 statements (four dialects, no
+rule and each of six), the presets of the package and of the trials' folders with their refusals.
+
+## Made blind, one at a time (test_hardened_files.py and test_preset_files.py, 75 tests then)
+  preset_in outside the catch-all: 7 failed, 68 passed
+  no size limit: 2 failed, 73 passed
+  aliases taken: 3 failed, 72 passed
+  merge keys taken: 2 failed, 73 passed
+  a key twice taken: 6 failed, 69 passed
+  links followed when opened: 3 failed, 72 passed
+  a missing target told apart: 1 failed, 74 passed
+  outside is looked at: 75 passed: NOT CAUGHT. The test put a folder outside and never a link; with a
+    link there ("passes_outside", now of three kinds) it is: 1 failed, 2 passed
+  a pipe is waited for or read: 1 failed, 74 passed
+  package unread is ignored: 2 failed, 73 passed
+  missing package is raised: 1 failed, 74 passed
+  six rules and no preset refused: 1 failed, 74 passed
+  any rules and no preset taken: 6 failed, 69 passed
+  cache by twelve characters: 1 failed, 74 passed
+  store replaces another: 1 failed, 74 passed
+  rules unchecked in the writer: 4 failed, 71 passed
+  name unescaped: 1 failed, 74 passed
+
+## The whole
+At 14e6f61 (what follows it is this file only).
+uv run --frozen pytest -q --no-cov -p no:cacheprovider: 6705 passed, 11 skipped, 113 deselected, 2 warnings in 1942.03s (0:32:22)
+ruff check, ruff format --check (truejoin tests bench demo scripts): passed, 703 files formatted
+mypy truejoin: no issues in 320 files. mkdocs build --strict: built. uv lock --check: passed.
+
+## The thresholds
+Y1 met      P1 to P7 failed first; in each but P5 the other presets stay usable
+            (P5 is that none does).
+Y2 met      exit 0, each with its reason; a definition naming `retail` is checked; the slowest refusal
+            0.803 s, for 64 kB of list items; the findings' own files 0.003 s and under.
+Y3 met      one sentence for nine links; 0 of 8000 listings gave what is outside (25 before).
+Y4 met      0 usable, the reason said by presets, check and certify.
+Y5 met      same digest, six times `definition`, the missing preset said; each rule left out: refused.
+Y6 met      with the digest shortened in the test; no real pair was made.
+Y7 met      identical; suite, ruff, format, mypy and docs green.
+
+## Not checked
+A real pair of definitions with the same twelve characters; a real ConfigMap; a package folder that
+really cannot be listed (a stand-in, and the import's error put in its place); any system but Linux;
+the image; the integration suite and bench/tests; what a large *definition* costs (it has no cap).
+
+# After main was merged (9903b68, PR #35 to #37), 2026-12-23: a system without the calls
+# The first build opened a firm's file with O_NOFOLLOW, O_DIRECTORY, O_NONBLOCK and dir_fd, which
+# Windows lacks: every firm's file would have been refused there. The package's own go through
+# importlib.resources and neither opener.
+
+## The new tests on 9903b68 (--tb=line)
+tests/flows/test_hardened_files.py:595: AttributeError: module 'truejoin.adapters.outbound.flows.preset_files' has no attribute '_opener_of'
+tests/flows/test_hardened_files.py:591: TypeError: PresetFiles.__init__() got an unexpected keyword argument 'opener'
+tests/flows/test_hardened_files.py:591: AttributeError: module 'truejoin.adapters.outbound.flows.preset_files' has no attribute '_open_plainly'
+tests/flows/test_hardened_files.py:591: TypeError: PresetFiles.__init__() got an unexpected keyword argument 'opener'
+tests/flows/test_hardened_files.py:654: AssertionError: assert {'acme': Pres...extends=None)} == {}
+tests/flows/test_hardened_files.py:685: assert "The flow 'a\\x1b[2J\\nCertified' " in "The flow 'a\x1b[2J\nCertified' is written for mysql and the database is postgresql"
+tests/flows/test_hardened_files.py:685: assert "The flow 'a\\x1b[2J\\nCertified' " in "The flow 'a\x1b[2J\nCertified' reads a table this server does not serve (settings.excluded_tables, or the database's included_tables)
+tests/flows/test_hardened_files.py:685: assert "The flow 'a\\x1b[2J\\nCertified' " in "The flow 'a\x1b[2J\nCertified' reads what is no longer in the database"
+      Left contains one more item: StoredFlow(name='postgres-purchase-order-395c3d32777d', flow=Flow(format='truejoin-flow/0', name='supply-chain', diale...hole='b'), saved_at=datetime.datetime(2030, 1, 1, 0, 0, tzinfo=d
+tests/flows/test_hardened_files.py:701: AssertionError: assert ([StoredFlow(n...ssed_by=None)] == []
+FAILED tests/flows/test_hardened_files.py::test_the_careful_opener_is_chosen_where_the_system_has_what_it_needs
+FAILED tests/flows/test_hardened_files.py::test_the_plain_opener_opens_what_the_careful_one_does[_open_below]
+FAILED tests/flows/test_hardened_files.py::test_the_plain_opener_opens_what_the_careful_one_does[_open_plainly]
+FAILED tests/flows/test_hardened_files.py::test_every_refusal_that_is_no_matter_of_a_swap_is_the_same_by_both
+FAILED tests/flows/test_hardened_files.py::test_a_package_folder_that_holds_no_preset_is_one_unread
+FAILED tests/flows/test_hardened_files.py::test_a_refusal_quotes_a_flows_name_as_any_text_of_a_file[dialect]
+FAILED tests/flows/test_hardened_files.py::test_a_refusal_quotes_a_flows_name_as_any_text_of_a_file[not served]
+FAILED tests/flows/test_hardened_files.py::test_a_refusal_quotes_a_flows_name_as_any_text_of_a_file[gone]
+FAILED tests/flows/test_hardened_files.py::test_a_kept_file_that_writes_a_key_twice_is_a_spoiled_one
+9 failed, 52 passed, 2 warnings in 13.13s
+
+## A process whose os lacks the calls (build_without_calls.py; on Linux, not Windows)
+with the calls: _open_below; without: _open_plainly
+usable: ['acme', 'production', 'retail', 'services']
+refused: [('firm/out.yaml', 'cannot be read: it is a link that leads nowhere or outside the folder')]
+
+## The swap again, by both openers (build_race.py)
+before (e5bdc6e): 8000 listings: {'is a link to outside the folder, which is not followed': 7937, 'outside': 12, 'inside': 45, 'cannot be read (Invalid argument)': 6}
+after, careful: 8000 listings: {'inside': 222, 'cannot be read: it is a link that leads nowhere or outside the folder': 7778}
+after, plain (as on Windows): 8000 listings: {'inside': 102, 'cannot be read: it is a link that leads nowhere or outside the folder': 7665, 'cannot be read: it is no file': 233}
+The plain one gave nothing of the outside in this run; it does not promise that: a swap between
+its look and its opening is followed.
+
+## Both openers on 14 bad files (large, alias, merge keys, key twice, long number, no text; links out,
+## to nothing, round, to nothing inside, through a file, to a folder; a pipe, a folder): the same words.
+## build_same.py: identical to before the build, again.
+
+## Made blind (test_hardened_files.py, 61 tests)
+  the plain opener always: 4 failed, 57 passed
+  the careful opener always: 1 failed, 60 passed
+  the plain one asks nothing before it opens: did not end in 50 s (a pipe is waited for)
+  the plain one is given the link and not where it leads: 5 failed, 56 passed
+  an empty package is no matter: 1 failed, 60 passed
+  a kept file with a key twice is read: 1 failed, 60 passed
+  a refusal writes the name raw (dialect): 1 failed, 60 passed
+  a refusal writes the name raw (not served): 1 failed, 60 passed
+  a refusal writes the name raw (gone): 1 failed, 60 passed
+Not made blind but found: the opener was first chosen at each PresetFiles; two tests that replace
+os.open then got the plain one and failed (2 failed, 1745 passed in tests/flows and the architecture
+tests). It is chosen once, when the module is loaded.
+
+## The whole, at 19f5801 (what follows it is this file only)
+uv run --frozen pytest -q --no-cov -p no:cacheprovider: 7003 passed, 11 skipped, 114 deselected, 2 warnings in 820.50s (0:13:40)
+ruff check, ruff format --check: passed, 708 files; mypy truejoin: no issues in 321 files;
+mkdocs build --strict: built.
+
+## Not tested without a Windows machine
+That O_BINARY gives the file's bytes there; what os.readlink gives there for an absolute link (it
+may carry the prefix \\?\, and a link that ends in the folder would then be refused, not followed);
+the words of the system's own errors; junctions.

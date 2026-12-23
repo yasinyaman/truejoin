@@ -146,15 +146,15 @@ def test_what_cannot_be_read_takes_nothing_else_down(tmp_path) -> None:
 
 
 def test_a_file_its_reader_may_not_open_is_told(tmp_path, monkeypatch) -> None:
-    locked, real = write(tmp_path, "locked"), Path.read_text
+    locked, real = write(tmp_path, "locked"), os.open
     write(tmp_path, "acme")
 
-    def read(self: Path, *a, **k) -> str:  # root may read anything, so the mode is not enough
-        if self.name == locked.name:
-            raise PermissionError(13, "Permission denied", str(self))
-        return real(self, *a, **k)
+    def opening(path, *a, **k) -> int:  # root may read anything, so the mode is not enough
+        if Path(path).name == locked.name:
+            raise PermissionError(13, "Permission denied", str(locked))
+        return real(path, *a, **k)
 
-    monkeypatch.setattr(Path, "read_text", read)
+    monkeypatch.setattr(os, "open", opening)
     found = PresetFiles(tmp_path).found()
     assert "acme" in found.usable
     assert reasons(found) == {"firm/locked.yaml": "cannot be read (Permission denied)"}

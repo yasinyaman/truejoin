@@ -355,12 +355,27 @@ It exits 0 also when there are such files. Refused is:
   `extends` instead;
 - `extends` to a preset that is not there or cannot be used, and presets that rest on
   one another in a ring;
-- a link that leads out of the folder. One that stays in it is followed, which is how
-  Kubernetes mounts a ConfigMap.
+- a file larger than 64 kB (the largest that ships is under 500 bytes); the rest of it
+  is not read;
+- a file that uses an alias (`*name`) or a merge key (`<<`), with which a few hundred
+  bytes can ask for hours of work, or that writes a key twice, of which YAML would
+  silently take the last. A flow's definition that writes a key twice is refused as
+  well; aliases and merge keys it may use;
+- a link that does not end in the folder. Whether it leads outside, to nothing or round
+  to itself, the same is said of it, so that it does not tell what is outside. One that
+  ends in the folder is followed, which is how Kubernetes mounts a ConfigMap. That a
+  file swapped for a link while it is being read is not followed either takes calls that
+  Linux and macOS have; on a system without them (Windows) the rest holds.
 
-One such file takes no other down; a definition that names it is refused with the
-same reason. Only files that end in `.yaml` directly in the folder are looked at,
+One such file takes no other down, except the presets that rest on it; a definition
+that names it is refused with the same reason, unless it says all six rules itself
+(below). Only files that end in `.yaml` directly in the folder are looked at,
 not those in folders within it.
+
+While the **package's** own folder cannot be read or holds no preset (a broken installation), no preset can
+be used, the firm's included: which names are the package's is then not known.
+`flow presets` says so, and `flow check` and `flow certify` do of a definition that
+names one. The firm's folder unread takes only the firm's presets away.
 
 The files are read at each check and each certification, so an edited preset is
 what the next `flow check` or `flow certify` goes by, and never to read a figure.
@@ -386,7 +401,9 @@ For a flow certified before sources were kept they are not guessed: `flow show`
 says `not kept` and the route gives `null`, unless the flow says no rule at all,
 which makes each the default. Certify it again to have them. The file `flow show`
 prints says every rule itself, so a flow certified from it has `definition` as the
-source of each.
+source of each, and the digest it had. Nothing is then taken from the preset it names:
+when that is gone or cannot be used, `flow check` and `flow certify` say so and go on. A
+definition that leaves even one rule to such a preset is refused.
 
 ### What it changes in a certification
 

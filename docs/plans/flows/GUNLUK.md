@@ -4,7 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | PR açık |
+| `fix/preset-files-hardening` | A1T faz sonu incelemesi: bozuk, büyük, bağ olan ve iki kez yazılmış dosyalar (P1–P7) | PR açık |
+| `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | `main`'de (PR #39) |
 | `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | `main`'de (PR #38) |
 | `fix/certify-says-its-rules` | A1T faz sonu denetimi: onaylayan hangi kurallarla onayladığını görür; `kept` durdurmayı kaldırmaz | `main`'de (PR #37) |
 | `fix/console-settings-fail-closed` | A1T faz sonu kontrolü: konsolun ayarları dosyayla bağdaşmazsa sunucu açılmaz | `main`'de (PR #36) |
@@ -27,6 +28,29 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — Ön ayar dosyaları, tanımlar ve saklanan akışlar sağlamlaştı (`fix/preset-files-hardening`)
+
+Dayandığı deneme `spike/preset-files/` (bulgular P1–P7, eşikler), `evidence/preset-files-today.txt` ve `preset-files-trial.txt`. Kanıt: `evidence/preset-files-build.txt`.
+
+**Ne yapıldı:** ön ayar dosyası en çok 64 kB okunuyor; takma ad, birleştirme anahtarı ve iki kez yazılmış anahtar reddediliyor (tanımda yalnız sonuncusu). Klasörde bitmeyen her bağ aynı cümleyi alıyor; yargılanan ne ise okunan o. Bir dosyanın getirdiği her şey o dosyanın reddi. Paketin klasörü okunamıyorsa hiçbir ön ayar çözülmüyor. Altı kuralı kendi yazan tanım, ön ayarı yokken de onaylanıyor. Derlenmiş cümleler tanımın tam özetiyle tutuluyor; 12 karakteri aynı başka bir tanım saklanan dosyanın yerine geçmiyor.
+
+**Sıra:** önce testler. Eski kodda 49 testin 39'u düştü; geçen onu bugünkü davranışın kaldığını gösterir, değişiklik hakkında bir şey kanıtlamaz. Sonra yapım, sonra 17 körleme.
+
+**Yazarken bulunanlar:**
+
+- Denemenin yükleyicisi, başka bir eşlemeye birleştirilmiş eşlemeyi "iki kez yazılmış" sanabilirdi. Anahtarlara artık değer kurulmadan bakılıyor.
+- Dışarıdan geçip klasöre dönen bağ (`../yol/../klasör/x.yaml`) `yol`un var olup olmadığını söylüyordu. Dışarıya artık hiç bakılmıyor.
+- Paketin klasörü gerçekten listelenemeyince hata `OSError` değil "böyle paket yok" oluyor; eski kod dökümle biterdi.
+- Bir körleme (dışarıya bakmak) ilk testte yakalanmadı: test dışarıya klasör koyuyordu, bağ koymuyordu. Test keskinleştirildi.
+- Yarış testinin ilk hali aynı süreçte bir iş parçacığıydı ve 2000 listelemede yalnız 29 değişiklik yapabildi; şimdi ayrı süreç.
+- `test_a_file_its_reader_may_not_open_is_told` okuma hatasını `Path.read_text`'e koyuyordu; dosya artık `os.open` ile açıldığı için hata oraya taşındı, beklenen sonuç aynı.
+
+**`main` ile birleştikten sonra eklendi:** ilk hal Windows'ta olmayan çağrılara dayanıyordu ve orada firmanın her ön ayarını reddederdi. Artık çağrılar yoksa düz açma kullanılıyor; onda yalnız okuma sırasında dosyanın bağ ile değiştirilmesine karşı koruma yok. Boş paket klasörü P5'e girdi; saklanan dosyada iki kez yazılmış anahtar ve servis retlerinde ham yazılan akış adı düzeltildi. Yeni testlerin dokuzu önce düştü. Açma yolu ilk yazışta her `PresetFiles` kurulurken seçiliyordu; `os.open`'ı değiştiren iki eski test bunu gösterdi, artık modül yüklenirken seçiliyor.
+
+**Hiçbir sayı değişmedi:** depodaki tanımların özetleri, dört lehçede 1064 sorgunun metni ve bütün ön ayarlar önceki kodla aynı.
+
+**Denenmedi:** gerçek bir 12 karakter çakışması (testte özet kısaltıldı); gerçek ConfigMap; okunamayan paket klasörü (testte yerine geçen kuruldu); Linux dışında bir sistem (Windows yalnız çağrıları silinmiş bir süreçle taklit edildi); imaj.
 
 ## 2026-12-23 — A1T faz sonu: iki kaydı birden adlandıran satır durduruyor (`fix/line-names-several`)
 
