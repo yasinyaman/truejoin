@@ -2033,6 +2033,8 @@ the window, and says why it has no more.</p>
 <span class="w">  </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"inflow, outflow, transitions with their median days, measures, late"</span>
 <span class="p">}</span>
 </code></pre></div>
+<p><code>transitions</code> lists the moves in the definition's order: by the stage a move
+leaves, then by the one it comes to.</p>
 <p>Before each read the tables are compared with what they were when the flow
 was certified. A column it reads that is of another kind answers 409: the
 schema changed, and the flow has to be certified again. A database that lacks a
