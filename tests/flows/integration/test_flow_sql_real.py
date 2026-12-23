@@ -40,6 +40,16 @@ from tests.flows.adapters.test_flow_rules import (
     union,
 )
 from tests.flows.adapters.test_flow_rules import figures_of as every_figure
+from tests.flows.adapters.test_places import (
+    HAND as PLACED,
+)
+from tests.flows.adapters.test_places import (
+    HOURS,
+    hours_by_hand,
+    orders_rows,
+    places_by_hand,
+    places_of_a_world,
+)
 from tests.flows.adapters.test_same_day import (
     CASES,
     EVERY_SAVE,
@@ -295,3 +305,50 @@ async def test_a_line_that_names_two_records_stops_the_flow_on_postgresql(pg_gat
                 await one_named.as_by_hand(database, kind, name, flow)
             finally:
                 await database.forget(rows)
+
+
+# -- the place view ----------------------------------------------------------------------
+
+
+async def _orders_by_place(gateway, dialect: str) -> None:
+    database = Speaking(gateway)
+    for orders, asked in ((PLACED["orders"], places_by_hand), (HOURS, hours_by_hand)):
+        rows = orders_rows(orders, dialect)
+        await database.hold(rows)
+        try:
+            await asked(database, dialect)
+        finally:
+            await database.forget(rows)
+
+
+async def test_places_by_hand_on_postgresql(pg_gateway):
+    await _orders_by_place(pg_gateway, "postgres")
+
+
+async def test_places_by_hand_on_mysql(mysql_gateway):
+    await _orders_by_place(mysql_gateway, "mysql")
+
+
+async def test_places_by_hand_on_oracle(oracle_gateway):
+    # The unit tests' DuckDB reads Oracle's DATE without its time of day, so only here is it
+    # seen that the median days between places keep their part of a day.
+    await _orders_by_place(oracle_gateway, "oracle")
+
+
+async def _world_by_place(name: str, gateway) -> dict[str, int]:
+    world, database = load_world(name), Speaking(gateway)
+    await database.hold(world)
+    try:
+        return await places_of_a_world(world, database, world.dialect)
+    finally:
+        await database.forget(world)
+
+
+async def test_the_supply_worlds_places_on_postgresql(pg_gateway):
+    held = await _world_by_place("tedarik", pg_gateway)
+    assert held["days"] == held["transitions"] == 2 and held["stock"] == held["amount"] == 3
+
+
+async def test_the_customer_worlds_places_on_mysql(mysql_gateway):
+    held = await _world_by_place("musteri", mysql_gateway)
+    assert held["days"] == held["transitions"] == 2 and held["amount"] == 6

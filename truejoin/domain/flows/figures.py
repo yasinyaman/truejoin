@@ -33,7 +33,7 @@ def given(value: Decimal | None, about: int, least: int) -> Given:
 
 
 def in_order(stages: Sequence[str], moves: Iterable[Move]) -> list[Move]:
-    """``moves`` as the definition orders its ``stages``: by the one left, then the one come to.
+    """``moves`` as the definition orders its ``stages`` (or its places): by the one left, then the one come to.
 
     A source promises no order for its rows, so theirs is none. A move of a stage the
     definition does not have goes last, by name, and is not left out.
@@ -62,7 +62,10 @@ class LateGiven:
 
 @dataclass(frozen=True, slots=True)
 class FlowFigures:
-    """What a flow says of one window, each figure as it is given."""
+    """What a flow says of one window, each figure as it is given.
+
+    What is by stage here is by place in the place view, all but ``late``.
+    """
 
     least: int
     #: The objects that count by the end of the window: about itself, as every count here is.
@@ -81,6 +84,7 @@ class FlowFigures:
     amounts: Mapping[str, Mapping[str, Given]] = field(default_factory=dict)
     #: By measure: its documents that have no date and are in no amount.
     undated: Mapping[str, Given] = field(default_factory=dict)
+    #: By stage in either view.
     late: Mapping[str, LateGiven] = field(default_factory=dict)
     #: Why the figures it does not have cannot be had, where there is a reason.
     without: str = ""
