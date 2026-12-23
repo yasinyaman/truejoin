@@ -4,7 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `docs/phase-a1t-report` | A1T faz sonu raporu (kural 12): `evidence/phase-a1t.md` | PR açık |
+| `design/a2.0-flow-screen` | A2.0: ekranın çizimi (düğüm, kenar, kart, lejant), sahibinin onayı için | PR açık |
+| `docs/phase-a1t-report` | A1T faz sonu raporu (kural 12): `evidence/phase-a1t.md` | `main`'de (PR #41) |
 | `fix/preset-files-hardening` | A1T faz sonu incelemesi: bozuk, büyük, bağ olan ve iki kez yazılmış dosyalar (P1–P7) | `main`'de (PR #40) |
 | `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | `main`'de (PR #39) |
 | `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | `main`'de (PR #38) |
@@ -29,6 +30,14 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — A2.0: ekranın çizimi (`design/a2.0-flow-screen`)
+
+Düğüm, kenar, kart ve lejant, iki örnek dünyada rotaların verdiği gerçek sayılarla çizildi (ANALIZ §5.6, `spike/design/`, `evidence/design/`): tedarik akışı açık ve koyu temada, müşteri akışı yan şeridi ve geri dönüşüyle, bir de varsayılan en küçük grupla (her sayı eşiğin altında). Ekran kodu yazılmadı; onay bekliyor.
+
+**Çizimde olmayan:** doluluk (rota ortalama stok vermiyor), "Superset'te aç" (A3), zaman denetimi (A2.4), hareket.
+
+**Denenmedi:** 50 aşamalı akış, dar ekran, klavye, Design Slop Cop denetimi.
 
 ## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
 

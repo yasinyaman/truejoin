@@ -446,6 +446,35 @@ Denenmedi: DuckDB dışındaki lehçelerde ifadenin kendisi; anları saat dilimi
 - Erişilebilirlik: `prefers-reduced-motion` açıksa jeton yok, sayılar var; her düğüm klavyeyle seçilir; gecikme yalnız renkle değil etiketle de söylenir; grafiğin altında aynı verinin tablosu.
 - Referans görseldeki izometrik çizim işlev için gerekmez ve ikon seti ister; ilk sürüm Carbon'un düz dili. Tasarım onayı (🛑) ekran kodundan önce.
 
+#### Çizim: düğüm, kenar, kart, lejant (A2.0, 2026-12-23; sahibinin onayını bekliyor)
+
+Bir öneridir, ekran değildir: konsolun kodu kullanılmadı, yalnız yazı tipi ve renkleri (Carbon g10 ve g100). Çizimdeki her sayı, iki örnek dünya için `GET /flows/{ad}` ve `/metrics` rotalarının verdiği yanıttan gelir (`spike/design/dump.py` → `spike/design/data.json`, `main` `99f8d1b`); hiçbiri uydurulmadı. Çizen: `spike/design/draw.py`; resimler başsız Chrome ile alındı.
+
+| | |
+|---|---|
+| Tedarik akışı, açık tema (en küçük grup 1'e indirilerek: dünya 11 sipariş) | ![](evidence/design/flow-screen-tedarik-light.png) |
+| Aynısı, koyu tema | ![](evidence/design/flow-screen-tedarik-dark.png) |
+| Müşteri akışı: yan şerit ve geri dönüş | ![](evidence/design/flow-screen-musteri-light.png) |
+| Müşteri akışı, varsayılan en küçük grupla (5): her sayı eşiğin altında | ![](evidence/design/flow-screen-musteri-least5-light.png) |
+
+Önerilen:
+
+- **Düğüm:** aşamanın adı ve o an bekleyen sayı; gecikme varsa adın altında yazıyla (`geç %50`), yalnız renkle değil. Seçili düğümün çerçevesi vurgu rengi.
+- **Kenar:** kalınlık pencerede geçen nesne sayısıyla; üstünde "geçen · ortanca gün". Aşama atlayan geçiş kutuların üstünden yay; tanımın sırasına ters giden kesikli.
+- **Jeton:** kenar üstünde nokta; bir noktanın kaç nesne ettiği lejantta (`TOKEN`, sunucudan gelecek).
+- **Kart:** seçili aşamanın bekleyeni, gireni, çıkanı, tutarı, gecikme payı (kaç belgede yargılandığıyla) ve kanıtı; grafiğin altında, konsolun ontoloji ekranındaki ayrıntı kutusunun yerinde.
+- **Lejant:** yalnız çizimde görünenler; eşiğin altındaki sayı `< 5` diye yazılır ve lejantta söylenir.
+- **Tablo:** grafiğin altında aynı sayılar.
+
+Çizimde olmayan ve nedeni:
+
+- **Doluluk** ("kendi ortalamasına göre"): rota bir aşamanın ortalama stokunu vermiyor; uydurulmadı. Ekranda istenirse önce sayı gelmeli (A2.2'den önce karar).
+- **"Superset'te aç":** A3'ün işi; düğmesi olmayan bir şeyin düğmesi çizilmedi.
+- **Zaman denetimi** (pencere, yeniden oynatma): A2.4; kovaların verisi yokken kaydırıcı çizilmedi. Pencere başlıkta tarih olarak duruyor.
+- **Hareket:** resim durağan; jetonlar yerlerinde duruyor.
+
+Denenmedi: gerçek boyutta bir akış (50 aşama); dar ekran; klavyeyle gezinme; çizimin Design Slop Cop ile denetimi (hangi araç olduğu ve kurulumu sahibine soruldu).
+
 #### Yerleşim ve yeniden tanıma denemesi (A1.4'ten önce, 2026-12-22)
 
 Soru üçtü: aşamalar nereye konur; yeni bir aşama gelince eskiler yerinde kalır mı; bir veritabanı, akışın ondan okuduklarıyla yeniden tanınır mı. `spike/store/hand.yaml` elle çıkarılıp denemeden önce commit edildi (`8d1a566`); `spike/store/trial.py` geçişleri ürünün üreticisinden (iki dünya, DuckDB), akışın okuduklarını üreticinin `touched`'ından, parmak izini dashboards'ın kendi `fingerprint_of`'undan aldı.
