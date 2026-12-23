@@ -662,6 +662,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#places-stages-gathered-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Places: stages gathered together
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-figures" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1502,6 +1513,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#places-stages-gathered-together" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Places: stages gathered together
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-figures" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1656,7 +1678,9 @@ column the flow is as good as any. With masking off, or no approved catalog,
 nothing is said.</p>
 <p><strong>Certify</strong> first says what is about to be certified, before anything is kept: the
 six rules the flow is counted by with <a href="#where-a-rule-came-from">where each came from</a>,
-and which of them differ from those of the certified flow of the same name. A
+the <a href="#places-stages-gathered-together">places</a> its stages are gathered into when it
+says any, and which of the rules and places differ from those of the certified flow of
+the same name. A
 <a href="#presets">preset</a> may have changed since <code>flow check</code>; the presets are read once
 here, so the rules printed are the ones certified.</p>
 <p>It then runs the checks again. A <code>STOP</code> keeps the flow from being
@@ -2016,10 +2040,82 @@ default included.</p>
   it brings back what rule 5 is for, one wait counted as several.</li>
 <li><strong>Working days</strong> (<code>days: business</code>): they need the firm's own calendar.</li>
 </ul>
+<h2 id="places-stages-gathered-together">Places: stages gathered together<a class="headerlink" href="#places-stages-gathered-together" title="Permanent link">&para;</a></h2>
+<p>Ten stages are what a definition needs and more than a person wants to look at. A
+stage may say the <strong>place</strong> it is in, and the figures can then be read by place:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">stages</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="nv">requested</span><span class="p p-Indicator">,</span><span class="nt"> object</span><span class="p">:</span><span class="w"> </span><span class="nv">order</span><span class="p p-Indicator">,</span><span class="nt"> kind</span><span class="p">:</span><span class="w"> </span><span class="nv">milestones</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="nv">ordered_at</span><span class="p p-Indicator">,</span><span class="nt"> place</span><span class="p">:</span><span class="w"> </span><span class="nv">vendor</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="nv">approved</span><span class="p p-Indicator">,</span><span class="nt"> object</span><span class="p">:</span><span class="w"> </span><span class="nv">order</span><span class="p p-Indicator">,</span><span class="nt"> kind</span><span class="p">:</span><span class="w"> </span><span class="nv">milestones</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="nv">approved_at</span><span class="p p-Indicator">,</span><span class="nt"> place</span><span class="p">:</span><span class="w"> </span><span class="nv">vendor</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="nv">received</span><span class="p p-Indicator">,</span><span class="nt"> object</span><span class="p">:</span><span class="w"> </span><span class="nv">receipt</span><span class="p p-Indicator">,</span><span class="nt"> kind</span><span class="p">:</span><span class="w"> </span><span class="nv">chain</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="nv">received_at</span><span class="p p-Indicator">,</span><span class="nt"> place</span><span class="p">:</span><span class="w"> </span><span class="nv">warehouse</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="nv">stored</span><span class="p p-Indicator">,</span><span class="nt"> object</span><span class="p">:</span><span class="w"> </span><span class="nv">move</span><span class="p p-Indicator">,</span><span class="nt"> kind</span><span class="p">:</span><span class="w"> </span><span class="nv">chain</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="nv">stored_at</span><span class="p p-Indicator">,</span><span class="nt"> place</span><span class="p">:</span><span class="w"> </span><span class="nv">warehouse</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="nv">delivered</span><span class="p p-Indicator">,</span><span class="nt"> object</span><span class="p">:</span><span class="w"> </span><span class="nv">delivery</span><span class="p p-Indicator">,</span><span class="nt"> kind</span><span class="p">:</span><span class="w"> </span><span class="nv">chain</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="nv">sent_at</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>The places here are <code>vendor</code>, <code>warehouse</code> and <code>delivered</code>: a stage that says none is a
+place of its own, called by its id. They are in the order of their first stages. A
+place is named as a stage is (lower-case letters, digits and <code>_</code>), and not as any
+stage of the flow is.</p>
+<p>There is one rule. An object's entries into stages, as the <a href="#how-an-objects-way-is-counted">rules above</a>
+leave them, are turned into entries into places, and <strong>of entries that follow one
+another in one place only the first is kept</strong>. An order requested on 1 March,
+approved on the 3rd, received on the 9th and stored on the 10th:</p>
+<table>
+<thead>
+<tr>
+<th>By stage</th>
+<th>By place</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requested</code> 1 March, <code>approved</code> 3 March, <code>received</code> 9 March, <code>stored</code> 10 March</td>
+<td><code>vendor</code> 1 March, <code>warehouse</code> 9 March</td>
+</tr>
+<tr>
+<td>three moves: 2, 6 and 1 days</td>
+<td>one move, <code>vendor</code> to <code>warehouse</code>: 8 days</td>
+</tr>
+</tbody>
+</table>
+<p>So:</p>
+<ul>
+<li>What stands in a place, and its amount, is what stands in its stages together. What
+  entered and left it is that of its stages less the moves between them.</li>
+<li>An object that skips a place's first stage is in the place all the same, from the
+  stage it did enter.</li>
+<li>One that leaves a place and comes back has entered it twice, as a lost lead that is
+  opened again has.</li>
+<li>The stages of a place need not stand next to each other. Entries of the same moment
+  keep the order of the stages.</li>
+<li>The days of a move run from entering the one place to entering the next. They are not
+  the days of the stages added up: a median is not.</li>
+<li>In a flow of today's states a place holds what stands in any of its stages now; an
+  object that two of their conditions hold for is there once.</li>
+</ul>
+<div class="highlight"><pre><span></span><code>GET {api_prefix}/flows/{name}/metrics?from=&amp;to=&amp;by=place
+</code></pre></div>
+<p>gives the same answer with places where the stages were. <code>by</code> is <code>stage</code> when it is
+left out, the answer says which it is, and any other word is refused with 422. A flow
+that says no place answers with each stage as its own.</p>
+<p><strong>How late an entry is stays a stage's</strong>: <code>late</code> is by stage in both answers, since a
+due date is held against one stage and not against a place.</p>
+<p>A <a href="#small-groups">small group</a> is judged by the place's own number: with the least at
+five, two stages of three orders each are held back and the place of six is given. Who
+may read is the same for both, and the place view reads nothing the
+other does not.</p>
+<p>A place is part of the definition a certification is of: name one, or move a stage to
+another, and the flow has to be certified again. A definition that names none has the
+digest it always had, and stays certified. The checks are of stages. <code>flow check</code> and
+<code>flow certify</code> print the places, and that they are not those of the certified flow of
+the name where so; <code>flow show</code> prints them above the file. A flow that says places and
+reads a table called <code>stage_entries</code>, <code>in_place</code> or <code>place_turns</code> is refused: these are
+steps of the statements that read it by place.</p>
+<p>The figures by place were held to a case worked out by hand and to both worlds, whose
+stages they have to add up from, on PostgreSQL. The same tests are written for MySQL and
+Oracle.</p>
 <h2 id="read-the-figures">Read the figures<a class="headerlink" href="#read-the-figures" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>GET {api_prefix}/flows                          the certified flows that fit the database
-GET {api_prefix}/flows/{name}                   the definition, its evidence, its rules and their sources
-GET {api_prefix}/flows/{name}/metrics?from=&amp;to= the figures of one window
+GET {api_prefix}/flows/{name}                   the definition, its evidence, its places, its rules and their sources
+GET {api_prefix}/flows/{name}/metrics?from=&amp;to= the figures of one window; with &amp;by=place, by place
 </code></pre></div>
 <p><code>?database=</code> names the database; with exactly one configured it may be left
 out. <code>from</code> is in the window and <code>to</code> is not, both on the database's own clock
@@ -2027,14 +2123,14 @@ and without an offset; what stands where is read at <code>to</code>. A flow that
 only today's state gives how many count and stand in each stage now, whatever
 the window, and says why it has no more.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"from"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-06-01T00:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-01T00:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"least"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"from"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-06-01T00:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-01T00:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stage"</span><span class="p">,</span><span class="w"> </span><span class="nt">"least"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"counted"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">212</span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"stock"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"placed"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">31</span><span class="p">},</span><span class="w"> </span><span class="nt">"shipped"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"below"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">}},</span>
 <span class="w">  </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"inflow, outflow, transitions with their median days, measures, late"</span>
 <span class="p">}</span>
 </code></pre></div>
 <p><code>transitions</code> lists the moves in the definition's order: by the stage a move
-leaves, then by the one it comes to.</p>
+leaves, then by the one it comes to; by place, in the order of the places.</p>
 <p>Before each read the tables are compared with what they were when the flow
 was certified. A column it reads that is of another kind answers 409: the
 schema changed, and the flow has to be certified again. A database that lacks a
