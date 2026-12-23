@@ -236,12 +236,12 @@ async def test_a_document_of_two_ways_is_halved_and_each_half_divided(name, dial
 
 
 async def test_by_which_ways_a_document_leaves_is_no_matter_of_how_it_is_shared() -> None:
-    for case, _ in ROUTES.values():
-        said = [
-            (await checked(case, TWO_ROUTES, shared=shared)).of("routes_reach", "pay")
-            for shared in ("by_line", "equal")
-        ]
-        assert said[0] == said[1]
+    # Of three payments one has no reference and leaves by no route, and one has a reference no
+    # order carries: it leaves, and leads to what is not there.
+    case = HAND["match_fans"]["a_reference_no_order_carries"]
+    for shared in ("by_line", "equal"):
+        said = (await checked(case, BY_REF, shared=shared)).of("routes_reach", "pay")
+        assert said.detail == {"documents": 3, "no_route": 1, "not_counting": 1}
 
 
 # -- what a match names ----------------------------------------------------------------
@@ -250,7 +250,11 @@ async def test_by_which_ways_a_document_leaves_is_no_matter_of_how_it_is_shared(
 @pytest.mark.parametrize("dialect", DIALECTS)
 async def test_two_columns_that_name_one_have_both_to_hold(dialect) -> None:
     case = {
-        "orders": [{"id": 1, "ref": 4, "stage": "opened"}, {"id": 2, "ref": 4, "stage": "sent"}],
+        "orders": [
+            {"id": 1, "ref": 4, "stage": "opened"},
+            {"id": 2, "ref": 4, "stage": "sent"},
+            {"id": 3, "ref": 5, "stage": "sent"},
+        ],
         "payments": [
             {"id": 1, "amount": 100, "ref": 4, "other": 4},  # 50 to each of the two
             {"id": 2, "amount": 70, "ref": 4, "other": 5},  # no order is both: nobody's

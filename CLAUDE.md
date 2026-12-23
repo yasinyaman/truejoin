@@ -455,7 +455,9 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   never an expression. A new value needs its figures by hand in both worlds, committed before the
   code (`docs/plans/flows/spike/tuning/hand.yaml`; two settings on one record: `together.yaml`),
   and is held in four dialects by `tests/flows/adapters/test_flow_rules.py`. It writes one named step
-  another way, and the default's SQL stays as it was. Rules that are not the default are in the
+  another way, and the default's SQL stays as it was. `shared: equal` divides every link a measure
+  walks (`_divided_by`), a match from the record that names too, which `by_line` leaves whole with a
+  `link_fans` WARN (`spike/equal-match/hand.yaml`, `test_equal_on_match.py`). Rules that are not the default are in the
   digest; a preset's name is not.
 - **A preset is where rules start, never a link** (`domain/flows/presets.py`; files read by
   `adapters/outbound/flows/preset_files.py`, behind `ports/flow_presets.py`). Three ship
