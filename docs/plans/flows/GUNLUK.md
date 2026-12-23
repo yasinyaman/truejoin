@@ -4,8 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | bitti; PR açılmadı |
-| `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | PR açık |
+| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | PR açık |
+| `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | `main`'de (PR #33) |
 | `trial/tuning` | A1T.0: ince ayar denemesi (G28) | `main`'de (PR #32); ayar listesi onaylandı (altı ayar) |
 | `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
 | `docs/phase-a1-report` | A1 faz sonu: bütünün kontrolü, rapor ve kanıtlar | `main`'de (PR #30) |

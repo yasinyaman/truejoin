@@ -804,6 +804,20 @@ Denemenin gösterdiği bir kusur (yapımda düzeltilecek): halkadaki ikinci dosy
 
 Denenmedi: konsol (A2); imajın salt okunur kökünde firmanın klasörü; eşiklerin konsoldan değişmesi (ayar altyapısı var, bu ayarlar yok); çalışırken klasöre dosya eklenmesi.
 
+**Sahibin kararı (2026-12-23): "Ön ayarlar örnek olarak şu anlık dursun."** Üç ön ayar (`production`, `retail`, `services`) pakette örnek, başlangıç noktası olarak duruyor; değerleri sonra değişebilir.
+
+**Yapımdan sonra (`ddfbfa5`, kanıt `evidence/presets-build.txt`).** Dokuz eşiğin dokuzu tuttu; denemenin el beklentileri bu kez ürünün kendisinden çıktı (liste, on tanım, özetler, ad olmayan adlar, 19 derecelendirme, tedarikte `approved`). Halkadaki her dosyaya halkada olduğu söyleniyor. Kendi denemem (firmanın klasöründe pakete dayanan iki katlı zincir, üçlü halka, alınmış ad, klasörün dışına çıkan bağlantı, aralık dışı değer): çözülen kurallar, her birinin kaynağı ve özet elle yazdığımla aynı; `truejoin flow presets` kaynaktan çalışınca 5 kullanılabilir ve 6 reddedilen dosyayı nedenleriyle listeledi.
+
+Yapımın gösterdikleri:
+
+- Ön ayarlar her denetimde, onayda ve listede yeniden okunuyor, hiçbir şey önbelleğe alınmıyor: düzeltilen dosyayı bir sonraki `flow check` görüyor. 500 dosyada liste 115 ms.
+- **Klasörün içinde kalan bağlantı izleniyor, dışına çıkan reddediliyor**: Kubernetes her ConfigMap dosyasını bağlantı olarak bağladığı için hepsini reddetmek o kurulumda her dosyayı reddetmek olurdu.
+- Eşiklerin ikisi de adı yazılarak değişiyor (yükseltmek bir denetimi gevşetir); konsolun "veriyi açığa çıkarabilir" sözü bu ayarlar için doğru olmadığından "ya da bir denetimi gevşetebilir" eklendi.
+- Kaynaklar özetin dışında, tanımın da dışında tutuluyor: bir tanım kendi kaynağını iddia edemez. Bu değişiklikten önce kurallarla onaylanmış bir akış için kaynak "tutulmadı" deniyor, tahmin edilmiyor.
+- Denemenin betiği (`spike/presets/trial.py`) artık bu kodda çalışmıyor: değiştirdiği sabitler (`WARN_FROM`, `STOP_FROM`) kalktı. Çıktısı `097f4bd`'ye ait ve duruyor.
+
+Denenmedi: imaj (duman testine bir kontrol eklendi, 34 oldu; sonucu CI gösterir); ayar sayfası tarayıcıda; gerçek bir ConfigMap bağlaması; büyük-küçük harf ayırmayan dosya sistemi.
+
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
 ## 6. Gereklilikler (varsayımların dışında)
