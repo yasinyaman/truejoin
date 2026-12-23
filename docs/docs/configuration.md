@@ -138,6 +138,13 @@ the console holds over the file is named, and the reason says which matter.
   that meets the misfit is refused with the reason and not kept, and one made elsewhere is
   not picked up: the reason is in the log.
 
+!!! warning "A store that is lost is an empty store"
+    The refusal above needs the store to be there. A store file that is gone (a volume that
+    was not mounted, a file deleted) reads as one that holds nothing: the server starts on
+    the file's settings and says nothing, and so does a kept setting this version no longer
+    knows. What has to hold whatever happens to the store, masking first of all, belongs in
+    the configuration file, where it is also locked against a change from the console.
+
 ## Moving an existing file to the console
 
 ```bash
