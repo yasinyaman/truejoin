@@ -27,6 +27,7 @@ from tests.flows.support import (
     load_world,
     report_on,
     said_of,
+    speaking,
 )
 from truejoin.adapters.outbound.db.params import bind_named_params
 from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
@@ -337,15 +338,7 @@ async def test_what_entered_less_what_left_is_the_change_in_stock() -> None:
 async def test_the_text_for_the_other_engines_asks_the_same_question(name, flow, dialect) -> None:
     # Read by DuckDB, not by the engine: it shows what the statement says, not that it runs there.
     world = load_world(name)
-    database = BindingDuckDb.holding(world)
-    database.dialect = dialect
-    if dialect == "oracle":
-        # Two of Oracle's own that DuckDB has not.
-        for macro in (
-            "NUMTODSINTERVAL(n, unit) AS CASE unit WHEN 'MINUTE' THEN to_minutes(n) END",
-            "TRUNC(moment) AS CAST(moment AS DATE)",
-        ):
-            database._connection.execute(f"CREATE MACRO {macro}")
+    database = speaking(BindingDuckDb.holding(world), dialect)
     written = changed(world.flows[flow], dialect=dialect)
     assert await check_the_checks(world, written, database) == list(CHECKS_BY_HAND[flow])
 
@@ -373,12 +366,12 @@ def test_the_other_day_is_written_as_each_engine_has_it() -> None:
     for dialect in DIALECTS:
         asked = compiler.compile(changed(flow, dialect=dialect)).queries["clock_shift", None]
         said[dialect] = " ".join(asked.sql.split())
-    assert "entered + CAST(:minutes AS INT) * INTERVAL '1 MINUTE'" in said["postgres"]
-    assert "DATE_ADD(entered, INTERVAL (:minutes) MINUTE)" in said["mysql"]
-    assert "DATEADD(MINUTE, :minutes, entered)" in said["tsql"]
+    assert "written + CAST(:minutes AS INT) * INTERVAL '1 MINUTE'" in said["postgres"]
+    assert "DATE_ADD(written, INTERVAL (:minutes) MINUTE)" in said["mysql"]
+    assert "DATEADD(MINUTE, :minutes, written)" in said["tsql"]
     # A DATE of Oracle's keeps the time of day: the day is what TRUNC leaves.
     assert (
-        "TRUNC(entered) <> TRUNC(entered + NUMTODSINTERVAL(:minutes, 'MINUTE'))" in (said["oracle"])
+        "TRUNC(written) <> TRUNC(written + NUMTODSINTERVAL(:minutes, 'MINUTE'))" in (said["oracle"])
     )
 
 

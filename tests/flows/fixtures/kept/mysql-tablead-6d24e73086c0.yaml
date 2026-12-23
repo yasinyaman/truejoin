@@ -1,0 +1,224 @@
+format: truejoin-stored-flow/0
+fingerprint:
+  needed: sha256:71f8a1187d72549869ba1d076ccbd3f9e9fab72cfbaa7c535cab0e0eb30f7764
+  whole: sha256:1052e3aa8001542c7426c27f0bc4acbeab955befcf56db7ab7fd766dc4866bd6
+saved_at: '2026-12-22T21:42:59.356321+00:00'
+flow:
+  format: truejoin-flow/0
+  name: lead-to-payment
+  dialect: mysql
+  follows: lead
+  objects:
+    lead:
+      table: tabLead
+      key: name
+    opportunity:
+      table: tabOpportunity
+      key: name
+      via:
+      - - opportunity_of_lead
+    quotation:
+      table: tabQuotation
+      key: name
+      counts:
+      - expr: docstatus = 1
+        evidence: human
+      via:
+      - - quotation_of_opportunity
+        - opportunity_of_lead
+    order:
+      table: tabSales Order
+      key: name
+      counts:
+      - expr: docstatus IN (1, 2)
+        evidence: human
+      via:
+      - - order_of_quotation
+        - quotation_of_opportunity
+        - opportunity_of_lead
+    invoice:
+      table: tabSales Invoice
+      key: name
+      counts:
+      - expr: docstatus = 1
+        evidence: human
+      via:
+      - - invoice_of_order
+        - order_of_quotation
+        - quotation_of_opportunity
+        - opportunity_of_lead
+    payment:
+      table: tabPayment Entry
+      key: name
+      counts:
+      - expr: docstatus = 1
+        evidence: human
+      via:
+      - - payment_of_invoice
+        - invoice_of_order
+        - order_of_quotation
+        - quotation_of_opportunity
+        - opportunity_of_lead
+  links:
+    opportunity_of_lead:
+      from: opportunity
+      to: lead
+      match:
+        party_name: name
+      evidence: human
+    quotation_of_opportunity:
+      from: quotation
+      to: opportunity
+      match:
+        opportunity: name
+      evidence: human
+    order_of_quotation:
+      from: order
+      to: quotation
+      through:
+        table: tabSales Order Item
+        from:
+          parent: name
+        to:
+          prevdoc_docname: name
+        share: amount
+      evidence: human
+    invoice_of_order:
+      from: invoice
+      to: order
+      through:
+        table: tabSales Invoice Item
+        from:
+          parent: name
+        to:
+          sales_order: name
+        share: amount
+      evidence: human
+    payment_of_invoice:
+      from: payment
+      to: invoice
+      through:
+        table: tabPayment Entry Reference
+        from:
+          parent: name
+        to:
+          reference_name: name
+        share: allocated_amount
+      evidence: human
+  logs:
+    opportunity_log:
+      table: tabVersion
+      of: opportunity
+      match:
+        docname: name
+      at: creation
+      old: old_value
+      new: new_value
+      counts:
+      - expr: ref_doctype = 'Opportunity'
+        evidence: human
+    order_log:
+      table: tabVersion
+      of: order
+      match:
+        docname: name
+      at: creation
+      old: old_value
+      new: new_value
+      counts:
+      - expr: ref_doctype = 'Sales Order'
+        evidence: human
+  stages:
+  - id: new
+    object: lead
+    kind: milestones
+    at: creation
+    evidence: human
+  - id: open
+    object: opportunity
+    kind: history
+    log: opportunity_log
+    becomes: Open
+    evidence: human
+  - id: quoted
+    object: quotation
+    kind: chain
+    at: transaction_date
+    evidence: human
+  - id: ordered
+    object: order
+    kind: chain
+    at: transaction_date
+    evidence: human
+  - id: invoiced
+    object: invoice
+    kind: chain
+    at: posting_date
+    evidence: human
+  - id: paid
+    object: payment
+    kind: chain
+    at: posting_date
+    evidence: human
+  - id: lost
+    object: opportunity
+    kind: history
+    log: opportunity_log
+    becomes: Lost
+    evidence: human
+  - id: cancelled
+    object: order
+    kind: history
+    log: order_log
+    becomes: Cancelled
+    evidence: human
+  measures:
+    amount:
+      object: opportunity
+      expr: opportunity_amount
+      unit: currency
+      at:
+      - object: lead
+        column: creation
+    billed:
+      object: invoice
+      expr: grand_total
+      at:
+      - object: invoice
+        column: posting_date
+  late:
+  - stage: paid
+    after:
+    - object: invoice
+      column: due_date
+    evidence: human
+  layout:
+    positions:
+      new:
+      - 0.0
+      - 0.0
+      open:
+      - 240.0
+      - 0.0
+      quoted:
+      - 480.0
+      - 0.0
+      ordered:
+      - 720.0
+      - 0.0
+      invoiced:
+      - 960.0
+      - 0.0
+      paid:
+      - 1200.0
+      - 0.0
+      lost:
+      - 720.0
+      - 120.0
+      cancelled:
+      - 960.0
+      - 120.0
+  certification:
+    by: ayse
+    at: '2026-12-22T21:42:59.356321Z'
+    definition: sha256:6d24e73086c0a2f6326a7837f453e85a674f60e33441de22f15edad3ca01757c

@@ -123,6 +123,10 @@ def stages_cover(in_no_stage: int, in_several: int | None = None) -> CheckResult
 
 
 def order_holds(stage: str, entries: int, dropped: int) -> CheckResult:
+    """``dropped``: entered after a further stage, by the day where either keeps only that.
+
+    Documents dated the same day are in no wrong order: nothing says which came first.
+    """
     detail = {"entries": entries, "dropped": dropped}
     outcome = _by_share(Decimal(dropped), Decimal(entries))
     if dropped and dropped >= STOP_FROM * entries:

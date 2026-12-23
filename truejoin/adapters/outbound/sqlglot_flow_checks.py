@@ -32,15 +32,16 @@ from truejoin.domain.flows.flow import Flow
 from truejoin.ports.dataset_sql import TableFacts
 from truejoin.ports.flow_sql import CompiledChecks, FlowQuery
 
-#: Whether an entry falls on another day some minutes from the database's clock. The value
+#: Whether an entry falls on another day some minutes from the database's clock, by what its
+#: column said (``written``) and not by where a day stands among the times in it. The value
 #: is a whole number: each engine is given it where it takes one.
 _OTHER_DAY = {
-    "postgres": "CAST(entered AS DATE) <> "
-    "CAST(entered + CAST(:minutes AS INTEGER) * INTERVAL '1 MINUTE' AS DATE)",
-    "mysql": "CAST(entered AS DATE) <> CAST(DATE_ADD(entered, INTERVAL :minutes MINUTE) AS DATE)",
-    "tsql": "CAST(entered AS DATE) <> CAST(DATEADD(MINUTE, :minutes, entered) AS DATE)",
+    "postgres": "CAST(written AS DATE) <> "
+    "CAST(written + CAST(:minutes AS INTEGER) * INTERVAL '1 MINUTE' AS DATE)",
+    "mysql": "CAST(written AS DATE) <> CAST(DATE_ADD(written, INTERVAL :minutes MINUTE) AS DATE)",
+    "tsql": "CAST(written AS DATE) <> CAST(DATEADD(MINUTE, :minutes, written) AS DATE)",
     # A DATE of Oracle's keeps the time of day.
-    "oracle": "TRUNC(entered) <> TRUNC(entered + NUMTODSINTERVAL(:minutes, 'MINUTE'))",
+    "oracle": "TRUNC(written) <> TRUNC(written + NUMTODSINTERVAL(:minutes, 'MINUTE'))",
 }
 
 

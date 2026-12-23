@@ -130,6 +130,19 @@ class BindingDuckDb(DuckDbSpeaking):
         return translated, values
 
 
+def speaking(database: BindingDuckDb, dialect: str) -> BindingDuckDb:
+    """``database``, asked in another dialect than its world's: read by DuckDB, not by the engine."""
+    database.dialect = dialect
+    if dialect == "oracle":
+        # Two of Oracle's own that DuckDB has not.
+        for macro in (
+            "NUMTODSINTERVAL(n, unit) AS CASE unit WHEN 'MINUTE' THEN to_minutes(n) END",
+            "TRUNC(moment) AS CAST(moment AS DATE)",
+        ):
+            database._connection.execute(f"CREATE MACRO {macro}")
+    return database
+
+
 def moments_of(written: dict[str, str]) -> dict[str, datetime]:
     """Moments as ``expected.yaml`` writes them, as values to bind."""
     return {name: datetime.fromisoformat(moment) for name, moment in written.items()}

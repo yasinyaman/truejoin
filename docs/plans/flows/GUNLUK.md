@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `fix/flow-same-day` | A1 faz sonu incelemesi: aynı güne düşen aşamalar, değişmeyen günlük satırı (bulgu 1 ve 7) | bitti; PR açılmadı. MySQL testi CI'da koşacak |
 | `fix/allow-list-reread` | A1 faz sonu denetimi: izinli listenin atlatılması kapandı | bitti; PR açılmadı |
 
 | `fix/flow-service-hardening` | A1 sonu incelemesi: servis, depo, komut ve rota bulguları | bitti; PR açılmadı |
@@ -16,6 +17,64 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-22 — Aynı güne düşen aşamalar ve değişmeyen günlük satırı (`fix/flow-same-day`)
+
+Dayandığı deneme `ANALIZ.md` §5.4, `spike/sameday/`, `evidence/sameday-trial.txt`; kodu alınmadı. Kural 3 ve 4 değişti, kural 5 eklendi. Tanımın biçimi, özeti ve depo biçimi aynı: önceki sürümün sakladığı bir dosya (`tests/flows/fixtures/kept/`) olduğu gibi okunuyor, parmak izi tam tutuyor, sayıları yeni kuralla geliyor.
+
+| Koşu | Önce | Sonra |
+|---|---|---|
+| Elle çıkarılan on durum, üreticiden, dört lehçe (DuckDB'de okunarak) | 5 | 10 |
+| Aynısı gerçek PostgreSQL 16'da | düştü | 10'un 10'u |
+| İki dünyanın `expected.yaml` sayıları | hepsi | hepsi, hiçbiri değişmeden |
+| `s1`: konduğu gün gönderilen sipariş, `placed` girişi | 2 | 5; geçiş 0 gün; `order_holds` durdurmuyor |
+| `s7`: sipariş, fatura, ödeme bir günde | `quoted > paid` 1, `invoiced` girişi 0 | o geçiş yok, `ordered` 2, `invoiced` 1 |
+| `s6`: her kayıtta satır yazan günlük, `waiting` girişi | 4; `waiting > waiting` 2 | 2; o geçiş yok; bekleme 3 gün |
+
+Ham çıktılar: `evidence/sameday-build.txt`.
+
+**Sıra:** testler önce yazıldı ve eski kodla koşuldu: yeni dosyanın 89 testinin 59'u, gerçek PostgreSQL'in üç yeni testinin üçü düştü. Eski kodda da geçen 30'u bir şey kanıtlamaz; çoğu elle çıkarılan durumlardan eski yolun da doğru saydığı beşi (dört lehçede 20), kalanı sınırları tutan testler. Sonra yazıldı. Kurallar tek tek kör edildi:
+
+| Kör edilen | Düşen |
+|---|---|
+| kural 3 yine "aynı anda ya da önce" | 37 |
+| kural 4 yine yalnız an, sonra tanımın sırası | 34 |
+| kural 5 yok | 25 |
+| geç kalma ve saat kayması, girişin durduğu andan okunur | 3 |
+| gün, aynı aşamanın o günkü saatinden sonra durur | 12 |
+| aynı anda duranlardan saatliler önce, günler sonra | 13 |
+
+Son ikisi yalnız `test_same_day.py` ile koşuldu; ötekiler akış testleriyle (rota ve bekleme testleri dışında).
+
+**Değişen eski test:** `test_rule_3_a_date_only_moves_an_object_forward`. "Tam teslim alındığı anda onaylandıysa sonraki aşamanındır" (3) diyordu; artık "hangisinin önce olduğu söylenmiyor, onaylandı" (4) ve bir saat sonrası için 3 diyor.
+
+**Yazarken bulunanlar:**
+
+- **Denemenin SQL'i kuralın yazılışından bir yerde ayrılıyor.** Aynı saniyede açılıp kaybedilen, o gün teklif verilen nesnede deneme teklifi kayıptan sonraya koyuyor; kural "açık"tan hemen sonraya diyor. On durumda böylesi yok. Kural yapıldı, testi var.
+- **Girişin iki anı oldu.** Gün, kendinden önceki saatin yanında durunca, 10:00'da durmuş bir ödeme aynı günkü vadeye (gece yarısı) göre geç çıkardı. Geç kalma ve `clock_shift` artık kolonun söylediği andan (`written`) okunuyor; pencere, stok ve gün sayısı durduğu yerden (`entered`).
+- **İlk yazılışı yavaştı.** Günün yeri, adımın kendisiyle birleştirilmesiyle bulunuyordu: sayılar doğru, ama 50.000 kayıtta DuckDB her sayıya bir dakika harcadı. İki dünyada görünmüyordu. Pencere fonksiyonuna çevrildi.
+- **Oracle'da `TRUNC(d, 'DAY')` haftanın başıdır.** `TRUNC(d)` yazıldı.
+- **Değişmeyen satır, araya tarihli bir aşama girince nesneyi hâlâ geri alıyor** (açık, teklif, yine "açık" satırı). Kural 5 yalnız nesnenin durduğu aşamaya bakıyor. Günlüğe konan bir koşul (`old IS NULL OR old <> new`) kapatıyor; test ve belge bunu söylüyor. Kural uydurulmadı; sahibin kararına açık.
+
+**Ölçü** (aynı makine, arka arkaya; `spike/sameday/measure.py`; süreler üçte bir oynuyor):
+
+| | Önce | Sonra |
+|---|---|---|
+| Sorgu sayısı, ölçüler + kontroller: tedarik; müşteri | 8 + 11; 11 + 16 | aynı |
+| Ölçülerin yazılması: tedarik; müşteri | 174 ms; 188 ms | 134 ms; 231 ms (fark gürültünün içinde) |
+| Bütün ölçüler, DuckDB: tedarik; müşteri | 128 ms; 290 ms | 127 ms; 257 ms |
+| Bütün ölçüler, PostgreSQL 16: tedarik; müşteri (çevrilerek) | 7,6 ms; 8,9 ms | 5,1 ms; 9,9 ms |
+| 50.000 kayıt, 150.000 günlük satırı, yedi ölçü ve `order_holds`: DuckDB | 0,62 sn | 1,56 sn |
+| Aynısı, PostgreSQL 16 | 4,0 sn | 7,8 sn |
+
+İki dünya küçük: orada fark görünmüyor. Büyük veride ölçü başına iki kat kadar.
+
+**Seçilen varsayılanlar** (sahibin onayına açık):
+
+- Bir saatten sonra duran günün anı o saattir: aralarında 0 gün. Günden o günün bir saatine geçiş günün başından sayılır (15:00: 0,63 gün); tarih daha çoğunu söylemiyor.
+- Tam gece yarısı atılmış günlük satırı da gün sayılır. Gece yarısı kaybedilip o gün 10:00'da açılan nesne kaybedilmiş görünür. Satırlarını gece yarısıyla damgalayan bir iş varsa bu her seferinde olur.
+
+**Denenmedi:** ifadeler gerçek MySQL, SQL Server ve Oracle'da (metinleri DuckDB'de okundu; Oracle'ın `TRUNC`'ı DuckDB'ye makroyla verildi). Saat dilimi taşıyan kolon: PostgreSQL'de yalnız dönüştürme denendi, UTC gece yarısı İstanbul oturumunda 03:00 oluyor, yani gün sayılmıyor. 50.000'den büyük veri. Gerçek bir müşterinin verisi.
 
 ## 2026-12-22 — İzinli listenin atlatılması kapandı (`fix/allow-list-reread`)
 

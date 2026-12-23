@@ -361,6 +361,60 @@ Deneme `b99873b`'de koştu (2026-12-22, `.venv/bin/python docs/plans/flows/spike
 
 Denenmedi: DuckDB dışındaki lehçeler; ileri yönde yürünen bir bağda pay kolonu (kayıt tek bir kayda gider, pay hep 1); ikiden çok yol; bölünen payların çok satırlı gerçek veride yuvarlanması; pencereyle yüzde 90.
 
+#### Aynı güne düşen aşamalar ve değişmeyen günlük satırı (faz A1 sonu, 2026-12-22)
+
+Faz sonu kod incelemesinin iki bulgusu sayma kurallarının kendisindeydi (`evidence/phase-a1.md`):
+
+- **Aynı gün.** Müşteri dünyasına aynı gün kesilmiş bir sipariş, fatura ve ödeme eklenince nesnenin yolu `new, quoted, paid` çıkıyor: sipariş ve fatura düşüyor. Sebep kural 3'ün "aynı anda **ya da** daha önce" sözü ve yalnız günü tutan kolonların (tarih) gece yarısı diye okunması. Gerçek veride aynı gün kesilen belge olağandır; `order_holds` kontrolü de aynı yüzden haksız yere durduruyordu.
+- **Değişmeyen satır.** Her kayıtta satır yazan bir günlükte, aynı aşamayı yeniden söyleyen satır yeni bir giriş sayılıyor: nesne aşamaya üç kez girmiş, bekleme süresi üçe bölünmüş görünüyor.
+
+Elle çıkarılan on durum (`spike/sameday/hand.yaml`) ve eşikler denemeden **önce** yazıldı (`954e737`): bir sayma yolu, on durumun hepsinde elle çıkarılan yolu verirse geçer; bugünkü yol en az incelemenin durumunda düşmeli.
+
+| Yol | Ne yapar | Elle çıkarılanla aynı |
+|---|---|---|
+| A | bugünkü: ileride tarihli bir aşamaya aynı anda ya da önce girilmişse düşer | 10'da 5 |
+| B | yalnız **kesin önce** girilmişse düşer | 10'da 6 |
+| C | B, ve ikisinden biri yalnız günü tutuyorsa günle karşılaştırılır; gün içinde tanımın sırası | 10'da 8 |
+| D | C gibi düşürür; sırada, yalnız günü tutan giriş o günün **kendinden önceki aşamalara ait son saatli girişinden** hemen sonra durur (yoksa günün başında) | 10'da 9 |
+| D+E | ve nesnenin zaten durduğu aşamaya giriş, giriş değildir | **10'da 10** |
+
+Kanıt: `evidence/sameday-trial.txt` (`4d00bb9`, `.venv/bin/python docs/plans/flows/spike/sameday/trial.py`). C'nin düştüğü durum: kaybedildi (09:00), yeniden açıldı (15:00), aynı gün teklif verildi; tanımın sırası teklifi kayıptan önceye koyuyor. D bunu doğru verir, çünkü teklif "açık"ın o günkü son saatli girişinden sonra durur.
+
+```mermaid
+flowchart TD
+  G[Bir giriş: aşama, an] --> K{Tarihli mi?}
+  K -- hayır, günlük --> S[Hiç düşmez]
+  K -- evet --> Y{İleride tarihli bir aşamaya<br/>daha önce girilmiş mi?<br/>biri yalnız gün tutuyorsa günle,<br/>ikisi de saatliyse anla, kesin önce}
+  Y -- evet --> X[Düşer]
+  Y -- hayır --> S2[Kalır]
+  S --> O[Sıra: saatli girişler anlarıyla;<br/>yalnız gün tutan, o günün kendinden önceki<br/>aşamalara ait son saatli girişinden hemen sonra]
+  S2 --> O
+  O --> E{Nesnenin durduğu<br/>aşamaya mı?}
+  E -- evet --> N[Giriş değil]
+  E -- hayır --> P[Yolun bir adımı]
+```
+
+Yapılabilirlik de denendi: D+E tek bir SQL ifadesi olarak (DuckDB, pencere fonksiyonlarıyla) on durumda aynı yolu verdi. "Yalnız günü tutar" bilgisi tanımdan değil **değerden** okunarak da (anı tam gece yarısı olan giriş) on durum tuttu; böylece tanım biçimi ve özeti değişmez. Bedeli: tam gece yarısı atılmış gerçek bir saat damgası gün gibi okunur (o gün içinde aşamasının sırasına göre yerleşir, günler arası sırası değişmez).
+
+Yapılacak kural (kural 3 ve 4'ün yeni hali, kural 5 eklenir):
+
+3. Tarihli bir giriş, daha ilerideki tarihli bir aşamaya **daha önce** girilmişse düşer. İkisinden biri yalnız günü tutuyorsa günler, ikisi de saatliyse anlar karşılaştırılır; eşitlik düşürmez.
+4. Kalan girişler zaman sırasıyla nesnenin yoludur. Yalnız günü tutan giriş, o günün kendinden önceki aşamalara ait son saatli girişinden hemen sonra, öyle bir giriş yoksa günün başında durur; aynı yere düşenler tanımın sırasıyla.
+5. Nesnenin zaten durduğu aşamaya giriş, giriş değildir (aynı aşamayı yeniden söyleyen günlük satırı).
+
+Yapımın eşiği (denemenin gösteremediği): iki dünyanın `expected.yaml` sayıları **hiç değişmeden** tutmalı, on durum dört lehçede üreticiden aynı çıkmalı, `order_holds` aynı gün kesilmiş belgelerde durdurmamalı.
+
+**Yapımdan sonra (`93e3348`, kanıt `evidence/sameday-build.txt`).** Eşiklerin altısı da tuttu: iki dünyanın sayıları hiç değişmedi; on durum dört lehçenin metninde ve gerçek PostgreSQL 16'da elle çıkarılanı verdi; incelemenin üç senaryosu düzeldi (verilen 5 siparişin 5'i `placed`'e giriyor; aynı gün kesilmiş sipariş, fatura ve ödeme üç aşama, `quoted > paid` yok; iki bekleyen talep için `waiting` girişi 2, bekleme 3 gün). Kurallar tek tek kör edildi: kural 3 için 37, kural 4 için 34, kural 5 için 25 test düştü. Ayrıca elle çıkardığım beş yeni durum dört lehçede tuttu.
+
+Yapımın gösterdiği, denemenin göstermediği:
+
+- **Denemenin SQL'i bir biçimde kuraldan ayrılıyor:** aynı saniyede açılıp kaybedilen ve o gün teklif verilen kayıtta deneme teklifi kayıptan sonraya koyuyor, kural açılışın hemen ardına. On durumda bu yok. Kural yapıldı, deneme değiştirilmedi.
+- **Bir girişin iki anı var:** durduğu yer (pencere, stok, süre) ve kolonun söylediği (gecikme, saat kontrolü). Gecikme durduğu yerden okunsaydı, vadesinde ödenen bir belge geç görünürdü.
+- **İlk yazım yanlış değil ama yavaştı:** kendine join ile 50.000 kayıtta sayı başına DuckDB'de 50 ila 60 sn. Dünyalar bunu göstermedi; pencere fonksiyonuyla yeniden yazıldı. Büyük veride bir sayı öncekinin 1,5 ila 3 katı sürüyor (50.000 kayıt ve yaklaşık 160.000 günlük satırı: DuckDB 0,62 sn → 1,56 sn, PostgreSQL 4,0 sn → 7,8 sn; 7 sayı ve `order_holds`).
+- **Hiçbir şey değiştirmeyen satır, araya tarihli bir aşama girmişse nesneyi geri götürür** (açık, tarihle teklif, yeniden "açık" diyen satır). Kural 5 bunu kapsamaz; yeni kural uydurulmadı. Günlüğe bir koşul (`eski IS NULL OR eski <> yeni`) çözer; A1T'nin ayarlarına aday.
+
+Denenmedi: DuckDB dışındaki lehçelerde ifadenin kendisi; anları saat dilimi taşıyan kolonlar (gece yarısı hangi dilimde); bir günde ikiden çok yalnız-gün aşaması ile araya giren birden çok günlük satırı (on durumda en çok biri var); büyük veride pencere fonksiyonlarının süresi.
+
 ### 5.5 Canlı değerler
 
 - **Kaynak:** zamanlanmış toplama. `Scheduler` her `flows.refresh_interval` saniyede ölçü sorgularını kaynakta koşturur. CDC varsayılan değil (G3).
