@@ -3,6 +3,9 @@
 # before. Python 3.13, two cores, two other test runs on the machine at the time. Temporary paths
 # are written <tmp>.
 
+# Scripts: spike/preset-files/build_times.py (Y2), build_listing.py (Y2, Y4), build_race.py (Y3),
+# build_same.py (Y7: run on both and compared).
+
 ## Y1: the tests on the code before the build (the assertions, then the names)
 ## uv run --frozen pytest -q --no-cov -p no:cacheprovider tests/flows/test_hardened_files.py --tb=line
 truejoin/domain/flows/rules.py:80: ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit
