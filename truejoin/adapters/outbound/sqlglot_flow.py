@@ -31,9 +31,16 @@ A measure of another object than the followed one is read from its documents:
 - ``dates``: the moment each document counts from.
 - ``totals``: what each followed object has by the moment asked about.
 
+A definition's own rules (``domain/flows/rules.py``) each write one of these steps another
+way: ``firsts`` takes the last date (``entry``), ``kept`` drops nothing (``backdated``),
+``moves`` keeps the day of each moment (``days``), ``deadlines`` stands between the dates an
+entry is late by and the earliest of them (``due_day``, ``grace_days``), and the lines of
+``documents`` weigh the same for each record they lead to (``shared``). With none, each
+statement is letter for letter what it was before there were any.
+
 The rules were tried on two worlds worked out by hand before this was written
-(docs/plans/flows/ANALIZ.md 5.4, and spike/measures, spike/decisions and
-spike/sameday beside it).
+(docs/plans/flows/ANALIZ.md 5.4 and 5.11, and spike/measures, spike/decisions,
+spike/sameday and spike/tuning beside it).
 
 A flow's expressions are held to the dataset compiler's allow list, and by its
 checker: a column stands bare in them, and here gets the alias of its table.
@@ -66,7 +73,15 @@ from truejoin.adapters.outbound.sqlglot_dataset import (
     reads_only,
     table_as,
 )
-from truejoin.domain.flows.flow import Condition, Flow, FlowMeasure, Late, Link, Stage
+from truejoin.domain.flows.flow import (
+    Condition,
+    Flow,
+    FlowError,
+    FlowMeasure,
+    Late,
+    Link,
+    Stage,
+)
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
 from truejoin.ports.flow_sql import CompiledFlow, Figure, FlowQuery, FlowSqlError
 
@@ -85,6 +100,26 @@ _DAY = {
     "mysql": "CAST(CAST({moment} AS DATE) AS DATETIME(6))",
     "tsql": "CAST(CAST({moment} AS DATE) AS DATETIME2)",
     "oracle": "CAST(TRUNC({moment}) AS TIMESTAMP)",
+}
+
+#: The last moment of the day ``due`` begins: a day later, less the least the engine's type
+#: keeps (a tenth of a microsecond in a DATETIME2). In one step, and never past that day: the
+#: day after 9999-12-31, which some write for "no date", is more than an engine can say.
+_END_OF_DAY = {
+    "postgres": "due + INTERVAL '23:59:59.999999'",
+    "mysql": "due + INTERVAL 86399999999 MICROSECOND",
+    "tsql": "DATEADD(NANOSECOND, 999999900, DATEADD(SECOND, 86399, due))",
+    "oracle": "due + NUMTODSINTERVAL(86399.999999, 'SECOND')",
+}
+
+#: ``moment`` some whole days later; one of the year 9999 as it is, for the same reason.
+_LATER = {
+    "postgres": "CASE WHEN EXTRACT(YEAR FROM due) < 9999 "
+    "THEN {moment} + INTERVAL '{days} DAYS' ELSE {moment} END",
+    "mysql": "CASE WHEN YEAR(due) < 9999 THEN {moment} + INTERVAL {days} DAY ELSE {moment} END",
+    "tsql": "CASE WHEN YEAR(due) < 9999 THEN DATEADD(DAY, {days}, {moment}) ELSE {moment} END",
+    "oracle": "CASE WHEN EXTRACT(YEAR FROM due) < 9999 "
+    "THEN {moment} + NUMTODSINTERVAL({days}, 'DAY') ELSE {moment} END",
 }
 
 #: What a line's weight is divided as: a number with a fraction, whatever the column is,
@@ -273,6 +308,10 @@ class FlowWriter:
     def __init__(self, flow: Flow, checked: CheckedFlow) -> None:
         self._flow = flow
         self._checked = checked
+        try:
+            self._rules = flow.counted_by
+        except FlowError as e:
+            raise FlowSqlError(str(e)) from e
         self._values = {
             _placeholder_of(stage): stage.becomes
             for stage in flow.stages
@@ -326,9 +365,14 @@ class FlowWriter:
             )
 
         # What was left in a window was left for a next stage.
-        moves = self._parsed("SELECT stage, next_stage, entered, left_at FROM visits").where(
-            *_within("left_at")
-        )
+        if self._rules.days == "calendar":
+            day = _DAY[self._flow.dialect]
+            ends = {end: day.format(moment=f"v.{end}") for end in ("entered", "left_at")}
+            moves = self._parsed(_MOVES_BY_DAY.format(**ends)).where(*_within("left_at", "v"))
+        else:
+            moves = self._parsed("SELECT stage, next_stage, entered, left_at FROM visits").where(
+                *_within("left_at")
+            )
         steps, last = _DAYS[self._flow.dialect]
         timed = [(name, self._parsed(text)) for name, text in steps]
         yield (
@@ -371,10 +415,12 @@ class FlowWriter:
         remaining: list[exp.Select] = []
         day = _DAY[self._flow.dialect]
         if dated:
+            entered_with = "MIN(moment)" if self._rules.entry == "first" else "MAX(moment)"
+            firsts = _FIRSTS.format(moment=entered_with, day=day.format(moment=entered_with))
             steps += [
                 ("dated", all_of(dated)),
-                ("firsts", self._parsed(_FIRSTS.format(day=day.format(moment="MIN(moment)")))),
-                ("kept", self._parsed(_KEPT)),
+                ("firsts", self._parsed(firsts)),
+                ("kept", self._in_order() if self._rules.backdated == "dropped" else self._all()),
             ]
             remaining.append(self._parsed("SELECT id, step, stage, moment, on_day FROM kept"))
         if logged:
@@ -389,6 +435,13 @@ class FlowWriter:
             ("in_turn", self._parsed(_TURNS)),
             ("entries", self._parsed(_ENTRIES)),
         ]
+
+    def _in_order(self) -> exp.Query:
+        """The dated entries no further dated stage was entered before."""
+        return self._parsed(_KEPT)
+
+    def _all(self) -> exp.Query:
+        return self._parsed("SELECT id, step, stage, moment, on_day FROM firsts")
 
     def _visits(self) -> tuple[str, exp.Query]:
         return "visits", self._parsed(_VISITS)
@@ -410,10 +463,27 @@ class FlowWriter:
             due += self._reaching(after.object, what)
         turns = range(1, len(late.after) + 1)
         first = _first_of([f"MIN(CASE WHEN turn = {turn} THEN due END)" for turn in turns])
-        return [
-            ("limits", all_of(due)),
-            ("earliest", self._parsed(_EARLIEST.format(first=first))),
-        ]
+        limits: list[tuple[str, exp.Query]] = [("limits", all_of(due))]
+        meant = self._meant()
+        if meant != "due":
+            deadlines = f"SELECT id, turn, {meant} AS due FROM limits"  # noqa: S608 - our own words
+            limits.append(("deadlines", self._parsed(deadlines)))
+        earliest = _EARLIEST.format(first=first, dates=limits[-1][0])
+        return [*limits, ("earliest", self._parsed(earliest))]
+
+    def _meant(self) -> str:
+        """The last moment that is in time for a date ``due``.
+
+        Of each date before the earliest is taken: a day whose end is meant is later than a
+        time in it. The days of grace move every date alike, so for them it is no matter.
+        """
+        dialect, meant = self._flow.dialect, "due"
+        if self._rules.due_day == "end":
+            day = _DAY[dialect].format(moment="due")
+            meant = f"CASE WHEN due = {day} THEN {_END_OF_DAY[dialect]} ELSE due END"
+        if self._rules.grace_days:
+            meant = _LATER[dialect].format(moment=meant, days=self._rules.grace_days)
+        return meant
 
     def _logged(self, stage: Stage, entered: Sequence[exp.Expr]) -> list[exp.Select]:
         log = self._flow.logs[stage.log or ""]
@@ -510,7 +580,12 @@ class FlowWriter:
 
         All of them, whatever they lead to. Lines that weigh nothing in all have no
         part to give (NULL, which no sum adds), so what they lead to is nobody's.
+
+        Where the rules say equal, each different record the lines name has the same part,
+        whatever they weigh and however many name it. Those that name none are one such.
         """
+        if self._rules.shared == "equal":
+            return self._evenly(lines)
         whole = exp.Window(
             this=exp.Sum(this=self._weight(lines.share, "l")),
             partition_by=[column_of(column, "l") for column in lines.near],
@@ -524,6 +599,23 @@ class FlowWriter:
             *(exp.alias_(column_of(c, "l"), f"far_{n}") for n, c in enumerate(lines.far)),
             exp.alias_(part, "part"),
         ).from_(table_as(lines.table, "l"))
+
+    def _evenly(self, lines: _Lines) -> exp.Select:
+        """Each different record the lines of a record name, and one part of as many."""
+        near = [column_of(column, "l") for column in lines.near]
+        far = [column_of(column, "l") for column in lines.far]
+        # Counted after the grouping: a row for each pair of records, not for each line.
+        ways = exp.Window(this=exp.Count(this=exp.Star()), partition_by=near)
+        pairs = dict.fromkeys([*near, *far])
+        return (
+            exp.select(
+                *(exp.alias_(column.copy(), f"near_{n}") for n, column in enumerate(near)),
+                *(exp.alias_(column.copy(), f"far_{n}") for n, column in enumerate(far)),
+                exp.alias_(exp.Div(this=self._weight(None, ""), expression=ways), "part"),
+            )
+            .from_(table_as(lines.table, "l"))
+            .group_by(*(column.copy() for column in pairs))
+        )
 
     def _weight(self, share: str | None, alias: str) -> exp.Expr:
         """What a line weighs: its share, or 1."""
@@ -685,7 +777,7 @@ class FlowWriter:
 
 
 _FIRSTS = (
-    "SELECT id, step, stage, MIN(moment) AS moment, {day} AS on_day FROM dated "
+    "SELECT id, step, stage, {moment} AS moment, {day} AS on_day FROM dated "
     "WHERE moment IS NOT NULL GROUP BY id, step, stage"
 )
 # On an earlier day; or that day at an earlier time, which a moment that is a day has not.
@@ -720,6 +812,10 @@ _VISITS = (
     "LEAD(moment) OVER (PARTITION BY id ORDER BY moment, step) AS left_at, "
     "LEAD(stage) OVER (PARTITION BY id ORDER BY moment, step) AS next_stage FROM entries"
 )
+# What entered and what left it, each as the day it was on.
+_MOVES_BY_DAY = (
+    "SELECT v.stage, v.next_stage, {entered} AS entered, {left_at} AS left_at FROM visits v"
+)
 _TOTALS = "SELECT id, SUM(amount) AS amount FROM documents GROUP BY id"
 # A document's earliest, over the records it passes on every way it goes.
 _DATES = "SELECT document, {first} AS moment FROM documents GROUP BY document"
@@ -732,7 +828,7 @@ _AMOUNT = (
     "SELECT v.stage, COALESCE(SUM(t.amount), 0), COUNT(t.amount) FROM visits v "
     "LEFT JOIN totals t ON t.id = v.id GROUP BY v.stage"
 )
-_EARLIEST = "SELECT id, {first} AS due FROM limits GROUP BY id"
+_EARLIEST = "SELECT id, {first} AS due FROM {dates} GROUP BY id"
 # An entry with no date to be late after is neither late nor in time: left out, and counted.
 # By what its column said: a day is not late that day for standing after some time in it.
 _LATE = (

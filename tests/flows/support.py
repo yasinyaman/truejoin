@@ -136,7 +136,9 @@ def speaking(database: BindingDuckDb, dialect: str) -> BindingDuckDb:
     if dialect == "oracle":
         # Two of Oracle's own that DuckDB has not.
         for macro in (
-            "NUMTODSINTERVAL(n, unit) AS CASE unit WHEN 'MINUTE' THEN to_minutes(n) END",
+            "NUMTODSINTERVAL(n, unit) AS CASE unit WHEN 'MINUTE' THEN to_minutes(CAST(n AS BIGINT)) "
+            "WHEN 'DAY' THEN to_days(CAST(n AS INTEGER)) "
+            "WHEN 'SECOND' THEN to_microseconds(CAST(n * 1000000 AS BIGINT)) END",
             "TRUNC(moment) AS CAST(moment AS DATE)",
         ):
             database._connection.execute(f"CREATE MACRO {macro}")

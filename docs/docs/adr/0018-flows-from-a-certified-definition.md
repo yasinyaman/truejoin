@@ -208,6 +208,40 @@ stopped.
 
 Dashboards (ADR 16) still refuse any caller with a mask. That was not looked at.
 
+## Added on 2026-12-23: a definition may tune how it is counted
+
+Decision 11 fixed one way of counting for every flow. The owner requires that it
+can be set by sector and by firm (requirement G28). What was at issue is how to
+allow that without a certified figure ever changing under its reader, and
+without letting anybody write a rule of their own.
+
+- **A setting is part of the definition.** `rules` in the file, held to closed
+  sets, and those that are not the default are in the digest: a flow that sets
+  none has the digest it had, and a rule changed makes a draft. No expression, no
+  code.
+- **A value has figures worked out by hand first**, in both worlds, committed
+  before the code. Seven settings were tried
+  (`docs/plans/flows/spike/tuning/`, `evidence/tuning-trial.txt`) and the owner
+  took six: `entry`, `backdated`, `days`, `due_day`, `grace_days`, `shared`.
+- **Two were left out though they worked.** `shared: undivided` makes a known
+  wrong total something to choose; `re_entry: counted` brings back the double
+  counting the section of 22 December took away. Working days wait for a calendar.
+- **A preset is where rules came from, not a link to them.** Certifying writes
+  the resolved rules into the kept flow; the preset's name stays beside them,
+  outside the digest, and is never looked up to read a figure.
+
+Two settings on one record were worked out before the build as well
+(`together.yaml`). What that settled: `entry: last` is judged by rule 3 with the
+last document, so one that comes after a further stage takes its whole stage
+out; a due date gets its end of day and its grace before the earliest of several
+is chosen; an equal division is made at each step of a route, not once among the
+objects at its end.
+
+What it costs: with `entry: last` a document that arrives later changes what was
+said of a window already past, which the first document never did. The guide says
+so. The check that dates do not go backwards stops nothing under
+`backdated: kept`; it says how many do.
+
 ## Consequences
 
 - A flow over a table that keeps only its present state starts empty and

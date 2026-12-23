@@ -75,8 +75,10 @@ class _CheckWriter(FlowWriter):
             columns.append("in_several")
         yield ("stages_cover", None), self._query([*visits, followed], covered, columns, [])
 
-        dated = [step for step in entries if step[0] in ("dated", "firsts", "kept")]
+        # Whatever the rules do with what goes backwards, it is counted here.
+        dated = [step for step in entries if step[0] in ("dated", "firsts")]
         if dated:
+            dated.append(("kept", self._in_order()))
             held = self._parsed(_ORDER)
             yield (
                 ("order_holds", None),

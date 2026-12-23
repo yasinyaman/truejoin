@@ -135,6 +135,19 @@ async def _say_masked(container: Container, database: str, flow: Flow) -> None:
         )
 
 
+def _say_ruled_otherwise(flows: Flows, flow: Flow) -> None:
+    """Say when ``flow`` would be counted by other rules than the certified one of its name.
+
+    Its file may read as it did: a preset it names may have changed since.
+    """
+    apart = flows.ruled_otherwise(flow)
+    if apart:
+        said = ", ".join(
+            f"{name} {now} (certified with {was})" for name, (now, was) in apart.items()
+        )
+        click.echo(f"  note  its rules are not those of the certified {flow.name}: {said}")
+
+
 @flow.command()
 @_database
 @_file
@@ -148,10 +161,11 @@ def check(ctx: click.Context, database: str, path: Path) -> None:
 
     async def work() -> None:
         container, flows = _container(ctx)
-        asked = flows.read_flow(path.read_text(encoding="utf-8"), str(path))
+        asked = flows.resolved(flows.read_flow(path.read_text(encoding="utf-8"), str(path)))
         checked = await flows.check(asked, database)
         click.echo(f"{path}: {asked.name}, {asked.status}, on {database} ({asked.digest})")
         _show(checked)
+        _say_ruled_otherwise(flows, asked)
         await _say_masked(container, database, asked)
         stops = checked.report.stops
         if stops:

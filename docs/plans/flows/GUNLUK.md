@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | bitti; PR açılmadı |
 | `trial/tuning` | A1T.0: ince ayar denemesi (G28) | PR açık; ayar listesi onaylandı (altı ayar) |
 | `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
 | `docs/phase-a1-report` | A1 faz sonu: bütünün kontrolü, rapor ve kanıtlar | `main`'de (PR #30) |
@@ -20,6 +21,34 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — A1T.1: ayarlanabilen sayma kuralları (`feat/a1t.1-flow-rules`)
+
+Dayandığı deneme `ANALIZ.md` §5.11, `spike/tuning/`, `evidence/tuning-trial.txt`. Sahibin onayladığı altı ayar tanımın `rules` bloğunda; varsayılan olmayanlar özetin içinde. `preset` bir ad: onayda çözülmüş altı kural saklanan akışa yazılır, ad özetin dışında kalır. Ön ayarların nereden geleceği A1T.2'nin: port var (`ports/flow_presets.py`), bağlı bir kaynağı yok, ön ayar adı veren tanım sözle reddediliyor.
+
+**Sıra:** aynı kayda iki ayarın dokunduğu durumlar elle çıkarılıp tek başına commit edildi (`686c9fd`, `spike/tuning/together.yaml`), sonra testler, sonra kod. Hepsi ilk koşuda tuttu; dosyaya sonra dokunulmadı. Testler eski kodda: 485 düştü, 4 hata, 19 geçti (varsayılan sayılar, özetler ve modelin zaten başka nedenle reddettikleri; değişiklik hakkında bir şey kanıtlamaz).
+
+| Ayar | Değişen adım | Kör edilince düşen test |
+|---|---|---|
+| `entry` | `firsts`: `MIN` yerine `MAX` | 42 |
+| `backdated` | `kept`: hiçbir şey düşmez | 24 |
+| `days` | `moves`: iki uç da kendi gününe iner | 37 |
+| `due_day` | `limits`'ten sonra yeni adım, `deadlines` | 25 |
+| `grace_days` | aynı `deadlines` | 63 |
+| `shared` | `documents`: satır değil, gidilen farklı kayıt sayılır | 33 |
+
+Varsayılanın SQL'i değişmedi: 372 sorgu, dört lehçe, önceki kodla bayt bayt aynı. Sorgu sayısı da aynı. Büyütülmüş durumda (50.000 kayıt) hiçbir değer varsayılanın iki katını geçmedi; `kept` daha ucuz (PostgreSQL'de 0,76). Ham çıktı: `evidence/tuning-build.txt`.
+
+**Elle çıkarırken ve yazarken bulunanlar:**
+
+- **`entry: last` geçmişi değiştirir.** Temmuzda gelen ikinci sevkiyat, haziranın sayılarından teslimi siler. İlk belgede bu olmuyordu. Kılavuzda yazıyor.
+- **Son belge ileri bir aşamadan sonraysa aşama bütünüyle düşer** (`dropped`); ilk belge yerine geçmez. `kept` ile sipariş `paid`'de değil `shipped`'de durur.
+- **Vade tarihinin anlamı en erkeni seçilmeden önce verilir.** 3 Haziran (saatsiz) ile 3 Haziran 10:00 yan yana gelince sonuç buna bağlı. Tolerans için sıra fark etmez: her tarihi aynı kadar kaydırır.
+- **"Vade yok" diye 9999-12-31 yazan sistemler:** bir gün eklemek MySQL'de boş, T-SQL ve Oracle'da hata verir. Günün sonu tek toplamayla yazıldı, 9999 yılına tolerans eklenmiyor. Gerçek motorda denenmedi.
+- **`shared: equal` her adımda böler**, yolun sonundaki siparişler arasında değil. `match` bağında satırların kendisi kayıttır: üretim, siparişlere değil hareketlere eşit bölünür.
+- **`order_holds`, `kept` altında** hiçbir şeyi durdurmuyor, ama geriye giden girişi yine sayıp söylüyor (bilgi). `link_fans`, `equal` diyen tanıma "pay yok" uyarısı vermiyor.
+
+**Denenmedi:** MySQL, SQL Server ve Oracle'da gerçek koşu (metinleri DuckDB okudu); saat dilimi taşıyan kolonda takvim günü; aşama başına birden çok belgesi olan büyük veride `entry: last`'ın süresi.
 
 ## 2026-12-23 — A1T.0: ince ayar denemesi (`trial/tuning`)
 

@@ -47,9 +47,10 @@ def walked(flow: Flow) -> dict[tuple[str, str], bool]:
 
     True where a measure's documents are divided along it with no share to say
     how: by the number of lines, or not at all where a record names the next
-    one itself.
+    one itself. A flow whose rules say ``shared: equal`` has said how.
     """
-    measured = {measure.object for measure in flow.measures.values()}
+    said = flow.counted_by.shared == "equal"
+    measured = {measure.object for measure in flow.measures.values() if not said}
     found: dict[tuple[str, str], bool] = {}
     for name, one in flow.objects.items():
         for route in one.via:
@@ -122,11 +123,21 @@ def stages_cover(in_no_stage: int, in_several: int | None = None) -> CheckResult
     return CheckResult("stages_cover", "pass", "Every object that counts has a stage", detail)
 
 
-def order_holds(stage: str, entries: int, dropped: int) -> CheckResult:
+def order_holds(stage: str, entries: int, dropped: int, kept: bool = False) -> CheckResult:
     """``dropped``: entered after a further stage, by the day where either keeps only that.
 
     Documents dated the same day are in no wrong order: nothing says which came first.
+    ``kept``: the flow's rules count such entries, so they stop nothing; how many there
+    are is told all the same, because the stages may still be in the wrong order.
     """
+    if kept and dropped:
+        message = (
+            f"{dropped} of {entries} entries came after a further stage, and are counted where "
+            "their dates put them (rules: backdated: kept)"
+        )
+        return CheckResult(
+            "order_holds", "info", message, {"entries": entries, "kept": dropped}, stage
+        )
     detail = {"entries": entries, "dropped": dropped}
     outcome = _by_share(Decimal(dropped), Decimal(entries))
     if dropped and dropped >= STOP_FROM * entries:

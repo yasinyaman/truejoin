@@ -80,6 +80,18 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   A figure about fewer objects than `settings.flows.min_group` (5) says that
   it is below the least and gives no number. This is a rule of display, not a
   protection: it can often be worked out from the figures beside it.
+  A definition may set **how it is counted** (`rules`), each setting from a
+  closed set whose first value is what was there before: the first or the last
+  document of a dated stage (`entry`), an entry after a further stage dropped or
+  kept (`backdated`), days by the clock or by the calendar (`days`), a due date
+  met until the start or the end of its day (`due_day`), 0 to 365 days of grace
+  (`grace_days`), a shared document divided by its lines or evenly (`shared`).
+  The rules that are not the default are in the digest: a flow that sets none is
+  the definition it was and stays certified, and its SQL is unchanged. A
+  definition may name a `preset`; certifying writes the rules it resolves to into
+  the kept flow, so a preset that changes later changes no figure, and
+  `flow check` says when they differ. No preset ships yet, and naming one is
+  refused. `GET /flows/{name}` gives all six in its `definition`.
   The release smoke certifies a flow in the image, on its read-only root, and
   reads it ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**
