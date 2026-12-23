@@ -136,7 +136,8 @@ class CompiledChecks:
     - ``stages_cover``: the objects that count and stand in no stage
       (``in_no_stage``), and for a flow of today's states in several (``in_several``);
     - ``order_holds``: for each dated stage, its entries, and those dropped because a
-      further one was entered by then (``stage``, ``entries``, ``dropped``);
+      further one was entered before it, by the day where either keeps only that
+      (``stage``, ``entries``, ``dropped``);
     - ``link_fans``: for each link and the object it is left from, the most records one
       record leads to (``link``, ``left_from``, ``most``);
     - ``routes_reach``: for each other object, its documents that count, those that leave

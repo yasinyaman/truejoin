@@ -434,6 +434,14 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
 - **A restricted caller is refused** (`unrestricted` in `routes/flows.py`): the figures are sums over
   every row, and no rule or mask is written into them. The refusal is an audit event (403), as
   `/olap`'s is. A new route on a flow takes the same dependencies. A flow over a table the server does not serve is refused by the service.
+- **The counting rules are five** (`docs/docs/flows.md`, "How an object's way is counted"), written
+  once as steps in `sqlglot_flow.py`. A moment at exactly midnight keeps only the day (read from the
+  value: the definition's format and digest do not say it), equality drops nothing, and an entry has
+  two moments: `entered` (where it stands: windows, stock, days) and `written` (what its column
+  said: lateness, the clock check). A change to a rule is held to `spike/sameday/hand.yaml` in four
+  dialects and to the rules read again in Python (`tests/flows/adapters/test_same_day.py`), changes
+  the figures of flows already certified, which the CHANGELOG has to say, and is timed on the grown
+  case (`spike/sameday/measure.py`): a self-join gave the right figures and took DuckDB a minute each.
 - **Nothing is loaded into the analytics store.** One aggregate a figure, at the source, for one
   window; `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
   A read's load on a source is not measured.

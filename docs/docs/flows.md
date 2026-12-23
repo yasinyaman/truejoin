@@ -80,6 +80,60 @@ the folder under a name of their own. A definition is not a secret: a kept file
 is as readable as the umask of whoever ran the command makes it, and the
 server's user has to be able to read it.
 
+## How an object's way is counted
+
+An object goes through its stages by these rules, and every figure is read from
+the way they give:
+
+1. An object counts when its own conditions hold, and a document carries it only
+   when every object on the document's route counts.
+2. A dated stage is entered once, with the first document that counts. A stage
+   read from a log is entered at every row that says so.
+3. A date only moves an object forward. A dated entry is dropped when a further
+   dated stage was entered **before** it: by the day where one of the two keeps
+   only the day, by the moment where both have a time. What is equal drops
+   nothing. An entry from a log is never dropped and drops nothing.
+4. What is left, in order of time, is the object's way. An entry that keeps only
+   the day stands right after the last timed entry of that day that is of an
+   earlier stage, or at the start of the day when there is none. Those that land
+   in one place follow the order of the stages.
+5. An entry into the stage the object already stands in is none: a log that
+   writes a row at every save makes one stay, not several.
+
+So an order placed, invoiced and paid on one day was in all three stages, with 0
+days between them. A dated stage that follows a timed one on the same day is
+entered at that time: 0 days again. The other way round, from a day to a time
+later in it, the days are counted from the start of the day (15:00 is 0.63 of a
+day), because the date says no more. Whether an entry is late is asked of the
+date itself, never of where it stands in its day: due on the third and paid on
+the third is in time.
+
+The `order_holds` check counts what rule 3 drops. Documents dated the same day
+are in no wrong order and do not stop a flow.
+
+What these rules cost:
+
+- **Exactly midnight is read as a day.** Nothing in a definition says that a
+  column keeps only the day; it is read from the value. A log row or a timestamp
+  at exactly 00:00:00 is placed in its day by the order of the stages, not by the
+  clock: an object lost at midnight sharp and opened again at ten that day ends
+  as lost, where `lost` is the later stage. Its order among other days does not
+  change. A job that stamps its rows with midnight meets this every time.
+- **Midnight is the source's.** A column that carries a time zone is read in the
+  time zone of the connection. A midnight written in another zone may be three in
+  the morning there, and is then a time.
+- **A log row that changed nothing can still move an object back** when a dated
+  stage came in between: open, quoted on a date, and a row that says `open`
+  again takes it from `quoted` to `open`. Where a log writes such rows, leave
+  them out with a condition on the log:
+  `counts: [{expr: "old_state IS NULL OR old_state <> new_state"}]`.
+
+Rules 3 to 5 read so since 22 December 2026. Before, an entry was also dropped by
+a further stage of the same moment, which for dates is the same day, and every log
+row was an entry. A flow certified before stays certified and is read by the new
+rules: where stages fall on one day or a log repeats itself, its figures differ
+from the ones it gave.
+
 ## Read the figures
 
 ```text

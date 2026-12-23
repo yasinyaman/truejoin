@@ -7,12 +7,18 @@ Every figure is read from the same few steps, each a common table expression:
   when every object on the route counts, so each one's conditions are in the join.
 - ``firsts``: a dated stage is entered once, with the first of those.
 - ``kept``: a date only moves an object forward. An entry is dropped when a
-  dated stage further on was entered at or before it.
+  dated stage further on was entered before it: on an earlier day, or at an
+  earlier time of the same day. A moment at exactly midnight says the day and not
+  the time, so it comes before nothing of its own day.
 - ``logged``: a stage read from a log is entered at every row that says so, and
   none of those is dropped.
-- ``entries``, ``visits``: what is left, in order of time, is the object's way.
-  It leaves a stage when it enters the next; on equal moments the stage earlier
-  in the definition comes first.
+- ``still_in``, ``stands_at``: what is left of both, and where each stands. A time
+  stands at itself. A day stands right after the last time in it of a stage earlier
+  in the definition, or at its start: at that moment, and what the column said is
+  kept beside it (``written``), which is what an entry is late by.
+- ``in_turn``, ``entries``, ``visits``: in order of time, and of the definition on equal
+  moments, that is the object's way. An entry into the stage it already stands in is
+  none. It leaves a stage when it enters the next.
 
 A measure of another object than the followed one is read from its documents:
 
@@ -26,7 +32,8 @@ A measure of another object than the followed one is read from its documents:
 - ``totals``: what each followed object has by the moment asked about.
 
 The rules were tried on two worlds worked out by hand before this was written
-(docs/plans/flows/ANALIZ.md 5.4, and spike/measures and spike/decisions beside it).
+(docs/plans/flows/ANALIZ.md 5.4, and spike/measures, spike/decisions and
+spike/sameday beside it).
 
 A flow's expressions are held to the dataset compiler's allow list, and by its
 checker: a column stands bare in them, and here gets the alias of its table.
@@ -69,6 +76,15 @@ _MOMENT = {
     "mysql": "DATETIME(6)",
     "tsql": "DATETIME2",
     "oracle": "TIMESTAMP",
+}
+
+#: The day a moment is on, as a moment: its midnight. What is equal to it keeps only the day.
+#: A DATE of Oracle's keeps the time of day, and its TRUNC(d, 'DAY') is the first of the week.
+_DAY = {
+    "postgres": "CAST(CAST({moment} AS DATE) AS TIMESTAMP)",
+    "mysql": "CAST(CAST({moment} AS DATE) AS DATETIME(6))",
+    "tsql": "CAST(CAST({moment} AS DATE) AS DATETIME2)",
+    "oracle": "CAST(TRUNC({moment}) AS TIMESTAMP)",
 }
 
 #: What a line's weight is divided as: a number with a fraction, whatever the column is,
@@ -352,23 +368,27 @@ class FlowWriter:
                 moment = exp.alias_(self._moment(stage.at, "x"), "moment")
                 dated += self._reaching(stage.object, [*entered, moment])
         steps: list[tuple[str, exp.Query]] = []
-        entries: list[exp.Select] = []
+        remaining: list[exp.Select] = []
+        day = _DAY[self._flow.dialect]
         if dated:
             steps += [
                 ("dated", all_of(dated)),
-                ("firsts", self._parsed(_FIRSTS)),
+                ("firsts", self._parsed(_FIRSTS.format(day=day.format(moment="MIN(moment)")))),
                 ("kept", self._parsed(_KEPT)),
             ]
-            entries.append(self._parsed("SELECT id, step, stage, moment FROM kept"))
+            remaining.append(self._parsed("SELECT id, step, stage, moment, on_day FROM kept"))
         if logged:
             steps.append(("logged", all_of(logged)))
             # A log row reached through two lines, or by two routes, is one entry.
-            entries.append(
-                self._parsed(
-                    "SELECT DISTINCT id, step, stage, moment FROM logged WHERE moment IS NOT NULL"
-                )
-            )
-        return [*steps, ("entries", all_of(entries))]
+            said = _SAID.format(day=day.format(moment="moment"))
+            remaining.append(self._parsed(said))
+        return [
+            *steps,
+            ("still_in", all_of(remaining)),
+            ("stands_at", self._parsed(_STANDS)),
+            ("in_turn", self._parsed(_TURNS)),
+            ("entries", self._parsed(_ENTRIES)),
+        ]
 
     def _visits(self) -> tuple[str, exp.Query]:
         return "visits", self._parsed(_VISITS)
@@ -665,15 +685,38 @@ class FlowWriter:
 
 
 _FIRSTS = (
-    "SELECT id, step, stage, MIN(moment) AS moment FROM dated "
+    "SELECT id, step, stage, MIN(moment) AS moment, {day} AS on_day FROM dated "
     "WHERE moment IS NOT NULL GROUP BY id, step, stage"
 )
+# On an earlier day; or that day at an earlier time, which a moment that is a day has not.
 _KEPT = (
-    "SELECT f.id, f.step, f.stage, f.moment FROM firsts f WHERE NOT EXISTS ("
-    "SELECT 1 FROM firsts g WHERE g.id = f.id AND g.step > f.step AND g.moment <= f.moment)"
+    "SELECT f.id, f.step, f.stage, f.moment, f.on_day FROM firsts f WHERE NOT EXISTS ("
+    "SELECT 1 FROM firsts g WHERE g.id = f.id AND g.step > f.step AND "
+    "(g.moment < f.on_day OR (g.moment < f.moment AND g.moment > g.on_day)))"
+)
+_SAID = (
+    "SELECT DISTINCT id, step, stage, moment, {day} AS on_day FROM logged WHERE moment IS NOT NULL"
+)
+# A day comes before the times of its own stage, so all that is before it here is of earlier
+# ones. A window and not a join of the step with itself, which was tried: with 50,000 objects
+# DuckDB took a minute for each figure.
+_STANDS = (
+    "SELECT r.id, r.step, r.stage, r.moment AS written, "
+    "CASE WHEN r.moment > r.on_day THEN r.moment ELSE COALESCE("
+    "MAX(CASE WHEN r.moment > r.on_day THEN r.moment END) OVER ("
+    "PARTITION BY r.id, r.on_day ORDER BY r.step, r.moment "
+    "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), r.moment) END AS moment FROM still_in r"
+)
+_TURNS = (
+    "SELECT id, step, stage, moment, written, "
+    "LAG(step) OVER (PARTITION BY id ORDER BY moment, step, written) AS stood_in FROM stands_at"
+)
+_ENTRIES = (
+    "SELECT id, step, stage, moment, written FROM in_turn "
+    "WHERE stood_in IS NULL OR stood_in <> step"
 )
 _VISITS = (
-    "SELECT id, stage, moment AS entered, "
+    "SELECT id, stage, moment AS entered, written, "
     "LEAD(moment) OVER (PARTITION BY id ORDER BY moment, step) AS left_at, "
     "LEAD(stage) OVER (PARTITION BY id ORDER BY moment, step) AS next_stage FROM entries"
 )
@@ -691,8 +734,9 @@ _AMOUNT = (
 )
 _EARLIEST = "SELECT id, {first} AS due FROM limits GROUP BY id"
 # An entry with no date to be late after is neither late nor in time: left out, and counted.
+# By what its column said: a day is not late that day for standing after some time in it.
 _LATE = (
-    "SELECT AVG(CASE WHEN v.entered > e.due THEN 1.0 WHEN v.entered <= e.due THEN 0.0 END), "
+    "SELECT AVG(CASE WHEN v.written > e.due THEN 1.0 WHEN v.written <= e.due THEN 0.0 END), "
     "COUNT(e.due), COUNT(*) - COUNT(e.due) FROM visits v LEFT JOIN earliest e ON e.id = v.id"
 )
 

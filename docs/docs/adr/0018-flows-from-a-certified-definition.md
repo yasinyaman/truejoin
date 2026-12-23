@@ -148,6 +148,34 @@ Superset without a table of keys, the load of repeated aggregates on a
 source database, discovery of a definition (every definition so far was
 written by hand), and the screen itself.
 
+## Added on 2026-12-22: stages on one day, and a log that repeats itself
+
+The end review of phase A1 found two faults in how decision 11 was counted. "A
+date only moves an object forward" was built as: a dated entry is dropped when a
+further dated stage was entered *at or before* its moment, and what was left
+stood in order of moment. A column that keeps only the day reads as midnight, so
+an order invoiced and paid the day it was placed was counted as paid and nothing
+else. And a log row that says the stage the object already stands in was counted
+as entering it again.
+
+Ten cases were worked out by hand, and then five ways of counting were tried on
+them (`docs/plans/flows/spike/sameday/`, `evidence/sameday-trial.txt`): the way
+built gave 5 of 10, the way chosen 10 of 10. The decision stands; how it is
+counted changed:
+
+- An entry is dropped only when a further dated stage was entered **before** it:
+  by days where either keeps only the day, by moments where both have a time.
+- An entry that keeps only the day stands right after the last timed entry of
+  that day of an earlier stage, or at the day's start; ties go by the
+  definition's order.
+- An entry into the stage the object already stands in is no entry.
+
+That a column keeps only the day is read from the value, a moment at exactly
+midnight, so the definition's format and its digest are as they were and nothing
+has to be certified again; the figures of a flow certified before change where
+its data has such days or rows. The price is that a real moment at exactly
+midnight is read as a day. Both worlds' figures are unchanged.
+
 ## Consequences
 
 - A flow over a table that keeps only its present state starts empty and
