@@ -1537,6 +1537,11 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Flows: the moves of `/flows/{name}/metrics` come in the definition's order.**
+  `transitions` was listed as the database happened to return its rows, so two calls
+  over the same data could give the same figures in another order. A move is now placed
+  by the stage it leaves and then by the one it comes to, as the definition orders its
+  stages. No figure, statement or digest changes.
 - **Security: masking turned on from the console did not hold over `truejoin serve
   --transport stdio` or `truejoin pilot`.** Both took their caller's scope from the
   configuration file: with masking on in the console and not in the file, a stdio client

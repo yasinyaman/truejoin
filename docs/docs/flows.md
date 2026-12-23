@@ -448,6 +448,9 @@ the window, and says why it has no more.
 }
 ```
 
+`transitions` lists the moves in the definition's order: by the stage a move
+leaves, then by the one it comes to.
+
 Before each read the tables are compared with what they were when the flow
 was certified. A column it reads that is of another kind answers 409: the
 schema changed, and the flow has to be certified again. A database that lacks a

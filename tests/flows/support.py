@@ -388,7 +388,8 @@ class Connection(WorldGateway):
     ) -> list[dict[str, Any]]:
         if self._factory.before is not None:
             await self._factory.before(query)
-        return await super().execute_query(query, params)
+        rows = await super().execute_query(query, params)
+        return rows if self._factory.hands_back is None else self._factory.hands_back(rows)
 
 
 class WorldsFactory:
@@ -402,6 +403,9 @@ class WorldsFactory:
         self.since: dict[tuple[str, str], str | None] = {}
         #: Awaited before each statement, with its text: to hold it up, or to fail.
         self.before: Callable[[str], Awaitable[None]] | None = None
+        #: The order a statement's rows are handed back in, when it is not as they came: an
+        #: engine promises none for a GROUP BY.
+        self.hands_back: Callable[[list[dict[str, Any]]], list[dict[str, Any]]] | None = None
         #: The steps beside a statement at which the source stops answering for good.
         self.stalled: set[str] = set()
         #: Whether such a step does not end at once when it is given up.

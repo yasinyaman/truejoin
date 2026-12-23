@@ -12,6 +12,7 @@ import threading
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -324,6 +325,19 @@ async def test_a_window_has_a_start_before_its_end_on_the_databases_clock(supply
     ):
         with pytest.raises(FlowWindowError):
             await supply.flows.read("supply-chain", "tedarik", a, b)
+
+
+async def test_moves_and_their_days_come_in_the_definitions_order(supply: Served) -> None:
+    await certified(supply)
+    read = []
+    for backwards in (False, True):
+        supply.factory.hands_back = partial(sorted, key=str, reverse=backwards)
+        figures = await june(supply)
+        read.append((list(figures.transitions), list(figures.days)))
+    place = [stage.id for stage in SUPPLY.flow.stages].index
+    ordered = sorted(read[0][0], key=lambda move: (place(move[0]), place(move[1])))
+    assert len(ordered) > 2
+    assert read == [(ordered, ordered)] * 2
 
 
 async def test_a_source_that_does_not_answer_is_named_by_kind_only(supply: Served) -> None:
