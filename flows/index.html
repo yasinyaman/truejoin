@@ -1644,7 +1644,9 @@ day by the reader's clock. Two settings say from which part on:</p>
 makes no draft: a flow certified before stays certified, and the next check or
 certification goes by the new ones, with no restart. The console asks for their
 names to be typed: raised, they let a definition whose stages are in the wrong
-order pass without a word.</p>
+order pass. <code>flow check</code> and <code>flow certify</code> therefore say the shares when they are
+not the default, and a certification keeps the ones it went by. Each is a number:
+<code>true</code> and <code>false</code> are refused, in the file and from the console.</p>
 <h3 id="masked-columns">Masked columns<a class="headerlink" href="#masked-columns" title="Permanent link">&para;</a></h3>
 <p>When masking is on and the flow reads a column that is masked for a caller with
 no role, by the database's approved catalog as it is now, both commands say so
@@ -1652,12 +1654,26 @@ in one line: how many such columns, and that such callers will be refused the
 flow (<a href="#who-may-read">Who may read</a>). It stops nothing: for those who may see the
 column the flow is as good as any. With masking off, or no approved catalog,
 nothing is said.</p>
-<p><strong>Certify</strong> runs the checks again. A <code>STOP</code> keeps the flow from being
+<p><strong>Certify</strong> first says what is about to be certified, before anything is kept: the
+six rules the flow is counted by with <a href="#where-a-rule-came-from">where each came from</a>,
+and which of them differ from those of the certified flow of the same name. A
+<a href="#presets">preset</a> may have changed since <code>flow check</code>; the presets are read once
+here, so the rules printed are the ones certified.</p>
+<p>It then runs the checks again. A <code>STOP</code> keeps the flow from being
 certified until it is fixed or accepted by name; a check the database did not
 answer cannot be accepted and has to be asked again. The certified flow is
 kept in <code>settings.flows.storage_path</code> (<code>./data/flows</code> by default; back it up
 with the rest of <code>/app/data</code>), with a place for every stage and a fingerprint
 of the tables it reads. The file you gave is only read.</p>
+<p>What the certification passed by is kept beside the flow (<code>passed_by</code> in the kept
+file: the preset's name, the rules that are not the default and the two shares),
+outside the definition and its digest, and <code>flow show</code> prints it with the checks
+that were accepted by name. The audit event has the same, for what is not the
+default:</p>
+<div class="highlight"><pre><span></span><code>flow certify e82ceea4e5d5, preset acme, rules entry=last backdated=kept grace_days=45, shares warn=1 stop=1, accepted order_holds
+</code></pre></div>
+<p>For a flow certified before this was kept, <code>flow show</code> says that its shares were
+<code>not kept</code>.</p>
 <p>A name stands for one certified definition: certifying another under the same
 name removes the one before, also when the two were certified on different
 databases. If the one before cannot be removed, the command says so and exits 1:
@@ -1781,9 +1797,11 @@ with <code>last</code> on the 12th, 11 days after. Three things follow:</p>
 <p><strong><code>backdated: kept</code>.</strong> An order received on 29 May was approved, by the date
 typed in, on 5 June. <code>dropped</code> leaves the approval out: received, stored. <code>kept</code>
 counts it where its date puts it: received, approved, stored. The check
-<code>order_holds</code> then stops nothing: it says, as information, how many entries came
-after a further stage and are counted all the same. Many of them may still mean
-that the stages are in the wrong order.</p>
+<code>order_holds</code> grades such entries by <a href="#from-which-share-a-check-says-more">the same shares</a>
+as dropped ones, and says that they are counted: by default a few are information,
+from a fifth of a stage's entries on it warns, and from half on the flow is certified
+only with <code>--accept order_holds</code>. That many mean, more often than not, that the stages are in
+the wrong order, and <code>kept</code> may come from a preset somebody else wrote.</p>
 <p><strong><code>days: calendar</code>.</strong> Entered at 23:00 and left at 01:00 is 0.08 days by the
 clock and 1 by the calendar; 09:00 to 17:00 of one day is 0.33 and 0. It is the
 day of leaving less the day of entering, on the database's own clock.</p>
@@ -1933,14 +1951,16 @@ It exits 0 also when there are such files. Refused is:</p>
 same reason. Only files that end in <code>.yaml</code> directly in the folder are looked at,
 not those in folders within it.</p>
 <p>The files are read at each check and each certification, so an edited preset is
-what the next <code>flow check</code> goes by, and never to read a figure. Certifying writes the
+what the next <code>flow check</code> or <code>flow certify</code> goes by, and never to read a figure.
+Whoever may write to the folder therefore has a say in how the next flow is counted:
+read the rules <code>flow certify</code> prints. Certifying writes the
 <strong>resulting</strong> rules, all six, into the kept flow, with the preset's name and where
 each rule came from beside them. A preset that is changed, broken or removed later
 changes no certified flow and nothing <code>flow show</code> says of it; <code>flow check</code> of the
 definition then says which rules are no longer the certified ones, or why the
 preset cannot be used.</p>
 <h3 id="where-a-rule-came-from">Where a rule came from<a class="headerlink" href="#where-a-rule-came-from" title="Permanent link">&para;</a></h3>
-<p><code>flow check</code> prints the six rules of the draft with their sources, <code>flow show</code>
+<p><code>flow check</code> and <code>flow certify</code> print the six rules of the draft with their sources, <code>flow show</code>
 those of the certified flow, as comments above its file, and <code>GET /flows/{name}</code>
 gives them as <code>counted_by</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"preset"</span><span class="p">:</span><span class="w"> </span><span class="s2">"acme"</span><span class="p">,</span><span class="w"> </span><span class="nt">"rules"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"entry"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"first"</span><span class="p">,</span><span class="w"> </span><span class="nt">"from"</span><span class="p">:</span><span class="w"> </span><span class="s2">"definition"</span><span class="p">},</span><span class="w"> </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="p">{}}}</span>
