@@ -144,9 +144,10 @@ truejoin/
 │   build_olap, load_settings, convert_to_mcp), main.py (ASGI target), mcpgen.py (Stargate SDK),
 │   runtime_mcpgen.py
 ├── domain/      olap/ (Fusion, whole)  gateway/ governance/ catalog/ (Warp, split)  mcp/ (Stargate)
-│                dashboards/ (patterns, profiles)  flows/ (flow, checks, figures, layout)
+│                dashboards/ (patterns, profiles)  flows/ (flow, rules, checks,
+│                figures, layout)
 │                settings_catalog.py (which settings are bootstrap, dangerous, secret)
-├── ports/       flat: 45 Protocols in 32 modules (stores: key_store, user_store, settings_store,
+├── ports/       flat: 46 Protocols in 33 modules (stores: key_store, user_store, settings_store,
 │                database_store, profile_store, flow_store)
 ├── application/ olap/ (Fusion)  gateway/ catalog/ container.py (Warp)  mcpgen/ (Stargate)
 │                dashboards/  flows/ (service: `Flows`, checker, reuse, statements, patience)
@@ -448,6 +449,13 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   dialects and to the rules read again in Python (`tests/flows/adapters/test_same_day.py`), changes
   the figures of flows already certified, which the CHANGELOG has to say, and is timed on the grown
   case (`spike/sameday/measure.py`): a self-join gave the right figures and took DuckDB a minute each.
+- **A definition may tune the counting** (`rules`, `domain/flows/rules.py`), from closed sets only:
+  never an expression. A new value needs its figures by hand in both worlds, committed before the
+  code (`docs/plans/flows/spike/tuning/hand.yaml`; two settings on one record: `together.yaml`),
+  and is held in four dialects by `tests/flows/adapters/test_flow_rules.py`. It writes one named step
+  another way, and the default's SQL stays as it was. Rules that are not the default are in the
+  digest; a preset's name is not. A preset is looked up (`ports/flow_presets.py`, none wired yet)
+  only by `Flows.resolved`, at check and certify: never on a read.
 - **Nothing is loaded into the analytics store.** One aggregate a figure, at the source, for one
   window; `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
   A read's load on a source is not measured.

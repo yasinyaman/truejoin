@@ -746,6 +746,27 @@ Denenmedi: `days: business` (firmanın takvimi gerekir); denetim eşikleri (say�
 
 **İlk sürümün ayarları: sahibi öneriyi onayladı (2026-12-23, "Onaylıyorum").** İçeride: `entry` (first, last), `backdated` (dropped, kept), `days` (elapsed, calendar), `due_day` (start, end), `grace_days` (0 ila 365), `shared` (by_line, equal). Dışarıda: `shared = undivided`, `re_entry = counted`, `days = business` (takvimle birlikte, sonra), denetim eşikleri (A1T.2'de kurulum ayarı olarak).
 
+#### Yapım (A1T.1, 2026-12-23)
+
+Altı ayar yapıldı (`26b15df`, kanıt `evidence/tuning-build.txt`). Dokuz eşiğin dokuzu tuttu:
+
+- Kural yazmayan akışların sayıları, özetleri ve ürettikleri 372 sorgu (altı akış, dört lehçe, sayılar ve denetimler) bayt bayt aynı.
+- Denemenin el sayıları bu kez tanımdaki `rules` bloğundan ve ürünün üreticisinden çıktı: iki dünyada, dört lehçenin metninde, tedarik ayrıca gerçek PostgreSQL 16'da. Kendi koşum da (her değer tanım dosyasına yazılıp okunarak) 15 durumun 15'inde el sayılarını verdi.
+- **Denemenin denemediği, aynı kayda iki ayarın dokunması**, koddan önce elle çıkarılıp ayrı işlendi (`686c9fd`, `spike/tuning/together.yaml`) ve yapım ilk koşuda hepsini verdi. Dosyaya sonradan dokunulmadı. Kendi elle çıkardığım altı durum (gün sonu ve tolerans birlikte, tedarikte) da tuttu.
+- Dışarıda bırakılan değerler, bilinmeyen ayar ve yanlış tür, ayarın adı ve izinli değerleriyle reddediliyor.
+- Hiçbir ayar akışa yeni kolon okutmuyor (`touched` aynı); maskeleme kuralı etkilenmiyor.
+- 50.000 kayıtta hiçbir değer varsayılanın iki katını aşmadı (en kötüsü 1,02 kat; `backdated: kept` daha hızlı).
+
+Yapımın gösterdikleri:
+
+- **`entry: last` geçmişi değiştirir**: temmuz tarihli ikinci bir sevkiyat, haziranın teslim sayısını siler.
+- **`shared: equal` her adımda böler**, sonda bir kez değil: iki faturanın ödemesi, faturalardan biri iki siparişinse, o ikisine çeyrek verir.
+- **Eşleştirme bağında `equal` satırların kendisine böler** (`material_of_production`'da siparişlere değil hareketlere).
+- `backdated: kept` altında `order_holds` geriye giden girişleri sayar ve bilgi olarak söyler, durdurmaz.
+- Ön ayar adı tanımda yazılabiliyor ama ürünün içinde ön ayar kaynağı henüz yok: ön ayar adı veren tanım, A1T.2 gelene kadar onaylanamaz.
+
+Denenmedi: gerçek MySQL, SQL Server ve Oracle (üçünün metni DuckDB'de okundu); saat dilimi taşıyan kolonlar; bir aşamada çok belgesi olan büyük veride `entry: last`'in süresi.
+
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
 ## 6. Gereklilikler (varsayımların dışında)

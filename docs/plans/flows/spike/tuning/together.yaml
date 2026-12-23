@@ -1,0 +1,214 @@
+# Two settings on one record, worked out by hand on 2026-12-23 before the compiler could write
+# any of them (task A1T.1, threshold T4). `hand.yaml` has each value alone, in the two worlds;
+# there the settings of a preset touch different orders, and what two of them do to one record
+# was not tried. Nothing here was copied from a run.
+#
+# Days are to four places, elapsed unless it says calendar. A moment written with no hour is a
+# column that keeps only the day.
+#
+# How each setting is read here:
+#   entry      which of a dated stage's documents it is entered with. Rule 3 then judges the
+#              moment that was chosen, of the stage it looks at AND of the further stages it
+#              looks for: a document that was not chosen says nothing.
+#   backdated  dropped: rule 3 as today. kept: rule 3 drops nothing; rules 4 and 5 are as today.
+#   days       calendar: the day of leaving less the day of entering, by where the entry stands
+#              (rule 4 never moves an entry to another day).
+#   due_day    end: a due date at exactly midnight says "some time that day", so it is met until
+#              the last moment of that day. A due date with a time is left as it is.
+#   grace_days N days more, on what due_day gave.
+#   shared     equal: each step divides a record evenly among the DIFFERENT records it leads to.
+
+# ---- (a), (b): entry and backdated on one record ------------------------------------------
+# Stages: placed (the order's own date), shipped (its shipments), paid (its payments).
+# `backwards`: the entries rule 3 finds after a further stage. `dropped` leaves them out, `kept`
+# counts them where their date puts them.
+ways:
+  shipped_again_after_it_was_paid:                 # (a)
+    placed: "2026-06-01 09:00"
+    shipped: ["2026-06-05 10:00", "2026-06-12 10:00"]
+    paid: "2026-06-08 09:00"
+    gives:
+      first, dropped:                              # today: the second shipment says nothing
+        path: [placed, shipped, paid]
+        days: {"placed > shipped": 4.0417, "shipped > paid": 2.9583}    # 97 h; 71 h
+        backwards: {}
+      last, dropped:                               # shipped on 06-12, after paid on 06-08: dropped
+        path: [placed, paid]                       # whole; the first shipment does not stand in for it
+        days: {"placed > paid": 7}
+        backwards: {shipped: 1}
+      first, kept:                                 # nothing went backwards, so kept says the same
+        path: [placed, shipped, paid]
+        days: {"placed > shipped": 4.0417, "shipped > paid": 2.9583}
+        backwards: {}
+      last, kept:                                  # it ends in shipped, not in paid
+        path: [placed, paid, shipped]
+        days: {"placed > paid": 7, "paid > shipped": 4.0417}            # 06-08 09:00 -> 06-12 10:00
+        backwards: {shipped: 1}
+  placed_between_two_shipments:                    # (a) from the other side
+    # The order was typed in after its first shipment. By the last one it came in time: choosing
+    # the last document also takes away the reason another stage was dropped for.
+    placed: "2026-06-10 09:00"
+    shipped: ["2026-06-05 10:00", "2026-06-12 10:00"]
+    gives:
+      first, dropped: {path: [shipped], days: {}, backwards: {placed: 1}}
+      last, dropped: {path: [placed, shipped], days: {"placed > shipped": 2.0417}, backwards: {}}   # 49 h
+      first, kept: {path: [shipped, placed], days: {"shipped > placed": 4.9583}, backwards: {placed: 1}}   # 119 h
+      last, kept: {path: [placed, shipped], days: {"placed > shipped": 2.0417}, backwards: {}}
+  everything_out_of_order:                         # (b): four settings, four ways
+    placed: "2026-06-03 09:00"
+    shipped: ["2026-06-01 09:00", "2026-06-05 09:00"]
+    paid: "2026-06-02 09:00"
+    gives:
+      first, dropped:                              # placed is after both; shipped 06-01 is before paid
+        path: [shipped, paid]
+        days: {"shipped > paid": 1}
+        backwards: {placed: 1}
+      last, dropped:                               # placed and shipped are both after paid
+        path: [paid]
+        days: {}
+        backwards: {placed: 1, shipped: 1}
+      first, kept:
+        path: [shipped, paid, placed]
+        days: {"shipped > paid": 1, "paid > placed": 1}
+        backwards: {placed: 1}
+      last, kept:
+        path: [paid, placed, shipped]
+        days: {"paid > placed": 1, "placed > shipped": 2}
+        backwards: {placed: 1, shipped: 1}
+  the_last_keeps_only_the_day_it_was_paid:         # rule 3's "what is equal drops nothing"
+    placed: "2026-06-01 09:00"
+    shipped: ["2026-06-05 10:00", "2026-06-08"]
+    paid: "2026-06-08 09:00"
+    gives:
+      last, dropped:                               # stands at the start of 06-08: no earlier stage's time that day
+        path: [placed, shipped, paid]
+        days: {"placed > shipped": 6.6250, "shipped > paid": 0.3750}    # 159 h; 9 h
+        backwards: {}
+      last, kept:
+        path: [placed, shipped, paid]
+        days: {"placed > shipped": 6.6250, "shipped > paid": 0.3750}
+        backwards: {}
+
+# ---- (c): due_day and grace_days on one entry --------------------------------------------
+# `due` is a list for each place the date is looked for, in turn: the first place that gives one
+# is taken, and in it the earliest. What a date means (its end, its grace) is said of each date
+# BEFORE the earliest is taken: 06-03 with no hour means the end of 06-03, which is after
+# 06-03 10:00. Grace moves every date alike and could be added before or after.
+# `late` by "due_day, grace_days".
+late:
+  late_by_either_alone_and_in_time_with_both:
+    paid: "2026-06-05 10:00"
+    due: [["2026-06-03"]]
+    late:
+      start, 0: true                               # 06-03 00:00
+      end, 0: true                                 # the end of 06-03
+      start, 2: true                               # 06-05 00:00, ten hours too late
+      end, 2: false                                # the end of 06-05
+  half_an_hour_into_the_day_after:
+    paid: "2026-06-06 00:30"
+    due: [["2026-06-03"]]
+    late: {"start, 0": true, "end, 0": true, "start, 2": true, "end, 2": true, "end, 3": false}
+  a_due_date_with_a_time_has_no_end_of_day:
+    paid: "2026-06-05 10:00"
+    due: [["2026-06-03 09:00"]]
+    late: {"start, 2": true, "end, 2": true, "end, 3": false}     # 06-05 09:00; 06-06 09:00
+  paid_on_a_day_only:                              # by what its column said: 06-05 00:00
+    paid: "2026-06-05"
+    due: [["2026-06-03"]]
+    late: {"start, 0": true, "end, 0": true, "start, 1": true, "start, 2": false, "end, 1": true, "end, 2": false}
+  two_due_dates_on_one_day:                        # tells "each date, then the earliest" from the other order
+    paid: "2026-06-03 15:00"
+    due: [["2026-06-03", "2026-06-03 10:00"]]
+    late:
+      start, 0: true                               # the earliest is 00:00
+      end, 0: true                                 # the end of 06-03, or 10:00: 10:00. (The earliest first
+                                                   # and then its end would be 23:59:59, and in time.)
+      start, 1: false                              # 06-04 00:00
+      end, 1: false                                # 06-04 10:00
+  the_second_place_is_asked_when_the_first_has_none:
+    paid: "2026-06-05 10:00"
+    due: [[], ["2026-06-03"]]
+    late: {"start, 0": true, "end, 0": true, "start, 2": true, "end, 2": false}
+  the_first_place_is_taken_though_the_second_is_earlier:
+    paid: "2026-06-12 10:00"
+    due: [["2026-06-10"], ["2026-06-03"]]
+    late: {"start, 0": true, "end, 0": true, "start, 2": true, "end, 2": false}   # 06-12 00:00; the end of 06-12
+
+# ---- (d): calendar days where the hours and rule 4 matter --------------------------------
+calendar:
+  within_one_day:
+    placed: "2026-06-03 09:00"
+    shipped: ["2026-06-03 17:00"]
+    elapsed: {"placed > shipped": 0.3333}
+    calendar: {"placed > shipped": 0}
+  across_midnight:
+    placed: "2026-06-03 23:00"
+    shipped: ["2026-06-04 01:00"]
+    elapsed: {"placed > shipped": 0.0833}
+    calendar: {"placed > shipped": 1}
+  a_day_standing_after_a_time_of_its_day:          # rule 4 puts shipped at 10:00
+    placed: "2026-06-03 10:00"
+    shipped: ["2026-06-03"]
+    paid: "2026-06-05 09:00"
+    elapsed: {"placed > shipped": 0, "shipped > paid": 1.9583}          # 47 h from ten o'clock
+    calendar: {"placed > shipped": 0, "shipped > paid": 2}
+  a_day_standing_at_its_start:                     # no earlier stage's time that day
+    placed: "2026-06-02 23:00"
+    shipped: ["2026-06-03"]
+    paid: "2026-06-03 15:00"
+    elapsed: {"placed > shipped": 0.0417, "shipped > paid": 0.6250}     # 1 h; 15 h
+    calendar: {"placed > shipped": 1, "shipped > paid": 0}
+
+# ---- (e): equal along a route of two shared steps ----------------------------------------
+# A payment pays invoices, an invoice bills orders; both by a table of lines with a share.
+# A line is [the next record or none, its share].
+shared:
+  two_shared_steps:
+    payment: 1200
+    pays: [[A, 900], [B, 300]]
+    bills:
+      A: [[o1, 100], [o2, 300]]
+      B: [[o2, 50], [o2, 50], [o3, 100]]
+    by_line: {o1: 225, o2: 825, o3: 150}           # A 900: 225 + 675.  B 300: 150 (two lines) + 150
+    equal: {o1: 300, o2: 600, o3: 300}             # A 600: 300 + 300.  B 600: 300 (one order) + 300
+    # Parts multiply: o2 has half of each invoice. It is not a third for each of three orders.
+  one_leads_to_an_order_that_does_not_count:       # the same, o3 cancelled
+    payment: 1200
+    pays: [[A, 900], [B, 300]]
+    bills:
+      A: [[o1, 100], [o2, 300]]
+      B: [[o2, 50], [o2, 50], [o3, 100]]
+    cancelled: [o3]
+    by_line: {o1: 225, o2: 825}                    # 150 is nobody's
+    equal: {o1: 300, o2: 600}                      # 300 is nobody's: o2 is not given o3's half
+  lines_that_name_no_order:                        # they lead to one record nobody knows, as one part
+    payment: 600
+    pays: [[C, 600]]
+    bills:
+      C: [[o1, 100], [null, 200], [null, 300]]
+    by_line: {o1: 100}                             # 500 nobody's
+    equal: {o1: 300}                               # half; the other half is nobody's
+  lines_that_weigh_nothing:                        # equal does not ask what a line weighs
+    payment: 600
+    pays: [[D, 600]]
+    bills:
+      D: [[o1, 0], [o2, 0]]
+    by_line: {}                                    # no part to give: nobody's, as today
+    equal: {o1: 300, o2: 300}
+
+# A link by `match` with a share, walked from the end its rows name (the supply world's
+# material_of_production: a production, and the moves that went into it). Each row IS a record
+# there, so "evenly among the different records" is evenly among the moves, not the orders.
+# Deliveries, 1 each, by order; 24 and 27 are of production 3.
+shared_by_match:
+  as_it_is:                                        # moves 4 (P003, 15) and 5 (P004, 5)
+    by_line: {P001: 2, P002: 1, P003: 1.5, P004: 0.5, P005: 1}
+    equal: {P001: 2, P002: 1, P003: 1, P004: 1, P005: 1}
+  a_second_move_of_one_order:                      # and move 12 (P004, 20): of 40, 15 and 25
+    with: "INSERT INTO stock_move VALUES (12, 4, 3, 'done', '2026-06-02 08:00:00', 20)"
+    by_line: {P001: 2, P002: 1, P003: 0.75, P004: 1.25, P005: 1}
+    equal: {P001: 2, P002: 1, P003: 0.6667, P004: 1.3333, P005: 1}      # two thirds and four thirds, of 2
+
+# Threshold: every figure above, through the definition's `rules` and the product's compiler, in
+# the text of all four dialects read by DuckDB, and (a) to (e) on a real PostgreSQL. A figure that
+# does not come out is reported as not met; this file is not changed to fit one.

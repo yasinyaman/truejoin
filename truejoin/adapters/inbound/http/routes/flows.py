@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any
@@ -141,13 +141,17 @@ def _about(found: Reusable) -> dict[str, Any]:
 
 
 def _definition(flow: Flow) -> dict[str, Any]:
-    """The definition as its file writes it, each part with the evidence it rests on."""
-    return flow.model_dump(
+    """The definition as its file writes it, each part with the evidence it rests on.
+
+    The rules are all there, those the file leaves at their default too.
+    """
+    written = flow.model_dump(
         mode="json",
         by_alias=True,
         exclude_defaults=True,
         exclude={"layout", "certification", "name", "title", "dialect", "format"},
     )
+    return {**written, "rules": asdict(flow.counted_by)}
 
 
 @dataclass(frozen=True, slots=True)

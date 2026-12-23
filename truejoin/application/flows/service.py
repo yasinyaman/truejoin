@@ -21,7 +21,7 @@ import math
 import re
 from collections.abc import AsyncIterator, Callable, Coroutine, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -38,6 +38,7 @@ from truejoin.domain.flows.flow import Flow, FlowError, Layout
 from truejoin.domain.flows.layout import Move, laid_out, placed
 from truejoin.domain.gateway.table_filter import select_tables
 from truejoin.ports.database import DatabaseGateway, DatabaseGatewayFactory
+from truejoin.ports.flow_presets import FlowPresets
 from truejoin.ports.flow_sql import CompiledFlow, FlowCheckCompiler, FlowSqlCompiler, FlowSqlError
 from truejoin.ports.flow_store import FlowStore, FlowStoreError, StoredFlow
 from truejoin.ports.table_profiler import TableProfiler
@@ -166,6 +167,9 @@ class Flows:
     store: FlowStore
     read_flow: Callable[[str, str], Flow]
     write_flow: Callable[[Flow], str]
+    #: Where the presets definitions name are looked up. None: there are none, and a
+    #: definition that names one is refused.
+    presets: FlowPresets | None = None
     #: The moment a check reads the stages at, by this server's clock.
     clock: Callable[[], datetime] = datetime.now
     slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(READS_AT_ONCE))
@@ -212,6 +216,29 @@ class Flows:
                 "it is a draft, and has to be certified again"
             )
         raise FlowUnknownError(f"No certified flow is called '{name}'")
+
+    # -- what a flow is counted by --------------------------------------------------
+
+    def resolved(self, flow: Flow) -> Flow:
+        """``flow`` with every rule it is counted by: the defaults, its preset's, its own.
+
+        What is kept was resolved when it was certified, and is not looked up again.
+
+        Raises:
+            FlowError: It names a preset there is none of, or one that sets what it may not.
+        """
+        if flow.preset is None or self.presets is None:
+            return flow.resolved()
+        return flow.resolved(self.presets.rules_of(flow.preset))
+
+    def ruled_otherwise(self, flow: Flow) -> dict[str, tuple[str | int, str | int]]:
+        """The rules of a resolved ``flow`` that are not those of the certified flow of its
+        name: each setting with its value here and there. None where nothing is certified."""
+        kept = next((one.flow for one in self.kept() if one.flow.name == flow.name), None)
+        if kept is None:
+            return {}
+        here, there = asdict(flow.counted_by), asdict(kept.counted_by)
+        return {name: (here[name], there[name]) for name in here if here[name] != there[name]}
 
     # -- which database ------------------------------------------------------------
 
@@ -268,7 +295,9 @@ class Flows:
         Raises:
             FlowRefusedError: The flow is not for this database, or cannot be asked of it.
             FlowSqlError: It names what the database does not have, or says more than it may.
+            FlowError: As :meth:`resolved`.
         """
+        flow = self.resolved(flow)
         config = self._for(flow, database)
         async with self._opened(config) as gateway:
             return await self._checked(flow, gateway)
@@ -286,7 +315,7 @@ class Flows:
 
         Raises:
             FlowBlockedError: A check says stop and is not accepted, or was not answered.
-            FlowRefusedError, FlowSqlError: As :meth:`check`.
+            FlowRefusedError, FlowSqlError, FlowError: As :meth:`check`.
             FlowStoreError: It cannot be kept.
         """
         if not is_address(flow.name):
@@ -295,6 +324,7 @@ class Flows:
                 "'.', starting with a letter or digit, at most 100"
             )
         _finite(flow)
+        flow = self.resolved(flow)
         config = self._for(flow, database)
         async with self._opened(config) as gateway:
             checked = await self._checked(flow, gateway)

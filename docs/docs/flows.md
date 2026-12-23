@@ -17,7 +17,8 @@ design and its reasons are in
     Figures only: there is no screen, a definition is written by hand, and
     certifying is done by command. The figures were held to two worlds worked
     out by hand, on PostgreSQL and MySQL; the SQL for SQL Server and Oracle is
-    written and has not run on them. What one read costs a source database has
+    written and has not run on them. The [settings](#set-how-it-is-counted) ran
+    on PostgreSQL only. What one read costs a source database has
     not been measured: it is some ten aggregates over whole tables.
 
 ## Check and certify
@@ -89,8 +90,9 @@ server's user has to be able to read it.
 
 ## How an object's way is counted
 
-An object goes through its stages by these rules, and every figure is read from
-the way they give:
+An object goes through its stages by these rules, unless its definition [sets
+one of them otherwise](#set-how-it-is-counted), and every figure is read from the
+way they give:
 
 1. An object counts when its own conditions hold, and a document carries it only
    when every object on the document's route counts.
@@ -140,6 +142,111 @@ a further stage of the same moment, which for dates is the same day, and every l
 row was an entry. A flow certified before stays certified and is read by the new
 rules: where stages fall on one day or a log repeats itself, its figures differ
 from the ones it gave.
+
+## Set how it is counted
+
+The rules above make some choices that firms make differently: a manufacturer's
+delivery is over with the last shipment, a retailer's with the first. A
+definition may set six of them:
+
+```yaml
+name: orders
+rules:
+  entry: last
+  grace_days: 2
+```
+
+| Setting | Values (the first is what a flow that says nothing gets) |
+|---|---|
+| `entry` | `first`, `last`: the document a dated stage is entered with |
+| `backdated` | `dropped`, `kept`: a dated entry after a further dated stage (rule 3) |
+| `days` | `elapsed`, `calendar`: how the days of a move are counted |
+| `due_day` | `start`, `end`: what a due date that keeps only the day means |
+| `grace_days` | `0` to `365`: the days after a due date that are still in time |
+| `shared` | `by_line`, `equal`: how a document that leads to several records is divided |
+
+The sets are closed: any other setting or value is refused when the file is
+read, with those there are.
+
+**`entry: last`.** An order ordered on 1 June is shipped on the 5th and again on
+the 12th. With `first` it was shipped on the 5th, 4 days after it was ordered;
+with `last` on the 12th, 11 days after. Three things follow:
+
+- Rule 3 judges the document that was chosen. Paid on the 8th, the order was
+  shipped **after** a further stage: `backdated: dropped` leaves `shipped` out
+  altogether (ordered, paid), and the first shipment does not stand in for it.
+  With `kept` its way is ordered, paid, shipped, and it stands in `shipped`.
+- A later document changes what was said of earlier windows. An order shipped in
+  June is in June's figures until a second shipment is dated in July: read again
+  after that, June no longer has it as shipped.
+- A stage read from a log is entered at every row that says so, and a date in
+  the followed object's own row is one value: there the setting changes nothing.
+
+**`backdated: kept`.** An order received on 29 May was approved, by the date
+typed in, on 5 June. `dropped` leaves the approval out: received, stored. `kept`
+counts it where its date puts it: received, approved, stored. The check
+`order_holds` then stops nothing: it says, as information, how many entries came
+after a further stage and are counted all the same. Many of them may still mean
+that the stages are in the wrong order.
+
+**`days: calendar`.** Entered at 23:00 and left at 01:00 is 0.08 days by the
+clock and 1 by the calendar; 09:00 to 17:00 of one day is 0.33 and 0. It is the
+day of leaving less the day of entering, on the database's own clock.
+
+**`due_day: end`.** Due on 3 June, with no hour, and paid on 3 June at 15:00:
+late with `start`, because the date reads as midnight, and in time with `end`.
+A due date with a time in it is left as it is, and so is a payment that keeps
+only the day: due and paid on the 3rd is in time either way.
+
+**`grace_days: 2`.** Due on 3 June and paid on the 5th at 10:00: late by the
+start of the 3rd plus two days (the 5th, 00:00), and in time with `due_day: end`
+as well (the end of the 5th). Both are applied to each due date before the
+earliest of several is taken. A due date in the year 9999, which some write for
+"none", gets no days.
+
+**`shared: equal`.** An invoice of 3,000 bills one order by a line of 1,000 and
+another by a line of 2,000. `by_line` gives them 1,000 and 2,000, `equal` 1,500
+each. The records a document leads to are counted, not its lines: two lines to
+one order are one part. What leads to a record that does not count stays
+nobody's, and lines that name no record are together one part, nobody's too.
+Along a route each step divides again: a payment of two invoices, one of them
+for two orders, gives those a quarter each. Where the link is a `match` whose
+rows are records themselves (the moves that went into a production), it is
+divided evenly among those rows, as if the link had no `share`.
+
+A flow read from today's states has no moments, and no setting changes it.
+
+### Presets
+
+`preset: production` starts from a named set of rules; what `rules` says is
+written over it. The order is: the defaults, the preset, the definition.
+Certifying writes the **resulting** rules, all six, into the kept flow, and
+keeps the preset's name beside them to say where they came from. A preset that
+changes later changes no certified flow; `flow check` of the definition then
+says which rules are no longer the certified ones.
+
+!!! note "No presets yet"
+    There is no place to keep presets in this version: a definition that names
+    one is refused when it is checked or certified. Write the rules instead.
+
+### What it changes in a certification
+
+The rules that are not the default are part of the definition a certification is
+of: change one and the flow is a draft. A rule that says the default is the same
+as none, so a flow without rules has the digest it always had, and what was
+certified before there were rules still is. The preset's name is not part of it.
+
+`flow show` prints the rules with the file; `GET /flows/{name}` gives all six in
+its `definition`, those at their default too.
+
+### What is not offered
+
+- **A shared document counted whole for each** (`shared: undivided`): the amounts
+  then add up to more than the documents. In the world this was tried on, 4,500
+  billed read as 7,500.
+- **Counting an entry into the stage an object already stands in** (`re_entry`):
+  it brings back what rule 5 is for, one wait counted as several.
+- **Working days** (`days: business`): they need the firm's own calendar.
 
 ## Read the figures
 

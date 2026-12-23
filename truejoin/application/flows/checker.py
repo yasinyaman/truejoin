@@ -101,7 +101,8 @@ def _judge(
             # A stage nothing entered has no row, and nothing that was dropped.
             found = {row["stage"]: (_count(row, "entries"), _count(row, "dropped")) for row in rows}
             dated = [stage.id for stage in flow.stages if stage.at is not None]
-            return [checks.order_holds(stage, *found.get(stage, (0, 0))) for stage in dated]
+            kept = flow.counted_by.backdated == "kept"
+            return [checks.order_holds(stage, *found.get(stage, (0, 0)), kept) for stage in dated]
         case "link_fans":
             most = {(row["link"], row["left_from"]): _count(row, "most") for row in rows}
             return [

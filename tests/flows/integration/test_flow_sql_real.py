@@ -18,6 +18,25 @@ from tests.flows.adapters.test_flow_decisions import (
     deliveries,
     sharing,
 )
+from tests.flows.adapters.test_flow_rules import (
+    ALONE,
+    LATE,
+    TOGETHER,
+    WAYS,
+    by_hand,
+    differences,
+    divides,
+    divides_by_match,
+    goes_the_way,
+    is_late,
+    paid,
+    ruled,
+    sent,
+    takes_the_days,
+    told_by,
+    union,
+)
+from tests.flows.adapters.test_flow_rules import figures_of as every_figure
 from tests.flows.adapters.test_same_day import (
     CASES,
     EVERY_SAVE,
@@ -33,6 +52,7 @@ from tests.flows.adapters.test_same_day import (
     holds_to_the_rules,
     records,
 )
+from tests.flows.domain.test_rules import PRESETS
 from tests.flows.support import (
     CHECKS_BY_HAND,
     check_flow,
@@ -160,3 +180,67 @@ async def test_an_order_shipped_that_day_and_a_ticket_saved_twice_on_postgresql(
     finally:
         await database.forget(SHIPPED_THAT_DAY)
         await database.forget(EVERY_SAVE)
+
+
+# -- the rules a definition may set ----------------------------------------------------
+
+
+async def test_each_value_changes_the_figures_by_hand_on_postgresql(pg_gateway):
+    world, database = load_world("tedarik"), Speaking(pg_gateway)
+    await database.hold(world)
+    try:
+        before = await every_figure(world, world.flow, database)
+        assert sum(map(len, before.values())) == 87
+        asked = 0
+        for setting, value, name, row, changes in ALONE:
+            if name != world.name:
+                continue
+            if row:
+                await database.hold(replace(world, statements=(*world.statements, row)))
+            after = await every_figure(world, ruled(world.flow, **{setting: value}), database)
+            assert differences(before, after) == by_hand(changes), (setting, value)
+            if row:
+                await database.hold(world)
+            asked += 1
+        assert asked == 8
+        for preset, rules in PRESETS.items():
+            after = await every_figure(world, ruled(world.flow, **rules), database)
+            assert differences(before, after) == union(preset, world.name), preset
+    finally:
+        await database.forget(world)
+
+
+async def test_two_settings_on_one_record_on_postgresql(pg_gateway):
+    database = Speaking(pg_gateway)
+
+    async def each(rows, ask, *cases):
+        await database.hold(rows)
+        try:
+            for case in cases:
+                await ask(database, *case, "postgres")
+        finally:
+            await database.forget(rows)
+
+    for kind, asked, cases in (("ways", goes_the_way, WAYS), ("late", is_late, LATE)):
+        for name, case in TOGETHER[kind].items():
+            await each(sent(case), asked, *(one for one in cases if one[0] == name))
+    for name, case in TOGETHER["calendar"].items():
+        await each(sent(case), takes_the_days, (name, "elapsed"), (name, "calendar"))
+    for name, case in TOGETHER["shared"].items():
+        await each(paid(case), divides, (name, "by_line"), (name, "equal"))
+    for name, case in TOGETHER["shared_by_match"].items():
+        world = load_world("tedarik")
+        world = replace(world, statements=(*world.statements, *filter(None, [case.get("with")])))
+        await each(world, divides_by_match, (name, "by_line"), (name, "equal"))
+
+
+async def test_the_last_moment_of_the_due_day_on_postgresql(pg_gateway):
+    database = Speaking(pg_gateway)
+    for paid_at, late in (("2026-06-03 23:59:59.999999", 0), ("2026-06-04 00:00", 1)):
+        rows = sent({"paid": paid_at, "due": [["2026-06-03"]]})
+        await database.hold(rows)
+        try:
+            told = told_by(database, due_day="end")
+            assert (await told("late", "paid"))["late_share"] == late
+        finally:
+            await database.forget(rows)

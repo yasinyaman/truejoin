@@ -12,7 +12,8 @@ module does not parse them (the domain may not import a parser): an expression
 that is no scalar over its own table is refused by what writes the SQL. What
 is held here is the flow's shape, and what in it is the **definition** (what
 the figures are read from) as against its narration (titles, reasons,
-evidence, where a stage is drawn, which dashboard it opens). As with a
+evidence, where a stage is drawn, which dashboard it opens, the name of the
+preset its rules came from). As with a
 profile, a certification is of a definition: change what is read and the flow
 is a draft again; move a stage on the screen and it is not.
 """
@@ -22,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
@@ -36,6 +38,14 @@ from truejoin.domain.dashboards.profile import (
     Evidence,
     Status,
     even_spacing,
+)
+from truejoin.domain.flows.rules import (
+    DEFAULTS,
+    Rules,
+    RulesError,
+    counted_by,
+    not_default,
+    said_rules,
 )
 
 FLOW_FORMAT = "truejoin-flow/0"
@@ -71,6 +81,8 @@ def _short_text(value: Any) -> Any:
 
 Vouched = Annotated[Evidence, BeforeValidator(_short_evidence)]
 Text = Annotated[LocalizedText, BeforeValidator(_short_text)]
+#: Some of the counting rules' settings, each with one of its values.
+SaidRules = Annotated[dict[str, str | int], BeforeValidator(said_rules)]
 #: Columns of one table by the columns of another they equal.
 Match = Annotated[dict[str, str], Field(min_length=1)]
 
@@ -209,6 +221,11 @@ class Flow(_Strict):
     dialect: Dialect
     title: Text = Field(default_factory=LocalizedText)
     follows: str
+    #: The named rules ``rules`` is written over, looked up when the flow is certified.
+    preset: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_-]{0,63}$")
+    #: What it is counted by where that is not the default (``domain/flows/rules.py``). A
+    #: certified flow that says any, or names a preset, says them all.
+    rules: SaidRules = Field(default_factory=dict)
     objects: dict[str, FlowObject]
     links: dict[str, Link] = Field(default_factory=dict)
     logs: dict[str, Log] = Field(default_factory=dict)
@@ -410,7 +427,10 @@ class Flow(_Strict):
         The stages are in it in their order, which is part of what they mean.
         The order a file happens to list the rest in is not, nor spacing
         outside a quoted value, nor the flow's name, titles, reasons,
-        evidence, layout and drill.
+        evidence, layout and drill. Of its rules, those that are not the
+        default are, so that a flow that sets none has the digest it had
+        before there were any. The preset's name is not: it says where the
+        rules came from, and stands in only while they were not looked up.
         """
         canonical: dict[str, Any] = {
             "dialect": self.dialect,
@@ -447,8 +467,54 @@ class Flow(_Strict):
             },
             "late": sorted([late.stage, _in_turn(late.after)] for late in self.late),
         }  # fmt: skip
+        rules = not_default(self.rules)
+        if rules:
+            canonical["rules"] = rules
+        if self._unlooked:
+            canonical["preset"] = self.preset
         text = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    @property
+    def _unlooked(self) -> bool:
+        """Whether it names a preset and does not say every rule itself."""
+        return self.preset is not None and self.rules.keys() != DEFAULTS.keys()
+
+    @property
+    def counted_by(self) -> Rules:
+        """The value of every setting.
+
+        Raises:
+            FlowError: Its preset has not been looked up (:meth:`resolved`).
+        """
+        if self._unlooked:
+            raise FlowError(f"preset: '{self.preset}' has not been looked up")
+        return counted_by(self.rules)
+
+    def resolved(self, preset: Mapping[str, Any] | None = None) -> Flow:
+        """This flow saying every rule: the defaults, then ``preset``'s, then its own.
+
+        ``preset`` is what the preset it names sets; None when there is none of that
+        name. A flow that names none and says no rule is left as it is.
+
+        Raises:
+            FlowError: There is no such preset, or it sets what no flow may.
+        """
+        if self.preset is None:
+            if not self.rules:
+                return self
+            named: dict[str, str | int] = {}
+        elif preset is None:
+            raise FlowError(
+                f"preset: there is no preset called '{self.preset}' here; write its rules under "
+                "rules instead, and leave preset out"
+            )
+        else:
+            try:
+                named = said_rules(preset, f"preset '{self.preset}'")
+            except RulesError as error:
+                raise FlowError(str(error)) from None
+        return self.model_copy(update={"rules": {**DEFAULTS, **named, **self.rules}})
 
     @property
     def digest(self) -> str:
@@ -466,7 +532,12 @@ class Flow(_Strict):
     def certify(
         self, *, by: str, at: datetime, questions_asked: int = 0, accepted: tuple[str, ...] = ()
     ) -> Flow:
-        """This flow, certified by ``by`` as it reads now."""
+        """This flow, certified by ``by`` as it reads now.
+
+        Raises:
+            FlowError: Its preset has not been looked up: what it counts by is not known.
+        """
+        _ = self.counted_by
         certification = Certification(
             by=by,
             at=at,
