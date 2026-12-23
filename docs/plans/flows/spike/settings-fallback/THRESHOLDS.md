@@ -78,3 +78,22 @@ F1 yapılır. Tutmayan eşik tutmadı diye yazılır.
   düşerse eski kuşak eski ayarlarıyla hizmete devam eder; istek nedenini alır.
 - **Y6.** Reddin metninde, günlükte ve denetim izinde hiçbir gizli değer yoktur.
 - **Y7.** Bütün takım, ruff, biçim, mypy, belge derlemesi yeşil; kapsam eşiğin altına düşmez.
+
+## Yapım (2026-12-23, çıktı `evidence/settings-fallback-build.txt`)
+
+F1 yapıldı. Önce testler: değişmemiş kodda 148 düştü, 35 geçti (geçenler yerinde kalması
+gerekenlerdir, yapım hakkında bir şey kanıtlamaz).
+
+| Eşik | Ölçülen | Sonuç |
+|---|---|---|
+| Y1 | D1, D2, D3: yaşam döngüsü `ConfigurationError` ile durur; `truejoin serve` tek satır yazar, 1 ile çıkar | tuttu |
+| Y2 | Dosya düzeltilince üçü de açılır, kolon maskeli, konsolun öteki ayarı yerinde, depo bayt bayt aynı | tuttu |
+| Y3 | `config validate`: D1–D3'te 1 ve ayarların adı, D4–D5'te 0 | tuttu |
+| Y4 | 37 komut × 3 durum: tek satır, 1, döküm yok | tuttu |
+| Y5 | Ayar değişikliği ve yoklama: eski kuşak sürer, maskeli; istek 422 ile nedenini alır | tuttu |
+| Y6 | Metinde, dökümünde, günlükte, denetim izinde gizli değer yok | tuttu |
+| Y7 | 6842 geçti, 11 atlandı; kapsam %95,28; ruff, biçim, mypy ve belge derlemesi yeşil | tuttu |
+
+- Açılış dışında da aynı kusur vardı: çalışan sunucu yeniden kurulurken dosyanın ayarlarına
+  geçiyor, maskeleme çalışırken kapanıyordu.
+- `users` ve `config show` anahtar istemez; anahtar yoksa depoyu göremezler ve eskisi gibi yanıt verirler.
