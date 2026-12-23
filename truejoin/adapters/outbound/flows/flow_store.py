@@ -29,6 +29,7 @@ import yaml
 from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.flows.flow import Flow, Layout
+from truejoin.domain.flows.passed import PassedBy, passed_in
 from truejoin.domain.flows.presets import are_sources
 from truejoin.ports.flow_store import FlowStoreError, StoredFlow
 
@@ -78,6 +79,7 @@ class FileFlowStore:
         fingerprint: Fingerprint,
         now: datetime,
         rules_from: Mapping[str, str] | None = None,
+        passed_by: PassedBy | None = None,
     ) -> StoredFlow:
         if flow.status != "certified":
             raise FlowStoreError("only a certified flow is kept")
@@ -87,6 +89,7 @@ class FileFlowStore:
             "fingerprint": {"needed": fingerprint.needed, "whole": fingerprint.whole},
             "saved_at": now.isoformat(),
             **({} if rules_from is None else {"rules_from": dict(rules_from)}),
+            **({} if passed_by is None else {"passed_by": passed_by.written()}),
             "flow": yaml.safe_load(write_flow(flow)),
         }
         try:
@@ -103,7 +106,7 @@ class FileFlowStore:
                 raise
         except OSError as error:
             raise FlowStoreError(f"the flow could not be written: {error.strerror}") from None
-        return StoredFlow(name, flow, fingerprint, now, rules_from)
+        return StoredFlow(name, flow, fingerprint, now, rules_from, passed_by)
 
     def _read(self, path: Path) -> StoredFlow:
         try:
@@ -124,6 +127,7 @@ class FileFlowStore:
                 fingerprint=Fingerprint(str(marks["needed"]), str(marks["whole"])),
                 saved_at=saved_at,
                 rules_from=rules_from if are_sources(rules_from) else None,
+                passed_by=passed_in(content.get("passed_by")),
             )
         except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
             raise FlowStoreError(f"{path.name} cannot be read: {error}") from None

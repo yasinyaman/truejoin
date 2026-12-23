@@ -643,6 +643,22 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 - **`truejoin config validate` applies the production rules, and its note about the
   assistant, to the settings the server would run with.** It looked at the file alone and
   could call valid what the server then refused.
+- **Flows: `certify` says the rules it certifies by, and `backdated: kept` no longer
+  takes a stop away.** `truejoin flow certify` prints, before anything is kept, the
+  six counting rules with where each came from and how they differ from the
+  certified flow of the same name, as `flow check` does: a preset changed between
+  the two was certified without a word. **A definition with `backdated: kept` half or
+  more of whose entries into a stage come after a further stage now needs
+  `--accept order_holds`** (and warns from a fifth on; both are
+  `settings.flows.checks.*`): the check said so as information only, so whoever wrote
+  the preset could remove the stop. No figure, statement or digest changes, and what
+  is certified stays certified. The preset's name, the rules that are not the
+  default and the shares a certification went by are kept beside the flow
+  (`passed_by`), printed by `flow show` ("not kept" for a flow certified before) and
+  named in the audit event with the checks accepted. `settings.flows.checks.warn_share`
+  and `stop_share` refuse `true` and `false`, which were read as 1 and 0.
+  A share kept as `true` from the console no longer fits: write the share in the
+  configuration file, which then decides, or change it in the console before upgrading.
 - **The server refuses to start when the settings kept from the console do not fit the
   configuration file. One that used to start now stops.** It started on the file's
   settings alone and wrote one line to the log: everything changed from the console

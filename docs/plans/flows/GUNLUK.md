@@ -5,6 +5,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | Dal | Görev | Durum |
 |---|---|---|
 | `fix/commands-use-console-settings` | A1T faz sonu kontrolü: komutlar konsolun ayarlarıyla çalışır | PR açık |
+| `fix/certify-says-its-rules` | A1T faz sonu denetimi: onaylayan hangi kurallarla onayladığını görür; `kept` durdurmayı kaldırmaz | `main`'de (PR #37) |
 | `fix/console-settings-fail-closed` | A1T faz sonu kontrolü: konsolun ayarları dosyayla bağdaşmazsa sunucu açılmaz | `main`'de (PR #36) |
 | `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | `main`'de (PR #35) |
 | `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | `main`'de (PR #34) |
@@ -41,6 +42,24 @@ Dayandığı eşikler `spike/commands-settings/THRESHOLDS.md`. Kanıt: `evidence
 **Açık kaldı:** açık bir stdio oturumu konsoldaki değişikliği görmez, yeniden başlatılır (belgede). Deponun dosyası kaybolursa ya da tutulan bir yol yeni sürümde yoksa sunucu sessizce daha azıyla açılır (denendi, bilerek bırakıldı).
 
 **Denenmedi:** imaj ve duman testi, gerçek motorlar, gerçek bir stdio istemcisi.
+
+## 2026-12-23 — Onaylayan, hangi kurallarla onayladığını görür (`fix/certify-says-its-rules`)
+
+A1T'nin faz sonu güvenlik denetiminin bulgusu. Dayandığı deneme `spike/certify-rules/`, `evidence/certify-rules-trial.txt`; karar M1 ve M2. Kanıt: `evidence/certify-rules-build.txt`.
+
+**Bulgu:** ön ayar, `flow check` ile `flow certify` arasında değişirse onaylayan görmediği kuralları onaylıyordu. `backdated: kept` iken `order_holds` hiçbir şeyi durdurmadığından, ön ayar klasörüne yazabilen biri adıyla kabul edilmesi gereken tek durdurmayı kaldırabiliyordu. Onayın kaydı kuralları da payları da söylemiyordu.
+
+**Ne yapıldı:** `flow certify` bir şey saklamadan önce altı kuralı kaynaklarıyla ve aynı addaki onaylı akıştan farkını yazıyor. `order_holds`, `kept` iken de paylara göre derecelendiriliyor; yalnız cümlesi başka. Onayın neyle geçtiği (ön ayarın adı, varsayılan olmayan kurallar, paylar) akışın yanında `passed_by` altında duruyor, denetim olayında ve `flow show`'da görünüyor. Pay olarak `true` / `false` reddediliyor.
+
+**Sıra:** önce iki test, eski kodda ikisi de düştü; sonra yapım, sonra dokuz körleme: hepsinde en az bir test düştü.
+
+**Verilen kararlar:**
+
+- **Ön ayarlar onayda bir kez okunuyor**: komut, yazdığı çözülmüş akışı onaya veriyor. Yeniden okunsaydı yazılan ile onaylanan yine ayrılabilirdi; her okunuşta değişen bir ön ayarla sınandı.
+- **Paylar varsayılan olsa da akışın yanına yazılıyor**: yoksa "varsayılandı" ile "tutulmamış" ayrılamazdı. Eski akışta "not kept" deniyor.
+- **M2, A1T.1'de yapılanı sıkılaştırır:** bir aşamaya girişlerinin yarısı ya da fazlası daha ileri bir aşamadan sonra gelen `kept` tanımı artık `--accept order_holds` istiyor. Onaylı akışlar onaylı kalıyor.
+
+**Açık kalan:** konsolda önceden `true` diye saklanmış bir pay artık dosyaya uymayan ayar sayılır; ne olacağı `bootstrap.py`'deki ayrı düzeltmenin işi.
 
 ## 2026-12-23 — Konsolun ayarları dosyayla bağdaşmayınca (`fix/console-settings-fail-closed`)
 
