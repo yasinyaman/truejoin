@@ -400,6 +400,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-the-consoles-settings-do-not-fit-the-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the console's settings do not fit the file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#moving-an-existing-file-to-the-console" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1274,6 +1285,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-the-consoles-settings-do-not-fit-the-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the console's settings do not fit the file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#moving-an-existing-file-to-the-console" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1396,8 +1418,10 @@ and for <a href="../flows/#from-which-share-a-check-says-more">flows</a> the lea
   least group and the shares its checks are graded by)
   are applied only after their names are typed back.</li>
 <li><strong>Two that are one pair.</strong> <code>settings.flows.checks.warn_share</code> (0.2) and <code>stop_share</code> (0.5)
-  have to hold <code>0 &lt; warn_share &lt;= stop_share &lt;= 1</code> together, in the file as in the console: a
-  change of one that would break it is refused and the old pair stands. Change both in one save.</li>
+  have to hold <code>0 &lt; warn_share &lt;= stop_share &lt;= 1</code> together. In the console, a change of one that
+  would break it is refused and the old pair stands: change both in one save. In the file,
+  writing one of them can break the pair with the one the console holds, and then the server
+  <a href="#when-the-consoles-settings-do-not-fit-the-file">does not start</a>.</li>
 <li><strong>Secrets</strong> (<code>*.api_key</code>) are encrypted in the store and never shown; a
   blank value keeps the one kept.</li>
 <li><strong>Who.</strong> Only a caller with the <code>admin</code> permission (an API key, or a signed-in
@@ -1415,6 +1439,33 @@ and for <a href="../flows/#from-which-share-a-check-says-more">flows</a> the lea
 <p>The same is available over the API: <code>GET</code>, <code>PUT /settings</code>
 (<code>{"changes": {path: value}, "reset": [path], "confirm": [path]}</code>) under the
 API prefix.</p>
+<h2 id="when-the-consoles-settings-do-not-fit-the-file">When the console's settings do not fit the file<a class="headerlink" href="#when-the-consoles-settings-do-not-fit-the-file" title="Permanent link">&para;</a></h2>
+<p>The console's settings were checked against the file as it was when they were changed.
+A later change of the file can leave the two at odds: it writes a <code>stop_share</code> below the
+<code>warn_share</code> the console holds, it no longer has the <code>masking.hash_secret</code> a <code>hash</code> rule of
+the console's needs, or it turns <code>olap.terms</code> off while the console's <code>mcp.tools</code> names a term
+tool. Then <strong>the server does not start</strong>: starting on the file alone would drop everything
+the console holds, masking included. It says which of the console's settings are at
+fault, what is wrong, and exits with 1:</p>
+<div class="highlight"><pre><span></span><code>Error: the settings kept from the console do not fit the configuration file:
+settings.flows.checks.warn_share (Value error, 0 &lt; warn_share &lt;= stop_share &lt;= 1 has to hold,
+and they are 0.6 and 0.5). ...
+</code></pre></div>
+<p>(one line; broken here). Where the fault cannot be put down to one block, every setting
+the console holds over the file is named, and the reason says which matter.</p>
+<ul>
+<li><strong>To get back</strong>, write the setting to change in the file. What the file writes is locked,
+  so the file's value decides and the console's is passed over; the console's other
+  settings stay as they are. Or undo the change of the file. The store needs no touching.</li>
+<li><strong>Before a restart</strong>, <code>truejoin config validate</code> makes the same check, when
+  <code>TRUEJOIN_SECRET_KEY</code> is in its environment, and exits with 1 the same way.</li>
+<li><strong>Every command</strong> that loads the configuration says it too, in one line, and does nothing.
+  <code>truejoin users</code> and <code>truejoin config show</code>, which need no key, make the check only when
+  the key is there.</li>
+<li><strong>A server already running</strong> goes on with the settings it has. A change of the settings
+  that meets the misfit is refused with the reason and not kept, and one made elsewhere is
+  not picked up: the reason is in the log.</li>
+</ul>
 <h2 id="moving-an-existing-file-to-the-console">Moving an existing file to the console<a class="headerlink" href="#moving-an-existing-file-to-the-console" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>truejoin<span class="w"> </span>config<span class="w"> </span>import<span class="w"> </span>-c<span class="w"> </span>full.yaml<span class="w"> </span>--minimal-out<span class="w"> </span>database.yaml
 </code></pre></div>
