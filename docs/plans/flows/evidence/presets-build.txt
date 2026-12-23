@@ -1,0 +1,64 @@
+# The build of presets, sources and check thresholds (A1T.2), 2026-12-23. Branch
+# feat/a1t.2-presets, over 097f4bd. What is expected: spike/presets/hand.yaml (2a05f46), not touched.
+# spike/presets/trial.py belongs to 097f4bd: it set the thresholds by changing two constants of
+# the module, which are gone.
+
+## The new tests on the code before the build
+The eight test files, on 097f4bd with stand-ins that held only the names of the new modules
+(without them nothing is collected): 149 failed, 47 passed, 11 skipped (no helm here).
+Of the new tests five passed, and prove nothing of the build: three that read the trial's files
+only (ten definitions, nineteen gradings, the files' names), that a definition saying `rules_from`
+is refused (any unknown key was), and that `config validate` takes a valid pair (an unknown
+setting was ignored). The other 42 were there before.
+
+## The firm's folder (DuckDB, two cores; median of 7; every tenth file rests on `production`,
+## the others on the one before)
+0 firm files, 3 usable: listing 1 ms; certify naming one 598 ms
+1 firm files, 4 usable: listing 2 ms; certify naming one 608 ms
+500 firm files, 503 usable: listing 115 ms; certify naming one 721 ms
+
+## As another user (uid 65534), a file of mode 600 and a folder of mode 700 of root's
+uid 65534 ['open', 'production', 'retail', 'services'] [('firm/locked.yaml', 'cannot be read (Permission denied)')]
+uid 65534 ['production', 'retail', 'services'] [('firm/', 'the folder cannot be read (Permission denied)')]
+
+## A flow kept by this version, read by the one before it (097f4bd)
+[('97369d64be1a', 'certified', {'entry': 'last', 'backdated': 'kept', 'days': 'elapsed', 'due_day': 'start', 'grace_days': 2, 'shared': 'by_line'})]
+
+## `truejoin flow presets` where the image puts the package: truejoin/ and config/ copied to a
+## folder of their own, the Dockerfile's launcher, the smoke's configuration, production mode.
+## Not the image: no Docker here.
+production  (package)  Production and logistics
+  entry: last, backdated: kept, days: elapsed, due_day: start, grace_days: 2, shared: by_line
+retail  (package)  Retail
+  entry: first, backdated: dropped, days: calendar, due_day: end, grace_days: 0, shared: by_line
+services  (package)  Services and projects
+  entry: first, backdated: dropped, days: elapsed, due_day: start, grace_days: 5, shared: equal
+3 presets can be used, 0 files cannot.
+exit 0
+
+## Made blind, one at a time (of 232 tests in eight files; the ring's on fewer: undetected, a
+## chain is walked for ever)
+  a firm's file may take a packaged name: 10 failed, 222 passed
+  sub-folders are read: 4 failed, 228 passed
+  a name is made into a path: 33 failed, 199 passed
+  a name is not held to be one (service and file): 13 failed, 219 passed
+  a ring is not detected: 1 failed, 90 deselected
+  only the first on a ring is told (the trial's flaw): 3 failed, 100 passed
+  sources are not kept: 6 failed, 226 passed
+  the source is the first that says it: 7 failed, 225 passed
+  the definition's word is not its source when it repeats: 8 failed, 224 passed
+  thresholds are not passed by the service: 3 failed, 229 passed
+  nobodys is not given them: 1 failed, 231 passed
+  undated is not given them: 1 failed, 231 passed
+  clock_shift is not given them: 1 failed, 231 passed
+  the pair is not validated: 11 failed, 221 passed
+  a share equal to a threshold has not passed it: 13 failed, 219 passed
+  one bad file takes the listing down: 30 failed, 202 passed
+  a link out of the folder is followed: 1 failed, 231 passed
+  the presets are read once: 2 failed, 230 passed
+  the folder is read on the loop: 1 failed, 231 passed
+  the presets are not wired: 2 failed, 230 passed
+  spoiled sources are believed: 5 failed, 227 passed
+  unknown sources are guessed to be the default: 10 failed, 222 passed
+  the thresholds need no confirmation: 2 failed, 230 passed
+  the firm's folder can be changed from the console: 3 failed, 229 passed

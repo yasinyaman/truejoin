@@ -1,0 +1,10 @@
+# A starting point for production and logistics, not a finding about them: check each value
+# against how your firm counts, and write your own preset over it (extends: production).
+# A stage is over with its last document, an entry typed in late counts where its date puts
+# it, and two days after a due date are still in time.
+preset: production
+title: Production and logistics
+rules:
+  entry: last
+  backdated: kept
+  grace_days: 2

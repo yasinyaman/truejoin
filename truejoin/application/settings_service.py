@@ -229,7 +229,9 @@ class SettingsService:
             if reason == "file":
                 raise SettingsError(f"{path} is set in the configuration file, which locks it")
             if is_dangerous(path) and path not in confirmed:
-                raise SettingsError(f"{path} can expose data: confirm it by its name")
+                raise SettingsError(
+                    f"{path} can expose data or weaken a check: confirm it by its name"
+                )
         for path in reset:
             stored.pop(path, None)
         for path, value in changes.items():

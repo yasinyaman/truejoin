@@ -8,7 +8,8 @@ pagination.max_limit``, ``olap.cache_ttl``, ``mcp.tools``). Three kinds:
   lock everyone out or hide their tracks (authentication, the audit trail on
   or off, the pseudonym key). These are read from the file only.
 - **dangerous**: settings the console may change, but only with the setting's
-  name typed back, because they can expose data or send it elsewhere.
+  name typed back, because they can expose data, send it elsewhere or weaken
+  a check.
 - **secret**: kept encrypted, never shown; a blank value keeps the one kept.
 
 Everything else the configuration models define may be changed from the
@@ -28,6 +29,8 @@ BOOTSTRAP: tuple[str, ...] = (
     "settings.catalog.storage_path",
     "settings.dashboards.storage_path",
     "settings.flows.storage_path",
+    # Files of the server's that are read: which folder is not something to say from a browser.
+    "settings.flows.presets_path",
     "settings.audit.enabled",
     "settings.audit.file",
     # The SIEM copy: whoever reaches the console must not be able to switch it off.
@@ -55,13 +58,16 @@ HIDDEN: tuple[str, ...] = (
     "settings.i18n.auto_translate",
 )
 
-#: Changed only with the path typed back: each can expose data or send it elsewhere.
+#: Changed only with the path typed back: each can expose data, send it elsewhere or weaken
+#: a check.
 DANGEROUS: tuple[str, ...] = (
     "settings.enable_raw_query",
     "settings.raw_query_whitelist",
     "settings.masking.",
     # Lowered, it shows figures that are about a few objects, or one.
     "settings.flows.min_group",
+    # Raised, a definition whose stages are in the wrong order is certified without a word.
+    "settings.flows.checks.",
     "settings.analysis.share_samples_with_cloud_llm",
     "settings.analysis.mask_pii_samples",
     "settings.catalog.openapi_include_examples",
@@ -177,6 +183,16 @@ HELP: dict[str, str] = {
         "A flow's figure about fewer objects than this is shown as below the least, without "
         "its number. A rule of display, not a protection: what is left out can often be "
         "worked out from the figures beside it."
+    ),
+    "settings.flows.checks.warn_share": (
+        "The part of a whole, from 0 to 1, from which a check of a flow warns: entries out of "
+        "order, what is nobody's, what has no date. Not above the stop share: raise that "
+        "first, or both at once."
+    ),
+    "settings.flows.checks.stop_share": (
+        "The part of a stage's entries that come after a further stage from which the flow is "
+        "not certified until somebody accepts it by name. From the warn share to 1. Raised, a "
+        "definition with its stages in the wrong order passes more easily."
     ),
     "settings.analysis.sample_limit": "Sample rows read per table for the model's context.",
     "settings.analysis.include_row_count": "Include approximate row counts in the analysis.",

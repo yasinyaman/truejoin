@@ -24,7 +24,7 @@ function setBadges(row) {
   if (row.locked === "bootstrap") badges.push(el("span", { class: "badge", title: tr("Read from the configuration file only") }, tr("file only")));
   else if (row.locked === "file") badges.push(el("span", { class: "badge", title: tr("Written in the configuration file, which locks it") }, tr("locked by the file")));
   else if (row.source === "console") badges.push(el("span", { class: "badge tag-blue", title: tr("Changed here") }, tr("Console")));
-  if (row.dangerous) badges.push(el("span", { class: "badge tag-purple", title: tr("Can expose data: confirmed by its name") }, tr("Sensitive")));
+  if (row.dangerous) badges.push(el("span", { class: "badge tag-purple", title: tr("Can expose data or weaken a check: confirmed by its name") }, tr("Sensitive")));
   if (row.secret) badges.push(el("span", { class: "badge" }, tr("Secret")));
   return badges;
 }
@@ -198,7 +198,7 @@ function setConfirm(paths) {
     const box = el(
       "div",
       { class: "term", role: "alertdialog", "aria-label": tr("Confirm sensitive settings") },
-      el("p", {}, el("strong", {}, tr("These settings can expose data or send it elsewhere.")), " ", tr("Type each one's name to apply it.")),
+      el("p", {}, el("strong", {}, tr("These settings can expose data, send it elsewhere or weaken a check.")), " ", tr("Type each one's name to apply it.")),
       ...paths.map((p, i) => el("label", {}, el("code", {}, p), inputs[i])),
       el(
         "div",

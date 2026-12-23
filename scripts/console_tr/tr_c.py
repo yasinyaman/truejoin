@@ -18,6 +18,8 @@ SECTIONS = {
 }
 HELP = {
     "settings.flows.min_group": "Bir akışın bundan az nesneyle ilgili sayısı, sayı verilmeden eşiğin altında diye gösterilir. Koruma değil, gösterim kuralıdır: verilmeyen sayı çoğu zaman yanındakilerden hesaplanabilir.",
+    "settings.flows.checks.warn_share": "Bir akışın kontrollerinin uyarmaya başladığı pay, 0 ile 1 arasında: sırası bozuk girişler, kimsenin olmayan tutar, tarihi olmayanlar. Durdurma payından büyük olamaz: önce onu ya da ikisini birlikte yükseltin.",
+    "settings.flows.checks.stop_share": "Bir aşamanın, daha ileri bir aşamadan sonra gelen girişlerinin hangi paydan itibaren akışın onayını durdurduğu; biri adıyla kabul edene kadar onaylanmaz. Uyarı payı ile 1 arasında. Yükseltilirse aşamaları yanlış sırada olan bir tanım daha kolay geçer.",
     "settings.auto_discover_tables": "Veritabanının tüm tablolarını bul ve sun. Kapalıyken veritabanlarına bağlanılır ama tablo sunulmaz.",
     "settings.excluded_tables": "Hiç sunulmayan ve analiz edilmeyen tablolar, adlarıyla.",
     "settings.pagination.default_limit": "Limit belirtmeyen bir liste isteğinin döndürdüğü satır sayısı.",
@@ -119,6 +121,8 @@ GROUPS = {
 # A setting's label and its group, as split_label writes them from its path:
 # the console shows these beside the help above, so they are interface text too.
 LABELS = {
+    "Presets path": "Ön ayarların yolu",
+    "Warn share": "Uyarı payı",
     "Connections": "Bağlantılar",
     "Password": "Şifre",
     "Username": "Kullanıcı adı",
@@ -249,6 +253,7 @@ LABELS = {
     "Start tls": "StartTLS",
     "Statement timeout ms": "İfade zaman aşımı (ms)",
     "Stdio api key name": "Stdio API anahtarı adı",
+    "Stop share": "Durdurma payı",
     "Storage path": "Depolama yolu",
     "Store": "Depo",
     "Temp directory": "Geçici dizin",
@@ -274,6 +279,7 @@ GROUP_NAMES = {
     "Auth · ldap": "Kimlik doğrulama · LDAP",
     "Auth · oidc": "Kimlik doğrulama · OIDC",
     "Auth · users": "Kimlik doğrulama · yerel kullanıcılar",
+    "Checks": "Kontroller",
     "Database store": "Veritabanı deposu",
     "Default": "Varsayılan",
     "Embed": "Gömme (embed)",

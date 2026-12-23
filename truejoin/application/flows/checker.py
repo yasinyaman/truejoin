@@ -19,7 +19,14 @@ from decimal import Decimal
 from typing import Any
 
 from truejoin.domain.flows import checks
-from truejoin.domain.flows.checks import LEAST_GROUP, Check, CheckReport, CheckResult
+from truejoin.domain.flows.checks import (
+    LEAST_GROUP,
+    SHARES,
+    Check,
+    CheckReport,
+    CheckResult,
+    Shares,
+)
 from truejoin.domain.flows.flow import Flow
 from truejoin.ports.database import SqlReader
 from truejoin.ports.dataset_sql import TableFacts
@@ -51,6 +58,7 @@ class FlowChecker:
         at: datetime,
         offset_minutes: int,
         least: int = LEAST_GROUP,
+        shares: Shares = SHARES,
         schema: Mapping[str, TableFacts] | None = None,
     ) -> CheckReport:
         """Run every check ``flow`` gives enough to run.
@@ -60,6 +68,7 @@ class FlowChecker:
             offset_minutes: How far the clock of the people who read the flow is from
                 the database's. One offset for the whole year: daylight saving is not seen.
             least: The least objects a stage may hold and not be called small.
+            shares: The parts of a whole from which a check warns, and one stops.
 
         Raises:
             FlowSqlError: If the flow cannot be written as SQL at all.
@@ -69,7 +78,7 @@ class FlowChecker:
         for (check, subject), query in self._compiler.compile(flow, schema).queries.items():
             try:
                 rows = await self._ask(source, query, given)
-                results += _judge(flow, check, subject, rows, given)
+                results += _judge(flow, check, subject, rows, given, shares)
             except Exception as e:  # noqa: BLE001 - whatever it was, the check was not made
                 # Its kind and not its words: a database's error may hold a value of its rows.
                 results.append(checks.failed(check, subject, type(e).__name__))
@@ -85,7 +94,12 @@ class FlowChecker:
 
 
 def _judge(
-    flow: Flow, check: Check, subject: str | None, rows: Rows, given: Mapping[str, Any]
+    flow: Flow,
+    check: Check,
+    subject: str | None,
+    rows: Rows,
+    given: Mapping[str, Any],
+    shares: Shares,
 ) -> list[CheckResult]:
     """What the answer to one question says. A row it should have and has not is an error."""
     match check:
@@ -102,7 +116,10 @@ def _judge(
             found = {row["stage"]: (_count(row, "entries"), _count(row, "dropped")) for row in rows}
             dated = [stage.id for stage in flow.stages if stage.at is not None]
             kept = flow.counted_by.backdated == "kept"
-            return [checks.order_holds(stage, *found.get(stage, (0, 0)), kept) for stage in dated]
+            return [
+                checks.order_holds(stage, *found.get(stage, (0, 0)), kept, shares)
+                for stage in dated
+            ]
         case "link_fans":
             most = {(row["link"], row["left_from"]): _count(row, "most") for row in rows}
             return [
@@ -126,7 +143,8 @@ def _judge(
             ]
         case "nobodys":
             (row,) = rows
-            return [checks.nobodys(subject or "", _amount(row, "nobodys"), _amount(row, "whole"))]
+            part, whole = _amount(row, "nobodys"), _amount(row, "whole")
+            return [checks.nobodys(subject or "", part, whole, shares)]
         case "excluded":
             placed = {(row["name"], _count(row, "place")): row for row in rows}
             return [
@@ -144,7 +162,8 @@ def _judge(
             ]
         case "undated":
             (row,) = rows
-            return [checks.undated(subject or "", *_counts(row, "undated", "looked_at"))]
+            without, looked_at = _counts(row, "undated", "looked_at")
+            return [checks.undated(subject or "", without, looked_at, shares)]
         case "units":
             (row,) = rows
             return [checks.units(subject or "", _count(row, "units"))]
@@ -155,7 +174,7 @@ def _judge(
         case "clock_shift":
             (row,) = rows
             shifted, entries = _counts(row, "shifted", "entries")
-            return [checks.clock_shift(shifted, entries, given["minutes"])]
+            return [checks.clock_shift(shifted, entries, given["minutes"], shares)]
 
 
 _OUT_OF_ALL = ("rows_out", "rows_all")

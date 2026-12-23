@@ -154,6 +154,19 @@ def _definition(flow: Flow) -> dict[str, Any]:
     return {**written, "rules": asdict(flow.counted_by)}
 
 
+def _counted_by(stored: StoredFlow) -> dict[str, Any]:
+    """The rules a flow is counted by, and where each came from when it was certified:
+    ``default``, ``preset <name>`` or ``definition``; null where that was not kept."""
+    sources = stored.sources
+    return {
+        "preset": stored.flow.preset,
+        "rules": {
+            name: {"value": value, "from": sources[name]}
+            for name, value in asdict(stored.flow.counted_by).items()
+        },
+    }
+
+
 @dataclass(frozen=True, slots=True)
 class _Asked:
     """The database a request is about, and which of its flows the caller may have."""
@@ -294,7 +307,8 @@ def create_flows_router(
     @router.get("/{name}", summary="One certified flow: its definition and where it is drawn")
     async def look(http: Request, name: str, database: Database = None) -> dict[str, Any]:
         """The definition with the evidence each part rests on, a place for every stage,
-        the tables it reads, and how the database fits it. No figures."""
+        the tables it reads, the rules it is counted by with where each came from, and how
+        the database fits it. No figures."""
         async with asked(http, database) as about:
             found = await flows().look(name, about.name, about.may_read)
         record(http, about.name, [found.stored], 0)
@@ -304,6 +318,7 @@ def create_flows_router(
             **_about(found),
             "tables": list(flow.tables),
             "positions": {stage: list(at) for stage, at in flow.layout.positions.items()},
+            "counted_by": _counted_by(found.stored),
             "definition": _definition(flow),
         }
 

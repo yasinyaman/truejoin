@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | bitti; PR açılmadı |
 | `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | PR açık |
 | `trial/tuning` | A1T.0: ince ayar denemesi (G28) | `main`'de (PR #32); ayar listesi onaylandı (altı ayar) |
 | `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
@@ -21,6 +22,33 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — A1T.2: ön ayarlar, denetim eşikleri, kaynak (`feat/a1t.2-presets`)
+
+Dayandığı deneme `ANALIZ.md` §5.11, `spike/presets/`, `evidence/presets-trial.txt`; denemenin dosyalarına dokunulmadı. Kanıt: `evidence/presets-build.txt`.
+
+**Ne yapıldı:** ön ayar dosyaları iki kaynaktan okunuyor (pakette `production`, `retail`, `services`; firmanınki `settings.flows.presets_path`). Her kuralın kaynağı onayda akışın yanında saklanıyor; `flow check`, `flow show` ve `GET /flows/{ad}` (`counted_by`) gösteriyor. `truejoin flow presets` kullanılabilenleri ve reddedilen dosyaları nedeniyle listeliyor. Eşikler `settings.flows.checks.warn_share` ve `stop_share`.
+
+**Sıra:** önce testler. Eski kodda 149 düştü; yeni testlerden beşi geçti (yalnız deneme dosyalarını okuyan üçü ve kodun zaten verdiği iki sonuç; değişiklik hakkında bir şey kanıtlamaz). Sonra yapım, sonra 24 körleme: hepsinde en az bir test düştü (tablo kanıt dosyasında).
+
+**Verilen kararlar:**
+
+- **Ön ayarlar her denetimde ve onayda yeniden okunuyor**, hiçbir şey akılda tutulmuyor: firma dosyayı düzeltince sonraki `flow check` onu görüyor. Sayı okunurken klasöre hiç bakılmıyor. 500 dosyada liste 115 ms, onay 598 ms yerine 721 ms.
+- **Kaynaklar akışın içinde değil, yanında** (saklanan dosyada `rules_from`). İçinde olsaydı bir tanım kendine kaynak uydurabilirdi; önceki sürüm de saklanan dosyayı tanımadığı anahtar yüzünden atlardı. Önceki sürümle okundu: onaylı görüyor.
+- **Eskiden onaylanmış akışta kaynak tahmin edilmiyor**: `not kept` / `null`. Hiç kural yazmayan akışta hepsi zaten varsayılan.
+- **Klasörün dışına çıkan bağ izlenmiyor, içinde kalan izleniyor.** Bütün bağları reddetmek, Kubernetes'in ConfigMap'i bağladığı düzende her dosyayı reddederdi.
+- **Büyük harfli dosya adı ad değildir** ve küçük harflisinin yerine geçmez. Büyük-küçük ayırmayan dosya sistemi yalnız düşünüldü, denenmedi.
+- **Eşikler ad yazılarak onaylanan ayarlardan**: yükseltilince yanlış sıralı bir tanım sessizce onaylanabilir. Konsolun "veriyi açığa çıkarabilir" sözü bunlar için doğru değildi; "ya da bir kontrolü zayıflatabilir" eklendi, kılavuzda da.
+
+**Yazarken bulunanlar:**
+
+- Halka kusuru kapandı: halkadaki her dosyaya halkada olduğu, ona dayananlara da halkaya çıktıkları söyleniyor.
+- Reddetme sözü dosyadaki değeri olduğu gibi yazıyordu: iç içe on liste on satırlık dosyadan bitmeyen bir metin üretirdi. Değer artık kısaltılıyor, iç içe olan yazılmıyor.
+- Dört kontrolden üçüne eşik geçirilmese hiçbir test düşmezdi: el dosyası yalnız `order_holds`'u dünyada soruyor. Dördünü de soran test eklendi.
+- "Checks" sözcüğünün Türkçesi dashboard ekranında "Kontroller"; ayar grubu için başka bir çeviri o ekranı da değiştiriyordu. Aynısı kullanıldı.
+- Boş `presets_path`, sürecin durduğu klasörü listelerdi; "yok" sayılıyor.
+
+**Denenmedi:** imajın kendisi (Docker yok; duman testi 34 kontrol, CI'da koşacak); konsolun ayar sayfası tarayıcıda; büyük-küçük ayırmayan dosya sistemi; gerçek ConfigMap (bağ düzeni elle kuruldu). Üç ön ayarın değerleri ölçülmedi: başlangıç noktasıdır, sahibinindir.
 
 ## 2026-12-23 — A1T.1: ayarlanabilen sayma kuralları (`feat/a1t.1-flow-rules`)
 

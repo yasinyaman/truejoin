@@ -24,6 +24,7 @@ It checks, on the built image in production mode:
   their figures are read over HTTP, one about too few held back; a caller held to
   row rules is refused, and one columns are masked for is refused the flow that
   reads a masked column and served the one that does not;
+- the presets of counting rules are in the image, and the command lists them;
 - every analytical read left exactly one audit event, with no SQL in it, and
   handing out and revoking a key are recorded by name only.
 """
@@ -311,6 +312,22 @@ def main() -> int:
         and "Certified by smoke: customers" in done.stdout
         and "reads 1 column that is masked for a caller with no role" in done.stdout,
         (done.returncode, done.stdout, done.stderr),
+    )
+
+    # The package's own files, read from where the image keeps them; the firm's folder is not
+    # there, which is no error.
+    listed = subprocess.run(
+        [*COMPOSE, "exec", "-T", "api", "truejoin", "flow", "presets"],
+        capture_output=True,
+        text=True,
+    )
+    named = [line.split()[0] for line in listed.stdout.splitlines() if "  (package)" in line]
+    check(
+        "flows: the presets the package ships are in the image, and each can be used",
+        listed.returncode == 0
+        and named == ["production", "retail", "services"]
+        and "3 presets can be used, 0 files cannot" in listed.stdout,
+        (listed.returncode, listed.stdout, listed.stderr),
     )
 
     def flows_of(key: str) -> list[tuple[str, str]]:

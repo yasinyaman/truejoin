@@ -431,7 +431,15 @@ class WorldsFactory:
 class Served:
     """The product's own container over the flow worlds, its flows kept in a folder."""
 
-    def __init__(self, folder: Path, *names: str, least: int | None = 5, **core: Any) -> None:
+    def __init__(
+        self,
+        folder: Path,
+        *names: str,
+        least: int | None = 5,
+        presets: Path | None = None,
+        checks: dict[str, float] | None = None,
+        **core: Any,
+    ) -> None:
         worlds = [load_world(name) for name in names]
         self.world, self.factory = worlds[0], WorldsFactory(*worlds)
         self.folder = folder / "flows"
@@ -452,6 +460,9 @@ class Served:
                     "storage_path": str(self.folder),
                     # Not written, it is the default, which the console may change.
                     **({} if least is None else {"min_group": least}),
+                    # Not the folder the tests are run from.
+                    "presets_path": str(presets or folder / "no-presets"),
+                    **({} if checks is None else {"checks": checks}),
                 },
                 "audit": {"enabled": True, "file": str(self.trail)},
                 **core,

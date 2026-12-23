@@ -90,8 +90,23 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   the definition it was and stays certified, and its SQL is unchanged. A
   definition may name a `preset`; certifying writes the rules it resolves to into
   the kept flow, so a preset that changes later changes no figure, and
-  `flow check` says when they differ. No preset ships yet, and naming one is
-  refused. `GET /flows/{name}` gives all six in its `definition`.
+  `flow check` says when they differ. `GET /flows/{name}` gives all six in its
+  `definition`.
+  **Presets** are files: three ship (`production`, `retail`, `services`), as
+  starting points and not as findings, and a firm keeps its own in
+  `settings.flows.presets_path` (`./data/flow-presets`, set in the file only),
+  each resting on one other when it says so (`extends`). A firm's file may not
+  take a packaged name. `truejoin flow presets` lists those that can be used,
+  with the rules each ends with, and the files that cannot, each with why; one
+  bad file takes no other down. They are read again at each check and
+  certification, and never to read a figure. **Where each rule came from**
+  (`default`, `preset <name>`, `definition`) is kept with the certified flow,
+  outside its digest, printed by `flow check` and `flow show`, and given by
+  `GET /flows/{name}` as `counted_by`; for a flow certified before it is said to
+  be unknown. **The shares from which a check warns and stops** are settings,
+  `settings.flows.checks.warn_share` (0.2) and `stop_share` (0.5), held as a pair
+  and changed from the console by typing their names; they change no figure and
+  no digest.
   The release smoke certifies a flow in the image, on its read-only root, and
   reads it ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**

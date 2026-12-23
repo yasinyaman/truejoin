@@ -333,7 +333,7 @@ const GUIDE = [
             steps: [
               tr("Change the values you need. Changes are kept as you move between sections, and counted as unsaved."),
               tr("Press **Save and apply**. The server rebuilds itself with the new settings and keeps serving."),
-              tr("A setting that can expose data asks you to type its name before it is applied."),
+              tr("A setting that can expose data or weaken a check asks you to type its name before it is applied."),
             ],
           },
           tr("**Reset** puts a setting back to the file's value, or to the default. **Discard** drops what is unsaved."),

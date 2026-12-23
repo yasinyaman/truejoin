@@ -70,9 +70,11 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
 - Users: `uv run truejoin users {list,add,passwd,disable,enable} -c <config>` (`add NAME --permission …
   --display --tenant --password`): the first local administrator, and getting back in; the store is
   `settings.auth.users.store`. `config validate` also refuses a console store without its key.
-- Flows: `uv run truejoin flow {check,certify,list,show}` (`check|certify -d <database> -f flow.yaml`,
+- Flows: `uv run truejoin flow {check,certify,list,show,presets}` (`check|certify -d <database> -f flow.yaml`,
   `certify --by NAME --accept CHECK`; `-c` stands before the subcommand): certified flows, kept in
-  `settings.flows.storage_path`. Guide: `docs/docs/flows.md`.
+  `settings.flows.storage_path`. `presets` lists the presets of counting rules a definition may name
+  (the package's and those in `settings.flows.presets_path`) and the files that give none, each with
+  why; it exits 0 either way. Guide: `docs/docs/flows.md`.
 - Pilot: `uv run truejoin pilot run questions.yaml --as <key> [--with-questions]` (report: ids, counts,
   verdicts; never values or SQL) and `truejoin pilot compare "<question>" --as a --as b`. Guide:
   `docs/docs/pilot.md`; example reports: `python -m bench.pilot` → `bench/results-pilot/`.
@@ -84,7 +86,7 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
   `scripts/demo/catalogs` (written by `make_catalog.py`, held current by a test). `make demo-check` starts it, runs `scripts/demo/check.py` and tears it down; CI
   does that on every pull request. From source: `scripts/demo/README.md`.
 - Release: `make image`, `make wheelhouse` then `make image-offline` (no network), `make smoke`
-  (the built image in production mode against a real PostgreSQL, 33 checks; run it before
+  (the built image in production mode against a real PostgreSQL, 34 checks; run it before
   shipping), `make helm-check`, `make docs`.
 
 Always validate with `uv run --frozen ...`; locked tool versions are newer than system installs.
@@ -422,7 +424,7 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
 
 ## Flows
 
-- A flow (`domain/flows/flow.py`) is certified by command (`truejoin flow check|certify|list|show`)
+- A flow (`domain/flows/flow.py`) is certified by command (`truejoin flow check|certify|list|show|presets`)
   and served by `GET {api_prefix}/flows[/{name}[/metrics?from=&to=]]`; both go through `Flows`
   (`application/flows/service.py`), wired in `bootstrap._flows`. There is no screen yet.
 - **Every read takes the kept, certified flow and checks the fingerprint first** (`Flows.kept_as`,
@@ -454,8 +456,20 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   code (`docs/plans/flows/spike/tuning/hand.yaml`; two settings on one record: `together.yaml`),
   and is held in four dialects by `tests/flows/adapters/test_flow_rules.py`. It writes one named step
   another way, and the default's SQL stays as it was. Rules that are not the default are in the
-  digest; a preset's name is not. A preset is looked up (`ports/flow_presets.py`, none wired yet)
-  only by `Flows.resolved`, at check and certify: never on a read.
+  digest; a preset's name is not.
+- **A preset is where rules start, never a link** (`domain/flows/presets.py`; files read by
+  `adapters/outbound/flows/preset_files.py`, behind `ports/flow_presets.py`). Three ship
+  (`adapters/outbound/flows/presets/`), starting points whose values are the owner's; a firm's are in
+  `settings.flows.presets_path` (file only) and may not take a packaged name. They are read again at
+  each check, certify and `flow presets`, and **never on a read**. A folder is listed and names are
+  compared: no name becomes a path, no sub-folder is looked into, no link is followed out of the
+  folder. One bad file is told with its reason and takes nothing else down. Where each rule came from
+  (`default`, `preset <name>`, `definition`) is kept beside the flow (`StoredFlow.rules_from`), not in
+  it: a definition cannot claim it, and it is no part of the digest. Not kept (`sources` of None) is
+  said and never guessed.
+- **The shares a check warns and stops from are settings** (`settings.flows.checks.*`, a pair:
+  `0 < warn_share <= stop_share <= 1`), passed to the gradings as `Shares`; a new grading by a share
+  takes them too. They change what a check says and no figure, so they are in no digest.
 - **Nothing is loaded into the analytics store.** One aggregate a figure, at the source, for one
   window; `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
   A read's load on a source is not measured.
