@@ -1602,8 +1602,8 @@ truejoin<span class="w"> </span>flow<span class="w"> </span>presets<span class="
 <span class="w">  </span><span class="nt">amount</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">object</span><span class="p">:</span><span class="w"> </span><span class="nv">order</span><span class="p p-Indicator">,</span><span class="nt"> expr</span><span class="p">:</span><span class="w"> </span><span class="nv">amount</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <p><strong>Check</strong> asks the database one aggregate question for each thing that may be
-wrong (stages in the wrong order, documents no route leads from, mixed units,
-dates that are missing) and prints what it found, never a row's value. No
+wrong (stages in the wrong order, documents no route leads from, a line that
+names two records, mixed units, dates that are missing) and prints what it found, never a row's value. No
 check sees a condition that was never written: an order that should not count
 moves from stage to stage like any other, and everything still adds up. Read
 the conditions the report lists and ask what is missing from them.</p>
@@ -1840,9 +1840,22 @@ of the three orders is given the 900, and the amounts add up to more than the
 payments. The <code>link_fans</code> check warns of it.</p>
 <div class="admonition warning">
 <p class="admonition-title">Name a record by what tells it apart</p>
-<p>In <code>through</code>, the columns that name a record have to be ones no two records
-share. Where two orders carry the number a line names, each is given the
-line's whole part, under <code>by_line</code> and <code>equal</code> alike, and no check says so.</p>
+<p>Where a payment leads to orders through a table of lines, the columns that
+name the order have to be ones no two orders that count share. Where two of
+them carry the number a line names, each is given the line's whole part,
+under <code>by_line</code> and <code>equal</code> alike.</p>
+<p>The <code>lines_name_one</code> check <strong>stops</strong> such a flow, and says the link, the
+object and how many records one line names. It is asked of the records a
+route <strong>arrives at</strong> by a <code>through</code>, the <code>to</code> end or the <code>from</code> end,
+whichever way the route walks the link, where the lines name them by other
+than their <code>key</code>. Only records that count are counted: an order cancelled and
+issued again under its number passes, and so does a number two orders share
+and no line names. The end a route leaves from is not asked: where lines name
+the payment by a number two payments share, each leads on with its own
+amount, and nothing is given twice.</p>
+<p>Name the records by their key, or by further columns that tell them apart;
+or accept what it found by name, <code>--accept lines_name_one</code>, which is kept
+with the certification.</p>
 </div>
 <p>A flow read from today's states has no moments, and no setting changes it.</p>
 <h3 id="presets">Presets<a class="headerlink" href="#presets" title="Permanent link">&para;</a></h3>
