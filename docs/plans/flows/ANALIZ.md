@@ -744,6 +744,8 @@ Denemenin gösterdikleri, öneriyi değiştirenler:
 
 Denenmedi: `days: business` (firmanın takvimi gerekir); denetim eşikleri (sayı değiştirmez); T-SQL ve Oracle metinleri (deneme PostgreSQL ve MySQL metnini DuckDB'de koşuyor) ve gerçek motorlar; `entry = last` ile son belgenin daha ileri bir aşamadan **sonraya** düştüğü durum (kural 3 onu düşürür; dünyalarda yok); eşleştirme bağındaki pay kolonu (`material_of_production`): hiçbir ölçü ondan geçmiyor; ön ayar dosyası değişince onaylı akışın eski değerlerle kalması (depo gerekir, A1T.1).
 
+**İlk sürümün ayarları: sahibi öneriyi onayladı (2026-12-23, "Onaylıyorum").** İçeride: `entry` (first, last), `backdated` (dropped, kept), `days` (elapsed, calendar), `due_day` (start, end), `grace_days` (0 ila 365), `shared` (by_line, equal). Dışarıda: `shared = undivided`, `re_entry = counted`, `days = business` (takvimle birlikte, sonra), denetim eşikleri (A1T.2'de kurulum ayarı olarak).
+
 #### Yapım (A1T.1, 2026-12-23)
 
 Altı ayar yapıldı (`26b15df`, kanıt `evidence/tuning-build.txt`). Dokuz eşiğin dokuzu tuttu:
@@ -764,8 +766,6 @@ Yapımın gösterdikleri:
 - Ön ayar adı tanımda yazılabiliyor ama ürünün içinde ön ayar kaynağı henüz yok: ön ayar adı veren tanım, A1T.2 gelene kadar onaylanamaz.
 
 Denenmedi: gerçek MySQL, SQL Server ve Oracle (üçünün metni DuckDB'de okundu); saat dilimi taşıyan kolonlar; bir aşamada çok belgesi olan büyük veride `entry: last`'in süresi.
-
-**İlk sürümün ayarları: sahibi öneriyi onayladı (2026-12-23, "Onaylıyorum").** İçeride: `entry` (first, last), `backdated` (dropped, kept), `days` (elapsed, calendar), `due_day` (start, end), `grace_days` (0 ila 365), `shared` (by_line, equal). Dışarıda: `shared = undivided`, `re_entry = counted`, `days = business` (takvimle birlikte, sonra), denetim eşikleri (A1T.2'de kurulum ayarı olarak).
 
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
