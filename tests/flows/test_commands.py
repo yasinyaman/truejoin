@@ -156,9 +156,12 @@ def test_a_line_that_names_two_orders_is_refused_until_it_is_accepted(desk: Desk
     said = desk.on("check")
     assert said.exit_code == 0 and "ok    lines_name_one [receipt_of_order]" in said.output
 
-    desk.served.change(
-        "INSERT INTO purchase_order (id, name, state) VALUES (900, 'P001', 'cancel')"
-    )
+    # One that was cancelled does not count, and is given nothing.
+    again = "INSERT INTO purchase_order (id, name, state) VALUES ({}, 'P001', '{}')"
+    desk.served.change(again.format(900, "cancel"))
+    assert desk.on("check").exit_code == 0
+
+    desk.served.change(again.format(901, "purchase"))
     refused = desk.on("certify")
     assert refused.exit_code == 1 and "STOP  lines_name_one [receipt_of_order]" in refused.output
     assert "Not certified: lines_name_one." in refused.output

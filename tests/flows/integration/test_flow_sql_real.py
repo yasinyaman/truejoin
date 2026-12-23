@@ -286,3 +286,12 @@ async def test_a_line_that_names_two_records_stops_the_flow_on_postgresql(pg_gat
                 await database.forget(rows)
             found += [(r.outcome, r.detail["most"]) for r in one_named.said(report)]
     assert found == [("stop", 2), ("pass", 1), ("pass", 1)] * 2
+    for kind, name in one_named.CASES:
+        rows = one_named.rows_of(one_named.HAND[kind][name])
+        for shared in one_named.SHARED:
+            await database.hold(rows)
+            try:
+                flow = ruled(one_named.HAND_FLOWS[kind], shared=shared)
+                await one_named.as_by_hand(database, kind, name, flow)
+            finally:
+                await database.forget(rows)
