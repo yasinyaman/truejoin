@@ -4,7 +4,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | bitti; PR açılmadı. İmajın duman testi CI'da koşacak |
+| `trial/tuning` | A1T.0: ince ayar denemesi (G28) | PR açık; 🛑 ayar listesi sahibinde |
+| `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
 | `docs/phase-a1-report` | A1 faz sonu: bütünün kontrolü, rapor ve kanıtlar | `main`'de (PR #30) |
 | `fix/flow-same-day` | A1 faz sonu incelemesi: aynı güne düşen aşamalar, değişmeyen günlük satırı (bulgu 1 ve 7) | `main`'de (PR #29); MySQL testi CI'da geçti |
 | `fix/allow-list-reread` | A1 faz sonu denetimi: izinli listenin atlatılması kapandı | `main`'de (PR #28) |
@@ -19,6 +20,18 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-23 — A1T.0: ince ayar denemesi (`trial/tuning`)
+
+Kod yok; deneme ve plan. Eşikler, el sayıları ve üç ön ayar önce işlendi (`0952d4b`), deneme sonra yazıldı.
+
+**Nasıl:** her değer, ürünün derlediği sorgunun tek bir adımı değiştirilerek kuruldu (`firsts`, `kept`, `entries`, `moves`, `limits`, `documents`); varsayılandan farklı çıkan sayıların kümesi elle yazılanla birebir karşılaştırıldı. Dünyaların tutmadığı üç durum için dünyaya tek satır eklendi ya da değiştirildi ve o satırla varsayılanın ne verdiği de elle yazıldı.
+
+**Sonuç:** yedi ayarın on iki değeri iki dünyada tuttu; biçim (kapalı kümeler, çözüm sırası, özet) tuttu; üç ön ayar değerleri bir arada tuttu. İlk koşu iki yerde durdu, ikisi de denemenin hatası (PostgreSQL sorgusunda `timed` adımı yok; bir yazım hatası); çıktısı duruyor.
+
+**Sahibine giden:** ilk sürümün ayar listesi (🛑). Öneri ve gerekçe `ANALIZ.md` §5.11'de: altı ayar içeride; `shared = undivided` ve `re_entry = counted` dışarıda.
+
+**Denenmedi:** aynı kayda iki ayarın birden dokunması; T-SQL ve Oracle metinleri, gerçek motorlar; iş günü; son belgenin ileri bir aşamadan sonraya düşmesi.
 
 ## 2026-12-23 — Maske, yalnız okuduğu kolon maskeli olan akışı kapatır (`fix/flows-under-masking`)
 

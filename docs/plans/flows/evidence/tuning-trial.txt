@@ -1,0 +1,75 @@
+== D1: the default, the figure set of each world
+  tedarik: 87 figures that are not zero, 8 statements
+  musteri: 96 figures that are not zero, 11 statements
+
+== D2, D4: each value, the figures that differ from the default, and the step changed
+  entry=last tedarik: as by hand; 11 figures differ; step: firsts
+  entry=last musteri: as by hand; 0 figures differ; step: firsts
+  backdated=kept tedarik: as by hand; 8 figures differ; step: kept
+  backdated=kept musteri: as by hand; 0 figures differ; step: kept
+  re_entry=ignored musteri (+ a row): as by hand; 0 figures differ; step: -
+  re_entry=counted musteri (+ a row): as by hand; 4 figures differ; step: entries
+  re_entry=counted tedarik: as by hand; 0 figures differ; step: entries
+  days=calendar tedarik: as by hand; 1 figures differ; step: moves
+  days=calendar musteri: as by hand; 6 figures differ; step: moves
+  due_day=start tedarik (+ a row): as by hand; 0 figures differ; step: -
+  due_day=end tedarik (+ a row): as by hand; 1 figures differ; step: limits
+  due_day=end musteri: as by hand; 0 figures differ; step: limits
+  grace_days=2 tedarik: as by hand; 2 figures differ; step: limits
+  grace_days=2 musteri: as by hand; 0 figures differ; step: limits
+  grace_days=5 tedarik: as by hand; 2 figures differ; step: limits
+  grace_days=5 musteri: as by hand; 1 figures differ; step: limits
+  shared=equal musteri: as by hand; 0 figures differ; step: documents
+  shared=equal tedarik: as by hand; 0 figures differ; step: -
+  shared=undivided musteri: as by hand; 2 figures differ; step: documents
+  shared=undivided tedarik: as by hand; 0 figures differ; step: -
+
+== D3 for `shared`: two leads of one invoice standing apart (a row added)
+  shared=by_line: as by hand: {"invoiced": "900.00", "lost": "2000.00", "paid": "2500.00"}
+  shared=equal: as by hand: {"invoiced": "900.00", "lost": "1500.00", "paid": "3000.00"}
+  shared=undivided: as by hand: {"invoiced": "900.00", "lost": "3000.00", "paid": "4500.00"}
+  the three values give 3 different answers there
+
+== presets, their values together (expected: the union of the hand figures)
+  uretim tedarik: as the union; 21 figures differ
+  uretim musteri: as the union; 0 figures differ
+  perakende tedarik: as the union; 1 figures differ
+  perakende musteri: as the union; 6 figures differ
+  hizmet tedarik: as the union; 2 figures differ
+  hizmet musteri: as the union; 1 figures differ
+
+== D5: the format (three presets by hand, the order, what is refused, the digest)
+  hizmet: {"grace_days": 5, "shared": "equal"}
+  perakende: {"days": "calendar", "due_day": "end"}
+  uretim: {"entry": "last", "backdated": "kept", "grace_days": 2}
+  met: preset hizmet resolves to one value a setting
+  met: preset perakende resolves to one value a setting
+  met: preset uretim resolves to one value a setting
+  met: defaults < sector < firm < definition
+  met: refused: {'entri': 'last'}
+  met: refused: {'entry': 'latest'}
+  met: refused: {'grace_days': -1}
+  met: refused: {'grace_days': '2'}
+  met: refused: {'shared': None}
+  met: refused: {'grace_days': True}
+  met: a preset and the same rules written out: one digest
+  met: other rules: another digest
+  met: no rules: today's digest
+  met: rules that say only the defaults: today's digest
+
+== thresholds
+  setting = value         D2 by hand    D3 changes a figure   
+  backdated = kept        met           met                   
+  days = calendar         met           met                   
+  due_day = end           met           met                   
+  due_day = start         met           met                   
+  entry = last            met           met                   
+  grace_days = 2          met           met                   
+  grace_days = 5          met           met                   
+  re_entry = counted      met           met                   
+  re_entry = ignored      met           met                   
+  shared = by_line        met           met                   
+  shared = equal          met           met                   
+  shared = undivided      met           met                   
+  D5 format: met
+  presets together (added after the first run): met
