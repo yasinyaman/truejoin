@@ -79,3 +79,17 @@ rapor yerine sonuç listesi verilmişti; işlevin tek başına sonuçları iki k
 - **Y5.** Pay olarak `true` / `false` dosyada da konsolda da reddedilir; sayılar bugünkü gibi.
 - **Y6.** Kılavuz, CHANGELOG ve CLAUDE.md yapılanı söyler; belge derlemesi yeşil.
 - **Y7.** Bütün takım, ruff, biçim, mypy yeşil.
+
+## Yapım (2026-12-23, kanıt `evidence/certify-rules-build.txt`)
+
+M1 ve M2 yapıldı (`199321e`; önce düşen test `967d005`). Yedi eşiğin sonucu kanıt dosyasında,
+ölçülenle birlikte.
+
+- `flow certify` ön ayarları **bir kez** okur: yazdığı çözülmüş akışı onaya kendisi verir. İki
+  kez okusaydı, yazdığı kural ile onaylanan kural arasında yine bir aralık kalırdı.
+- Onayın neyle geçtiği akışın yanında, `passed_by` altında: ön ayarın adı, varsayılan olmayan
+  kurallar, iki pay. Paylar varsayılan olsa da yazılır; yoksa "varsayılandı" ile "tutulmamış"
+  ayrılamazdı. Denetim olayı yalnız varsayılan olmayanı söyler.
+- Paylar varsayılan değilse `flow check` ve `flow certify` bunu da baştan yazar.
+- `trial.py` artık M0'ı göstermez: değiştirdiği işlev M2'nin kendisi oldu. Çıktısı `61ec847`'ye
+  ait ve duruyor.
