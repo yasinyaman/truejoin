@@ -46,3 +46,37 @@ güvenlik denetimi buldu; her biri kendi girdimle yeniden üretildi.
 
 R1 ya da R4 tutmazsa o kısım (takma ad reddi ya da tanımda iki kez yazılmış anahtar reddi)
 yapılmaz, raporda bırakıldı diye yazılır. Kalanı yapılır.
+
+## Sonuç (2026-12-23, `trial.py`, çıktı `evidence/preset-files-trial.txt`)
+
+Bugünkü davranışın çıktısı: `evidence/preset-files-today.txt` (P2, P3, P4; kendi girdilerim).
+
+| Eşik | Sonuç |
+|---|---|
+| R1 | **tuttu**: depodaki 20 ön ayar dosyasının 20'si aynı okundu |
+| R2 | **tuttu**: 4–12 düzeyli dosyalar ve 300 MB'lık dosya 0,001 saniyenin altında reddedildi; ret metni dosyadan bir şey taşımıyor |
+| R3 | **tuttu**: "writes the key 'grace_days' twice" |
+| R4 | **tuttu**: depodaki 9 akış tanımının 9'u aynı okundu, hiçbiri reddedilmedi |
+| R5 | **tuttu**: en büyük ön ayar 434 bayt; sınırın yirmide biri 3276 bayt |
+
+Karar kuralına göre önerilenin hepsi yapılır. Denenmeyen: dosya ile bağın okuma sırasında
+değiştirilmesi (P3'ün yarışı) ve 12 karakterlik özet çakışması (P7); ikisi de yapımın
+testlerine bırakıldı.
+
+## Yapımın eşikleri (yapımdan önce, 2026-12-23)
+
+- **Y1.** Önce başarısız olan testler: P1 (çok uzun sayı, `preset:` ve `extends:` altında da),
+  P2, P3'ün iki cümlesi, P4, P5, P6. Her birinde öteki ön ayarlar kullanılır kalır.
+- **Y2.** P1–P2'nin dosyaları varken `flow presets` 0 ile çıkar, bozuk dosyayı nedeniyle sayar;
+  paketteki bir ön ayarı adlandıran tanım kontrol edilir. Her ret 1 saniyenin altındadır.
+- **Y3.** P3: klasörde bitmeyen her bağ (hedefi olsun olmasın, döngü olsun) aynı cümleyi alır.
+  Dosya bir kez açılır; okuma sırasında dosya ile bağı değiştiren bir test 2000 listelemede
+  dışarıdaki dosyadan tek karakter okutamaz.
+- **Y4.** P5: paketin klasörü okunamıyorken hiçbir ön ayar çözülmez; neden söylenir.
+- **Y5.** P6: altı kuralın hepsini yazan tanım, ön ayarı yokken kontrol edilir ve onaylanır;
+  özet aynıdır, kaynakların hepsi `definition`, ön ayarın olmadığı söylenir. Bir kuralı eksik
+  olan tanım bugünkü gibi reddedilir.
+- **Y6.** P7: aynı 12 karakterli iki tanım (testte özet işlevi kısaltılarak kurulur) birbirinin
+  cümleleriyle yargılanmaz; biri ötekinin dosyasının yerine yazılmaz, neden söylenir.
+- **Y7.** Depodaki bütün ön ayarlar ve tanımlar bugünküyle aynı okunur; hiçbir sayı, cümle ve
+  özet değişmez. Bütün takım, ruff, biçim, mypy, belge derlemesi yeşil.

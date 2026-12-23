@@ -1,0 +1,7 @@
+fields: ['chain', 'gathered', 'refused', 'rules_of', 'sources_of', 'usable', 'why_not']
+1. links: [('gone.yaml', 'cannot be read (No such file or directory)'), ('there.yaml', 'is a link to outside the folder, which is not followed')]
+2. twice: {'grace_days': 200} []
+3. merge keys, 4 levels, 301 bytes: 0.01 s
+3. merge keys, 6 levels, 425 bytes: 0.16 s
+3. merge keys, 7 levels, 487 bytes: 1.35 s
+3. merge keys, 8 levels, 549 bytes: 11.8 s
