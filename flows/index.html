@@ -1957,12 +1957,26 @@ It exits 0 also when there are such files. Refused is:</p>
   <code>extends</code> instead;</li>
 <li><code>extends</code> to a preset that is not there or cannot be used, and presets that rest on
   one another in a ring;</li>
-<li>a link that leads out of the folder. One that stays in it is followed, which is how
-  Kubernetes mounts a ConfigMap.</li>
+<li>a file larger than 64 kB (the largest that ships is under 500 bytes); the rest of it
+  is not read;</li>
+<li>a file that uses an alias (<code>*name</code>) or a merge key (<code>&lt;&lt;</code>), with which a few hundred
+  bytes can ask for hours of work, or that writes a key twice, of which YAML would
+  silently take the last. A flow's definition that writes a key twice is refused as
+  well; aliases and merge keys it may use;</li>
+<li>a link that does not end in the folder. Whether it leads outside, to nothing or round
+  to itself, the same is said of it, so that it does not tell what is outside. One that
+  ends in the folder is followed, which is how Kubernetes mounts a ConfigMap. That a
+  file swapped for a link while it is being read is not followed either takes calls that
+  Linux and macOS have; on a system without them (Windows) the rest holds.</li>
 </ul>
-<p>One such file takes no other down; a definition that names it is refused with the
-same reason. Only files that end in <code>.yaml</code> directly in the folder are looked at,
+<p>One such file takes no other down, except the presets that rest on it; a definition
+that names it is refused with the same reason, unless it says all six rules itself
+(below). Only files that end in <code>.yaml</code> directly in the folder are looked at,
 not those in folders within it.</p>
+<p>While the <strong>package's</strong> own folder cannot be read or holds no preset (a broken installation), no preset can
+be used, the firm's included: which names are the package's is then not known.
+<code>flow presets</code> says so, and <code>flow check</code> and <code>flow certify</code> do of a definition that
+names one. The firm's folder unread takes only the firm's presets away.</p>
 <p>The files are read at each check and each certification, so an edited preset is
 what the next <code>flow check</code> or <code>flow certify</code> goes by, and never to read a figure.
 Whoever may write to the folder therefore has a say in how the next flow is counted:
@@ -1982,7 +1996,9 @@ gives them as <code>counted_by</code>:</p>
 says <code>not kept</code> and the route gives <code>null</code>, unless the flow says no rule at all,
 which makes each the default. Certify it again to have them. The file <code>flow show</code>
 prints says every rule itself, so a flow certified from it has <code>definition</code> as the
-source of each.</p>
+source of each, and the digest it had. Nothing is then taken from the preset it names:
+when that is gone or cannot be used, <code>flow check</code> and <code>flow certify</code> say so and go on. A
+definition that leaves even one rule to such a preset is refused.</p>
 <h3 id="what-it-changes-in-a-certification">What it changes in a certification<a class="headerlink" href="#what-it-changes-in-a-certification" title="Permanent link">&para;</a></h3>
 <p>The rules that are not the default are part of the definition a certification is
 of: change one and the flow is a draft. A rule that says the default is the same
