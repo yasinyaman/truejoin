@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from bench.discovery.worlds import Speaking
+from tests.flows.adapters import test_equal_on_match as on_match
 from tests.flows.adapters.test_flow_decisions import (
     HAND,
     by_object,
@@ -242,5 +243,26 @@ async def test_the_last_moment_of_the_due_day_on_postgresql(pg_gateway):
         try:
             told = told_by(database, due_day="end")
             assert (await told("late", "paid"))["late_share"] == late
+        finally:
+            await database.forget(rows)
+
+
+async def test_an_equal_division_along_a_match_on_postgresql(pg_gateway):
+    database = Speaking(pg_gateway)
+    held = 0
+    for kind, name in on_match.CASES:
+        rows = on_match.rows_of(on_match.HAND[kind][name])
+        await database.hold(rows)
+        try:
+            await on_match.is_as_by_hand(database, kind, name, "postgres")
+        finally:
+            await database.forget(rows)
+        held += 1
+    assert held == 5
+    for name, (case, wanted) in on_match.ROUTES.items():
+        rows, flow = on_match.rows_of(case), ruled(on_match.TWO_ROUTES, shared="equal")
+        await database.hold(rows)
+        try:
+            assert await on_match.given_by(database, flow) == wanted, name
         finally:
             await database.forget(rows)

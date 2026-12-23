@@ -254,10 +254,31 @@ another by a line of 2,000. `by_line` gives them 1,000 and 2,000, `equal` 1,500
 each. The records a document leads to are counted, not its lines: two lines to
 one order are one part. What leads to a record that does not count stays
 nobody's, and lines that name no record are together one part, nobody's too.
+Where a line names a record by several columns, it names one only with all of
+them: a line with one of them empty names none, whatever the others say.
 Along a route each step divides again: a payment of two invoices, one of them
-for two orders, gives those a quarter each. Where the link is a `match` whose
-rows are records themselves (the moves that went into a production), it is
-divided evenly among those rows, as if the link had no `share`.
+for two orders, gives those a quarter each.
+
+Where the link is a `match`, with no table of lines, it matters which way it is
+walked:
+
+- **From the record that is named to the rows that name it** (a production, and
+  the moves that went into it): divided evenly among those rows, as if the link
+  had no `share`.
+- **From the record that names to those it names** (a payment that carries a
+  reference, and the orders of that reference): divided evenly among the orders
+  that carry it. A payment of 900 whose reference three orders carry gives each
+  300, and the 300 of one that does not count is nobody's. A reference no order
+  carries leads nowhere, and its payment is nobody's whole.
+
+`by_line` has no lines to divide by in the second case and divides nothing: each
+of the three orders is given the 900, and the amounts add up to more than the
+payments. The `link_fans` check warns of it.
+
+!!! warning "Name a record by what tells it apart"
+    In `through`, the columns that name a record have to be ones no two records
+    share. Where two orders carry the number a line names, each is given the
+    line's whole part, under `by_line` and `equal` alike, and no check says so.
 
 A flow read from today's states has no moments, and no setting changes it.
 

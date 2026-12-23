@@ -5,7 +5,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | Dal | Görev | Durum |
 |---|---|---|
 | `fix/certify-says-its-rules` | A1T faz sonu denetimi: onaylayan hangi kurallarla onayladığını görür; `kept` durdurmayı kaldırmaz | PR açık |
-| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | PR açık |
+| `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | `main`'de (PR #35) |
+| `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | `main`'de (PR #34) |
 | `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | `main`'de (PR #33) |
 | `trial/tuning` | A1T.0: ince ayar denemesi (G28) | `main`'de (PR #32); ayar listesi onaylandı (altı ayar) |
 | `fix/flows-under-masking` | A1 faz sonu incelemesi: maskeleme açıkken akışlar (bulgu S1) | `main`'de (PR #31); imajın duman testi 33 kontrol |
@@ -41,6 +42,27 @@ A1T'nin faz sonu güvenlik denetiminin bulgusu. Dayandığı deneme `spike/certi
 - **M2, A1T.1'de yapılanı sıkılaştırır:** bir aşamaya girişlerinin yarısı ya da fazlası daha ileri bir aşamadan sonra gelen `kept` tanımı artık `--accept order_holds` istiyor. Onaylı akışlar onaylı kalıyor.
 
 **Açık kalan:** konsolda önceden `true` diye saklanmış bir pay artık dosyaya uymayan ayar sayılır; ne olacağı `bootstrap.py`'deki ayrı düzeltmenin işi.
+
+## 2026-12-23 — A1T faz sonu: `equal` eşleştirme bağında bölüyor (`fix/equal-on-match`)
+
+Dayandığı deneme `spike/equal-match/THRESHOLDS.md`, `evidence/equal-match-trial.txt` (G1). Kanıt: `evidence/equal-match-build.txt`.
+
+**Bulgu:** ödeme siparişi bir numarayla adlandırıyor ve numarayı üç sipariş taşıyorsa, `shared: equal` diyen akış ödemeyi bölmüyor, üçüne de bütününü yazıyordu (950'nin 2750'si); uyarı da `info`'ya düşmüştü. İkincisi: birkaç kolonlu anahtarın bir yanı boş satırlar tek pay olacakken her farklı yarım anahtar ayrı pay oluyordu.
+
+**Ne yapıldı:** `equal` iken belge, kendisinin adlandırdığı farklı kayıtlara eşit bölünüyor; yarım anahtarlı satırlar birlikte tek pay. `by_line` değişmedi: bölünmüyor, `link_fans` uyarıyor.
+
+**Sıra:** önce testler (`0d0e73d`: 28 düştü, 20 geçti), sonra kod (`50b8242`). Sekiz körlemenin sekizinde en az bir test düştü; ilk turda biri (aynı kolonu adlandıran iki kolon) hiçbir testi düşürmedi, testin verisi düzeltildi.
+
+**Onaylı akışlar:** `equal` diyen ve böyle bir bağı ya da yarım anahtarı olanların tutarları yeniden onaysız değişir (özet aynı). Paketteki `services` ön ayarı `equal` diyor. Ötekilerin 7.380 cümlesi `main`'dekiyle bayt bayt aynı.
+
+**Yazarken bulunanlar:**
+
+- Denemenin adayı iki yollu belgede yolların sayısını da değiştiriyordu (`_leaves`) ve `routes_reach`'e başka şey söyletiyordu; deneme bunu sormamıştı. Yapımda ikisi de `by_line`'daki gibi.
+- Aday `link_fans`'ı varılan tablodan sayıyordu: hiçbir ödemenin adlandırmadığı bir numara da "çok kayda gidiyor" görünürdü. Belgelerin adlandırdığı sayılıyor.
+
+**Açık, düzeltilmedi:** `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor (900'ün 1800'ü), `equal` ve `by_line` aynı; `link_fans` "en çok 1" diyor, `nobodys` de geçiyor (`spike/equal-match/not_unique.py`). Kılavuza uyarı kondu.
+
+**Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri (metinlerini DuckDB okudu); imaj.
 
 ## 2026-12-23 — A1T.2: ön ayarlar, denetim eşikleri, kaynak (`feat/a1t.2-presets`)
 
