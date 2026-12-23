@@ -5,6 +5,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | Dal | Görev | Durum |
 |---|---|---|
 | `fix/certify-says-its-rules` | A1T faz sonu denetimi: onaylayan hangi kurallarla onayladığını görür; `kept` durdurmayı kaldırmaz | PR açık |
+| `fix/console-settings-fail-closed` | A1T faz sonu kontrolü: konsolun ayarları dosyayla bağdaşmazsa sunucu açılmaz | `main`'de (PR #36) |
 | `fix/equal-on-match` | A1T faz sonu incelemesi: `shared: equal`, kaydın bir sonrakini kendisinin adlandırdığı bağda | `main`'de (PR #35) |
 | `feat/a1t.2-presets` | A1T.2: ön ayarlar, denetim eşikleri, kuralın kaynağı (G28) | `main`'de (PR #34) |
 | `feat/a1t.1-flow-rules` | A1T.1: sayma kuralları tanımdan ayarlanıyor (G28) | `main`'de (PR #33) |
@@ -42,6 +43,27 @@ A1T'nin faz sonu güvenlik denetiminin bulgusu. Dayandığı deneme `spike/certi
 - **M2, A1T.1'de yapılanı sıkılaştırır:** bir aşamaya girişlerinin yarısı ya da fazlası daha ileri bir aşamadan sonra gelen `kept` tanımı artık `--accept order_holds` istiyor. Onaylı akışlar onaylı kalıyor.
 
 **Açık kalan:** konsolda önceden `true` diye saklanmış bir pay artık dosyaya uymayan ayar sayılır; ne olacağı `bootstrap.py`'deki ayrı düzeltmenin işi.
+
+## 2026-12-23 — Konsolun ayarları dosyayla bağdaşmayınca (`fix/console-settings-fail-closed`)
+
+Dayandığı deneme `spike/settings-fallback/` (F1), `evidence/settings-fallback-trial.txt`. Kanıt: `evidence/settings-fallback-build.txt`.
+
+**Kusur:** birleşim geçerli değilse sunucu bir günlük satırı yazıp yalnız dosyanın ayarlarıyla açılıyordu; konsolda açılmış maskeleme düşüyor, maskeli kolon ham okunuyordu.
+
+**Ne yapıldı:** `build_container` artık açılmıyor; bağdaşmayan ayarları adıyla, nedenini ve dönüş yolunu söylüyor (dosyaya yazılan yol kilitlenir, dosya karar verir). Adları `SettingsMisfitError` buluyor; sunucu, `config validate` ve bütün komutlar aynı kodu kullanıyor. `truejoin serve` bunu sunucuyu başlatmadan söylüyor: tek satır, çıkış 1.
+
+**Sıra:** önce testler; eski kodda 148 düştü, 35 geçti. Sonra yapım, sonra sekiz körleme: hepsinde en az bir test düştü.
+
+**Yazarken bulunanlar:**
+
+- Çalışan sunucu da aynı yoldan düşüyordu: ayar değişikliği ya da yoklama yeniden kurarken dosyanın ayarlarına geçiyordu. Artık eski kuşak sürüyor.
+- pydantic'in kendi hata metni girdiyi alıntılıyor (D2'de `hash_secret` alanıyla maskeleme bloğu); dökümde bir gizli değer görünebilirdi. Ret, o hatayı taşımadan yükseltiliyor.
+- Başka anahtarla yazılmış depoya `config validate` "valid" diyordu; artık söylüyor.
+- Olmayan bir gizli dosya 26 komutta Python dökümü basıyordu; hepsinde tek satır.
+
+**Açık kaldı:** `serve --transport stdio` ve `pilot`, çağıranın maskesini birleşimden değil dosyadan kuruyor: yalnız konsolda açılmış maskeleme orada uygulanmıyor (denendi, kanıt dosyasında). Bu dalın dışında, ayrı onarım ister.
+
+**Denenmedi:** imaj ve duman testi (Docker yok), gerçek motorlar, çok işçili sunucu, tarayıcıda konsol.
 
 ## 2026-12-23 — A1T faz sonu: `equal` eşleştirme bağında bölüyor (`fix/equal-on-match`)
 
