@@ -31,7 +31,7 @@ Dayandığı deneme `spike/line-names-several/THRESHOLDS.md`, `evidence/line-nam
 
 **Bulgu:** ara tablonun satırı siparişi numarasıyla adlandırıyor ve numarayı iki sipariş taşıyorsa her biri satırın bütün payını alıyordu (900'ün 1800'ü) ve hiçbir kontrol bir şey demiyordu.
 
-**Ne yapıldı:** on dördüncü kontrol, `lines_name_one`. Sayılara dokunulmadı. Bir bağın satırları bir nesneyi anahtarı olmayan kolonlarla adlandırıyorsa (iki ucun herhangi birinde), bir satırın en çok kaç kaydı adlandırdığı soruluyor; birden çoksa durduruyor, adıyla kabul edilebiliyor.
+**Ne yapıldı:** on dördüncü kontrol, `lines_name_one`. Sayılara dokunulmadı. Bir yolun `through` ile vardığı nesneyi satırlar anahtarı olmayan kolonlarla adlandırıyorsa, bir satırın sayılan kayıtlardan en çok kaçını adlandırdığı soruluyor; birden çoksa durduruyor, adıyla kabul edilebiliyor.
 
 **Sıra:** önce testler (`520d10d`: 68 düştü), sonra kod (`48c1df8`). Dokuz körlemenin dokuzunda test düştü; ilk turda biri (yalnız ilk kolona bakmak) hiçbirini düşürmedi, teste iki sipariş eklendi.
 
@@ -43,7 +43,11 @@ Dayandığı deneme `spike/line-names-several/THRESHOLDS.md`, `evidence/line-nam
 
 **Var olan testlerden değişenler:** "her kontrol dünyalarda soruluyor" diyen test artık bunu ayrı bir akışta arıyor; her kontrolü deneyen iki test, satırları numarayla adlandıran bir müşteri dünyasında koşuyor.
 
-**Bilinen sınır:** sayılmayan kayıt da sayılıyor. İptal edilip aynı numarayla yeniden açılan sipariş, tutarlar doğruyken de durdurur.
+**Aynı gün düzeltildi** (el durumları `3c75b1a`, kod `e1167a2`): ilk yapım doğru sayıları iki yerde durduruyordu.
+
+- Yolun **ayrıldığı** uç da soruluyordu. Y2 bunu istemişti, ama ölçülmemişti: iki ödeme bir numarayı paylaşınca her biri kendi tutarıyla gidiyor, 300'ün 300'ü veriliyor. Artık yalnız **varılan** uç soruluyor.
+- **Sayılmayan** kayıt da sayılıyordu: iptal edilip aynı numarayla yeniden açılan sipariş, 900'ün 900'ü doğru verilirken durduruyordu. Artık yalnız sayılanlar.
+- Ölçüm betiğinin siparişleri "sayılır" demiyordu; düzeltmeden sonra kontrol 0 deyince görüldü, betik düzeltilip yeniden ölçüldü.
 
 **Denenmedi:** MySQL, SQL Server ve Oracle'ın kendileri; imaj.
 

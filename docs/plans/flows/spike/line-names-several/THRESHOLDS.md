@@ -77,7 +77,8 @@ soruyor, örnekler yalnız `to` ucunu denedi).
 
 ## Yapım (2026-12-23, `48c1df8`, kanıt `evidence/line-names-several-build.txt`)
 
-Kontrolün adı `lines_name_one`. Y1–Y7 tuttu.
+Kontrolün adı `lines_name_one`. Y1–Y7 yazıldıkları gibi tuttu; **Y2 yanlış yazılmıştı ve yapımdan
+sonra düzeltildi** (aşağıda). Tablo ilk yapımındır.
 
 | Eşik | Ölçülen |
 |---|---|
@@ -93,5 +94,31 @@ Kontrolün adı `lines_name_one`. Y1–Y7 tuttu.
   belge kaç kayda gidiyor; bir satır kaç kaydı adlandırıyor); biri kabul edilince öteki de
   kabul edilmiş olmamalı.
 - **Hiçbir yolun yürümediği bağ sorulmuyor:** hiçbir sayıda yok (`link_fans` da öyle).
-- **Sayılmayan kayıt da sayılıyor**, denemenin sorgusundaki gibi: iptal edilip aynı numarayla
-  yeniden açılan sipariş, tutarlar doğruyken de durdurur; adıyla kabul edilir.
+- Sayılmayan kayıt da sayılıyordu, denemenin sorgusundaki gibi (aşağıda düzeltildi).
+
+### Düzeltme (2026-12-23, el durumları `3c75b1a`, kod `e1167a2`)
+
+**Y2 yazıldığı haliyle, hiçbir şeyin fazla gösterilmediği bir uçta durdurma istiyordu.** Deneme
+`from` ucunu denememişti ve eşik ölçülmeden yazıldı. Yapımdan sonra ölçüldü: satırlar ödemeyi, iki
+ödemenin (100 ve 200) paylaştığı 5 numarasıyla adlandırıyor, yol ödemeden siparişe yürüyor.
+
+| Durum | Verilen (`by_line` ve `equal`, dört lehçe) |
+|---|---|
+| Tek satır (5 → sipariş 1) | 300'ün 300'ü |
+| İki satır (5 → sipariş 1 ve 2) | 150 + 150, 300'ün 300'ü |
+
+Her ödeme kendi tutarıyla gidiyor; ilk yapım bunu durduruyordu. İkinci düzeltme: satırın payı
+yalnız **sayılan** kayıtlara veriliyor. İptal edilip aynı numarayla yeniden açılan siparişte 900'ün
+900'ü sayılan siparişe gidiyor; ilk yapım onu da durduruyordu.
+
+- **Y2 (şimdi).** Yolun bir `through` ile **vardığı** uç sorulur, `from` ya da `to`; satırları o
+  uçtaki **sayılan** kayıtlardan ikisini adlandırıyorsa durdurur. Yolun ayrıldığı uç, kolonları ne
+  olursa olsun sorulmaz. İki yol bağı iki yönde yürüyorsa iki uç da sorulur. Numaralar ayrıyken,
+  ortak numarayı hiçbir satır adlandırmıyorken, numaralar boşken ve paylaşanlardan yalnız biri
+  sayılıyorken geçer.
+
+El durumları (`hand.yaml`) düzeltmeden ve koşudan önce yazıldı: sekiz durum, iki ayar, dört lehçe
+ve gerçek PostgreSQL 16.16. Verilen tutarlar eski kodda da elle bulunanla aynıydı; değişen yalnız
+kontrolün dediği. Y1–Y7 yeniden ölçüldü ve tuttu: önceki 7.608 cümle ve özetler yine aynı; süre
+DuckDB'de 0,02 sn, PostgreSQL'de 0,09 sn (makine bu kez boştu, ilk ölçümle karşılaştırılmaz); takım
+(`b745a6e`) 6.837 geçti, 11 atlandı.
