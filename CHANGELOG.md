@@ -33,11 +33,11 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   counted beside the figure, never read as in time.
   Moments and log values are bound, never written into the text, and its
   expressions are held to a profile's allow list.
-  A definition is checked against its own data by thirteen questions, each one
+  A definition is checked against its own data by fourteen questions, each one
   aggregate SELECT at the source: whether anything counts and every stage was
   ever entered, objects that stand in no stage or in several, dates that go
-  backwards, links that lead one record to many, documents no route leads
-  from, log rows about nothing, the part of a measure that is nobody's, what
+  backwards, links that lead one record to many, lines that name several
+  records by what they share, documents no route leads from, log rows about nothing, the part of a measure that is nobody's, what
   each condition leaves out and no object claims, what has no date, mixed
   units, groups too small to show and entries that fall on another day by the
   reader's clock (one offset; no daylight saving). The report speaks as a
@@ -636,6 +636,18 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Flows: a new check, `lines_name_one`, stops a definition whose lines name two
+  records at once.** Where the lines of a `through` name an object's records by
+  columns that are not its key, and two records carry what a line names, each was
+  given the line's whole part and no check said so: 1,800 was shown of 900. **Which
+  definitions:** those with a `through`, on a route, whose `from` or `to` columns
+  are other than the object's `key`, on a database where a line does name two; one
+  that certified before is refused the next time it is checked or certified.
+  Name the records by their key, or by further columns that tell them apart, or
+  accept it by name (`truejoin flow certify --accept lines_name_one`). No figure
+  changes, and a flow already certified stays certified and is served as before:
+  run `truejoin flow check` on those that name records so
+  ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Flows: `shared: equal` divides along a match too. Figures change without a new
   certification.** A payment that carries a reference three orders have was given
   whole to each of the three, though its flow said `shared: equal`, and

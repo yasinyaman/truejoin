@@ -469,6 +469,10 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   (`default`, `preset <name>`, `definition`) is kept beside the flow (`StoredFlow.rules_from`), not in
   it: a definition cannot claim it, and it is no part of the digest. Not kept (`sources` of None) is
   said and never guessed.
+- **A line names one record** (`lines_name_one`, asked where a walked `through` names an object by
+  other than its key, `checks.named_by_other`): the figures divide nothing among several, so more
+  than one is a stop, taken only by name. A new check goes in `checks.CHECKS`, the port's list, the
+  checker's `match` and the guide; `--accept` and `blocking` follow from `CHECKS`.
 - **The shares a check warns and stops from are settings** (`settings.flows.checks.*`, a pair:
   `0 < warn_share <= stop_share <= 1`), passed to the gradings as `Shares`; a new grading by a share
   takes them too. They change what a check says and no figure, so they are in no digest.

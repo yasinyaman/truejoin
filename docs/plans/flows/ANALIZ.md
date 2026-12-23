@@ -551,6 +551,7 @@ Tutmayan dördü de aynı şeydi ve hata eldeydi, sorguda değil: `unclaimed`'ı
 | `stages_cover` | sayılan ama hiçbir aşamada durmayan nesne; `snapshots`'ta birden çok aşamada duran | hiçbirinde: warn. Birden çoğunda: stop |
 | `order_holds` | kural 3'ün düşürdüğü girişlerin payı, aşama başına | var: info. Beşte bir: warn. Yarı: stop |
 | `link_fans` | bir kayıttan birden çok kayda giden bağ | info. Bir ölçünün yolundaysa ve pay kolonu yoksa: warn |
+| `lines_name_one` (A1T sonunda eklendi) | bir ara tablo satırının, anahtarı olmayan kolonlarla birden çok kaydı adlandırması | birden çok: stop |
 | `routes_reach` | sayılan ama hiçbir yola çıkmayan belge; yalnız sayılmayana varan belge | yola çıkmayan: warn. Sayılmayana varan: info |
 | `log_orphans` | nesnesi silinmiş günlük satırı | info |
 | `nobodys` | bir ölçünün kimseye yazılmayan payı (sahibin istediği rapor) | var: info. Beşte bir: warn |
@@ -824,7 +825,15 @@ Denenmedi: imaj (duman testine bir kontrol eklendi, 34 oldu; sonucu CI gösterir
 
 **Yapım** (`50b8242`, kanıt `evidence/equal-match-build.txt`). El sayıları ürünün kendi üreticisinden, dört lehçede ve PostgreSQL 16.16'da çıktı. `by_line` değişmedi: bölünmez, `link_fans` uyarır. `equal` demeyen ya da böyle bir bağı olmayan 412 derlemenin 7.380 cümlesi bayt bayt aynı, hiçbir özet değişmedi; ötekilerin tutarları yeniden onaysız değişir. 50.000 ödeme ve 150.000 siparişte tutar `by_line`'ın 1,09 katı sürüyor (en kötüsü PostgreSQL'de `nobodys`: 2,03 kat).
 
-Açık kalan (`spike/equal-match/not_unique.py`): `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor, iki ayarda da, ve hiçbir denetim söylemiyor. Düzeltmesi denenmedi.
+Açık kalan (`spike/equal-match/not_unique.py`): `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor, iki ayarda da, ve hiçbir denetim söylemiyor. Bir sonraki başlıkta kapandı.
+
+#### Bir satırın iki kaydı adlandırması (A1T faz sonu, 2026-12-23)
+
+**Deneme** (`spike/line-names-several/THRESHOLDS.md`, çıktı `evidence/line-names-several-trial.txt`). İki aday vardı: U1, sayılara dokunmadan böyle bir tanımı durduran bir kontrol; U2, satırın payını adlandırdığı kayıtlara bölmek. **U1 seçildi**: U2 `by_line` akışlarının cümlelerini değiştirir ve kılavuzda olmayan bir bölme kuralı getirirdi; koşulmadı.
+
+**Yapım** (`48c1df8`, kanıt `evidence/line-names-several-build.txt`). Kontrolün adı `lines_name_one`: `link_fans`'tan ayrı, çünkü durdurma adıyla kabul edilir ve ikisi başka şey sorar. Bağın iki ucunda da çalışıyor. Önceki 7.608 cümlenin hiçbiri ve hiçbir özet değişmedi; iki dünyanın kontrol sonuçları aynı (hiçbir bağları kaydı anahtarı dışında bir şeyle adlandırmıyor, kontrol orada sorulmuyor). 150.000 sipariş ve satırda DuckDB'de 0,09 sn, PostgreSQL'de 0,54 sn.
+
+Sınırı: sayılmayan kayıt da sayılıyor. İptal edilip aynı numarayla yeniden açılan bir sipariş, tutarlar doğru olsa da durdurur; adıyla kabul edilir.
 
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 

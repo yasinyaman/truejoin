@@ -50,8 +50,8 @@ measures:
 ```
 
 **Check** asks the database one aggregate question for each thing that may be
-wrong (stages in the wrong order, documents no route leads from, mixed units,
-dates that are missing) and prints what it found, never a row's value. No
+wrong (stages in the wrong order, documents no route leads from, a line that
+names two records, mixed units, dates that are missing) and prints what it found, never a row's value. No
 check sees a condition that was never written: an order that should not count
 moves from stage to stage like any other, and everything still adds up. Read
 the conditions the report lists and ask what is missing from them.
@@ -255,7 +255,17 @@ payments. The `link_fans` check warns of it.
 !!! warning "Name a record by what tells it apart"
     In `through`, the columns that name a record have to be ones no two records
     share. Where two orders carry the number a line names, each is given the
-    line's whole part, under `by_line` and `equal` alike, and no check says so.
+    line's whole part, under `by_line` and `equal` alike.
+
+    The `lines_name_one` check **stops** such a flow, and says the link, the
+    object and how many records one line names. It is asked where a link some
+    route walks names an object's records by other than its `key`, at either end
+    of its `through`, and counts every record, also one that does not count. A
+    number two orders share and no line names passes. Name the records by their
+    key, or by further columns that tell them apart; or, where the figures are
+    right all the same (one of the two is a cancelled order that does not
+    count), certify with `--accept lines_name_one`, which is kept with the
+    certification.
 
 A flow read from today's states has no moments, and no setting changes it.
 
