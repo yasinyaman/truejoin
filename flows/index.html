@@ -1623,6 +1623,12 @@ truejoin<span class="w"> </span>flow<span class="w"> </span>presets<span class="
 <span class="nt">measures</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">amount</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">object</span><span class="p">:</span><span class="w"> </span><span class="nv">order</span><span class="p p-Indicator">,</span><span class="nt"> expr</span><span class="p">:</span><span class="w"> </span><span class="nv">amount</span><span class="p p-Indicator">}</span>
 </code></pre></div>
+<p>A <code>table</code>, wherever a definition names one, may not have the name of a step in the
+statements Truejoin writes: <code>visits</code>, <code>entries</code>, <code>documents</code>, <code>dates</code>, <code>totals</code>,
+<code>moves</code>, <code>limits</code> and some others. The step would be read in the table's place, so
+the flow is refused, and the refusal names the table. How the name is capitalised is
+no matter. The data has to be in a <strong>table</strong> of another name: a view will not do,
+because a flow reads only what the database lists as a table.</p>
 <p><strong>Check</strong> asks the database one aggregate question for each thing that may be
 wrong (stages in the wrong order, documents no route leads from, a line that
 names two records, mixed units, dates that are missing) and prints what it found, never a row's value. No
@@ -2106,9 +2112,9 @@ other does not.</p>
 another, and the flow has to be certified again. A definition that names none has the
 digest it always had, and stays certified. The checks are of stages. <code>flow check</code> and
 <code>flow certify</code> print the places, and that they are not those of the certified flow of
-the name where so; <code>flow show</code> prints them above the file. A flow that says places and
-reads a table called <code>stage_entries</code>, <code>in_place</code> or <code>place_turns</code> is refused: these are
-steps of the statements that read it by place.</p>
+the name where so; <code>flow show</code> prints them above the file. The steps that read a flow by
+place (<code>stage_entries</code>, <code>in_place</code>, <code>place_turns</code>) are among the names no table of a
+flow may have.</p>
 <p>The figures by place were held to a case worked out by hand and to both worlds, whose
 stages they have to add up from, on PostgreSQL. The same tests are written for MySQL and
 Oracle.</p>
