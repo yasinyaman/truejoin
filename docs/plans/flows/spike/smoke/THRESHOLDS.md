@@ -40,3 +40,30 @@ Playwright'lı yol (CI'da atlanan) sahibine götürülür.
 
 - CI koşucusunda Chrome'un bulunması ve `--no-sandbox` olmadan açılması: PR'ın koşusu gösterir.
 - Firefox, Safari.
+
+## Sonuç (2026-12-24, `evidence/smoke-trial.txt`)
+
+Üç koşu, bu çalışma alanında (Chrome for Testing 159, başsız, iki çekirdek; sahibin makinesi değil):
+
+| | Sonuç |
+|---|---|
+| D1 | tuttu: betik standart kitaplık dışında yalnız `websockets` ve `httpx` alıyor; ikisi de kilitte (`websockets`, `uvicorn[standard]` ile gelir). Node kullanılmadı |
+| D2 | tuttu: 5 kutu, rotada 5 yer; ilk kutu 11, rotanın `counted`'ı 11 |
+| D3 | tuttu: 0 ihlal |
+| D4 | tuttu: konan `style` özniteliği 1 ihlal olarak görüldü |
+| D5 | tuttu: iki saniyede 121–122 kare; p95 16,7–16,8 ms |
+| D6 | tuttu: 4,5–4,8 sn |
+| D7 | tuttu: "no browser" cümlesi, çıkış kodu 3 |
+| D8 | tuttu: kalan süreç 0, klasör yok |
+
+**İlk koşunun gösterdiği, eşiklerde olmayan iki şey:**
+
+- Betiğin kendi hatası: `/metrics`'i penceresiz sordu. Şimdi ekranın sorduğu adresi soruyor.
+- Chrome açılırken kendi güncelleme sunucusunu aradı (`redirector.gvt1.com`; bu çalışma alanının
+  vekili reddetti). Test ağa çıkmamalı: Chrome artık bileşen güncellemesi kapalı ve 127.0.0.1
+  dışındaki her adı çözülemez sayarak başlatılıyor. Bunun için **ilk koşudan sonra eklenen** eşik:
+  D9, sayfanın sunucu dışında sorduğu adres: 0. Tuttu (0). Chrome'un sayfa dışı kendi
+  bağlantıları bu sayının içinde değil; onları bayraklar keser, vekilin kaydında ikinci koşudan
+  beri reddedilen bağlantı yok.
+
+Yapılır: Python'dan CDP ile süren test. CI'da Chrome'un bulunup bulunmadığı **denenmedi**.
