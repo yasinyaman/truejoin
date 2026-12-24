@@ -169,16 +169,22 @@ function said(name, value, how) {
 
 // The figures on the screen are the routes': each is asked again here and read off the page.
 const text = (f, percent) => (f.below ? `< ${f.below}` : f.value === null ? '–' : percent ? f.value.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 0 }) : f.value.toLocaleString('en-US', { maximumFractionDigits: 0 }));
-async function compare(base, view) {
-  const page = await visit(base, '#flows/supply-chain');
+async function compare(base, view, flow = 'supply-chain') {
+  const page = await visit(base, `#flows/${flow}`);
   await weeksThere(page);
   if (view === 'stage') {
     await page.click('text=Stages');
     await page.waitForSelector('[data-place="requested"]');
     await weeksThere(page);
   }
+  await page.waitForLoadState('networkidle'); // the goal's line comes with the stages' weeks
   const route = async (url) => (await fetch(url, { headers: { 'X-API-Key': KEY } })).json();
-  const whole = page.asked.find((u) => u.includes('/metrics') && u.includes(`by=${view}`)), past = await route(page.asked.findLast((u) => u.includes('/history')));
+  const whole = page.asked.find((u) => u.includes('/metrics') && u.includes(`by=${view}`));
+  const weeks = (by) => route(page.asked.findLast((u) => u.includes('/history') && u.includes(`by=${by}`)).replace(/by=\w+/, `by=${by}`));
+  const past = await weeks(view), { definition } = await route(whole.replace('/metrics', ''));
+  // The goal's two figures are the stage view's in either view.
+  const reached = definition.goal && (await weeks('stage')).moments.map((m) => m.inflow[definition.goal]);
+  const [measure] = Object.keys(definition.measures), counted = definition.follows;
   let compared = 0;
   const differ = [];
   const same = (what, shown, given) => {
@@ -195,7 +201,7 @@ async function compare(base, view) {
     const shown = await page.evaluate(() => ({
       stock: Object.fromEntries([...document.querySelectorAll('.flow-place')].map((g) => [g.dataset.place, g.querySelector('.flow-stock').textContent])),
       moves: Object.fromEntries([...document.querySelectorAll('.flow-map .flow-count')].map((t) => [t.dataset.move, (t.querySelector('tspan') || t).textContent])),
-      tiles: [...document.querySelectorAll('.flow-tile')].map((t) => [t.querySelector('.big').textContent, t.querySelector('.of')?.textContent || '']),
+      tiles: [...document.querySelectorAll('.flow-tile')].map((t) => [t.querySelector('.big').textContent, t.querySelector('.of')?.textContent || '', t.querySelector('h3').textContent, t.querySelector('svg')?.getAttribute('aria-label')]),
       cells: [...document.querySelectorAll('.flow-weeks tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent)),
     }));
     const at = week === null ? '30 days' : `week ${week + 1}`;
@@ -203,21 +209,34 @@ async function compare(base, view) {
     const moved = given.transitions.filter((t) => t.objects.below || t.objects.value);
     for (const t of moved) same(`${at}, ${t.from} > ${t.to}`, shown.moves[`${t.from} ${t.to}`], text(t.objects));
     same(`${at}, how many ribbons`, Object.keys(shown.moves).length, moved.length);
-    const first = Object.keys(given.stock)[0], amounts = Object.values(given.measures.amount.amount), told = amounts.filter((a) => a.value !== null);
+    const first = Object.keys(given.stock)[0], amounts = Object.values(given.measures[measure].amount), told = amounts.filter((a) => a.value !== null);
     same(`${at}, tile counted`, shown.tiles[0][0], text(given.counted));
-    same(`${at}, tile new`, shown.tiles[1][0], text(given.inflow[first]));
-    same(`${at}, tile late`, shown.tiles[2]?.[0], given.late.received && text(given.late.received.share, true));
-    same(`${at}, tile judged`, shown.tiles[2]?.[1], given.late.received && (given.late.received.share.below ? 'judged' : `of ${text(given.late.received.judged)} judged`));
-    same(`${at}, tile amount`, shown.tiles[3]?.[0], told.length ? text({ value: told.reduce((sum, a) => sum + a.value, 0) }) : text(amounts[0]));
+    const late = given.late[definition.stages.find((s) => given.late[s.id]).id];
+    same(`${at}, tile late`, shown.tiles[2]?.[0], text(late.share, true));
+    same(`${at}, tile judged`, shown.tiles[2]?.[1], late.share.below ? 'judged' : `of ${text(late.judged)} judged`);
+    if (definition.goal) {
+      const { goal } = await route(url.replace(/by=\w+/, 'by=stage'));
+      const waiting = goal.waiting[measure];
+      same(`${at}, tile reached, its name`, shown.tiles[1][2], `Reached ${goal.stage}`);
+      same(`${at}, tile reached`, shown.tiles[1][0], text(goal.reached));
+      same(`${at}, tile reached, its line`, shown.tiles[1][3], `The last eight weeks: ${reached.map((f) => text(f)).join(', ')}`);
+      same(`${at}, tile before the goal, its name`, shown.tiles[3]?.[2], `Before ${goal.stage}: ${measure}`);
+      same(`${at}, tile before the goal`, shown.tiles[3]?.[0], text(waiting));
+      same(`${at}, tile before the goal, of what`, shown.tiles[3]?.[1], waiting.below ? counted : '');
+    } else {
+      same(`${at}, tile new`, shown.tiles[1][0], text(given.inflow[first]));
+      same(`${at}, tile amount`, shown.tiles[3]?.[0], told.length ? text({ value: told.reduce((sum, a) => sum + a.value, 0) }) : text(amounts[0]));
+    }
     if (week === null) past.moments.forEach((m, i) => Object.entries(m.stock).forEach(([name, figure], row) => same(`cell ${name}, week ${i + 1}`, shown.cells[row][i], text(figure))));
   }
-  console.log(`figures, supply world by ${view}${base === least ? ', least group 3' : ''}: ${compared} compared, ${differ.length} differ`);
+  console.log(`figures, ${flow} by ${view}${base === least ? ', least group 3' : ''}: ${compared} compared, ${differ.length} differ`);
   for (const line of differ) console.log('   ', line);
   kept &&= !differ.length;
   await page.context().close();
 }
 await compare(site, 'place');
 await compare(site, 'stage');
+await compare(site, 'place', 'lead-to-payment');
 await compare(least, 'place');
 await browser.close();
 process.exit(kept ? 0 : 1);

@@ -9,10 +9,10 @@ where unset; the sample account flows/flows) each time it starts, and drops what
 under those names:
 
 - `screen_supply_…`: the supply world (tests/flows/fixtures/tedarik) as it is, with its flow
-  certified with places and pictograms, and its work orders' flow, which keeps today only;
+  certified with places, pictograms and a goal (`delivered`), and its work orders' flow, which keeps today only;
 - `screen_customer_…`: the customer world (fixtures/musteri). Its rows are written for MySQL;
   sqlglot writes the same statements for PostgreSQL, and the definition is certified with the
-  dialect changed and nothing else;
+  dialect changed, and with places, pictograms and a goal (`paid`);
 - `screen_fifty_…`: a chain of fifty stages, for the timing: twenty records that pass through all
   of them in the last month, and twenty that go from the first to the third. That is fifty
   moves of twenty objects: 1,000 dots.
@@ -57,6 +57,8 @@ ICONS = {
         "gone": "close--outline",
     },
 }  # fmt: skip
+#: The stage each world's flow is there to reach, as spike/goal/hand.yaml has it.
+GOALS = {"tedarik": "delivered", "musteri": "paid"}
 #: The end of June, as the worlds have it: what becomes today.
 READ_AT = date(2026, 7, 1)
 #: Made-up samples, for this server only.
@@ -100,13 +102,17 @@ async def moved(name: str, days: int) -> None:
     await conn.close()
 
 
-def certifiable(flow: Flow, places: dict[str, list[str]], icons: dict[str, str]) -> str:
+def certifiable(
+    flow: Flow, places: dict[str, list[str]], icons: dict[str, str], goal: str | None = None
+) -> str:
     raw = yaml.safe_load(write_flow(flow))
     of = {stage: place for place, stages in places.items() for stage in stages}
     for stage in raw["stages"]:
         if stage["id"] in of:
             stage["place"] = of[stage["id"]]
     raw["dialect"] = "postgres"
+    if goal:
+        raw["goal"] = goal
     if icons:
         raw["layout"] = {"icons": icons}
     return yaml.safe_dump(raw, sort_keys=False)
@@ -171,7 +177,9 @@ async def load(port: int) -> dict[str, list[str]]:
         ]
         await database(f"screen_{name}_{port}", said)
         await moved(f"screen_{name}_{port}", days)
-        definitions[name] = [certifiable(world.flow, PLACES[world_name], ICONS[world_name])]
+        definitions[name] = [
+            certifiable(world.flow, PLACES[world_name], ICONS[world_name], GOALS[world_name])
+        ]
         definitions[name] += [
             certifiable(flow, {}, {}) for flow in world.flows.values() if flow is not world.flow
         ]
