@@ -807,7 +807,7 @@ not match across a restart.
 | `database_store.path` | The databases added from the console, passwords encrypted | They are gone; add them again (the key alone is not enough) |
 | `settings_store.path` | The settings changed from the console | They fall back to the file; set them again |
 | `auth.users.store` | Every local user, as password hashes | They are gone; make them again |
-| `settings.flows.storage_path` (`/app/data/flows` in the image) | The certified [flows](flows.md), with where their stages are drawn | Certify them again from their files |
+| `settings.flows.storage_path` (`/app/data/flows` in the image) | The certified [flows](flows.md), with where their stages are drawn, and beside each, when somebody saved positions since, a `.layout.json` with those | Certify them again from their files. Without the `.layout.json` alone a flow is drawn as it was certified |
 | `settings.flows.presets_path` (`/app/data/flow-presets` in the image) | The firm's own [presets](flows.md#a-firms-own-presets) of counting rules, when it has any. Only read: it may be a read-only mount elsewhere, such as a ConfigMap through the chart's `extraVolumes` | Certified flows keep their rules; a definition that names one is refused until it is back |
 | `/app/data` | DuckDB spill, backups and, when put there, the stores above | The stores as above; the data itself is reloaded from the sources |
 

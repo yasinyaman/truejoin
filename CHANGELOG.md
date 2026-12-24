@@ -144,6 +144,15 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   statement is new. The place view has none, and a flow of today's states may not name one. A
   goal is in the digest when it is said; a definition that names none keeps its digest, its
   file and its answers. `flow check`, `certify` and `show` say it in one line.
+  **Where a flow is drawn can be saved over HTTP**: `PUT {api_prefix}/flows/{name}/layout`
+  with positions of stages and places, and `DELETE` of the same to draw it as it was
+  certified. They need `admin` beside all that reading the flow takes, and are the only routes
+  of flows that write. A saved position is display: it is kept in a file of its own beside the
+  certified one (`<name>.layout.json` in `settings.flows.storage_path`, to be backed up with
+  it), which is not written again, so the certification, the digest and every figure are what
+  they were. A new certification under the name keeps the positions by name. A name the flow
+  does not have, a number that is none, and a stage or place put over another are refused.
+  Each call leaves one `update` event with the flow, the digest and a count, and no position.
 - **Flows on the console: its fifth screen** (`#flows/<name>`), for whoever may read. It
   draws a certified flow by its places, or by its stages: what stands in each now and at
   the end of each of the last eight weeks, ribbons as thick as what moved in the window

@@ -556,6 +556,18 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   (`domain/flows/icons.py`, Carbon's names, the same in the guide): add names, never remove one,
   since a kept flow that uses it could no longer be read. The look leaves `place_positions` and
   `icons` out where there are none. dagre was tried and not taken in (`spike/layout-places/`).
+- **A saved position is kept beside the certified file and never in it** (`FlowStore.redraw` /
+  `as_certified`, `<name>.layout.json`): the store lays it over the certified ones in `all`,
+  `altered` and `get`, so nothing else has to know of it. Whatever is in that file is left out
+  where it cannot be used and takes nothing from the flow. `PUT` and `DELETE …/flows/{name}/layout`,
+  the only routes of flows that write, need `admin` and the flow's `may_read`
+  (`Flows.redraw`, `drawn_as_certified`: a look's door, one turn of `looks`), and leave one
+  `update` event each, refusals too (`drawing` in `routes/flows.py`): the digest and a count, never
+  a position or the body, which is read by hand so that a refused one is recorded. Only a position
+  that is said is refused for lying over another. `save` removes the file, once `_placed` handed the
+  positions on by name; `remove` takes the flow's file first and that one then, which is what
+  lets a `redraw` beside another process's certification see that the flow is gone. Writing the
+  certified file again was tried and brought a removed definition back (`spike/redraw/`).
 - **Whatever a source is asked goes through `patience.in_time`**, connecting and letting go too:
   `asyncio.wait_for` waits for what it cancelled, and a driver on a silent connection does not end.
   The read-only account is used when there is one.
