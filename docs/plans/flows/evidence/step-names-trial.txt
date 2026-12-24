@@ -1,0 +1,8 @@
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/step-names/trial.py
+# 2026-12-24, on 7f49a7d (the package unchanged), DuckDB and PostgreSQL 16 on 127.0.0.1:5544
+A1: held (288 statements compared, today's rows against the renamed)
+A3: held (1936 steps written, each begins with tj_)
+A2, DuckDB: 96 of 96 right (24 names, four dialects)
+A2, real PostgreSQL 16: 24 of 24 right under the new names; under today's names 8 of 24 are wrong or refused by the database
+A4: held (24 names, the longest tj_stage_entries of 16 characters)
+A2: held

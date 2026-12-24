@@ -210,12 +210,12 @@ async def test_a_flow_with_no_place_has_one_view_and_forgetting_takes_both() -> 
 
 async def test_a_flow_that_cannot_be_read_by_place_is_not_certified(tmp_path: Path) -> None:
     served = Served(tmp_path, "tedarik")
-    flow = changed(GATHERED, objects__production__table="in_place")
+    flow = changed(GATHERED, objects__production__table="tj_in_place")
     for asked in (
         served.flows.check(flow, "tedarik"),
         served.flows.certify(flow, "tedarik", by="ayse"),
     ):
-        with pytest.raises(FlowSqlError, match="'in_place' has the name of a step"):
+        with pytest.raises(FlowSqlError, match="'tj_in_place' has the name of a step"):
             await asked
     assert served.flows.kept() == []
 

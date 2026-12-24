@@ -1,0 +1,32 @@
+{
+  "supply-chain": {
+    "figures.postgres": "67986b45b4f8153affb91ed526c7600df005bb21a4234b6bd74c82e1e95dc04d",
+    "checks.postgres": "d9d116731b2ecdfee4d8b2eaa63a64b84bdb91ea1bfe3c2e5804e3abeec79130",
+    "figures.mysql": "a94be7de576acac03e1383775db502a56946e479f3b962ceec2f7d3cd45d0ee9",
+    "checks.mysql": "58e6439e9cdb86ef8c3f068fa89ddbfd32eadb50a9ba901043eac247c4c43fef",
+    "figures.tsql": "3cf7012b92e595e69162c1211b58c8e4a3ec0fcb271fe4cc6d9d2888f3283598",
+    "checks.tsql": "a1d10a24df3e10a755ff17d695a3505c0346023dd319f6ed8669160e3421bdb4",
+    "figures.oracle": "1510b182fa92c3fb55fd7a943c898ac16bb9daf36d4c010f0375e422fc87d071",
+    "checks.oracle": "fb4e281bc97a070ca5ff9ec0fe0e33855100f7957796b8504ea49320905d8b4c"
+  },
+  "work-orders": {
+    "figures.postgres": "48c79037e536b5ef041d4a570a03dab04d1dbe3ffe0da1b5546dea7116e8f646",
+    "checks.postgres": "1afe402cdec4cd360d70d06549299436ef09315e50c471495212ccbfd2b162a3",
+    "figures.mysql": "3633e9dc8bdb22663e5e908c249ce0d821339481da153adec87a3d3bfbc3e4c7",
+    "checks.mysql": "6271399159e9b141c5cef2d5d91fa959fb5824ba6e144e0eef18cc9fe185bf6f",
+    "figures.tsql": "ebcb0d87c70df52db4102e5893085d01848263da35cba3d7bb5eb422f9ffaf64",
+    "checks.tsql": "a2565f699dee0777320e231722a8341cca88aca74cfab1a3fcc61186abf13cda",
+    "figures.oracle": "d59ef06fb834009919b745b215b6a384efc28e868f14ff1db541fa5a9b77567f",
+    "checks.oracle": "be45871119f7dc94a729cccea706644cac4343da793177b936816aac75b05b68"
+  },
+  "lead-to-payment": {
+    "figures.postgres": "8dcf6799aa981653e13c75088094125f32ad2f0fe4c7780ae0d36880349595f9",
+    "checks.postgres": "d51098da4762d9613490479b9e1c4b3487d52923222d9981a26f21c1dbb27181",
+    "figures.mysql": "f0e224aaee69d8fb414eae9a29d0bb88aac038020046038df53f2e363c5f5d74",
+    "checks.mysql": "7348b451bd818a92178216358d709f1d0a2381666f64367be228f7a322b52c37",
+    "figures.tsql": "3bf238a5975eccec56407f3d1a9814998b837cd4fa213c512f05bfb0efc54cc5",
+    "checks.tsql": "b9b3dd30a99203e2ebc7a52a56b43722ec8dfe0c19780d1b2cc6024cb565d2b3",
+    "figures.oracle": "1df094f16a156b3eb2d0a73bd839ac908690d1d2d01310fbe7e09ad45c745830",
+    "checks.oracle": "bf9579927f493a675e2a8a0d3533030d32c638dfb2d540861313125e299a430a"
+  }
+}

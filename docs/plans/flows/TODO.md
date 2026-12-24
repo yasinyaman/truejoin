@@ -217,7 +217,8 @@ Onaylanan pano, rotaların bugün vermediği üç şey ister. Her biri yapımdan
 - **Geçmiş.** `spike/history/THRESHOLDS.md`: sekiz haftanın sayıları kaç çağrıyla ve ne sürede. ✔ Ölçüldü, **eşikler tutmadı**: süreyi ifade sayısı belirliyor.
 - **Tek ifade.** `spike/single/THRESHOLDS.md`: bütün sayılar adımları paylaşan tek ifadede. ✔ Dört eşik tuttu (PostgreSQL).
 
-### [ ] A2.0b Adımların adları (K, sahibin kararı 🛑)
+### [ ] A2.0b Adımların adları (K, B)
+- **Sahibi onayladı (2026-12-24).** Deneme tuttu (`spike/step-names/THRESHOLDS.md`, `evidence/step-names-trial.txt`): adımlar `tj_` ile başlar; 288 ifadenin satırları aynı; adı eski bir adım adı olan 24 tablonun 24'ü doğru okunuyor. Yapım bu dalda.
 - PR #45 adım adını taşıyan tabloyu reddediyor (`documents`, `visits`, `moves` gibi olağan adlar dahil; görünümden okuma yok). Öneri: adımlara hiçbir tablonun taşımayacağı adlar vermek. Her ifadenin metni değişir, hiçbir sayı değişmez; eşikleri önce yazılarak denenir (iki dünya ve elle durumlar, dört lehçe: sayılar aynı; bayt bayt tutan testlerin yeni özetleri).
 
 ### [ ] A2.1 Yerleşim gerçek akışlarda (K)
@@ -227,7 +228,7 @@ Onaylanan pano, rotaların bugün vermediği üç şey ister. Her biri yapımdan
 ### [ ] A2.1a Yerler ve geçmiş: yapım (B)
 A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 - Tanımda `place` (özet, denetimler, `flow show`, kılavuz); derleyicide yer adımı (dört lehçe, `hand.yaml`); rotada yer görünümü. ✔ PR #44.
-- **Bir okumaya bir ifade** (`spike/single/`: PostgreSQL'de ilk görüntü 7,2 sn yerine 1,5 sn): derleyici bir okumanın sayılarını adımları paylaşan tek ifadede yazar. `CLAUDE.md`'deki "one aggregate a figure" kuralını değiştirir: **sahibin onayı 🛑**. MySQL, Oracle ve SQL Server'da ölçülür; kazanç olmayan motorda bugünkü yol kalır.
+- **Bir okumaya bir ifade** (`spike/single/`: PostgreSQL'de ilk görüntü 7,2 sn yerine 1,5 sn): derleyici bir okumanın sayılarını adımları paylaşan tek ifadede yazar. `CLAUDE.md`'deki "one aggregate a figure" kuralını değiştirir: **sahibi onayladı (2026-12-24)**. MySQL, Oracle ve SQL Server'da ölçülür; kazanç olmayan motorda bugünkü yol kalır.
 - Geçmiş: sekiz an bir ifadede (bekleyen, sayılan, giren), `GET …/flows/{ad}/history`; pano onu ilk görüntüden sonra doldurur. Tutar ve gecikmenin geçmişi ayrı iş.
 
 ### [ ] A2.2 Çizim: genel durum panosu (B)

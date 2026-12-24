@@ -1,6 +1,8 @@
 """A flow's figures written as aggregate SELECTs of its source database's dialect.
 
-Every figure is read from the same few steps, each a common table expression:
+Every figure is read from the same few steps, each a common table expression. Here and in
+this module's texts a step goes by its short name; in a statement it is ``tj_`` and that name
+(:func:`as_written`), so that it stands in front of no table a database is likely to have:
 
 - ``dated``: for each document that counts, on each of its routes, the followed
   object it reaches and the moment it gives. A document carries the object only
@@ -47,7 +49,7 @@ way: ``firsts`` takes the last date (``entry``), ``kept`` drops nothing (``backd
 ``moves`` keeps the day of each moment (``days``), ``deadlines`` stands between the dates an
 entry is late by and the earliest of them (``due_day``, ``grace_days``), and the lines of
 ``documents`` weigh the same for each record they lead to (``shared``). With none, each
-statement is letter for letter what it was before there were any.
+statement is letter for letter what it was before there were any, but for the ``tj_``.
 
 The rules were tried on two worlds worked out by hand before this was written
 (docs/plans/flows/ANALIZ.md 5.4 and 5.11, and spike/measures, spike/decisions,
@@ -194,17 +196,27 @@ _DAYS: dict[str, tuple[tuple[tuple[str, str], ...], str]] = {
     ),
 }
 
-#: What a step of a flow's statements may be called, the checks' among them
-#: (``sqlglot_flow_checks.py``). A step stands in front of a table of its name in every step
-#: after it, so a flow reads no table called as one. A step that is not here is not written.
+#: What the name of every step begins with in a statement. Said here and nowhere else.
+_OURS = "tj_"
+
+
+def as_written(step: str) -> str:
+    """What the step this module calls ``step`` is called in a statement."""
+    return f"{_OURS}{step}"
+
+
+#: What a step of a flow's statements may be called, as it is written there, the checks' among
+#: them (``sqlglot_flow_checks.py``). A step stands in front of a table of its name in every
+#: step after it, so a flow reads no table called as one. A step that is not here is not written.
 STEPS = frozenset(
-    {
+    as_written(step)
+    for step in (
         *("dated", "firsts", "kept", "logged", "still_in", "stands_at", "in_turn"),
         *("entries", "visits", "documents", "dates", "totals", "moves", "timed", "placed"),
         *("stage_entries", "in_place", "place_turns"),  # the place view's
         *("limits", "deadlines", "earliest"),
         *("followed", "parted", "worth"),
-    }
+    )
 )
 
 #: In a reported name, what the gateway's binder (``db/params.py``) would take for a value.
@@ -517,7 +529,7 @@ class FlowWriter:
             ],
         )
         in_place = exp.select("id", "step", exp.alias_(place, "stage"), "moment", "written").from_(
-            "stage_entries"
+            as_written("stage_entries")
         )
         return [
             *before,
@@ -842,7 +854,11 @@ class FlowWriter:
         moments: Sequence[str],
         numbers: Sequence[str] = (),
     ) -> FlowQuery:
-        """``last`` after ``steps``, its output columns called ``columns``."""
+        """``last`` after ``steps``, its output columns called ``columns``.
+
+        ``steps`` go by their short names, and are written by those of the statements.
+        """
+        steps = [(as_written(name), step) for name, step in steps]
         for select in _selects(last):
             for column, name in zip(list(select.expressions), columns, strict=True):
                 column.replace(exp.alias_(column.unalias().copy(), quoted(name)))
@@ -891,9 +907,15 @@ class FlowWriter:
             raise FlowSqlError(f"a statement of the flow is not handed out: {e}") from None
 
     def _parsed(self, text: str) -> exp.Select:
-        """A step of this module's own, as the flow's dialect reads it."""
+        """A step of this module's own, as the flow's dialect reads it.
+
+        What such a text reads is other steps and nothing else, by their short names: a table
+        of the database's is never named in one (``table_as``).
+        """
         tree = sqlglot.parse_one(text, dialect=self._flow.dialect)
         assert isinstance(tree, exp.Select)
+        for step in tree.find_all(exp.Table):
+            step.set("this", exp.to_identifier(as_written(step.name)))
         return tree
 
     def _moment(self, column: str, alias: str) -> exp.Expr:

@@ -11,7 +11,7 @@ import hashlib
 import json
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from functools import cache
 from pathlib import Path
 from statistics import median
@@ -26,7 +26,7 @@ from tests.flows.adapters.test_same_day import Rows
 from tests.flows.adapters.test_sqlglot_flow import DIALECTS, changed
 from tests.flows.support import FIXTURES, FlowWorld, load_world, moments_of
 from truejoin.adapters.outbound.flows.flow_files import write_flow
-from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
+from truejoin.adapters.outbound.sqlglot_flow import STEPS, SqlglotFlowCompiler
 from truejoin.adapters.outbound.sqlglot_flow_checks import SqlglotFlowCheckCompiler
 from truejoin.domain.flows.flow import Flow, View
 from truejoin.ports.flow_sql import CompiledFlow, FlowQuery, FlowSqlError
@@ -53,6 +53,10 @@ PLACES: dict[str, dict[str, list[str]]] = {
 #: texts, and write these again from the code as it was only when nothing else has changed.
 BEFORE: dict[str, dict[str, str]] = json.loads(
     (FIXTURES / "before_places.json").read_text(encoding="utf-8")
+)
+#: The same statements since their steps are called ``tj_…``: nothing else in them changed.
+STATEMENTS: dict[str, dict[str, str]] = json.loads(
+    (FIXTURES / "statements.json").read_text(encoding="utf-8")
 )
 Figure = dict[str, float]
 
@@ -248,8 +252,8 @@ async def entries_of(database: Any, flow: Flow) -> list[dict[str, Any]]:
     """Every entry into a stage, as the stage view's own steps leave them."""
     query = SqlglotFlowCompiler().compile(flow).query("counted")
     steps, _, last = query.sql.rpartition("\nSELECT")
-    assert "FROM entries" in last
-    sql = f"{steps} SELECT id, step, stage, moment FROM entries"
+    assert "FROM tj_entries" in last
+    sql = f"{steps} SELECT id, step, stage, moment FROM tj_entries"
     return [
         {str(name).lower(): value for name, value in row.items()}
         for row in await database.execute_query(sql, dict(query.values))
@@ -404,8 +408,14 @@ def hashed(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def statements_of(compiled: Any) -> str:
-    return hashed(json.dumps([[*name, query.sql] for name, query in compiled.queries.items()]))
+def statements_of(compiled: Any, written: Callable[[str], str] = str) -> str:
+    said = [[*name, written(query.sql)] for name, query in compiled.queries.items()]
+    return hashed(json.dumps(said))
+
+
+def by_their_old_names(sql: str) -> str:
+    """A statement with ``tj_`` taken off the names of its steps, and off nothing else."""
+    return re.sub(rf"\b({'|'.join(sorted(STEPS))})\b", lambda name: name[1][len("tj_") :], sql)
 
 
 WORLD_FLOWS = [(world, name) for world in PLACES for name in load_world(world).flows]
@@ -419,10 +429,27 @@ def test_a_flow_with_no_place_is_what_it_was_to_the_letter(world, name) -> None:
     for dialect in DIALECTS:
         said = changed(flow, dialect=dialect)
         compiled = SqlglotFlowCompiler().compile(said)
-        assert statements_of(compiled) == before[f"figures.{dialect}"], dialect
+        assert statements_of(compiled) == STATEMENTS[name][f"figures.{dialect}"], dialect
         checks = SqlglotFlowCheckCompiler().compile(said)
-        assert statements_of(checks) == before[f"checks.{dialect}"], dialect
+        assert statements_of(checks) == STATEMENTS[name][f"checks.{dialect}"], dialect
         assert SqlglotFlowCompiler().compile(said, by="place") == compiled
+
+
+@pytest.mark.parametrize("dialect", DIALECTS)
+@pytest.mark.parametrize(("world", "name"), WORLD_FLOWS)
+def test_the_statements_differ_from_what_they_were_by_the_steps_names_alone(
+    world, name, dialect
+) -> None:
+    flow = changed(load_world(world).flows[name], dialect=dialect)
+    for kind, compiler in (
+        ("figures", SqlglotFlowCompiler()),
+        ("checks", SqlglotFlowCheckCompiler()),
+    ):
+        was = BEFORE[name][f"{kind}.{dialect}"]
+        assert statements_of(compiler.compile(flow), by_their_old_names) == was, kind
+        # A flow of today's states has figures with no step, which are as they were.
+        steps = any("tj_" in query.sql for query in compiler.compile(flow).queries.values())
+        assert (STATEMENTS[name][f"{kind}.{dialect}"] != was) == steps, kind
 
 
 @pytest.mark.parametrize("dialect", DIALECTS)
@@ -454,17 +481,17 @@ def test_the_place_view_is_the_stages_with_one_step_added(dialect) -> None:
         fine = steps_of(SqlglotFlowCompiler().compile(flow), figure, dialect)
         placed = steps_of(SqlglotFlowCompiler().compile(flow, by="place"), figure, dialect)
         before = list(fine)
-        at = before.index("entries")
+        at = before.index("tj_entries")
         assert list(placed) == [
-            *before[:at], "stage_entries", "in_place", "place_turns", *before[at:],
+            *before[:at], "tj_stage_entries", "tj_in_place", "tj_place_turns", *before[at:],
         ]  # fmt: skip
-        assert placed["stage_entries"] == fine["entries"]
+        assert placed["tj_stage_entries"] == fine["tj_entries"]
         for step in before:
-            if step != "entries":
+            if step != "tj_entries":
                 assert placed[step] == fine[step], step
 
 
-@pytest.mark.parametrize("name", ["in_place", "Stage_Entries", "place_turns"])
+@pytest.mark.parametrize("name", ["tj_in_place", "TJ_Stage_Entries", "tj_place_turns"])
 def test_a_table_called_as_a_step_of_the_place_view_is_refused_in_either_view(name) -> None:
     # As every step's name is, whether the flow says a place or not: one rule, and no
     # definition that can be read one way and not the other.
