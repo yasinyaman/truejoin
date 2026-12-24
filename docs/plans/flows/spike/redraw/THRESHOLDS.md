@@ -37,3 +37,29 @@ Denemede paketin kodu değişmez: iki yol da betikte, `FileFlowStore`'un üstün
 - İsteğin denetimi (akışta olmayan ad, sayı olmayan konum, aynı hücrede iki kutu, yeri olmayan akışa yer konumu): yapımda, önce başarısız testlerle.
 - Denetim kaydının biçimi; iki yöneticinin aynı anda sürüklemesi (son yazan kalır); sürüklemenin kendisi ve klavyeyle taşıma (ekran işi).
 - Windows; ağ dosya sistemleri; aynı anda iki sunucu süreci.
+
+## Sonuç (2026-12-24; `evidence/redraw-trial-1.txt`, `-2.txt`)
+
+Tedarik dünyası, DuckDB, rotalar testlerin sorduğu gibi; paketin kodu değişmedi. İki kez koşuldu.
+
+| | R (dosyayı yeniden yaz) | S (yan dosya) |
+|---|---|---|
+| D1 onay düşmez | tuttu | tuttu |
+| D2 onaylanan dosya | tuttu: 4 satır değişti, `layout` dışındaki her şey aynı | tuttu: dosya baytı baytına aynı |
+| D3 yeniden onayla yarış | **tutmadı**: adın **iki** onaylı tanımı kalıyor (komutun sildiği eski tanım geri yazılıyor). Ad yeni tanımı okuyor, çünkü eski dosya eski `saved_at`'iyle yazıldı; saklama anının saatiyle yazılsaydı ad **silinen eski tanımı** okurdu | tuttu: onaylı dosya gitmişse saklama reddediliyor; tek tanım kalıyor |
+| D4 geri alınabilir | tuttu (bu dünyada: konumlar boşaltılınca tanımın sırasından çıkan yerleşim, onaydaki yerleşimle aynı çıktı; genelde aynı olmak zorunda değil, onaydaki yerleşim verinin geçişlerine de bakar) | tuttu: yan dosya silinir, onaylı dosyadaki konumlar olduğu gibi durur |
+| D5 yeniden onay taşır | tuttu | tuttu |
+| D6 bozuk kayıt | — | tuttu: altı kullanılamaz kayıtta bakış onaylı konumları verdi, akış onaylı kaldı; yarısı geçerli kayıtta geçerli olan kullanıldı |
+| D7 ucuz (≤ 50 ms) | **tutmadı**: 177 ve 174 ms | **tutmadı**: 100 ve 77 ms |
+
+**D7'nin ölçümü.** Yazdığım ölçüm saklamayı, saklanan akışı geri okumakla birlikte saydı; eşik yalnız saklamayı söylüyordu. Ayrıştırılmış ölçüm birinci koşudan sonra eklendi (önceden yazılmış bir eşik değildir): elli aşamalı akışın saklanan dosyasını okumak 34–46 ms sürüyor ve bunu her istek zaten yapıyor; yazmanın kendisi R'de 84 ms (akış yeniden yazılıyor ve yazmadan önce bir kez daha okunuyor), S'de 0,5 ms. Bir saklama isteği = bir okuma + yazma sayılırsa S 35 ms, R 130 ms eder. Yazıldığı gibi ölçülen D7'yi ikisi de tutmadı; bunu değiştirmiyorum.
+
+**Yan bulgu (bu işin dışında).** Her istek saklanan bütün akış dosyalarını yeniden okuyup doğruluyor (`Flows.kept` → `store.all`); elli aşamalı tek akışta 34–46 ms. Akış sayısıyla doğru orantılı büyür. Faz sonu denetimine not.
+
+**Karar kuralına göre.** R, D3'ü tutmadı. S, D7 dışında hepsini tuttu; D7 yazıldığı gibi ölçüldüğünde S'de de tutmadı. Kural "ikisi de tutmazsa bulgu sahibe gider" diyor: yapılmadı, sahibe götürüldü. Öneri S'dir: onaylanmış dosyaya hiç dokunmaz, yarışta yanlış bir durum bırakmaz, geri alması tamdır ve yazması yarım milisaniyedir.
+
+## Denenmeyenler
+
+- Yukarıda yazılanlar (kimin saklayabileceği, isteğin denetimi, denetim kaydı, iki yöneticinin aynı anda sürüklemesi, sürüklemenin kendisi, Windows, ağ dosya sistemleri, iki sunucu süreci).
+- S'de daha dar yarış (onaylı dosya, saklamanın bakışı ile yazması arasında gider): yanında akışı olmayan bir kayıt kalır. Denemede böyle bir kayıt elle bırakıldı: hiçbir şey onu okumuyor, ad yeni tanımı okuyor. Kalan dosyayı kimin sileceği yapımda belirlenecek.
+- Yan dosyanın yedeklenmesi ve taşınması: onaylı dosyayla birlikte kopyalanmazsa saklanan konumlar gider, akış onaylandığı gibi çizilir.
