@@ -26,3 +26,11 @@ none-certified-1336-light.png
 none-certified-1336-dark.png
 none-certified-412-light.png
 none-certified-412-dark.png
+
+# ONLY=arranging node docs/plans/flows/spike/screen/shots.mjs, 2026-12-24, on fa36c9c (serve.py --port 8841, the administrator's
+# sample key): Arrange pressed, `order` moved a row down with one key, not saved. The supply-places ones above, a reader's, were
+# taken again on the way to it and came out the same to the byte; the others were not taken again.
+arranging-1336-light.png
+arranging-1336-dark.png
+arranging-412-light.png
+arranging-412-dark.png

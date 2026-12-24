@@ -435,7 +435,12 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   and served by `GET {api_prefix}/flows[/{name}[/metrics?from=&to=]]`; both go through `Flows`
   (`application/flows/service.py`), wired in `bootstrap._flows`.
 - **The console's Flows screen** (`console/flows.js`; the drawing in `flowmap.js`) reads these
-  routes and writes nothing. The only figures it works out are a place's mean over the eight
+  routes and writes one thing: where a flow is drawn, for an administrator, through `PUT` and
+  `DELETE …/layout` (`flowSend`, the only call that is no `GET`; the controls are made only where
+  `ACCESS.admin`). Arranging (`board.arrange`) works on cells from the first column and row as they
+  were when it began, sends only the boxes that moved, ends by its own controls and draws from the
+  answer; a change to it is held to the part `arranging` of the thresholds by
+  `spike/screen/arrange.mjs`. The only figures it works out are a place's mean over the eight
   weeks and, where the flow says no goal, an amount summed over the places; every other number on it is a route's
   (`spike/screen/measure.mjs` compares them). A change to it is held to
   `bench/flows/thresholds.yaml` by that script, and a change to the routing of moves to
@@ -556,6 +561,19 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   (`domain/flows/icons.py`, Carbon's names, the same in the guide): add names, never remove one,
   since a kept flow that uses it could no longer be read. The look leaves `place_positions` and
   `icons` out where there are none. dagre was tried and not taken in (`spike/layout-places/`).
+- **A saved position is kept beside the certified file and never in it** (`FlowStore.redraw` /
+  `as_certified`, `<name>.layout.json`): the store lays it over the certified ones in `all`,
+  `altered` and `get`, so nothing else has to know of it. Whatever is in that file is left out
+  where it cannot be used and takes nothing from the flow. `PUT` and `DELETE …/flows/{name}/layout`,
+  the only routes of flows that write, need `admin` and the flow's `may_read`
+  (`Flows.redraw`, `drawn_as_certified`: a look's door, one turn of `looks`), and leave one
+  `update` event each, those refused by the route's own code too (`drawing` in `routes/flows.py`;
+  a missing permission is refused before it, as on every route, and leaves none): the digest and
+  a count, never a position or the body, which is read by hand so that a refused one is recorded. Only a position
+  that is said is refused for lying over another. `save` removes the file, once `_placed` handed the
+  positions on by name; `remove` takes the flow's file first and that one then, which is what
+  lets a `redraw` beside another process's certification see that the flow is gone. Writing the
+  certified file again was tried and brought a removed definition back (`spike/redraw/`).
 - **Whatever a source is asked goes through `patience.in_time`**, connecting and letting go too:
   `asyncio.wait_for` waits for what it cancelled, and a driver on a silent connection does not end.
   The read-only account is used when there is one.

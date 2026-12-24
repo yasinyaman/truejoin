@@ -1,0 +1,40 @@
+# node docs/plans/flows/spike/screen/arrange.mjs http://127.0.0.1:8841, on fe8524b, 2026-12-24 (serve.py --port 8841, PostgreSQL 16)
+# Run by the planner with nothing else running on the machine.
+Chrome 159.0.8154.112, headless, 1336 x 960, no GPU; 2 cores (Intel(R) Xeon(R) Processor @ 2.30GHz); not the owner's machine
+held     boxes_not_moved_by_keyboard: 0 (at most 0) of 67 boxes on four drawings, each saved and looked for on a page opened anew
+held     controls_shown_to_a_reader: 0 (at most 0) two views in two languages
+ok       nothing a reader does moves a box or is sent
+ok       the same search finds the control an administrator has: Arrange
+held     boxes_left_over_another: 0 (at most 0) fifty moves on each of four drawings: {"keys":98,"pointer":102,"moved":91,"refused":109,"saved":20}
+held     save_seconds: 0.36 (at most 1) the slowest of 9: 0.25 0.26 0.21 0.30 0.20 0.23 0.28 0.25 0.36
+ok       the move is told: the box and its cell: warehouse: column 2, row 2
+ok       the list and the weeks are out of reach, and the views are not there: flows-nav,flow-weeks
+ok       the dots stand still
+ok       Cancel puts every box back and sends nothing
+ok       and the dots move again
+ok       a save that ends in 422 is said, and nothing is lost: made up: over another
+ok       a save that ends in 403 is said, and nothing is lost: made up: not yours
+ok       a save that ends in 409 is said, and nothing is lost: made up: certified anew
+ok       a save that ends in 429 is said, and nothing is lost: made up: busy
+ok       a save that ends in no answer is said, and nothing is lost: Failed to fetch
+ok       somebody else's box is there by now: the server's sentence: 'warehouse' would lie over 'vendor': a place takes a cell 240 wide and 120 high
+ok       another address or screen in between loses nothing
+ok       As certified asks, and Cancel there leaves the mode as it was
+ok       then draws it as it was certified: DELETE
+ok       a press picks the box, a drag only moves it
+ok       closing the page with something moved is asked about
+ok       a finger drags a box: vendor: column 1, row 2
+ok       and beside the boxes it moves the drawing: 0 to 294
+ok       no error on any page, and no content policy violation
+# node docs/plans/flows/spike/screen/measure.mjs http://127.0.0.1:8841 http://127.0.0.1:8842, on fe8524b, 2026-12-24 (serve.py --port 8841; serve.py --port 8842 --least 3; PostgreSQL 16)
+# Run by the planner with nothing else running on the machine.
+Chrome 159.0.8154.112, headless, 1336 x 960, no GPU; 2 cores (Intel(R) Xeon(R) Processor @ 2.30GHz); not the owner's machine
+held     csp_violations: 0 (at most 0) flow opened and picked, a place, a week, the weeks played (seen:  0 1 2 3 4 5 6 7), the view switched; page errors: 0
+held     first_figures_seconds: 1.19 (at most 2) the slowest of 7: 1.17 1.02 1.06 1.04 1.09 1.19 1.10
+held     frame_ms_p95: 16.7 (at most 33) 600 frames in 10 s, median 16.7, longest 16.8; 1000 dots drawn, 1000 of them moved
+held     moving_with_reduced_motion: 0 (at most 0) of 4114 elements on three flows
+held     stages_not_reached_by_keyboard: 0 (at most 0) of 67 boxes on four drawings (Enter and Space by turns)
+figures, supply-chain by place: 191 compared, 0 differ
+figures, supply-chain by stage: 236 compared, 0 differ
+figures, lead-to-payment by place: 197 compared, 0 differ
+figures, supply-chain by place, least group 3: 191 compared, 0 differ

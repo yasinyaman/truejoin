@@ -20,6 +20,9 @@ from collections.abc import Iterable, Mapping, Sequence
 #: How wide a layer is, and how high a lane.
 LAYER = 240.0
 LANE = 120.0
+#: How far from the first corner something may be put by hand, either way: some four hundred
+#: layers across, and more lanes down.
+FARTHEST = 100_000.0
 #: Two cells that share less than this only touch: places are sums of floats.
 _TOUCH = 1e-6
 
@@ -83,6 +86,12 @@ def overlap(one: Position, other: Position) -> bool:
     """Whether two stages lie over each other: nearer than a layer across and a lane down."""
     across, down = abs(one[0] - other[0]), abs(one[1] - other[1])
     return across < LAYER - _TOUCH and down < LANE - _TOUCH
+
+
+def within_reach(position: Position) -> bool:
+    """Whether something may be put there by hand: two finite numbers, neither too far."""
+    # Nothing is told of NaN by comparing it, so it is not within.
+    return all(abs(number) <= FARTHEST for number in position)
 
 
 def _forward(stages: Sequence[str], moves: Iterable[Move]) -> list[Move]:

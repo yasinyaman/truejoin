@@ -100,3 +100,60 @@ def test_the_goals_two_tiles_are_read_from_the_stages_and_have_their_turkish():
     for title in ("Reached", "Before", "New in", "In the whole flow:"):
         assert screen.count(f"tr`{title} ${{") == 1, title
     assert "`goal`" in (CONSOLE / "guide.js").read_text(encoding="utf-8")
+
+
+#: The controls of arranging, as the screen and the guide name them.
+ARRANGING = {
+    "Arrange": "Düzenle",
+    "Save positions": "Konumları kaydet",
+    "As certified": "Onaylandığı gibi",
+}
+
+
+def test_the_controls_for_arranging_are_named_in_both_languages_and_made_once():
+    screen = (CONSOLE / "flows.js").read_text(encoding="utf-8")
+    for english, turkish in ARRANGING.items():
+        assert WORDS.get(english) == turkish
+        assert screen.count(f'tr("{english}")') == 1, english
+    # A reader's page has none of it, rather than one that is hidden: the one way in is made
+    # only where the caller is an administrator, and the others only once it was pressed.
+    assert re.search(r'ACCESS\.admin \? \w+\([^\n]*tr\("Arrange"\), flowArrange\) : null', screen)
+    assert screen.count("ACCESS.admin") == 1
+    assert screen.count("flowArrange)") == 1
+
+
+def test_the_screen_writes_where_a_flow_is_drawn_and_nothing_else():
+    screen = (CONSOLE / "flows.js").read_text(encoding="utf-8")
+    asked = re.findall(r"(?<![\w$.])api\(([^,]+),", screen)
+    assert set(asked) == {'"GET"', "method"}
+    (sent,) = re.findall(r"api\(method, ([^\n]+)\);", screen)
+    assert sent == 'flowPath(board.look.name, "layout"), body'
+    assert sorted(re.findall(r'flowSend\("(\w+)"', screen)) == ["DELETE", "PUT"]
+    # Taking back what was saved asks first, in the console's own dialog.
+    assert re.search(
+        r"if \(!\(await ask\([^\n]+\)\)\) return[^\n]*;\n[^\n]*flowSend\(\"DELETE\"", screen
+    )
+    assert not re.search(r"(?<![\w$])confirm\(", screen)
+
+
+def test_a_box_is_moved_by_pointer_and_by_keys_without_a_style():
+    screen = (CONSOLE / "flows.js").read_text(encoding="utf-8")
+    for used in ("setPointerCapture", "pointercancel", "ArrowLeft", "ArrowRight", "ArrowUp"):
+        assert used in screen, used
+    style = (CONSOLE / "console.css").read_text(encoding="utf-8").split("/* Flows:", 1)[1]
+    # A finger on a box moves the box; beside the boxes it still moves the page. Chrome takes no
+    # touch-action from an element inside an svg (arrange.mjs drags one with a finger).
+    assert re.search(r'g\.addEventListener\("touchmove", [^\n]+{ passive: false }\)', screen)
+    assert "touch-action" not in style
+    # What is sent is in the server's own measure, which flowmap.js has.
+    assert re.search(r"\* LAYER\b", screen) and re.search(r"\* LANE\b", screen)
+
+
+def test_the_guide_says_how_to_arrange_to_those_who_may():
+    guide = (CONSOLE / "guide.js").read_text(encoding="utf-8")
+    chapter = guide.split('id: "guide-flows"', 1)[1].split('id: "guide-admin"', 1)[0]
+    section = re.search(r'id: "arrange",\n(.+?)\n      },', chapter, flags=re.S)
+    assert section, "no section on arranging"
+    assert 'needs: "admin"' in section[1]
+    for label in (*ARRANGING, "Cancel"):
+        assert f"**{label}**" in section[1], label

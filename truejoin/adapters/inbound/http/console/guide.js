@@ -265,6 +265,23 @@ const GUIDE = [
         ],
       },
       {
+        id: "arrange",
+        title: tr("Arranging the drawing"),
+        needs: "admin",
+        body: [
+          {
+            steps: [
+              tr("Press **Arrange** above the drawing. The dots stand still, and the list and the weeks are out of reach until you are done."),
+              tr("Drag a box to another cell. On the keyboard, reach it with Tab and move it with the arrow keys, a cell at a time. A box goes back where another one stands, and may go one column or one row past the others."),
+              tr("**Save positions** keeps the drawing. **Cancel** puts every box back and saves nothing."),
+            ],
+          },
+          tr("The flow is then drawn so for everybody. Places and stages are arranged apart, each in its own view. Columns left empty before the first box, and rows above it, are not drawn."),
+          tr("**As certified** drops every position saved since the flow was certified, of places and of stages, once you confirm it."),
+          tr("Only the drawing changes: the certification and the numbers stay as they are. When a save is refused, the reason stands above the drawing and the boxes stay where you put them."),
+        ],
+      },
+      {
         id: "weeks",
         title: tr("Going back a week"),
         body: [

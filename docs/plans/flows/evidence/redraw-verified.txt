@@ -1,0 +1,28 @@
+# the planner's check of saved positions, by the routes (feat/a2.3-saved-positions at 1a1efe0), 2026-12-24
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/redraw/verify_build.py
+ok   nobody without `admin` and `read`, and nobody with row rules, draws {"no key": 401, "read only": 403, "admin without read": 403, "everything but admin": 403, "all, with row rules": 403, "read only, DELETE": 403, "all, with row rules, DELETE": 403}
+ok   the two calls refused for row rules are in the trail with 403; a missing permission leaves no event, as on every route [('ruled', 403), ('ruled', 403)]
+ok   nothing was kept for them, and the look is what it was
+ok   two stages swap cells and a place moves: 200, and the answer is the look 200
+ok   the three stand where they were said, the others where they were
+ok   digest, certification, rules, definition in the look: as they were
+ok   /metrics and /history to the letter what they were
+ok   the certified file is what it was, byte for byte
+ok   beside it one file, holding a format, a time and positions and nothing else ['format', 'place_positions', 'positions', 'saved_at']
+ok   one `update` event: the flow, its digest and `3 positions` {"event": "catalog_change", "at": "2026-12-24T13:31:40.518399+00:00", "action": "update", "database": "musteri", "table": "tabLead,tabOpportunity,tabQuotation,tabSales Order,tabSales Invoice,tabPayment Entry,tabSales Order Item,tabSales Invoice Item,tabPayment
+ok   21 bodies refused with 422 {}
+ok   none of them changed the look
+ok   each refusal is one event with its status 21 of 21
+ok   a name said twice in one body: accepted, the last one kept (JSON's own rule; not refused) 200
+ok   a name that is no flow or no name is answered 404 (never 200), the store's own name too {"no-such-flow": [404, 404], "..": [404, 404], "%2e%2e%2f%2e%2e%2fetc": [404, 404], "aaaaaaaaaaaaaaaaaaaaaaaa": [404, 404], "lead-to-payment%00": [404, 404], "mysql-tablead-5ee2cce57c": [404, 404]}
+ok   and no file came to be anywhere
+ok   a link planted beside the flow: the look is as certified and says nothing of what it points to
+ok   saving then: the file it pointed to is untouched 200; beside is a link: False
+ok   8 savings at once on one loop: every one that was answered is kept 8 answered, refused as busy: 0
+ok   DELETE: drawn as certified, the file beside gone; again: the same answer
+ok   each a `flow layout …: as certified` event
+ok   certified again with a goal: the saved positions are the new flow's, and no file is beside the old
+ok   DELETE now leaves them: they are what was certified
+ok   no coordinate and no word of a body is in the audit trail or a log []
+ok   a flow that says no place takes no place position (422), and its look has none 422
+all held

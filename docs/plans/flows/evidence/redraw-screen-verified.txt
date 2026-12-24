@@ -1,0 +1,19 @@
+# the planner's check of arranging in a browser (feat/a2.3-saved-positions at fe8524b), 2026-12-24, nothing else running
+# node docs/plans/flows/spike/redraw/verify_screen.mjs http://127.0.0.1:8841   (serve.py --port 8841, PostgreSQL 16; headless Chrome, 1336 x 960)
+ok   a reader is shown no control for arranging
+ok   and the route refuses the reader's own PUT 403
+ok   an administrator is shown Arrange alone until it is pressed
+ok   two presses of the down arrow move the place two rows, and its name says so offer: column 2, row 1 → offer: column 2, row 3
+ok   nothing is sent before Save positions
+ok   one PUT, saying only the place that moved PUT {"place_positions":{"offer":[240,240]}}
+ok   the route, asked apart: the place is two lanes lower, the others where they were certified 240,0 → 240,240
+ok   the certification and the digest are what they were
+ok   the reader, opening the page again, sees the place lower and the others in their columns 604,279 → 604,681
+ok   dragged onto a taken cell, a box goes back; no two share a cell
+ok   dragged down onto a free cell, it stays there 335,279 → 335,871
+ok   Cancel puts it back and sends nothing
+ok   8 savings at once on the real server: every one answered 200 is kept 200 200 200 200 200 200 200 200
+ok   As certified asks first: nothing is sent yet
+ok   confirmed: one DELETE, and the route gives the certified positions again
+ok   no page error in any of it
+all held

@@ -648,4 +648,10 @@ B = {
     "none was judged": "yargılanan yok",
     "The stages in it": "İçindeki aşamalar",
     "Stage": "Aşama",
+    "Arrange": "Düzenle",
+    "Save positions": "Konumları kaydet",
+    "As certified": "Onaylandığı gibi",
+    "{0}: column {1}, row {2}": "{0}: sütun {1}, satır {2}",
+    "Draw this flow as it was certified?": "Akış onaylandığı gibi çizilsin mi?",
+    "Positions saved since are dropped, for everybody.": "O günden beri kaydedilen konumlar herkes için silinir.",
 }

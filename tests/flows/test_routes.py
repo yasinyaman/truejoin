@@ -149,7 +149,7 @@ def test_without_authentication_it_is_served_in_development_only(tmp_path: Path,
         assert Site(tmp_path, env="development", auth=auth).get(path, key=None).status_code == 200
 
 
-def test_nothing_is_written_over_http(site: Site) -> None:
+def test_the_routes_that_read_take_nothing_else(site: Site) -> None:
     for method in ("post", "put", "patch", "delete"):
         for path in PATHS:
             said = getattr(site.client, method)(path, headers={"X-API-Key": "k-reader"})

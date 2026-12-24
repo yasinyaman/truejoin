@@ -64,7 +64,7 @@ READ_AT = date(2026, 7, 1)
 #: Made-up samples, for this server only.
 KEYS = [
     {"key": "sample-screen-reader", "name": "reader", "permissions": ["read"]},
-    {"key": "sample-screen-admin", "name": "admin", "permissions": ["all"]},
+    {"key": "sample-screen-admin", "name": "admin", "permissions": ["read", "admin"]},
     {
         "key": "sample-screen-ruled", "name": "ruled", "permissions": ["read"],
         "row_filters": {"purchase_order": [{"column": "state", "value": "purchase"}]},
@@ -221,7 +221,7 @@ def main() -> None:
             if done.returncode:
                 sys.exit(f"{name} {number}: {done.stdout[-3000:]}\n{done.stderr[-2000:]}")
             print(f"certified {file.name} on {name}", flush=True)
-    print(f"http://127.0.0.1:{asked.port}/ui  key: sample-screen-reader", flush=True)
+    print(f"http://127.0.0.1:{asked.port}/ui  keys: sample-screen-reader, sample-screen-admin", flush=True)
     os.chdir(folder)
     serve = ["serve", "-c", "config.yaml", "--host", "127.0.0.1", "--port", str(asked.port)]
     os.execve(truejoin[0], [*truejoin, *serve], env)

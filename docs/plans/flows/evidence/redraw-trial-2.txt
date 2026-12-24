@@ -1,0 +1,26 @@
+# second run, 2026-12-24, trial.py with two additions made after the first run (the files named; the saving's time told apart)
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/redraw/trial.py
+
+way R
+   R D1 held: certification, digest, fingerprint, saved_at, sources and shares as they were: True; /metrics to the letter; the look shows the two new positions: True, the others where they were: True
+   R D2 held: the certified file was written again; 4 lines differ, everything outside `layout` is the same: True
+   R D4 held: taken back, the look is as certified
+   R D5 held: certified again with a goal, `stored` and `warehouse` stand where they were saved: True
+   R D3 NOT HELD: 2 certified definitions of the name are kept, the list names it 1 times, the name reads the new definition; files: postgres-mrp-w…-64de9a69d264.yaml, postgres-purch…-4fce05cb6ca5.yaml, postgres-purch…-7865236425fa.yaml
+      (were the file stamped with the time of the saving, the name would read THE OLD, removed definition)
+   R D7 NOT HELD: fifty stages saved and read back: median 174.0 ms of twenty (from 121.0 to 175.8)
+      (told apart, added after the first run: reading the kept flow, which every request does, median 45.7 ms; the writing alone, median 83.9 ms)
+
+way S
+   S D1 held: certification, digest, fingerprint, saved_at, sources and shares as they were: True; /metrics to the letter; the look shows the two new positions: True, the others where they were: True
+   S D2 held: the certified file is what it was, byte for byte
+   S D4 held: taken back, the look is as certified
+   S D6 held: six unusable records: the look gives the certified positions and the flow stays certified (6 of 6); a record with one good and one unknown name gives the good one: True
+   S D5 held: certified again with a goal, `stored` and `warehouse` stand where they were saved: True
+   S D3 held: 1 certified definitions of the name are kept, the list names it 1 times, the name reads the new definition; the saving refused (FlowStoreError); files: postgres-mrp-w…-64de9a69d264.yaml, postgres-purch…-4fce05cb6ca5.yaml
+      (a record left beside a flow that is gone: 1 certified definition of the name, the look reads the new one: True, `stored` where the new one has it: True)
+   S D7 NOT HELD: fifty stages saved and read back: median 76.7 ms of twenty (from 61.6 to 99.9)
+      (told apart, added after the first run: reading the kept flow, which every request does, median 34.3 ms; the writing alone, median 0.5 ms)
+
+way R: NOT ALL HELD
+way S: NOT ALL HELD

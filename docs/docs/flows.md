@@ -584,6 +584,46 @@ says places, and `icons` for one that gives any; `flow show` prints them in the 
 before places had positions they are worked out from the order of the places alone, until
 it is certified again.
 
+### Saving where it is drawn
+
+What a flow looks like can be changed without certifying it again:
+
+```text
+PUT    {api_prefix}/flows/{name}/layout   {"positions": {"approved": [240, 120]}, "place_positions": {"vendor": [0, 240]}}
+DELETE {api_prefix}/flows/{name}/layout   as it was certified
+```
+
+Either part may be left out. What is not said stays where it is, and what was saved before
+stays saved. Both answer 200 with what `GET {api_prefix}/flows/{name}` gives, and it is
+drawn so for everybody.
+
+**It takes nothing from the certification.** The certified file is not written again: its
+digest, who certified it and every figure are what they were. The positions are kept in a file
+beside it, in `settings.flows.storage_path` (`<the flow's file>.layout.json`): **back the two up
+together**. Without that file the flow is drawn as it was certified, and so it is when the file cannot be read;
+of one that holds something unusable the rest is used, and the server's log names the file once.
+
+**A new certification keeps the positions by name**, as it keeps those of the certified file:
+a stage or a place that is still in the flow stands where it was put, unless the definition
+brings a position of its own. They are in the certified file from then on, so `DELETE` goes back
+to them and not to what was before. A position saved in the moment another definition is being
+certified under the name can be lost.
+
+**Who:** the `admin` permission, and beside it all that [reading the flow](#who-may-read) takes:
+`read`, no row rules, and no column the flow reads masked for the caller.
+
+| Refused with | When |
+|---|---|
+| 401, 403 | no key; no `admin` or no `read`; row rules; a masked column the flow reads |
+| 404 | no such flow, or no such database |
+| 409 | the flow's file was changed by hand; the database is not, or no longer, one it fits; it was certified anew in that moment |
+| 422 | nothing is said; a name that is no stage (or no place) of the flow; a place's position on a flow that says no place; not two finite numbers from -100,000 to 100,000; a stage that is said would lie over another, or a place over another, each taking its cell of 240 by 120; any other key; a body over 64 kB |
+| 429, 502 | as a look: the server is busy, or the database did not answer |
+| 500 | the folder cannot be written |
+
+Only what is said is judged: two that already lay over each other are let be, and two that
+change cells are said together. `flow show` prints where things are drawn now.
+
 ### Pictograms
 
 `icons` gives a stage, by its id, or a place, by its name, a pictogram. Nothing is
@@ -634,6 +674,14 @@ The picture is of a made-up world of eleven orders, from the source tree.
 - **A figure held back** (see [small groups](#small-groups)) is `< n`. Its ribbon is the
   thinnest, whatever the number is, and carries no dots and no days.
 - A flow of today's states is drawn with what stands where, and no weeks.
+- **Arrange**, for a caller with `admin`, lets the boxes of the view shown be moved: dragged, or
+  with the arrow keys, a cell at a time. A box does not go where another stands, and goes no
+  further than one column or row past the others. **Save positions** sends those that moved to
+  the [route that keeps them](#saving-where-it-is-drawn), for everybody; **Cancel** sends
+  nothing; **As certified** asks, and takes back every saved position, of stages and of places.
+  Until one of the three the dots stand still, and the list, the weeks and the switch between
+  the views are out of use. A refused save says why and leaves the boxes where they were put.
+  Columns and rows left empty before the first box are not drawn.
 
 Everything on it is what the routes below answer, but the mean of the eight weeks, and an
 amount over every place, which the screen adds up where there is no goal. The first figures are one read, and the
@@ -652,6 +700,8 @@ GET {api_prefix}/flows/{name}                   the definition, its evidence, it
 GET {api_prefix}/flows/{name}/metrics?from=&to= the figures of one window; with &by=place, by place
 GET {api_prefix}/flows/{name}/history?to=&every=&count=&by=place what stood at several moments
 ```
+
+Beside these, [where a flow is drawn](#saving-where-it-is-drawn) can be saved, with `admin`.
 
 `?database=` names the database; with exactly one configured it may be left
 out. `from` is in the window and `to` is not, both on the database's own clock
@@ -801,6 +851,11 @@ Each list, look, read and history leaves one audit event: who, which flow, which
 tables and how many figures; never the SQL, a figure or a value. A read refused
 because of the caller's row rules or masks leaves one too, with status
 403 and the flow and the database asked for, and no column.
+[Saving where a flow is drawn](#saving-where-it-is-drawn), or taking that back, leaves one
+event with the action `update`, which says how many positions and never which or where
+(`flow layout e82ceea4e5d5: 3 positions`, `flow layout e82ceea4e5d5: as certified`); one that was
+refused leaves one with its status, unless the caller has no key or lacks a permission, which
+no route of flows records.
 
 ### Small groups
 
