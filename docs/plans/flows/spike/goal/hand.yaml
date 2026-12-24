@@ -1,0 +1,22 @@
+# The goal's two figures by hand, from the stage figures the worlds' expected.yaml hold by hand.
+# Written before trial.py, 2026-12-24. reached: the goal's inflow in the window. waiting: the
+# amounts standing, at the window's end, in the stages written before the goal.
+tedarik:
+  flow: supply-chain
+  goal: delivered            # before it: requested approved received stored produced
+  windows:
+    june:                    # june_start .. as_of
+      reached: 4             # inflow june delivered
+      waiting: {amount: "3500.00"}   # 400 + 400 + 0 + 1800 + 900
+    may:                     # may_start .. june_start; amounts are held by hand at as_of only
+      reached: 1
+musteri:
+  flow: lead-to-payment
+  goal: paid                 # before it: new open quoted ordered invoiced
+  windows:
+    june:
+      reached: 1             # inflow june paid
+      waiting: {amount: "3200.00", billed: "900.00"}   # 0+400+700+1200+900 ; 0+0+0+0+900
+    may:
+      reached: 2
+      waiting: {billed: "1500.00"}   # at june_start: invoiced 1500

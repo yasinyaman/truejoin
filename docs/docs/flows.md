@@ -107,7 +107,7 @@ nothing is said.
 **Certify** first says what is about to be certified, before anything is kept: the
 six rules the flow is counted by with [where each came from](#where-a-rule-came-from),
 the [places](#places-stages-gathered-together) its stages are gathered into when it
-says any, and which of the rules and places differ from those of the certified flow of
+says any, its [goal](#a-goal-the-stage-it-is-there-to-reach) when it says one, and which of the rules and places differ from those of the certified flow of
 the same name. A
 [preset](#presets) may have changed since `flow check`; the presets are read once
 here, so the rules printed are the ones certified.
@@ -509,6 +509,44 @@ The figures by place were held to a case worked out by hand and to both worlds, 
 stages they have to add up from, on PostgreSQL. The same tests are written for MySQL and
 Oracle.
 
+## A goal: the stage it is there to reach
+
+A definition may name one of its stages as the goal, at its top level:
+
+```yaml
+goal: delivered
+```
+
+Two figures come of it, in the answer [by stage](#read-the-figures):
+
+```json
+"goal": {"stage": "delivered", "reached": {"value": 4}, "waiting": {"amount": {"value": 3500}}}
+```
+
+- **`reached`** is what entered the goal's stage in the window: that stage's `inflow` and no
+  other count. An object that enters it twice counts twice.
+- **`waiting`** is, for each measure, the amount that stands at `to` in the stages **written
+  before the goal**, as one figure.
+
+"Before" is the order the stages are written in, and nothing else. So a stage an object goes
+to after the goal or instead of it, a return, a loss, a cancellation, is written after it:
+written before, what stands there would be waiting. No check sees that.
+
+`waiting` is held back or given by the number of objects behind it as a whole, whatever its
+stages' own amounts are. With the least at five, 3,500 of six orders is given though each
+stage has fewer than five. As everywhere, this is a rule of display and [not a
+protection](#small-groups): the difference between it and the amounts that are given is what
+those held back add up to.
+
+The place view has no `goal`: the goal's place may hold other stages too, before it or after
+it, and what enters the place is then not what reached the goal. Ask by stage for it.
+
+A goal is part of the definition: name one, or another, and the flow has to be certified
+again. A definition that names none has the digest it always had, and its answers are what
+they were. A goal that is no stage of the flow is refused when the definition is read, and
+so is any goal of a flow of today's states: nothing is known to enter a stage there. `flow
+check`, `flow certify` and `flow show` say the goal in one line.
+
 ## Where it is drawn
 
 A definition may say where its stages and places are drawn, under `layout`:
@@ -576,6 +614,11 @@ in it too (`/ui#flows/orders/warehouse`).
 
 The picture is of a made-up world of eleven orders, from the source tree.
 
+- **The figures above** are how many are in the flow, how many entered its first place in the
+  window, the share that came late where the definition has a due date, and the first measure's
+  amount over every place. Where it says a [goal](#a-goal-the-stage-it-is-there-to-reach), the
+  second is what reached the goal and the last is what waits before it, the same by places and
+  by stages. The small lines are the last eight weeks; an amount has no history, and so no line.
 - **The drawing** is by place where the definition says places, with a switch to the stages.
   A box has what stands there now and at the end of each of the last eight weeks; where
   something leaves, a dashed line is the mean of those eight. A ribbon is as thick as the
@@ -593,9 +636,10 @@ The picture is of a made-up world of eleven orders, from the source tree.
 - A flow of today's states is drawn with what stands where, and no weeks.
 
 Everything on it is what the routes below answer, but the mean of the eight weeks, and an
-amount over every place, which the screen adds up. The first figures are one read, and the
+amount over every place, which the screen adds up where there is no goal. The first figures are one read, and the
 eight weeks another that follows; a week picked is one more, and a place with several stages
-one more for its window. Each is a read in the audit trail like any other.
+one more for its window. By place, a flow with a goal is read by stage as well each time, for
+the goal's figures and their eight weeks. Each is a read in the audit trail like any other.
 
 The browser's clock and the database's are taken to agree: in a browser that is hours behind
 the database, what happened in those hours is not in the window.
@@ -620,7 +664,7 @@ the window, and says why it has no more.
   "name": "orders", "from": "2026-06-01T00:00:00", "to": "2026-07-01T00:00:00", "by": "stage", "least": 5,
   "counted": {"value": 212},
   "stock": {"placed": {"value": 31}, "shipped": {"value": null, "below": 5}},
-  "...": "inflow, outflow, transitions with their median days, measures, late"
+  "...": "inflow, outflow, transitions with their median days, measures, late; and goal where one is said"
 }
 ```
 
@@ -679,7 +723,8 @@ stages (or places) are in the definition's order, and a figure about too few is 
 at each moment by itself.
 
 **What has no history:** what left a stage, the moves between stages and their days, the
-amounts, and what was late. Ask `/metrics` for the window meant. A flow that keeps only
+amounts (so what waits before a [goal](#a-goal-the-stage-it-is-there-to-reach) too; what
+reached it is the `inflow` of its stage), and what was late. Ask `/metrics` for the window meant. A flow that keeps only
 today's state has none at all, and answers 409 with the reason.
 
 A history is worked out from the dates and logs as they are now. It is not what
@@ -768,6 +813,8 @@ A figure about fewer objects than `settings.flows.min_group` (5) is given as
 | inflow, outflow, a move | the entries, leavings or moves (one object that came twice is two) |
 | median days | the moves behind it |
 | an amount | the objects standing in the stage that have a part in it |
+| `goal.reached` | the entries into the goal's stage |
+| `goal.waiting` | the objects standing in all the stages before the goal that have a part in it, together |
 | late share | the entries that had a date to be held against |
 | undated | the entries or documents without a date |
 

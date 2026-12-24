@@ -1,0 +1,26 @@
+# the planner's check of the built goal (feat/a2.2b-goal at e5b8cfe), 2026-12-24
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/goal/verify_build.py
+ok   tedarik: the look says the goal
+ok   tedarik: the digest is another with a goal
+ok   tedarik: in 11 windows the route's goal is what the trial worked out from the flow without one, and every other figure is as it was []
+ok   tedarik: the hand figures []
+ok   tedarik: the place view's answer has no goal
+ok   tedarik: the history's eight weeks of the goal's entries are each week's reached ['1', '0', '0', '0', '2', '2', '0', '0']
+ok   tedarik: the approved design's two tiles in its nine windows 9 of 9
+ok   tedarik: goal `stored`, June: reached 4, waiting 800 (400 + 400 + 0, by hand from expected.yaml) {"stage": "stored", "reached": {"value": 4}, "waiting": {"amount": {"value": 800}}}
+ok   tedarik: goal the first stage, June: reached 2, nothing waits {"stage": "requested", "reached": {"value": 2}, "waiting": {"amount": {"value": 0}}}
+ok   tedarik: a flow without a goal answers without the key
+ok   tedarik, least 3: what waits is judged as one figure by the objects behind it []
+ok   musteri: the look says the goal
+ok   musteri: the digest is another with a goal
+ok   musteri: in 11 windows the route's goal is what the trial worked out from the flow without one, and every other figure is as it was []
+ok   musteri: the hand figures []
+ok   musteri: the place view's answer has no goal
+ok   musteri: the history's eight weeks of the goal's entries are each week's reached ['0', '0', '2', '0', '1', '0', '0', '0']
+ok   musteri, least 5: what waits is judged as one figure by the objects behind it []
+ok   given as one figure though a stage before the goal is held back: 14 of 27 cases
+ok   refused: a goal that names no stage 1 validation error for Flow
+ok   refused: a goal that is empty 1 validation error for Flow
+ok   refused: a goal in a flow of today's states 1 validation error for Flow
+ok   two goals, two digests; none, the digest of before
+all held

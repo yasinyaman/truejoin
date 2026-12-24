@@ -12,7 +12,7 @@ import sys
 
 from fastapi.testclient import TestClient
 
-from tests.warp.unit.adapters.inbound.http.test_console_guide import CONSOLE
+from tests.warp.unit.adapters.inbound.http.test_console_guide import CONSOLE, WORDS
 from truejoin.adapters.inbound.http.app import create_app
 from truejoin.application.flows.service import Flows, is_address
 from truejoin.application.settings import RuntimeEnv
@@ -88,3 +88,15 @@ def test_the_dots_ask_whether_to_move():
     style = (CONSOLE / "console.css").read_text(encoding="utf-8").split("/* Flows:", 1)[1]
     assert "requestAnimationFrame" not in screen
     assert "transition" not in style and "animation" not in style
+
+
+def test_the_goals_two_tiles_are_read_from_the_stages_and_have_their_turkish():
+    screen = (CONSOLE / "flows.js").read_text(encoding="utf-8")
+    # A place may hold the goal and what comes before it: its own figures are not the goal's.
+    assert 'flowRead("stage", flowWindow())?.goal' in screen
+    for title in ("Reached {0}", "Before {0}: {1}"):
+        assert sorted(re.findall(r"{\d}", WORDS[title])) == re.findall(r"{\d}", title)
+    # And a flow with none has the tiles it had.
+    for title in ("Reached", "Before", "New in", "In the whole flow:"):
+        assert screen.count(f"tr`{title} ${{") == 1, title
+    assert "`goal`" in (CONSOLE / "guide.js").read_text(encoding="utf-8")
