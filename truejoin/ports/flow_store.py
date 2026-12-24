@@ -3,6 +3,9 @@
 Only certified flows are kept: the store is what was approved, not what was
 tried. A flow comes with the fingerprint of the database it was certified on,
 which is how another database is recognised as the same.
+
+Where its stages and places are drawn is display. What a person saves of that later is kept
+beside the certified flow and never in it, and every flow read here comes with it laid over.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from typing import Protocol
 
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.layout import Position
 from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import sources_of
 from truejoin.domain.flows.rules import DEFAULTS
@@ -63,7 +67,8 @@ class FlowStore(Protocol):
         """Keep a certified flow; one of the same definition is replaced.
 
         Where its stages and places are drawn is no part of the definition: a flow whose
-        positions changed and nothing else replaces the one kept.
+        positions changed and nothing else replaces the one kept. What :meth:`redraw` saved
+        of the definition is forgotten: what is certified now says where everything stands.
 
         Raises:
             FlowStoreError: For a draft, when it cannot be written, or when its place is
@@ -77,7 +82,8 @@ class FlowStore(Protocol):
         Nor is anything a flow that the store did not name. A stage or place whose kept
         position is none (not a finite number) comes back without one, and one whose
         word of where its rules came from, or of what it passed by, is not that comes back
-        without it.
+        without it. Of the positions saved since, those that can be used are laid over the
+        certified ones, and the rest is left out: it takes nothing else down.
         """
         ...
 
@@ -97,7 +103,35 @@ class FlowStore(Protocol):
         ...
 
     def remove(self, name: str) -> bool:
-        """Forget a flow; False when there was none.
+        """Forget a flow, and what was saved of where it is drawn; False when there was none.
+
+        Raises:
+            FlowStoreError: When it is there and cannot be removed.
+        """
+        ...
+
+    def redraw(
+        self,
+        name: str,
+        positions: Mapping[str, Position],
+        place_positions: Mapping[str, Position],
+        now: datetime,
+    ) -> StoredFlow:
+        """Save where stages and places of a kept flow are drawn, over what was saved before.
+
+        ``name`` is the store's own. What was certified is not written again. A flow another
+        process certifies under the name meanwhile, and so removes this one, is not brought
+        back. What is saved while that process is between reading where things stood and
+        removing this one is lost with it.
+
+        Raises:
+            FlowStoreError: When there is no such flow, when it was changed by hand, when a
+                position is one it would not lay over, or when it cannot be written.
+        """
+        ...
+
+    def as_certified(self, name: str) -> bool:
+        """Forget what was saved of where a flow is drawn; False when there was nothing.
 
         Raises:
             FlowStoreError: When it is there and cannot be removed.
