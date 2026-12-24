@@ -20,6 +20,7 @@ from truejoin.adapters.outbound.sqlglot_flow import (
     CheckedFlow,
     FlowWriter,
     all_of,
+    as_written,
     column_of,
     given_in,
     holding,
@@ -157,7 +158,7 @@ class _CheckWriter(FlowWriter):
         if not today:
             shifted = exp.select(
                 _how_many(self._condition(_OTHER_DAY[flow.dialect])), exp.Count(this=exp.Star())
-            ).from_("visits")
+            ).from_(as_written("visits"))
             yield (
                 ("clock_shift", None),
                 self._query(visits, shifted, ["shifted", "entries"], [], ["minutes"]),
