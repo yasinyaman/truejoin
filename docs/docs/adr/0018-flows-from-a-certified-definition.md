@@ -140,8 +140,10 @@ worked out by hand (`tests/flows/fixtures/`):
   worked out by hand beforehand all came out
   (`docs/plans/flows/spike/decisions/`).
 - The compiler built from those trials gives the same figures on DuckDB, on
-  PostgreSQL 16 and on MySQL. Its SQL Server and Oracle text has been read
-  back by a parser and has never run on either engine.
+  PostgreSQL 16 and on MySQL. Its SQL Server and Oracle text had been read
+  back by a parser and had run on neither engine when this was decided. Since
+  then the integration tests ask Oracle small cases worked out by hand; SQL
+  Server's has still not run ([what each engine is asked](../flows.md)).
 
 Not tried: embedding in a real Superset, carrying a person's identity from
 Superset without a table of keys, the load of repeated aggregates on a

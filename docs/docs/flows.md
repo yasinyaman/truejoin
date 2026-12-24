@@ -14,13 +14,23 @@ design and its reasons are in
 [ADR 18](adr/0018-flows-from-a-certified-definition.md).
 
 !!! note "What is not there yet"
-    A definition is written by hand, and certifying is done by command: the
-    [screen](#on-the-console) reads and changes nothing. The figures were held to two worlds worked
-    out by hand, on PostgreSQL and MySQL; the SQL for SQL Server and Oracle is
-    written and has not run on them. The [settings](#set-how-it-is-counted) ran
-    on PostgreSQL only. What one read costs a source database has
+    A definition is written by hand, and certifying is done by command. The one
+    thing the [screen](#on-the-console) can change is where a flow is drawn, for
+    an administrator. What load a read puts on a source database has
     not been measured: it is some ten aggregates over whole tables
     ([in one statement or in as many](#how-the-database-is-asked)).
+
+    The figures are held to two made-up worlds worked out by hand, and to no
+    firm's own data. What the tests in the repository ask of each engine is not the same:
+
+    | Engine | What is asked of it |
+    |---|---|
+    | PostgreSQL | one of the two worlds: the figures, the checks, the service. Each of the [settings](#set-how-it-is-counted), by hand |
+    | MySQL | the other world: the figures, the checks, the service. The settings only in that two ways of asking agree |
+    | Oracle | small cases by hand: what stands in each place, what entered and left, the moves and their days, and a history. No amount, no late share, not the checks and not the service |
+    | SQL Server | nothing: its SQL is written, and the tests run it only translated, on DuckDB |
+
+    The first three are asked in CI, on every pull request.
 
 ## Check and certify
 
@@ -502,12 +512,12 @@ another, and the flow has to be certified again. A definition that names none ha
 digest it always had, and stays certified. The checks are of stages. `flow check` and
 `flow certify` print the places, and that they are not those of the certified flow of
 the name where so; `flow show` prints them above the file. The steps that read a flow by
-place (`stage_entries`, `in_place`, `place_turns`) are among the names no table of a
+place (`tj_stage_entries`, `tj_in_place`, `tj_place_turns`) are among the names no table of a
 flow may have.
 
-The figures by place were held to a case worked out by hand and to both worlds, whose
-stages they have to add up from, on PostgreSQL. The same tests are written for MySQL and
-Oracle.
+The figures by place are held to a case worked out by hand, on PostgreSQL, MySQL and
+Oracle, and to the two worlds, whose stages they have to add up from, one on PostgreSQL and
+one on MySQL.
 
 ## A goal: the stage it is there to reach
 
@@ -648,7 +658,8 @@ to change it, write another; leaving it out does not take it off.
 
 **Flows** in the console's menu draws the certified flows, for whoever [may read](#who-may-read)
 them. A flow's address is its name (`/ui#flows/orders`), and a place or a stage of it can be
-in it too (`/ui#flows/orders/warehouse`).
+in it too (`/ui#flows/orders/warehouse`). Where two databases have a flow of one name, the
+database stands before it (`/ui#flows/erp:orders`).
 
 ![A supply flow by its places on the Flows screen: four figures above, the places with what stands in each and the ribbons between them, a table of places by the last eight weeks, and the picked place with its stages](assets/flow-screen.png)
 
@@ -658,10 +669,11 @@ The picture is of a made-up world of eleven orders, from the source tree.
   window, the share that came late where the definition has a due date, and the first measure's
   amount over every place. Where it says a [goal](#a-goal-the-stage-it-is-there-to-reach), the
   second is what reached the goal and the last is what waits before it, the same by places and
-  by stages. The small lines are the eight weeks of the table below, or its days or months; an amount has no history, and so no line.
+  by stages. The small lines are the eight weeks of the table below, or its days or months; a
+  late share and an amount have no history, and so no line.
 - **The drawing** is by place where the definition says places, with a switch to the stages.
   A box has what stands there at the end of the window and at the end of each of those eight; where
-  something leaves, a dashed line is the mean of those eight. A ribbon is as thick as the
+  something leaves, a dashed line is the mean of those eight, unless one of them is held back. A ribbon is as thick as the
   objects that moved in the window, with their number and the median days beside it, and each
   object is a dot. Where that would be more dots than can be told apart, or more than 1,000 in
   all, a dot stands for several, and the line under the drawing says how many. A dot's speed
@@ -720,7 +732,7 @@ the window, and says why it has no more.
 
 ```json
 {
-  "name": "orders", "from": "2026-06-01T00:00:00", "to": "2026-07-01T00:00:00", "by": "stage", "least": 5,
+  "database": "erp", "name": "orders", "digest": "3f9a…", "from": "2026-06-01T00:00:00", "to": "2026-07-01T00:00:00", "by": "stage", "least": 5,
   "counted": {"value": 212},
   "stock": {"placed": {"value": 31}, "shipped": {"value": null, "below": 5}},
   "...": "inflow, outflow, transitions with their median days, measures, late; and goal where one is said"
@@ -786,7 +798,8 @@ and `to`.
 }
 ```
 
-`moments` has the oldest first. Each is what `/metrics` gives of the window from its `from`
+`every` is in the unit that was asked for, which the answer does not repeat. `moments` has
+the oldest first. Each is what `/metrics` gives of the window from its `from`
 to its `to`, in the same shapes: `counted` and `stock` at `to`, `inflow` in the window. The
 stages (or places) are in the definition's order, and a figure about too few is held back
 at each moment by itself.
