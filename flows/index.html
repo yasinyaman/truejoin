@@ -685,6 +685,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#what-stood-before" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What stood before
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-database-is-asked" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the database is asked
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#who-may-read" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1536,6 +1558,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#what-stood-before" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What stood before
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-database-is-asked" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the database is asked
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#who-may-read" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1598,7 +1642,8 @@ certifying is done by command. The figures were held to two worlds worked
 out by hand, on PostgreSQL and MySQL; the SQL for SQL Server and Oracle is
 written and has not run on them. The <a href="#set-how-it-is-counted">settings</a> ran
 on PostgreSQL only. What one read costs a source database has
-not been measured: it is some ten aggregates over whole tables.</p>
+not been measured: it is some ten aggregates over whole tables
+(<a href="#how-the-database-is-asked">in one statement or in as many</a>).</p>
 </div>
 <h2 id="check-and-certify">Check and certify<a class="headerlink" href="#check-and-certify" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>truejoin<span class="w"> </span>flow<span class="w"> </span>check<span class="w">   </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>orders.yaml<span class="w">                   </span><span class="c1"># asks the database; changes nothing</span>
@@ -1625,7 +1670,8 @@ truejoin<span class="w"> </span>flow<span class="w"> </span>presets<span class="
 </code></pre></div>
 <p>A <code>table</code>, wherever a definition names one, may not have the name of a step in the
 statements Truejoin writes. Those names are Truejoin's own and all begin with <code>tj_</code>:
-<code>tj_visits</code>, <code>tj_entries</code>, <code>tj_documents</code> and some others. The step would be read in
+<code>tj_visits</code>, <code>tj_entries</code>, <code>tj_documents</code>, <code>tj_moments</code> and some others, each also with a number after
+it (<code>tj_documents_2</code>, a second measure's). The step would be read in
 the table's place, so the flow is refused, and the refusal names the table. How the
 name is capitalised is no matter. The data has to be in a <strong>table</strong> of another name: a
 view will not do, because a flow reads only what the database lists as a table. Any
@@ -2123,6 +2169,7 @@ Oracle.</p>
 <div class="highlight"><pre><span></span><code>GET {api_prefix}/flows                          the certified flows that fit the database
 GET {api_prefix}/flows/{name}                   the definition, its evidence, its places, its rules and their sources
 GET {api_prefix}/flows/{name}/metrics?from=&amp;to= the figures of one window; with &amp;by=place, by place
+GET {api_prefix}/flows/{name}/history?to=&amp;every=&amp;count=&amp;by=place what stood at several moments
 </code></pre></div>
 <p><code>?database=</code> names the database; with exactly one configured it may be left
 out. <code>from</code> is in the window and <code>to</code> is not, both on the database's own clock
@@ -2147,8 +2194,102 @@ as well, and is said to be one the flow is not for.</p>
 or of one flow, which read the database's catalog only; one more of either
 waits five seconds for its turn and is then told 429. A database that does not
 answer is given up and answers 502 with the kind of the error: thirty seconds
-each for connecting, for its catalog, for one figure and for letting go. What a
-question that was given up goes on costing the database has not been measured.</p>
+each for connecting, for its catalog, for one statement of figures and for letting go.
+What a question that was given up goes on costing the database has not been measured.</p>
+<h3 id="what-stood-before">What stood before<a class="headerlink" href="#what-stood-before" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>GET {api_prefix}/flows/{name}/history?to=2026-07-01T00:00:00&amp;every=7&amp;count=8&amp;by=stage
+</code></pre></div>
+<p>How many counted, and stood in each stage, at the end of each of the last eight weeks,
+and how many entered each stage in each of those weeks.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Is</th>
+<th>Left out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>to</code></td>
+<td>the last moment, on the database's own clock and without an offset</td>
+<td>now, <strong>by the server's clock</strong>: say it where the database keeps another</td>
+</tr>
+<tr>
+<td><code>every</code></td>
+<td>the whole days between two moments, 1 to 92</td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td>how many moments, 1 to 53</td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td><code>stage</code>, or <code>place</code></td>
+<td><code>stage</code></td>
+</tr>
+</tbody>
+</table>
+<p>Anything else answers 422.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"database"</span><span class="p">:</span><span class="w"> </span><span class="s2">"erp"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3f9a…"</span><span class="p">,</span><span class="w"> </span><span class="nt">"by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stage"</span><span class="p">,</span><span class="w"> </span><span class="nt">"every"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="nt">"least"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"moments"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"from"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-05-06T00:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-05-13T00:00:00"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"counted"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">164</span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"stock"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"placed"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">28</span><span class="p">},</span><span class="w"> </span><span class="nt">"shipped"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"below"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">}},</span>
+<span class="w">      </span><span class="nt">"inflow"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"placed"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">},</span><span class="w"> </span><span class="nt">"shipped"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">}}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="s2">"... seven more, the last up to 1 July"</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>moments</code> has the oldest first. Each is what <code>/metrics</code> gives of the window from its <code>from</code>
+to its <code>to</code>, in the same shapes: <code>counted</code> and <code>stock</code> at <code>to</code>, <code>inflow</code> in the window. The
+stages (or places) are in the definition's order, and a figure about too few is held back
+at each moment by itself.</p>
+<p><strong>What has no history:</strong> what left a stage, the moves between stages and their days, the
+amounts, and what was late. Ask <code>/metrics</code> for the window meant. A flow that keeps only
+today's state has none at all, and answers 409 with the reason.</p>
+<p>A history is worked out from the dates and logs as they are now. It is not what
+<code>/metrics</code> answered at the time: a record corrected or cancelled since is read as it is
+today.</p>
+<h3 id="how-the-database-is-asked">How the database is asked<a class="headerlink" href="#how-the-database-is-asked" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>The database</th>
+<th>A read is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL</td>
+<td><strong>one statement</strong>, which gives every figure</td>
+</tr>
+<tr>
+<td>MySQL, SQL Server, Oracle</td>
+<td>a statement for each figure, one after another: seven for a flow with one measure of its own object, and more with each further measure and each stage that has a due date</td>
+</tr>
+</tbody>
+</table>
+<p>The figures are the same. They are read in steps they have in common, and PostgreSQL
+works a step out once however many figures of a statement read it. Asked for one by one,
+each figure works them out again. The other engines treat such steps in ways of their own
+and have not been measured, so they are asked as before. There is no setting for it.</p>
+<p>When the one statement fails or is not done in thirty seconds, the figures are asked for
+one by one, once, and the answer is what those give, an error too. Such a read takes
+longer, by as much as the one statement was waited for. The server's log says that it
+happened, with the database's name and the kind of the error, and holds no SQL and no value.
+The answer and the audit event say nothing of the way a read went, and it is one read of
+the two that may run at once.</p>
+<p>A <strong>history</strong> is one statement on every engine, whatever the number of moments. There is
+no other way to ask for it, so one that fails or is not done in thirty seconds answers
+502. It takes one of the same two places. Only PostgreSQL was timed, on a made-up case and
+for eight weeks: some two seconds at 50,000 records and eight to nine at 200,000. On MySQL, SQL Server and Oracle, and for more moments,
+what it takes has not been measured.</p>
 <h3 id="who-may-read">Who may read<a class="headerlink" href="#who-may-read" title="Permanent link">&para;</a></h3>
 <p>A key or user with the <code>read</code> permission, and then by what is withheld from
 them. The figures are sums over every row, which a row rule or a mask cannot be
@@ -2195,7 +2336,7 @@ said.</p>
 only, and what is masked for a caller with no role is masked for everybody. A flow over a table this server does not serve
 (<code>settings.excluded_tables</code>, <code>included_tables</code>) is not certified and not
 served. <code>flows</code> is a reserved database name.</p>
-<p>Each list, look and read leaves one audit event: who, which flow, which
+<p>Each list, look, read and history leaves one audit event: who, which flow, which
 tables and how many figures; never the SQL, a figure or a value. A read refused
 because of the caller's row rules or masks leaves one too, with status
 403 and the flow and the database asked for, and no column.</p>
