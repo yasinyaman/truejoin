@@ -27,7 +27,7 @@ design and its reasons are in
     |---|---|
     | PostgreSQL | one of the two worlds: the figures, the checks, the service. Each of the [settings](#set-how-it-is-counted), by hand |
     | MySQL | the other world: the figures, the checks, the service. The settings only in that two ways of asking agree |
-    | Oracle | small cases by hand: what stands in each place, the moves and their days, and a history. Not the checks and not the service |
+    | Oracle | small cases by hand: what stands in each place, what entered and left, the moves and their days, and a history. No amount, no late share, not the checks and not the service |
     | SQL Server | nothing: its SQL is written, and the tests run it only translated, on DuckDB |
 
     The first three are asked in CI, on every pull request.
