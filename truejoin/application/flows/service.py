@@ -7,6 +7,9 @@ statement where the compiler says the flow's engine is asked so, and otherwise, 
 one failed, in one aggregate for each. A history, what stood at several moments, is one
 statement on every engine. Nothing is loaded into the analytics store, and nothing here holds it.
 
+Where a flow is drawn may be saved, by whoever its caller lets: beside what was certified and
+never in it, through the same door as a look (:meth:`Flows.redraw`).
+
 Who may ask is not decided here: the figures are of every row, so whoever serves them
 refuses a caller row rules apply to, and says of each flow, by the columns it reads, whether
 the caller may have it (``may_read``; ``http/routes/flows.py``).
@@ -43,6 +46,7 @@ from truejoin.application.flows.patience import in_time
 from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusable_here
 from truejoin.application.flows.statements import STATEMENTS_KEPT, Statements
 from truejoin.application.settings import DatabaseConfig, Settings
+from truejoin.domain.dashboards.fingerprint import Match
 from truejoin.domain.flows.checks import SHARES, CheckReport, CheckResult, Shares, blocking
 from truejoin.domain.flows.figures import (
     FlowFigures,
@@ -55,7 +59,17 @@ from truejoin.domain.flows.figures import (
     in_order,
 )
 from truejoin.domain.flows.flow import Flow, FlowError, Layout, View
-from truejoin.domain.flows.layout import Move, Position, laid_out, placed
+from truejoin.domain.flows.layout import (
+    FARTHEST,
+    LANE,
+    LAYER,
+    Move,
+    Position,
+    laid_out,
+    overlap,
+    placed,
+    within_reach,
+)
 from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import Presets, is_preset_name, no_name, sources_of
 from truejoin.domain.flows.rules import DEFAULTS, quoted
@@ -146,6 +160,18 @@ class FlowWindowError(FlowRefusedError):
 
 class FlowPastlessError(FlowRefusedError):
     """A history asked of a flow that has none: it is read from today's states."""
+
+
+class FlowDrawingError(FlowRefusedError):
+    """Positions the flow cannot be drawn by."""
+
+
+class FlowReplacedError(FlowRefusedError):
+    """The flow was certified anew while where it is drawn was being changed."""
+
+
+class FlowUnsavedError(FlowRefusedError):
+    """The store could not change where the flow is drawn. Its own words, with no path."""
 
 
 class FlowBusyError(FlowRefusedError):
@@ -619,7 +645,83 @@ class Flows:
         config = self._for(stored.flow, database)
         async with self._turn(self.looks), self._opened(config) as gateway:
             found = await self._fit(stored, config, gateway)
-        return replace(found, stored=replace(stored, flow=_placed(stored.flow, None, [])))
+        return _shown(stored, found.match)
+
+    async def redraw(
+        self,
+        name: str,
+        database: str,
+        positions: Mapping[str, Position],
+        place_positions: Mapping[str, Position],
+        may_read: MayRead | None = None,
+    ) -> Reusable:
+        """Save where stages and places of the certified flow called ``name`` are drawn; what
+        :meth:`look` then gives.
+
+        Those not said stay where they are, which is judged as a look shows it: a position
+        that is said may lie over none, and what lay over another before is let be.
+        The certification, the digest and every figure are what they were.
+
+        Raises:
+            FlowRefusedError: As :meth:`look`; or a position is none the flow can be drawn
+                by, or it cannot be saved.
+        """
+
+        def save(stored: StoredFlow) -> StoredFlow:
+            return self.store.redraw(stored.name, positions, place_positions, datetime.now(UTC))
+
+        return await self._drawn_anew(
+            name,
+            database,
+            may_read,
+            lambda flow: _refuse_undrawable(flow, positions, place_positions),
+            save,
+        )
+
+    async def drawn_as_certified(
+        self, name: str, database: str, may_read: MayRead | None = None
+    ) -> Reusable:
+        """Forget what was saved of where the certified flow called ``name`` is drawn; what
+        :meth:`look` then gives. The same when nothing was saved.
+
+        Raises:
+            FlowRefusedError: As :meth:`look`; or it cannot be removed.
+        """
+
+        def forget(stored: StoredFlow) -> StoredFlow:
+            self.store.as_certified(stored.name)
+            return self.store.get(stored.name)
+
+        return await self._drawn_anew(name, database, may_read, lambda flow: None, forget)
+
+    async def _drawn_anew(
+        self,
+        name: str,
+        database: str,
+        may_read: MayRead | None,
+        judge: Callable[[Flow], None],
+        change: Callable[[StoredFlow], StoredFlow],
+    ) -> Reusable:
+        """The one door to where a flow is drawn: a look's own, then ``judge``, then ``change``."""
+        stored = await self._kept_for(name, may_read)
+        config = self._for(stored.flow, database)
+        judge(_placed(stored.flow, None, []))
+        async with self._turn(self.looks):
+            async with self._opened(config) as gateway:
+                match = (await self._fit(stored, config, gateway)).match
+            # The source is let go by now: nothing it does can fail what was saved.
+            try:
+                drawn = await asyncio.to_thread(change, stored)
+            except FlowStoreError as error:
+                now = await asyncio.to_thread(self.kept_as, name)
+                if now.name != stored.name:
+                    raise FlowReplacedError(
+                        f"The flow '{name}' was certified anew meanwhile: look at it again"
+                    ) from None
+                raise FlowUnsavedError(
+                    f"Where the flow '{name}' is drawn could not be changed: {error}"
+                ) from None
+        return _shown(drawn, match)
 
     async def _fit(
         self, stored: StoredFlow, config: DatabaseConfig, gateway: DatabaseGateway
@@ -975,6 +1077,47 @@ def _finite(flow: Flow) -> None:
     for name, position in flow.layout.place_positions.items():
         if not all(math.isfinite(number) for number in position):
             raise FlowRefusedError(f"layout.place_positions.{name}: not a position")
+
+
+def _refuse_undrawable(
+    flow: Flow, positions: Mapping[str, Position], place_positions: Mapping[str, Position]
+) -> None:
+    """Refuse positions that ``flow``, with a position for all it has, cannot be drawn by."""
+    if not positions and not place_positions:
+        raise FlowDrawingError("Nothing is said of where the flow is drawn")
+    if place_positions and not flow.says_places:
+        raise FlowDrawingError("The flow says no place, so it has none to be drawn")
+    layout = flow.layout
+    _refuse_over("stage", positions, layout.positions)
+    _refuse_over("place", place_positions, layout.place_positions)
+
+
+def _refuse_over(
+    kind: str, said: Mapping[str, Position], there_are: Mapping[str, Position]
+) -> None:
+    if len(said) > len(there_are):
+        raise FlowDrawingError(f"There are more {kind}s said than the flow has")
+    for name, position in said.items():
+        if name not in there_are:
+            raise FlowDrawingError(f"{quoted(name)} is no {kind} of the flow")
+        if not within_reach(position):
+            raise FlowDrawingError(
+                f"The position of {quoted(name)} is not two finite numbers from "
+                f"-{FARTHEST:.0f} to {FARTHEST:.0f}"
+            )
+    drawn = {**there_are, **said}
+    for name in said:
+        for other, at in drawn.items():
+            if other != name and overlap(drawn[name], at):
+                raise FlowDrawingError(
+                    f"{quoted(name)} would lie over {quoted(other)}: a {kind} takes a cell "
+                    f"{LAYER:.0f} wide and {LANE:.0f} high"
+                )
+
+
+def _shown(stored: StoredFlow, match: Match) -> Reusable:
+    """What a look gives of ``stored``: a stage or a place without a position is given one."""
+    return Reusable(replace(stored, flow=_placed(stored.flow, None, [])), match)
 
 
 def _placed(flow: Flow, before: Flow | None, moves: list[Move]) -> Flow:

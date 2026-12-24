@@ -1,7 +1,9 @@
 """``/flows``: the certified flows, and the figures of one for one window or for several moments.
 
-These routes read; nothing is written over HTTP. A flow is certified by command
-(``truejoin flow certify``), and only what was certified is served.
+A flow is certified by command (``truejoin flow certify``), and only what was certified is
+served. The one thing written over HTTP is where a flow is drawn (``PUT`` and ``DELETE
+/{name}/layout``), which is display and no part of what was certified. It takes ``admin``
+beside all that reading the flow takes, and whatever becomes of it is one event in the trail.
 
 The figures are sums over every row of the tables a flow reads, which no row rule and no
 mask can be put into. So every route needs ``read``, and refuses a caller row rules apply
@@ -22,6 +24,7 @@ from decimal import Decimal
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, ValidationError
 
 from truejoin.adapters.inbound.http.auth import AuthManager, Permission, caller_of
 from truejoin.adapters.inbound.http.olap import scope_for
@@ -34,12 +37,15 @@ from truejoin.application.flows.service import (
     DatabaseUnsaidError,
     FlowAlteredError,
     FlowBusyError,
+    FlowDrawingError,
     FlowMisfitError,
     FlowPastlessError,
     FlowRefusedError,
+    FlowReplacedError,
     Flows,
     FlowSourceError,
     FlowUnknownError,
+    FlowUnsavedError,
     FlowWindowError,
     FlowWithheldError,
     MayRead,
@@ -47,9 +53,10 @@ from truejoin.application.flows.service import (
 )
 from truejoin.domain.flows.figures import FlowFigures, Given, GoalGiven
 from truejoin.domain.flows.flow import Flow, View
+from truejoin.domain.flows.rules import shown_key
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.access import AccessScope
-from truejoin.domain.governance.audit import AuditEvent
+from truejoin.domain.governance.audit import AuditAction, AuditEvent
 from truejoin.domain.governance.masking import CatalogMasking
 from truejoin.domain.governance.row_policy import PolicyError
 from truejoin.ports.flow_store import StoredFlow
@@ -63,10 +70,32 @@ _STATUS: dict[type[FlowRefusedError], int] = {
     FlowAlteredError: 409,
     FlowMisfitError: 409,
     FlowPastlessError: 409,
+    FlowReplacedError: 409,
     FlowWindowError: 422,
+    FlowDrawingError: 422,
     FlowBusyError: 429,
+    FlowUnsavedError: 500,
     FlowSourceError: 502,
 }
+
+#: The most a body that says where a flow is drawn may be, and the most names in each part of
+#: it. Which of them the flow has is the service's to say.
+MOST_BYTES = 64 * 1024
+MOST_NAMES = 1000
+
+_Positions = Annotated[
+    dict[str, tuple[FiniteFloat, FiniteFloat]], Field(default_factory=dict, max_length=MOST_NAMES)
+]
+
+
+class Drawing(BaseModel):
+    """Where stages, by their ids, and places, by their names, are to be drawn: ``[x, y]``."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    positions: _Positions
+    place_positions: _Positions
+
 
 Database = Annotated[
     str | None,
@@ -201,14 +230,37 @@ class _Asked:
     may_read: MayRead | None
 
 
+async def _drawing(http: Request) -> Drawing:
+    """The body of ``http``, read here and not by the framework: for nobody who may not
+    draw, no further than it may be long, and a number JSON has no word for (``NaN``, which
+    readers take) is refused like any other body and not a failure of the answer.
+
+    Raises:
+        HTTPException: 422, with the place and nothing of the body but its names.
+    """
+    raw = bytearray()
+    async for part in http.stream():
+        raw += part
+        if len(raw) > MOST_BYTES:
+            raise HTTPException(status_code=422, detail=f"The body is over {MOST_BYTES} bytes")
+    try:
+        return Drawing.model_validate_json(bytes(raw))
+    except ValidationError as error:
+        first = error.errors(include_url=False, include_context=False, include_input=False)[0]
+        place = shown_key(".".join(map(str, first["loc"][:3]))) if first["loc"] else ""
+        said = f"{place}: {first['msg']}" if place else first["msg"]
+        raise HTTPException(status_code=422, detail=f"The body is no drawing: {said}") from None
+
+
 def create_flows_router(
     container: Container,
     auth_manager: AuthManager | None,
     app_env: str,
     maskings: Mapping[str, CatalogMasking],
 ) -> APIRouter:
-    """List, look at and read the certified flows; every route needs ``read`` and a
-    caller without row rules, and gives no flow that reads what is masked for them.
+    """List, look at and read the certified flows, and say where one is drawn; every route
+    needs ``read`` and a caller without row rules, and gives no flow that reads what is
+    masked for them. The last needs ``admin`` too.
 
     ``maskings`` is the server's own, by database: it changes in place when a catalog is
     approved or a database comes or goes, so it is asked at each request and never copied.
@@ -218,9 +270,10 @@ def create_flows_router(
     def event(http: Request, database: str, **about: Any) -> None:
         """One event of the trail, as the caller's."""
         caller = caller_of(http)
+        action: AuditAction = "read" if http.method == "GET" else "update"
         container.audit.record(
             AuditEvent(
-                action="read",
+                action=action,
                 database=database,
                 actor=caller.name if caller else None,
                 tenant=caller.tenant if caller else None,
@@ -230,8 +283,8 @@ def create_flows_router(
             )
         )
 
-    def record_refused(http: Request) -> None:
-        """What a caller something is withheld from asked for. Their words only where they
+    def record_refused(http: Request, status: int = 403) -> None:
+        """What a caller something is withheld from, or who could not draw, asked for. Their words only where they
         are a name: a database there is, and what a flow may be called."""
         named = http.query_params.get("database")
         try:
@@ -239,7 +292,7 @@ def create_flows_router(
         except (DatabaseNotConfiguredError, DatabaseUnsaidError, HTTPException):
             database = ""
         asked = http.path_params.get("name", "")
-        event(http, database, table="", status=403, flow=asked if is_address(asked) else "")
+        event(http, database, table="", status=status, flow=asked if is_address(asked) else "")
 
     def scope_of(http: Request) -> AccessScope:
         return scope_for(caller_of(http), container.settings.settings.masking, maskings)
@@ -307,6 +360,44 @@ def create_flows_router(
                 else None,
             ) from None
 
+    @asynccontextmanager
+    async def drawing(http: Request, database: str | None) -> AsyncIterator[_Asked]:
+        """As :func:`asked`, for what writes: every refusal is in the trail, with its status."""
+        try:
+            async with asked(http, database) as about:
+                yield about
+        except HTTPException as refused:
+            if refused.status_code != 403:  # that one is there already
+                record_refused(http, refused.status_code)
+            raise
+
+    def looked_at(database: str, found: Reusable) -> dict[str, Any]:
+        """The answer of a look."""
+        flow = found.stored.flow
+        return {
+            "database": database,
+            **_about(found),
+            "tables": list(flow.tables),
+            **_drawn(flow),
+            "places": [
+                {"name": place, "stages": list(stages)} for place, stages in flow.places.items()
+            ],
+            "counted_by": _counted_by(found.stored),
+            "definition": _definition(flow),
+        }
+
+    def drawn(http: Request, database: str, found: Reusable, how: str) -> dict[str, Any]:
+        """One event for a change of where a flow is drawn, by name and count, and the answer."""
+        flow = found.stored.flow
+        event(
+            http,
+            database,
+            table=",".join(flow.tables),
+            change=f"flow layout {flow.digest}: {how}",
+            flow=flow.name,
+        )
+        return looked_at(database, found)
+
     def record(http: Request, database: str, read: list[StoredFlow], figures: int) -> None:
         """One event for a read: names, and how many figures were given or held back."""
         tables = dict.fromkeys(table for stored in read for table in stored.flow.tables)
@@ -340,18 +431,50 @@ def create_flows_router(
         async with asked(http, database) as about:
             found = await flows().look(name, about.name, about.may_read)
         record(http, about.name, [found.stored], 0)
-        flow = found.stored.flow
-        return {
-            "database": about.name,
-            **_about(found),
-            "tables": list(flow.tables),
-            **_drawn(flow),
-            "places": [
-                {"name": place, "stages": list(stages)} for place, stages in flow.places.items()
-            ],
-            "counted_by": _counted_by(found.stored),
-            "definition": _definition(flow),
-        }
+        return looked_at(about.name, found)
+
+    draws = [Depends(auth_manager.require(Permission.ADMIN))] if enabled and auth_manager else []
+
+    @router.put(
+        "/{name}/layout",
+        dependencies=draws,
+        summary="Save where a certified flow is drawn",
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {"application/json": {"schema": Drawing.model_json_schema()}},
+            }
+        },
+    )
+    async def redraw(http: Request, name: str, database: Database = None) -> dict[str, Any]:
+        """Where the stages and the places said are drawn from now on, for everybody; those
+        not said stay where they are. Needs ``admin`` beside ``read``. The answer is the
+        flow's own, as ``GET /flows/{name}`` gives it.
+
+        This is display: the certification, the digest and the figures stay what they were.
+        Refused (422) when nothing is said, for a name the flow does not have, for what is
+        not two finite numbers within 100,000 either way, and where a stage that is said
+        would lie over another, or a place over another: each takes a cell 240 wide and 120
+        high.
+        """
+        async with drawing(http, database) as about:
+            said = await _drawing(http)
+            found = await flows().redraw(
+                name, about.name, said.positions, said.place_positions, about.may_read
+            )
+        count = len(said.positions) + len(said.place_positions)
+        return drawn(http, about.name, found, f"{count} position{'' if count == 1 else 's'}")
+
+    @router.delete(
+        "/{name}/layout", dependencies=draws, summary="Draw a certified flow as it was certified"
+    )
+    async def undraw(http: Request, name: str, database: Database = None) -> dict[str, Any]:
+        """Forgets the positions saved since the flow was certified, for everybody. Needs
+        ``admin`` beside ``read``. The answer is the flow's own, as ``GET /flows/{name}`` gives
+        it, also when nothing was saved."""
+        async with drawing(http, database) as about:
+            found = await flows().drawn_as_certified(name, about.name, about.may_read)
+        return drawn(http, about.name, found, "as certified")
 
     @router.get("/{name}/metrics", summary="A certified flow's figures for one window")
     async def metrics(
