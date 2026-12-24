@@ -1646,6 +1646,15 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Flows screen: a flow certified anew while it is open.** What was read next was drawn under
+  the old definition's name, digest and certifier, and with another stage the drawing failed.
+  An answer of another digest is now never drawn: the flow is opened again, the window, the
+  unit, the view and the picked place kept, and the screen says so; after three times without
+  agreeing it stops with a message. Positions saved after such a certification are drawn, and
+  the list and the dates are no longer left locked. Also on that screen: a stage called
+  `constructor` no longer breaks it; an amount of which only empty places are given shows a
+  dash beside "n held back", and no 0; and a box's lateness no longer runs out of its box (in
+  Turkish, or with four digits).
 - **Flows: a table with the name of one of the statements' own steps gave wrong figures
   with no error. Such a flow is now refused.** A figure is read in named steps, and one of
   them stood in front of a table of its name in every step after it. With the followed

@@ -23,7 +23,7 @@ const NEAR = 1e-3;
 
 // With what was taken away to start at nothing, in cells: how a cell is said to the server again.
 function flowCells(names, positions) {
-  const at = (name, i) => positions[name] || [i * LAYER, 0]; // a place with no position: in its order
+  const at = (name, i) => (Object.hasOwn(positions, name) ? positions[name] : [i * LAYER, 0]); // a place with no position: in its order
   const cells = names.map((name, i) => ({ name, col: at(name, i)[0] / LAYER, row: at(name, i)[1] / LANE }));
   const left = Math.min(...cells.map((c) => c.col)), top = Math.min(...cells.map((c) => c.row));
   return { cells: cells.map((c) => ({ ...c, col: c.col - left, row: c.row - top })), left, top };
