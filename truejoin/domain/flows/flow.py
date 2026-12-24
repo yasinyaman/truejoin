@@ -218,9 +218,14 @@ class Late(_Strict):
 
 
 class Layout(_Strict):
-    """Where each stage is drawn."""
+    """Where each stage is drawn; and each place, when the flow says any.
+
+    Display and no part of the definition: a flow drawn otherwise stays certified.
+    """
 
     positions: dict[str, tuple[float, float]] = Field(default_factory=dict)
+    #: By the places' names, a stage that says none being one by its id.
+    place_positions: dict[str, tuple[float, float]] = Field(default_factory=dict)
 
 
 class Drill(_Strict):

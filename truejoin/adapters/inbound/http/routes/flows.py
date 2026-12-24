@@ -158,6 +158,14 @@ def _definition(flow: Flow) -> dict[str, Any]:
     return {**written, "rules": asdict(flow.counted_by)}
 
 
+def _places_drawn(flow: Flow) -> dict[str, Any]:
+    """Where the places are drawn; nothing for a flow that says none."""
+    layout = flow.layout
+    if not layout.place_positions:
+        return {}
+    return {"place_positions": {place: list(at) for place, at in layout.place_positions.items()}}
+
+
 def _counted_by(stored: StoredFlow) -> dict[str, Any]:
     """The rules a flow is counted by, and where each came from when it was certified:
     ``default``, ``preset <name>`` or ``definition``; null where that was not kept."""
@@ -312,7 +320,8 @@ def create_flows_router(
     async def look(http: Request, name: str, database: Database = None) -> dict[str, Any]:
         """The definition with the evidence each part rests on, where every stage is drawn,
         the places its stages are gathered into, in their order (a stage that says none is
-        one of its own), the tables it reads, the rules it is counted by with where each came from, and how
+        one of its own), where each is drawn (``place_positions``, only when a stage says a
+        place), the tables it reads, the rules it is counted by with where each came from, and how
         the database fits it. No figures."""
         async with asked(http, database) as about:
             found = await flows().look(name, about.name, about.may_read)
@@ -323,6 +332,7 @@ def create_flows_router(
             **_about(found),
             "tables": list(flow.tables),
             "positions": {stage: list(at) for stage, at in flow.layout.positions.items()},
+            **_places_drawn(flow),
             "places": [
                 {"name": place, "stages": list(stages)} for place, stages in flow.places.items()
             ],

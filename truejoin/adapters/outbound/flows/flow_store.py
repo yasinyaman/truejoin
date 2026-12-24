@@ -29,7 +29,7 @@ import yaml
 from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
 from truejoin.adapters.outbound.flows.yaml_text import read_no_key_twice
 from truejoin.domain.dashboards.fingerprint import Fingerprint
-from truejoin.domain.flows.flow import Flow, Layout
+from truejoin.domain.flows.flow import Flow
 from truejoin.domain.flows.passed import PassedBy, passed_in
 from truejoin.domain.flows.presets import are_sources
 from truejoin.domain.flows.rules import shown
@@ -54,12 +54,17 @@ def name_of(flow: Flow) -> str:
 
 
 def _with_places(flow: Flow) -> Flow:
-    """``flow`` without the positions that are no place: a file may say ``.nan``."""
-    positions = flow.layout.positions
-    places = {stage: at for stage, at in positions.items() if all(map(math.isfinite, at))}
-    if len(places) == len(positions):
-        return flow
-    return flow.model_copy(update={"layout": Layout(positions=places)})
+    """``flow`` without the positions that are none, a stage's or a place's: a file may say
+    ``.nan``."""
+    layout = flow.layout
+    finite = {
+        part: {name: at for name, at in positions.items() if all(map(math.isfinite, at))}
+        for part, positions in (
+            ("positions", layout.positions),
+            ("place_positions", layout.place_positions),
+        )
+    }
+    return flow.model_copy(update={"layout": layout.model_copy(update=finite)})
 
 
 class FileFlowStore:

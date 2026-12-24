@@ -116,8 +116,8 @@ It then runs the checks again. A `STOP` keeps the flow from being
 certified until it is fixed or accepted by name; a check the database did not
 answer cannot be accepted and has to be asked again. The certified flow is
 kept in `settings.flows.storage_path` (`./data/flows` by default; back it up
-with the rest of `/app/data`), with a place for every stage and a fingerprint
-of the tables it reads. The file you gave is only read.
+with the rest of `/app/data`), with [where every stage and place is drawn](#where-it-is-drawn)
+and a fingerprint of the tables it reads. The file you gave is only read.
 
 What the certification passed by is kept beside the flow (`passed_by` in the kept
 file: the preset's name, the rules that are not the default and the two shares),
@@ -508,6 +508,39 @@ flow may have.
 The figures by place were held to a case worked out by hand and to both worlds, whose
 stages they have to add up from, on PostgreSQL. The same tests are written for MySQL and
 Oracle.
+
+## Where it is drawn
+
+A definition may say where its stages and places are drawn, under `layout`:
+
+```yaml
+layout:
+  positions:                            # of stages
+    requested: [0, 0]
+    approved: [240, 0]
+  place_positions:                      # of places
+    vendor: [0, 0]
+    warehouse: [240, 0]
+```
+
+None of it has to be written. Certifying works out a position for every stage, from the
+definition's order and the moves the data has made, and in the same way for every place,
+from the moves between places (going between the stages of one is none). A flow that says
+no place has none for places. A position is the corner of a cell 240 wide and 120 high,
+and each is a finite number (`.nan` and `.inf` are refused).
+
+**What has a position is not moved.** The one the file brings stands; where it brings
+none, the one the certified flow of the same name had; and only what has neither is
+given a free one among the others. A position of a stage or a place the flow does not
+have is left out of what is kept.
+
+This is **display and not the definition**: it is in no digest and changes no figure, and
+a flow whose layout changed stays certified.
+
+`GET {api_prefix}/flows/{name}` gives `positions`, and `place_positions` for a flow that
+says places; `flow show` prints them in the file, under `layout`. For a flow certified
+before places had positions they are worked out from the order of the places alone, until
+it is certified again.
 
 ## Read the figures
 

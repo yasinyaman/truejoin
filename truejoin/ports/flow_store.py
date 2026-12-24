@@ -62,7 +62,7 @@ class FlowStore(Protocol):
     ) -> StoredFlow:
         """Keep a certified flow; one of the same definition is replaced.
 
-        Where its stages are drawn is no part of the definition: a flow whose
+        Where its stages and places are drawn is no part of the definition: a flow whose
         positions changed and nothing else replaces the one kept.
 
         Raises:
@@ -74,8 +74,8 @@ class FlowStore(Protocol):
     def all(self) -> list[StoredFlow]:
         """Every flow kept, newest first. One that cannot be read or ordered is skipped.
 
-        Nor is anything a flow that the store did not name. A stage whose kept
-        position is no place (not a finite number) comes back without one, and one whose
+        Nor is anything a flow that the store did not name. A stage or place whose kept
+        position is none (not a finite number) comes back without one, and one whose
         word of where its rules came from, or of what it passed by, is not that comes back
         without it.
         """
