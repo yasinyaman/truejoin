@@ -436,7 +436,7 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   (`application/flows/service.py`), wired in `bootstrap._flows`.
 - **The console's Flows screen** (`console/flows.js`; the drawing in `flowmap.js`) reads these
   routes and writes nothing. The only figures it works out are a place's mean over the eight
-  weeks and an amount summed over the places; every other number on it is a route's
+  weeks and, where the flow says no goal, an amount summed over the places; every other number on it is a route's
   (`spike/screen/measure.mjs` compares them). A change to it is held to
   `bench/flows/thresholds.yaml` by that script, and a change to the routing of moves to
   `spike/screen/routes.mjs`. Pictograms are drawn from `vendor/icons/pictograms.js`: a name added
@@ -526,6 +526,13 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `tj_place_turns`), of entries that follow one another in a place the first. `late` stays a
   stage's. A place is in the digest only when one is said; a definition that says none is what it
   was to the letter. The cache is by view. Held to `spike/places/hand.yaml` and both worlds.
+- **A flow may name a `goal`** (`Flow.goal`, one of its stages; in the digest only when said).
+  `reached` is that stage's inflow and `waiting`, for each measure, one figure over the stages
+  written before it (`before_goal`: the definition's order and nothing else), judged by the
+  objects behind them all. Both are worked out in `_figures` from rows the stage read already has,
+  with no statement of their own, and are in the stage view's answer only: the goal's place is not
+  the goal. The console reads the stage view for them in either view (`flowViews`). Refused on a
+  flow of today's states. Held to `spike/goal/hand.yaml` (`support.check_goal`).
 - **A history is one statement on every engine, and has no other way** (`FlowWriter.history`,
   `Flows.history`, `GET …/flows/{name}/history?to=&every=&count=&by=`): the flow's steps as they
   are, `tj_moments` with a row for each moment (its window bound, only the number of moments
