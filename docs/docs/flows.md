@@ -521,6 +521,10 @@ layout:
   place_positions:                      # of places
     vendor: [0, 0]
     warehouse: [240, 0]
+  icons:                                # of stages and places, one list for both
+    vendor: delivery-truck
+    warehouse: inventory-management
+    approved: checkmark--outline
 ```
 
 None of it has to be written. Certifying works out a position for every stage, from the
@@ -534,13 +538,33 @@ none, the one the certified flow of the same name had; and only what has neither
 given a free one among the others. A position of a stage or a place the flow does not
 have is left out of what is kept.
 
-This is **display and not the definition**: it is in no digest and changes no figure, and
+This is **display and not the definition**, the [pictograms](#pictograms) too: it is in no digest and changes no figure, and
 a flow whose layout changed stays certified.
 
 `GET {api_prefix}/flows/{name}` gives `positions`, and `place_positions` for a flow that
-says places; `flow show` prints them in the file, under `layout`. For a flow certified
+says places, and `icons` for one that gives any; `flow show` prints them in the file, under `layout`. For a flow certified
 before places had positions they are worked out from the order of the places alone, until
 it is certified again.
+
+### Pictograms
+
+`icons` gives a stage, by its id, or a place, by its name, a pictogram. Nothing is
+guessed: what is given none has none. These are the names there are, of icons of
+[Carbon](https://carbondesignsystem.com/elements/icons/library/)'s:
+
+`anchor`, `box`, `building`, `calendar`,
+`chart--line`, `checkmark--outline`, `close--outline`, `customer`,
+`delivery-truck`, `document`, `email`, `enterprise`,
+`group`, `headset`, `industry`, `inventory-management`,
+`location`, `money`, `package`, `phone`,
+`plane`, `receipt`, `return`, `shopping--cart`,
+`store`, `task`, `time`, `tools`,
+`user`, `van`, `wallet`, `warning--alt`.
+
+A name that is not among them is refused when the definition is read, and so is a
+pictogram for what is neither a stage nor a place of the flow. As with a position, one
+the file leaves out is taken from the certified flow of the same name when that has it:
+to change it, write another; leaving it out does not take it off. No screen draws them yet.
 
 ## Read the figures
 

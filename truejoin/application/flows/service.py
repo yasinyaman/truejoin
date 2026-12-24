@@ -420,7 +420,8 @@ class Flows:
 
         Every stage gets a position: the one the file brings, else the one it had in the
         kept flow of the same name, else a free one among those. So does every place, when
-        the flow says any. Every other kept flow of
+        the flow says any; and a pictogram the file does not bring is the kept flow's, if that
+        has one. Every other kept flow of
         the name is then removed: a name stands for one certified definition. What
         fails from there on is told (``unfinished``) and not raised, since the flow is
         kept by then and whoever asked has to record that.
@@ -911,8 +912,10 @@ def _finite(flow: Flow) -> None:
 
 def _placed(flow: Flow, before: Flow | None, moves: list[Move]) -> Flow:
     """``flow`` with a position for every stage, and for every place when it says any,
-    moving none that has one. One of what the flow does not have is left out."""
+    moving none that has one; and with the pictograms it has, or had. What is said of a name
+    the flow does not have is left out."""
     had, says = before.layout if before else Layout(), flow.layout
+    icons = {**had.icons, **says.icons}
     layout = Layout(
         positions=_positions({**had.positions, **says.positions}, flow.stands_in("stage"), moves),
         place_positions=_positions(
@@ -922,6 +925,7 @@ def _placed(flow: Flow, before: Flow | None, moves: list[Move]) -> Flow:
         )
         if flow.says_places
         else {},
+        icons={name: icons[name] for name in flow.drawn if name in icons},
     )
     return flow.model_copy(update={"layout": layout})
 

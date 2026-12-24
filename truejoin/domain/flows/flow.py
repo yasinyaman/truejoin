@@ -39,6 +39,7 @@ from truejoin.domain.dashboards.profile import (
     Status,
     even_spacing,
 )
+from truejoin.domain.flows.icons import ICONS
 from truejoin.domain.flows.presets import is_preset_name, no_name
 from truejoin.domain.flows.rules import (
     DEFAULTS,
@@ -46,6 +47,7 @@ from truejoin.domain.flows.rules import (
     RulesError,
     counted_by,
     not_default,
+    quoted,
     said_rules,
 )
 
@@ -218,7 +220,7 @@ class Late(_Strict):
 
 
 class Layout(_Strict):
-    """Where each stage is drawn; and each place, when the flow says any.
+    """Where each stage is drawn, and each place when the flow says any; and with what.
 
     Display and no part of the definition: a flow drawn otherwise stays certified.
     """
@@ -226,6 +228,8 @@ class Layout(_Strict):
     positions: dict[str, tuple[float, float]] = Field(default_factory=dict)
     #: By the places' names, a stage that says none being one by its id.
     place_positions: dict[str, tuple[float, float]] = Field(default_factory=dict)
+    #: A stage's id or a place's name, and its pictogram (``domain/flows/icons.py``).
+    icons: dict[str, str] = Field(default_factory=dict)
 
 
 class Drill(_Strict):
@@ -309,11 +313,22 @@ class Flow(_Strict):
                 self._object(after.object, f"late.{late.stage}")
             if any(stage.id == late.stage and stage.kind == "snapshots" for stage in self.stages):
                 raise FlowError(f"late.{late.stage}: snapshots have no moment to be late at")
+        self._check_icons()
         return self
 
     def _object(self, name: str, place: str) -> None:
         if name not in self.objects:
             raise FlowError(f"{place}: no object '{name}'")
+
+    def _check_icons(self) -> None:
+        for name, icon in self.layout.icons.items():
+            if name not in self.drawn:
+                raise FlowError(f"layout.icons: {quoted(name)} is no stage and no place")
+            if icon not in ICONS:
+                raise FlowError(
+                    f"layout.icons.{name}: there is no pictogram {quoted(icon)}; the guide to "
+                    'flows lists them (docs/docs/flows.md, "Pictograms")'
+                )
 
     def _check_links(self) -> None:
         for name, link in self.links.items():
@@ -459,6 +474,11 @@ class Flow(_Strict):
             place = stage.place or stage.id
             found[place] = (*found.get(place, ()), stage.id)
         return found
+
+    @property
+    def drawn(self) -> tuple[str, ...]:
+        """What a pictogram can be given to: its stages, then its places, each name once."""
+        return tuple(dict.fromkeys((*self.stands_in("stage"), *self.places)))
 
     def stands_in(self, by: View) -> tuple[str, ...]:
         """What an object stands in, in order: the stages, or the places."""

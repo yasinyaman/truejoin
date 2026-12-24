@@ -130,8 +130,11 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   `flow check`, `flow certify` and `flow show` print them.
   **Places have positions** as stages do (`layout.place_positions`): worked out at
   certification from their order and the moves between them, never moved once there, and
-  given by `GET /flows/{name}` as `place_positions`. They are display, outside the
-  digest. A flow that says no place keeps its file and its answers to the letter.
+  given by `GET /flows/{name}` as `place_positions`. A stage or a place may be given a
+  **pictogram** (`layout.icons`), by name from a closed list of Carbon's
+  (`domain/flows/icons.py`), given as `icons`; no screen draws them yet. Both are display,
+  outside the digest. A flow that says no place and no pictogram keeps its file and its
+  answers to the letter.
   The release smoke certifies a flow in the image, on its read-only root, and
   reads it ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**

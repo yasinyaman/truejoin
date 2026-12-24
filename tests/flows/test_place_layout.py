@@ -5,6 +5,7 @@ What the positions are is the trial's output (``docs/plans/flows/spike/layout-pl
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -17,6 +18,7 @@ import yaml
 
 from tests.flows.adapters.test_places import PLACES, WORLD_FLOWS, gathered
 from tests.flows.support import FIXTURES, Served
+from tests.flows.test_commands import Desk
 from tests.flows.test_places_served import GATHERED, ORDER, SUPPLY, certify, placed_site
 from tests.flows.test_routes import Site
 from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
@@ -224,3 +226,60 @@ def test_who_is_refused_a_look_is_refused_it_the_same(tmp_path: Path, key, statu
     said, was = (site.get("/flows/supply-chain", key=key) for site in (placed, plain))
     assert said.status_code == was.status_code == status
     assert said.json() == was.json() and "vendor" not in said.text
+
+
+# -- pictograms ------------------------------------------------------------------------
+
+DRAWN_WITH = {"vendor": "delivery-truck", "warehouse": "inventory-management", "approved": "task"}
+
+
+async def test_a_stage_and_a_place_are_kept_with_their_pictograms(tmp_path: Path) -> None:
+    served = Served(tmp_path, "tedarik")
+    await certify(served, drawn(GATHERED, icons=DRAWN_WITH))
+    kept = served.flows.kept_as("supply-chain").flow
+    assert kept.layout.icons == DRAWN_WITH and set(kept.layout.positions) == set(
+        SUPPLY.flow.stands_in("stage")
+    )
+    assert read_flow(write_flow(kept)) == kept
+
+
+async def test_a_pictogram_left_out_stays_and_one_of_what_is_gone_goes(tmp_path: Path) -> None:
+    served = Served(tmp_path, "tedarik")
+    await certify(served, drawn(GATHERED, icons=DRAWN_WITH))
+    await certify(served, drawn(GATHERED, icons={"vendor": "van"}))
+    icons = served.flows.kept_as("supply-chain").flow.layout.icons
+    assert icons == {**DRAWN_WITH, "vendor": "van"}
+    await certify(served, SUPPLY.flow)  # no place any more
+    assert served.flows.kept_as("supply-chain").flow.layout.icons == {"approved": "task"}
+
+
+async def test_another_pictogram_leaves_the_digest_and_the_certification(tmp_path: Path) -> None:
+    served = Served(tmp_path, "tedarik")
+    await certify(served, drawn(GATHERED, icons=DRAWN_WITH))
+    (file,) = served.folder.iterdir()
+    content = yaml.safe_load(file.read_text(encoding="utf-8"))
+    content["flow"]["layout"]["icons"]["vendor"] = "van"
+    file.write_text(yaml.safe_dump(content), encoding="utf-8")
+    kept = served.flows.kept_as("supply-chain").flow
+    assert (kept.layout.icons["vendor"], kept.status) == ("van", "certified")
+    assert kept.definition == GATHERED.definition
+
+
+def test_the_look_says_the_pictograms_of_a_flow_that_has_any(tmp_path: Path) -> None:
+    site = placed_site(tmp_path)
+    assert "icons" not in site.get("/flows/supply-chain").json()
+    asyncio.run(certify(site.served, drawn(GATHERED, icons=DRAWN_WITH)))
+    said = site.get("/flows/supply-chain").json()
+    assert said["icons"] == DRAWN_WITH and "icons" not in json.dumps(said["definition"])
+    assert all("icons" not in flow for flow in site.get("/flows").json()["flows"])
+    refused = site.get("/flows/supply-chain", key="k-ruled")
+    assert refused.status_code == 403 and "delivery-truck" not in refused.text
+
+
+def test_show_prints_the_layout_a_flow_can_be_certified_from_again(tmp_path: Path) -> None:
+    desk = Desk(tmp_path)
+    desk.file.write_text(write_flow(drawn(GATHERED, icons=DRAWN_WITH)), encoding="utf-8")
+    assert desk.on("certify", "--by", "ayse").exit_code == 0
+    layout = read_flow(desk.run("show", "supply-chain").output).layout
+    assert layout == desk.served.flows.kept_as("supply-chain").flow.layout
+    assert layout.icons == DRAWN_WITH and list(layout.place_positions) == ORDER
