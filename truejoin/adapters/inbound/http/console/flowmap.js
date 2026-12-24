@@ -21,11 +21,12 @@ const NEAR = 1e-3;
 
 // -- where the boxes stand --------------------------------------------------------------
 
+// With what was taken away to start at nothing, in cells: how a cell is said to the server again.
 function flowCells(names, positions) {
   const at = (name, i) => positions[name] || [i * LAYER, 0]; // a place with no position: in its order
   const cells = names.map((name, i) => ({ name, col: at(name, i)[0] / LAYER, row: at(name, i)[1] / LANE }));
   const left = Math.min(...cells.map((c) => c.col)), top = Math.min(...cells.map((c) => c.row));
-  return cells.map((c) => ({ ...c, col: c.col - left, row: c.row - top }));
+  return { cells: cells.map((c) => ({ ...c, col: c.col - left, row: c.row - top })), left, top };
 }
 
 // -- which way a move goes ----------------------------------------------------------------
@@ -96,9 +97,10 @@ function flowTracks(ways) {
 
 // -- the measure ----------------------------------------------------------------------------
 
-function flowMeasure(cells, ways, width, high) {
+// `spare`: how many empty columns and rows there are room for past the last ones.
+function flowMeasure(cells, ways, width, high, spare) {
   const heights = flowTracks(ways);
-  const columns = Math.max(...cells.map((c) => c.col)) + 1;
+  const columns = Math.max(...cells.map((c) => c.col)) + 1 + spare;
   // The boxes spread over the width there is, and are never nearer than a ribbon's words need.
   const least = BOX.wide + BOX.gap, room = width - 2 * BOX.margin;
   const wide = Math.min(168, Math.max(BOX.wide, (room + BOX.gap) / columns - 110));
@@ -106,7 +108,7 @@ function flowMeasure(cells, ways, width, high) {
   const arcs = ways.filter((w) => w.kind === "arc");
   const rise = (way) => Math.min(250, 34 + 30 * (way.b.col - way.a.col - 1));
   const top = Math.max(16, ...arcs.map((way) => rise(way) + way.move.thick / 2 + 30), (heights[0] || 0) + 8);
-  const rows = Math.max(...cells.map((c) => Math.ceil(c.row - NEAR))) + 1;
+  const rows = Math.max(...cells.map((c) => Math.ceil(c.row - NEAR))) + 1 + spare;
   const lanes = [top];
   for (let row = 1; row <= rows; row++) lanes.push(lanes[row - 1] + high + Math.max(28, heights[row] || 0));
   const y = (row) => {
@@ -227,17 +229,17 @@ function flowWordsAt(places, wide, thick, taken, own) {
 
 // -- the drawing ----------------------------------------------------------------------------
 
-// `drawn`: names (in order), titles, positions, icons, boxHigh, box(name, g, measure) which
+// `drawn`: names (in order), titles, positions (or `cells`, already read, with `spare`), boxHigh, box(name, g, measure) which
 // fills a box, moves [{from, to, count, days, title, held, idle, back, objects}], still, and
 // the words' own text (`count`, `days`) as the reader reads them. Gives the svg, its boxes by
-// name, the dots to move, and how many objects a dot is.
+// name, the measure they were put by, the dots to move, and how many objects a dot is.
 function flowDrawing(drawn, width) {
   const objects = drawn.moves.map((move) => move.objects || 0);
   const step = Math.min(DOT.across, (THICK.most - THICK.least) / Math.max(1, drawn.most, ...objects));
   const moves = drawn.moves.map((move) => ({ ...move, thick: move.idle ? 1 : move.held ? THICK.least : THICK.least + step * move.objects }));
-  const cells = flowCells(drawn.names, drawn.positions);
+  const cells = drawn.cells || flowCells(drawn.names, drawn.positions).cells;
   const ways = flowWays(cells, moves);
-  const m = flowMeasure(cells, ways, width, drawn.boxHigh);
+  const m = flowMeasure(cells, ways, width, drawn.boxHigh, drawn.spare || 0);
   flowPorts(ways, m);
 
   const root = svg("svg", { class: "flow-map", width: m.width, height: m.height, viewBox: `0 0 ${m.width} ${m.height}`, role: "group", "aria-label": drawn.label });
@@ -283,7 +285,7 @@ function flowDrawing(drawn, width) {
   const made = flowDots(lines.filter(({ move }) => move.objects > 0));
   dots.append(...made.dots.map((dot) => dot.node));
   for (const dot of made.dots) flowPut(dot, dot.phase);
-  return { root, nodes, dots: made.dots, per: made.per };
+  return { root, nodes, measure: m, dots: made.dots, per: made.per };
 }
 
 // Points along a ribbon with the way across it, once: a dot is then put by arithmetic alone.

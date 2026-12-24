@@ -141,11 +141,10 @@ def test_a_box_is_moved_by_pointer_and_by_keys_without_a_style():
     for used in ("setPointerCapture", "pointercancel", "ArrowLeft", "ArrowRight", "ArrowUp"):
         assert used in screen, used
     style = (CONSOLE / "console.css").read_text(encoding="utf-8").split("/* Flows:", 1)[1]
-    # A finger on a box moves the box; beside the boxes it still moves the page.
-    assert re.search(
-        r"^\.flow-canvas\.arranging \.flow-place {[^}]*touch-action: none", style, re.M
-    )
-    assert style.count("touch-action") == 1
+    # A finger on a box moves the box; beside the boxes it still moves the page. Chrome takes no
+    # touch-action from an element inside an svg (arrange.mjs drags one with a finger).
+    assert re.search(r'g\.addEventListener\("touchmove", [^\n]+{ passive: false }\)', screen)
+    assert "touch-action" not in style
     # What is sent is in the server's own measure, which flowmap.js has.
     assert re.search(r"\* LAYER\b", screen) and re.search(r"\* LANE\b", screen)
 

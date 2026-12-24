@@ -1,6 +1,6 @@
 "use strict";
 // Flows: where the objects of a certified flow stand, and how they moved. Reads the four
-// routes under /flows and writes nothing. Uses el, api, $, page (console.js), svg (svg.js)
+// routes under /flows, and writes one thing: where a flow is drawn, for an administrator. Uses el, api, $, page (console.js), svg (svg.js)
 // and flowDrawing, flowMotion, pictogram (flowmap.js). Names, titles and refusals from the
 // server are shown as they came, never translated.
 //
@@ -23,6 +23,7 @@ const board = {
   asked: new Map(), // what was read: figures by view and window, histories by view
   past: {}, // by view: the history, or { error }
   playing: null,
+  arrange: null, // while the boxes are being moved: where they are, and where they were
   parts: {},
 };
 
@@ -166,6 +167,7 @@ function flowGate(message) {
 }
 
 async function openFlows([key, picked], moved) {
+  if (board.arrange) return flowStay(key, picked, moved);
   const visit = ++board.open;
   flowStop();
   flowSay("");
@@ -343,6 +345,28 @@ function flowHead() {
   const { look } = board;
   const window = el("span", {});
   board.parts.window = window;
+  board.parts.actions = el("div", { class: "bar" });
+  board.parts.head.replaceChildren(
+    el(
+      "div",
+      {},
+      el("h2", {}, flowTitled(look.title, look.name)),
+      el("p", { class: "flow-facts" }, el("span", {}, look.database), window, el("span", {}, tr`Certified by ${look.certified.by} on ${flowDate(look.certified.at, { day: "numeric", month: "short", year: "numeric" })}`), el("code", { title: tr("What identifies the certified definition") }, look.digest)),
+    ),
+    board.parts.actions,
+  );
+  flowActions();
+}
+
+// The switch between the two views and the way into arranging; while arranging, its ways out.
+function flowActions() {
+  const { parts } = board, button = (kind, label, onclick) => el("button", { type: "button", class: `${kind} small`, onclick }, label);
+  if (board.arrange) {
+    parts.save = button("primary", tr("Save positions"), flowSave);
+    parts.certified = button("secondary", tr("As certified"), flowAsCertified);
+    parts.said = el("span", { class: "sr-only", role: "status" });
+    return parts.actions.replaceChildren(parts.save, button("secondary", tr("Cancel"), () => flowArranged()), parts.certified, parts.said);
+  }
   const views = flowSaysPlaces()
     ? el(
         "fieldset",
@@ -351,15 +375,8 @@ function flowHead() {
         ...[["place", tr("Places")], ["stage", tr("Stages")]].map(([view, label]) => el("label", {}, el("input", { type: "radio", name: "flow-view", value: view, checked: board.view === view, onchange: () => flowTurn(view) }), label)),
       )
     : null;
-  board.parts.head.replaceChildren(
-    el(
-      "div",
-      {},
-      el("h2", {}, flowTitled(look.title, look.name)),
-      el("p", { class: "flow-facts" }, el("span", {}, look.database), window, el("span", {}, tr`Certified by ${look.certified.by} on ${flowDate(look.certified.at, { day: "numeric", month: "short", year: "numeric" })}`), el("code", { title: tr("What identifies the certified definition") }, look.digest)),
-    ),
-    ...(views ? [views] : []),
-  );
+  parts.arrange = ACCESS.admin ? button("secondary", tr("Arrange"), flowArrange) : null;
+  return parts.actions.replaceChildren(...[views, parts.arrange].filter(Boolean));
 }
 
 // Everything the shown window is in. The figures are there: what is asked is asked before.
@@ -458,7 +475,8 @@ function flowMoves(figures) {
 }
 
 function flowMap() {
-  const { map, key } = board.parts, figures = flowNow(), { look } = board;
+  const { map, key } = board.parts, figures = flowNow(), { look, arrange } = board;
+  if (arrange?.drag) return; // a box is held: it is drawn once it is let go
   const held = document.activeElement?.dataset?.place; // a new drawing gives the focus back
   const moves = flowMoves(figures), moments = flowMoments();
   const leaves = new Set(moves.filter((move) => !move.idle).map((move) => move.from));
@@ -467,7 +485,9 @@ function flowMap() {
   const drawing = flowDrawing(
     {
       names: flowNames(),
-      positions: (board.view === "place" ? look.place_positions : look.positions) || {},
+      positions: flowPositions(),
+      cells: arrange?.cells,
+      spare: arrange ? 1 : 0,
       moves,
       most, // a week's ribbons are as thick as the thirty days' would be for as many
       label: tr("Where the objects stand, and how they moved"),
@@ -476,7 +496,7 @@ function flowMap() {
     },
     map.clientWidth || 980,
   );
-  board.parts.nodes = drawing.nodes;
+  Object.assign(board.parts, { nodes: drawing.nodes, measure: drawing.measure });
   const { scrollLeft } = map;
   map.replaceChildren(drawing.root);
   map.scrollLeft = scrollLeft;
@@ -484,7 +504,7 @@ function flowMap() {
   for (const label of drawing.root.querySelectorAll(".flow-name")) flowFit(label, Number(label.dataset.room));
   flowMarks();
   if (held) drawing.nodes[held]?.focus({ preventScroll: true });
-  flowMotion.move(drawing.dots);
+  flowMotion.move(arrange ? [] : drawing.dots);
   flowKeyOf(key, { moves, moments, means: Boolean(drawing.root.querySelector(".flow-mean")), per: drawing.per, dots: drawing.dots.length, least: figures.least });
 }
 
@@ -527,9 +547,16 @@ function flowBox(name, g, m, { figures, moments, leaves }) {
     said.push(`${flowNameOf(late.stage)}: ${flowLateText(late)}`);
   }
   g.append(svg("title", {}, said.join("\n")));
-  g.setAttribute("aria-label", said.join(". "));
+  g.setAttribute("aria-label", board.arrange ? flowCellSaid(name) : said.join(". "));
   g.addEventListener("click", () => flowPick(name));
+  if (board.arrange) {
+    g.addEventListener("pointerdown", (e) => flowDrag(name, e));
+    // A finger on a box moves the box, not the page. Said here: Chrome takes no touch-action from
+    // what is inside an svg, and on the whole drawing it would hold back the finger beside a box.
+    g.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  }
   g.addEventListener("keydown", (e) => {
+    if (board.arrange && FLOW_ARROWS[e.key]) return flowStep(name, e);
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     flowPick(name);
@@ -596,13 +623,13 @@ async function flowTurn(view, picked = null, say = true) {
       await flowShown(view, { from: start, to });
     }
   } catch (error) {
-    if (visit !== board.open) return;
+    if (visit !== board.open || board.arrange) return;
     flowHead(); // the switch goes back to what is shown
     board.parts.window.textContent = "";
     flowDraw();
     return flowSay(error.message, true);
   }
-  if (visit !== board.open) return;
+  if (visit !== board.open || board.arrange) return; // it is being arranged by now, as it was
   const week = board.week;
   Object.assign(board, { view, picked: next, week: null });
   if (say) address("flows", [board.key, next]);
@@ -612,6 +639,173 @@ async function flowTurn(view, picked = null, say = true) {
   await flowPast(visit);
   if (week !== null && visit === board.open && board.view === view && flowMoments()) await flowShow(week);
 }
+
+// -- arranging: where the boxes stand, moved by an administrator for everybody
+
+const FLOW_ARROWS = { ArrowLeft: ["col", -1], ArrowRight: ["col", 1], ArrowUp: ["row", -1], ArrowDown: ["row", 1] };
+const FLOW_EDGE = 24; // how near the drawing's edge a held box scrolls it
+
+const flowPositions = () => (board.view === "place" ? board.look.place_positions : board.look.positions) || {};
+const flowCellOf = (name) => board.arrange.cells.find((c) => c.name === name);
+const flowCellSaid = (name) => tr`${flowNameOf(name)}: column ${flowNumber(flowCellOf(name).col + 1, 1)}, row ${flowNumber(flowCellOf(name).row + 1, 1)}`;
+
+function flowArrange() {
+  flowStop();
+  flowSay("");
+  const { cells, left, top } = flowCells(flowNames(), flowPositions());
+  board.arrange = { cells, left, top, were: cells.map((c) => ({ ...c })), drag: null, sent: false };
+  flowArranging();
+  board.parts.nodes[board.picked].focus({ preventScroll: true });
+}
+
+// What the mode changes on the page. The list and the weeks are out of reach while it is on: it
+// ends by its own controls, and what was moved is not lost by a click beside them.
+function flowArranging() {
+  const on = Boolean(board.arrange);
+  for (const part of [$("flows-nav"), board.parts.weeks]) if (part) part.inert = on;
+  if (!board.parts.map) return;
+  board.parts.map.classList.toggle("arranging", on);
+  flowActions();
+  flowMap();
+}
+
+// Every way out of the mode, with the look the server answered where there is one.
+function flowArranged(look = null) {
+  if (board.arrange.sent) return undefined;
+  board.arrange = null;
+  flowSay("");
+  const anew = look && look.digest !== board.look.digest; // certified again meanwhile: read again
+  if (look) board.look = look;
+  flowArranging();
+  if (anew) return openFlow(board.key, board.picked, ++board.open);
+  flowSight();
+  return board.parts.arrange?.focus();
+}
+
+// An address asked for while the boxes are being moved: one in this drawing is picked, and any
+// other waits, with the address put back.
+function flowStay(key, picked, moved) {
+  if (moved) flowMap(); // back from another screen, whose width may have changed
+  if (key === board.key && flowNames().includes(picked)) return flowPick(picked, false);
+  return address("flows", [board.key, board.picked], true);
+}
+
+// The last whole column (or row) a box may go to: one past the others, or where it is already.
+function flowLast(name, by) {
+  const others = board.arrange.cells.filter((c) => c.name !== name).map((c) => c[by]);
+  return Math.max(Math.floor(flowCellOf(name)[by] + NEAR), Math.ceil(Math.max(-1, ...others) - NEAR) + 1);
+}
+
+function flowMayStand(name, { col, row }) {
+  if (col < 0 || row < 0 || col > flowLast(name, "col") + 1 - NEAR || row > flowLast(name, "row") + 1 - NEAR) return false;
+  return !board.arrange.cells.some((c) => c.name !== name && Math.abs(c.col - col) < 1 - NEAR && Math.abs(c.row - row) < 1 - NEAR);
+}
+
+const flowMovedBoxes = () => (board.arrange ? board.arrange.cells.filter((c, i) => c.col !== board.arrange.were[i].col || c.row !== board.arrange.were[i].row) : []);
+
+// By keyboard: to the next whole column or row, which is a cell for a box that stands on one.
+function flowStep(name, e) {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  const { arrange, parts } = board, [by, way] = FLOW_ARROWS[e.key], cell = flowCellOf(name);
+  if (arrange.drag || arrange.sent) return;
+  const to = { ...cell, [by]: way > 0 ? Math.floor(cell[by] + NEAR) + 1 : Math.ceil(cell[by] - NEAR) - 1 };
+  if (flowMayStand(name, to)) {
+    Object.assign(cell, to);
+    flowMap();
+    board.parts.nodes[name].scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  parts.said.textContent = flowCellSaid(name);
+}
+
+// By pointer: the box follows it, and once let go takes the nearest cell, or goes back where
+// something stands there. Until it has moved a little it is a press, which picks the box.
+function flowDrag(name, e) {
+  const { arrange, parts } = board;
+  if (!arrange || arrange.drag || arrange.sent || e.button !== 0 || !e.isPrimary) return;
+  const node = parts.nodes[name], root = node.ownerSVGElement, m = parts.measure, cell = flowCellOf(name);
+  const from = [m.x(cell.col), m.y(cell.row)], on = () => root.getBoundingClientRect();
+  const held = [e.clientX - on().left - from[0], e.clientY - on().top - from[1]];
+  const mark = svg("rect", { class: "flow-target", width: m.wide, height: m.high });
+  const last = { col: flowLast(name, "col"), row: flowLast(name, "row") }, ended = new AbortController();
+  let to = null;
+  const follow = (at) => {
+    if (at.pointerId !== e.pointerId || (arrange.drag && arrange.drag !== name)) return; // one at a time
+    if (!arrange.drag) {
+      if (Math.hypot(at.clientX - e.clientX, at.clientY - e.clientY) < 5) return;
+      arrange.drag = name;
+      // Over the others: they go before it, since a box that is moved in the page is let go.
+      node.before(...[...node.parentNode.children].filter((other) => other !== node));
+      node.classList.add("held");
+      root.insertBefore(mark, node.parentNode);
+    }
+    const seen = parts.map.getBoundingClientRect();
+    if (at.clientX > seen.right - FLOW_EDGE) parts.map.scrollLeft += FLOW_EDGE;
+    else if (at.clientX < seen.left + FLOW_EDGE) parts.map.scrollLeft -= FLOW_EDGE;
+    const x = at.clientX - on().left - held[0], y = at.clientY - on().top - held[1];
+    node.setAttribute("transform", `translate(${x} ${y})`);
+    const near = (count, place, where) => Array.from({ length: count + 1 }, (_, i) => i).reduce((best, i) => (Math.abs(place(i) - where) < Math.abs(place(best) - where) ? i : best), 0);
+    to = { col: near(last.col, m.x, x), row: near(last.row, m.y, y) };
+    // Its own cell may lie between two whole ones, and is then as near as any.
+    const away = (c) => Math.hypot(m.x(c.col) - x, m.y(c.row) - y);
+    if (away(cell) <= away(to) || !flowMayStand(name, to)) to = null;
+    const shown = to || cell;
+    mark.setAttribute("transform", `translate(${m.x(shown.col)} ${m.y(shown.row)})`);
+  };
+  const letGo = (at, stands) => {
+    if (at.pointerId !== e.pointerId) return;
+    ended.abort();
+    if (arrange.drag !== name) return;
+    arrange.drag = null;
+    if (board.arrange !== arrange) return;
+    if (stands && to) Object.assign(cell, to);
+    flowMap();
+    parts.said.textContent = flowCellSaid(name);
+  };
+  node.setPointerCapture(e.pointerId);
+  node.addEventListener("pointermove", follow, { signal: ended.signal });
+  node.addEventListener("pointerup", (at) => letGo(at, true), { signal: ended.signal });
+  node.addEventListener("pointercancel", (at) => letGo(at, false), { signal: ended.signal });
+}
+
+// Only the boxes that moved are said: one that lay over another before is not this save's.
+function flowSave() {
+  const { left, top } = board.arrange, moved = flowMovedBoxes();
+  if (!moved.length) return flowArranged();
+  const said = Object.fromEntries(moved.map((c) => [c.name, [(c.col + left) * LAYER, (c.row + top) * LANE]]));
+  return flowSend("PUT", board.parts.save, { [board.view === "place" ? "place_positions" : "positions"]: said });
+}
+
+async function flowAsCertified() {
+  const { certified } = board.parts;
+  if (!(await ask(tr("Positions saved since are dropped, for everybody."), { title: tr("Draw this flow as it was certified?") }))) return certified.focus();
+  return flowSend("DELETE", certified);
+}
+
+// Drawn from the answer. One that is refused leaves the boxes where they were put.
+async function flowSend(method, pressed, body) {
+  const { arrange, parts } = board;
+  if (!arrange || arrange.sent || arrange.drag) return;
+  arrange.sent = true;
+  parts.map.setAttribute("aria-busy", "true");
+  flowSay("");
+  let look = null, failed = null;
+  try {
+    look = await api(method, flowPath(board.look.name, "layout"), body);
+  } catch (error) {
+    failed = error;
+  }
+  arrange.sent = false;
+  parts.map.removeAttribute("aria-busy");
+  if (board.arrange !== arrange) return;
+  if (look) return flowArranged(look);
+  flowSay(failed.message, true);
+  pressed.focus();
+}
+
+window.addEventListener("beforeunload", (e) => {
+  if (flowMovedBoxes().length) e.preventDefault();
+});
 
 // -- the weeks: what stood where, and the time control
 
@@ -779,8 +973,9 @@ page("flows", {
     flowStop();
     flowMotion.move([]);
     board.open++;
-    Object.assign(board, { listed: null, key: null, look: null, past: {}, parts: {} });
+    Object.assign(board, { arrange: null, listed: null, key: null, look: null, past: {}, parts: {} });
     board.asked.clear();
+    flowArranging();
     $("flows-nav").replaceChildren();
     $("flows-body").replaceChildren();
     flowSay("");
