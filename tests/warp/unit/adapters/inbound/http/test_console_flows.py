@@ -9,14 +9,21 @@ server's reaches the page as markup. The pictograms are in ``test_console_pictog
 import inspect
 import re
 import sys
+from typing import get_args
 
 from fastapi.testclient import TestClient
 
 from tests.warp.unit.adapters.inbound.http.test_console_guide import CONSOLE, WORDS
 from truejoin.adapters.inbound.http.app import create_app
-from truejoin.application.flows.service import Flows, is_address
+from truejoin.application.flows.service import (
+    MOST_DAYS_APART,
+    MOST_MONTHS_APART,
+    Flows,
+    is_address,
+)
 from truejoin.application.settings import RuntimeEnv
 from truejoin.domain.flows.layout import LANE, LAYER
+from truejoin.domain.flows.windows import Unit
 
 SCRIPTS = ("svg.js", "flowmap.js", "flows.js")
 
@@ -157,3 +164,38 @@ def test_the_guide_says_how_to_arrange_to_those_who_may():
     assert 'needs: "admin"' in section[1]
     for label in (*ARRANGING, "Cancel"):
         assert f"**{label}**" in section[1], label
+
+
+#: The units of the buckets, as the screen and the guide name them.
+UNITS = {"Days": "Günler", "Weeks": "Haftalar", "Months": "Aylar"}
+
+
+def test_the_units_are_what_the_history_takes_and_named_in_both_languages():
+    screen = (CONSOLE / "flows.js").read_text(encoding="utf-8")
+    for english, turkish in UNITS.items():
+        assert WORDS.get(english) == turkish
+        assert screen.count(f'label: tr("{english}")') == 1, english
+    asked = dict.fromkeys(re.findall(r'asked: "unit=(\w+)&every=(\d+)"', screen))
+    assert list(asked) == [("days", "1"), ("days", "7"), ("months", "1")]
+    for unit, every in asked:
+        assert unit in get_args(Unit)
+        assert int(every) <= {"days": MOST_DAYS_APART, "months": MOST_MONTHS_APART}[unit]
+
+
+def test_the_window_is_of_whole_days_and_asked_by_no_clock_of_the_browser():
+    screen = (CONSOLE / "flows.js").read_text(encoding="utf-8")
+    assert "const FLOW_DAYS = 30;" in screen
+    # Which day it is is the one thing read of the browser's clock.
+    assert screen.count("new Date()") == 1 and "Date.now" not in screen
+    assert "getHours" not in screen and "getMinutes" not in screen
+    assert screen.count('type: "date"') == 1
+
+
+def test_the_guide_says_how_to_set_the_window_and_the_unit():
+    guide = (CONSOLE / "guide.js").read_text(encoding="utf-8")
+    chapter = guide.split('id: "guide-flows"', 1)[1].split('id: "guide-admin"', 1)[0]
+    section = re.search(r'id: "weeks",\n(.+?)\n      },', chapter, flags=re.S)
+    assert section, "no section on time"
+    for label in (*UNITS, "Last 30 days", "Play the weeks", "Stop"):
+        assert f"**{label}**" in section[1], label
+    assert "by the database's clock" in section[1]
