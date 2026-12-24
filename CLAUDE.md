@@ -527,6 +527,13 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   Amounts, lateness, leavings and moves have none, nor has a flow of today's states (409). It is
   worked out from today's rows: a record corrected since changes past moments. Only PostgreSQL
   was timed (`evidence/history-build.txt`).
+- **A layout is display** (`Layout`: `positions`, `place_positions`, `icons`): in no digest, handed
+  on by name from the certified flow of the name, and what has a position is never moved. Places
+  are laid out by the stages' own functions over the moves between places (`_between_places`),
+  only for a flow that says any. A pictogram is a name from the closed `ICONS`
+  (`domain/flows/icons.py`, Carbon's names, the same in the guide): add names, never remove one,
+  since a kept flow that uses it could no longer be read. The look leaves `place_positions` and
+  `icons` out where there are none. dagre was tried and not taken in (`spike/layout-places/`).
 - **Whatever a source is asked goes through `patience.in_time`**, connecting and letting go too:
   `asyncio.wait_for` waits for what it cancelled, and a driver on a silent connection does not end.
   The read-only account is used when there is one.
