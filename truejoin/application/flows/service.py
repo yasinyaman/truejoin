@@ -92,6 +92,8 @@ QUERY_SECONDS = 30.0
 #: that is well again the statement a figure, some five times as long: ten minutes keeps both
 #: rare. Chosen, not measured (docs/plans/flows/spike/fallback-memory).
 FALL_BACK_FOR = timedelta(minutes=10)
+#: How long a failure must have been waited for to be remembered. Chosen, not measured.
+FALL_BACK_WORTH = timedelta(seconds=1)
 #: How many such failures one service remembers, each a few words long: as many as the flows
 #: whose statements it keeps. The oldest goes first, and costs one more try.
 FALL_BACKS_KEPT = STATEMENTS_KEPT
@@ -260,8 +262,8 @@ class Flows:
     query_seconds: float = QUERY_SECONDS
     #: What the compiler made of the kept flows: this service's own, and gone with it.
     statements: Statements = field(init=False, repr=False, compare=False)
-    #: When a whole read in one statement last came to nothing, by :func:`_one_statement`,
-    #: the oldest first. As the statements, gone with the service. Touched on the server's
+    #: When a whole read in one statement last came to nothing after a wait, by
+    #: :func:`_one_statement`, the oldest first. As the statements, gone with the service. Touched on the server's
     #: loop alone, and never across a wait.
     fell_back: dict[OneStatement, datetime] = field(
         init=False, repr=False, compare=False, default_factory=dict
@@ -707,17 +709,22 @@ class Flows:
         """The figures, in one statement where the flow's engine is asked so.
 
         When that comes to nothing, whatever the reason, they are asked one after another
-        as everywhere else, once, and what those say is what is told. For a while the one
-        statement is then not tried again (``FALL_BACK_FOR``), which nobody is told.
+        as everywhere else, once, and what those say is what is told. Where that was waited
+        for (:meth:`_was_waited_for`) the one statement is then not tried again for a while
+        (``FALL_BACK_FOR``), which nobody is told; a failure that came at once is not
+        remembered, and the next read tries again.
         """
         asked = _one_statement(flow, by, database)
         if ask.compiled.reads_whole and not self._fell_back_lately(asked):
+            since = self.clock()
             try:
                 figures = await _figures(flow, by, await ask.at_once(), least)
                 self.fell_back.pop(asked, None)
                 return figures
             except Exception as error:
-                self._remember(asked)
+                # One that came at once leaves what a read beside this one remembered meanwhile.
+                if self._was_waited_for(error, since):
+                    self._remember(asked)
                 # Its kind and no more: its words may hold SQL or a row's value.
                 logger.warning(
                     "Flow figures: %s did not give a whole read in one statement (%s), "
@@ -726,6 +733,11 @@ class Flows:
                     type(error).__name__,
                 )
         return await _figures(flow, by, ask, least)
+
+    def _was_waited_for(self, error: Exception, since: datetime) -> bool:
+        """Whether trying again would cost a wait: the patience ran out, however short it is,
+        or the failure took its time, as a server's own limit does."""
+        return isinstance(error, TimeoutError) or self.clock() - since >= FALL_BACK_WORTH
 
     def _fell_back_lately(self, asked: OneStatement) -> bool:
         since = self.fell_back.get(asked)

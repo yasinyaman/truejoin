@@ -609,11 +609,17 @@ and have not been measured, so they are asked as before. There is no setting for
 
 When the one statement fails or is not done in thirty seconds, the figures are asked for
 one by one, once, and the answer is what those give, an error too. Such a read takes
-longer, by as much as the one statement was waited for. For ten minutes after that, reads of
-the same flow, by the same view and of the same database, are asked for one by one at once,
-and the next one tries the one statement again. What is remembered is lost when a setting
-changes or the server starts again. The server's log says that it
-happened, with the database's name and the kind of the error, and holds no SQL and no value.
+longer, by as much as the one statement was waited for.
+
+A wait is not repeated at every read. When the thirty seconds ran out, or the statement failed
+after a second or longer (a server that ends it by a limit of its own), reads of the same flow,
+by the same view and of the same database, are asked for one by one at once for ten minutes,
+and the next one tries the one statement again. A failure that came sooner, as when
+the connection is lost at once, is not remembered: the next read tries the one statement again. What is remembered
+is lost when a setting changes or the server starts again.
+
+The server's log says each time that the one statement was tried and failed, with the
+database's name and the kind of the error, and holds no SQL and no value.
 The answer and the audit event say nothing of the way a read went, and it is one read of
 the two that may run at once.
 
