@@ -132,7 +132,7 @@ an address to send someone to.
 |---|---|
 | **Query** | SQL, or a question in words. The answer says how the question was understood, shows the SQL that ran, marks the columns masked for the caller and says when a join was corrected. |
 | **Catalog** | Reviewing what a model drafted: descriptions, semantic types, relationships, business terms and measures. A text says who wrote it and what the last analysis changed; nothing is used until it is approved. |
-| **Flows** | Where the objects of a certified flow stand and how they moved, for the last thirty days or one of the last eight weeks ([docs](docs/docs/flows.md)). Certifying a flow is done by command. |
+| **Flows** | Where the objects of a certified flow stand and how they moved, for the last thirty days or a window of your own, and by the eight days, weeks or months up to its end ([docs](docs/docs/flows.md)). Certifying a flow is done by command. |
 | **Administration** | Databases (added without a restart; a failed connection says what to check), keys (row rules can be checked against the data before a key is handed out), users, the audit trail and usage, and settings applied at run time. |
 | **Docs** | A user guide to all of the above, how to connect an MCP client, and this server's REST API with a form to try a route. |
 

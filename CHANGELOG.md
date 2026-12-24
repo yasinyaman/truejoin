@@ -158,11 +158,15 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   the end of each of the last eight weeks, ribbons as thick as what moved in the window
   with the count and the median days beside them, and a dot for each object that moved
   (above a number the screen says, for several). A table of places by weeks is the time
-  control: a week picked is shown everywhere, and the weeks can be played. A place picked
+  control: a week picked is shown everywhere, and the weeks can be played. The window can be set
+  by its first and last day, and the eight weeks can be eight days or eight months instead, up to
+  the window's end; each is asked of the server once. **The window ends at the end of today and no
+  longer at the browser's current time**, so what is dated later today is in it, and one day asks
+  the same addresses however often the screen is opened. A place picked
   shows its figures and those of the stages in it. An administrator can arrange it: boxes are
   dragged or moved with the arrow keys, a cell at a time and never over another, and saved for
   everybody, or drawn again as certified. That is the one thing it writes; a caller without
-  `admin` is shown no control for it. It reads the routes there were, and works out one figure itself, a place's mean over the eight weeks. A
+  `admin` is shown no control for it. It reads the routes there were, and works out one figure itself, a place's mean over the eight weeks, days or months. A
   number held back is `< n`, with a ribbon that says nothing of it. Nothing moves by itself
   where the reader's system asks for less motion, and every place is reached and picked by
   keyboard. Where the definition names a goal, two of the four figures above the drawing are
@@ -695,14 +699,17 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   - Code: `domain/olap/pilot.py`, `application/olap/pilot.py`.
 
 - **Flows: what stood in a flow at each of the last weeks**
-  (`GET {api_prefix}/flows/{name}/history?to=&every=&count=&by=stage|place`). For up to 53
-  moments, 1 to 92 days apart (eight weeks up to now when nothing is said): how many
+  (`GET {api_prefix}/flows/{name}/history?to=&unit=&every=&count=&by=stage|place`). For up to 53
+  moments, 1 to 92 days or, with `unit=months`, 1 to 3 calendar months apart (eight weeks up to now when nothing is said): how many
   objects counted and stood in each stage, or place, and how many entered each since the
   moment before. Each is the figure `/metrics` gives of that window, in the same shape,
   and small groups are held back at each moment by itself. It is read in one statement on
   every engine, with no other way to fall back to; only PostgreSQL was timed, with eight
   weeks on a made-up case: some two seconds at 50,000 records
   and eight to nine at 200,000 (`docs/plans/flows/evidence/history-build.txt`).
+  A month is counted back from the last moment itself, to the same day or the month's last, by the
+  database's clock: whole calendar months when that moment is the first of one. The statement is
+  the one of days, with other windows bound (`docs/plans/flows/evidence/time-trial.txt`).
   Who may read, the fingerprint, the two reads at once and the audit event are a read's.
   Amounts, lateness, leavings and moves have no history, nor has a flow of today's states
   (409). A flow over a table called `tj_moments`, the name of the one step this adds, is

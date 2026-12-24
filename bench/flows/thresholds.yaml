@@ -34,3 +34,19 @@ arranging:
   save_seconds:
     most: 1.0
     what: from pressing save, for a flow of 50 stages, until the screen has drawn what the server answered
+
+# Time (plan item A2.4): a window of one's own and buckets of days, weeks and months. Written
+# on 2026-12-24 before any of it was built or measured. The nine above are measured again.
+time:
+  figures_differing_after_a_change:
+    most: 0
+    what: figures on the screen that are not what the routes answer, asked apart for the same window and moments, after each of days, weeks and months is chosen and after a window of one's own is set, by places and by stages
+  controls_not_worked_by_keyboard:
+    most: 0
+    what: of the two dates and the three units, those that the keyboard alone cannot reach and set
+  change_seconds:
+    most: 2.0
+    what: from choosing another unit, or setting another window, on the flow of 50 stages until the figures of it are drawn (the source answering at once)
+  addresses_asked_again:
+    most: 0
+    what: addresses asked a second time while going from weeks to days, to months and back to weeks, and from the last 30 days to another window and back

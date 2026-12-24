@@ -583,8 +583,13 @@ dialog.side-panel::backdrop { background: transparent; }
 .flow-notice li { margin: 4px 0; }
 .flow-notice code { display: block; }
 .flow-notice code span { white-space: nowrap; } /* a command breaks between its words, not at the hyphen of one */
+.flow-head > :first-child { flex: 1 1 320px; min-width: 0; } /* the facts wrap, and the switch stays */
 .flow-head h2 { font-size: 28px; line-height: 36px; margin: 0 0 4px; overflow-wrap: anywhere; }
-.flow-head .flow-facts { display: flex; flex-wrap: wrap; gap: 0 24px; max-width: none; color: var(--muted); }
+.flow-head .flow-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; max-width: none; color: var(--muted); }
+.flow-window { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.flow-window input[type="date"] { min-height: 32px; padding: 0 8px; }
+.flow-head .flow-window cds-button::part(button) { padding-inline: 7px; }
+.flow-window input:invalid { outline-color: var(--cds-support-error, #da1e28); }
 .flow-head .modes { margin: 8px 0 0; }
 .flow-head .modes:not(:last-child) { margin: 0; } /* beside a button: on its line */
 .flow-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; background: var(--panel); border: 1px solid var(--line); }
@@ -615,7 +620,7 @@ dialog.side-panel::backdrop { background: transparent; }
 .flow-canvas.arranging .flow-place.held { cursor: grabbing; }
 .flow-place.held .flow-box { stroke: var(--accent); stroke-width: 2; }
 .flow-target { fill: none; stroke: var(--accent); stroke-dasharray: 4 4; }
-#flows-nav[inert], .flow-weeks[inert] { opacity: 0.4; }
+#flows-nav[inert], .flow-window[inert], .flow-weeks[inert] { opacity: 0.4; }
 .flow-box { fill: var(--panel); stroke: var(--line); }
 .flow-place:hover .flow-box { stroke: var(--bar); }
 .flow-place.on .flow-box { stroke: var(--accent); stroke-width: 2; }
@@ -640,6 +645,7 @@ dialog.side-panel::backdrop { background: transparent; }
 .flow-weeks, .flow-picked { padding: 16px; background: var(--panel); border: 1px solid var(--line); min-width: 0; }
 .flow-bar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .flow-bar-top h3 { margin-right: auto; }
+.flow-bar-top .modes { gap: 4px 16px; margin: 0; }
 .flow-bar-top cds-button::part(button), .flow-head cds-button::part(button) { padding-inline-end: 15px; }
 /* As many rows as there are places: past a dozen they scroll here, under the weeks' heads. */
 .flow-weeks .scroll { max-height: 480px; }

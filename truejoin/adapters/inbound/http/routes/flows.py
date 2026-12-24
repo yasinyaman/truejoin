@@ -34,6 +34,7 @@ from truejoin.application.flows.reuse import Reusable
 from truejoin.application.flows.service import (
     MOST_DAYS_APART,
     MOST_MOMENTS,
+    MOST_MONTHS_APART,
     DatabaseUnsaidError,
     FlowAlteredError,
     FlowBusyError,
@@ -54,6 +55,7 @@ from truejoin.application.flows.service import (
 from truejoin.domain.flows.figures import FlowFigures, Given, GoalGiven
 from truejoin.domain.flows.flow import Flow, View
 from truejoin.domain.flows.rules import shown_key
+from truejoin.domain.flows.windows import Unit
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.access import AccessScope
 from truejoin.domain.governance.audit import AuditAction, AuditEvent
@@ -540,17 +542,33 @@ def create_flows_router(
             ),
         ] = None,
         every: Annotated[
-            int, Query(ge=1, le=MOST_DAYS_APART, description="Whole days between two moments.")
-        ] = 7,
+            int | None,
+            Query(
+                ge=1,
+                le=MOST_DAYS_APART,
+                description="Whole days, or calendar months, between two moments: at most "
+                f"{MOST_DAYS_APART} days or {MOST_MONTHS_APART} months. Without it, 7 days or 1 "
+                "month.",
+            ),
+        ] = None,
         count: Annotated[int, Query(ge=1, le=MOST_MOMENTS, description="How many moments.")] = 8,
         database: Database = None,
         by: Annotated[
             View, Query(description="By the flow's stages, or the places they are gathered into.")
         ] = "stage",
+        unit: Annotated[Unit, Query(description="What ``every`` counts.")] = "days",
     ) -> dict[str, Any]:
-        """At each of ``count`` moments, ``every`` days apart and the last of them ``to``, how
-        many objects count and how many stand in each stage; and how many entered each in the
-        ``every`` days before it. Oldest first, on the database's own clock.
+        """At each of ``count`` moments, ``every`` days or months apart and the last of them
+        ``to``, how many objects count and how many stand in each stage; and how many entered
+        each since the moment before it. Oldest first, on the database's own clock.
+
+        With ``unit=months`` a month is a calendar month counted back from ``to``: the same day
+        of the month at the same hour, or the month's last day where it has none. So it is
+        ``to`` that decides whether the windows are whole calendar months: they are where it is
+        the first of a month at midnight. The month is the database clock's. In a database that
+        keeps another clock than the business's, UTC say, a month begins where that clock says,
+        which may be the business's day before; where its own months begin at another hour,
+        ask ``/metrics`` for each.
 
         Each moment is what ``/metrics`` gives of that window, in the same shapes: a figure is
         ``{"value": n}``, and one about fewer than ``least`` objects is ``{"value": null,
@@ -563,7 +581,14 @@ def create_flows_router(
         """
         async with asked(http, database) as about:
             past = await flows().history(
-                name, about.name, end, every=every, count=count, may_read=about.may_read, by=by
+                name,
+                about.name,
+                end,
+                every=every,
+                count=count,
+                may_read=about.may_read,
+                by=by,
+                unit=unit,
             )
         record(http, about.name, [past.stored], past.count)
         return {
@@ -571,7 +596,7 @@ def create_flows_router(
             "name": name,
             "digest": past.stored.flow.digest,
             "by": past.by,
-            "every": every,
+            "every": past.every,
             "least": past.least,
             "moments": [
                 {
