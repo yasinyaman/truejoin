@@ -1,0 +1,56 @@
+# Design Slop Cop (github.com/AdrianKrebs/design-slop-cop at e2fab6c, pinned), 2026-12-24, on fa36c9c
+# The server: serve.py --port 8843 --open (authentication off, loopback only). There the Arrange control is shown.
+
+# node /home/claude/tools/slopcop.mjs 'http://127.0.0.1:8843/ui#flows/supply-chain/warehouse'
+http://127.0.0.1:8843/ui#flows/supply-chain/warehouse
+Clean: score 0/100, 0/14 patterns
+  clean Templated font
+  clean Hero font mix
+  clean Vibe purple
+  clean Gradients
+  clean Accent stripe
+  clean Glassmorphism
+  clean Colored glow
+  clean Emoji nav
+  clean Centered + Inter
+  clean Perma dark
+  clean 1·2·3 steps
+  clean Stat banner
+  clean Headline badge
+  clean FAQ
+
+# node /home/claude/tools/slopcop.mjs 'http://127.0.0.1:8843/ui#flows/lead-to-payment/gone'
+http://127.0.0.1:8843/ui#flows/lead-to-payment/gone
+Clean: score 0/100, 0/14 patterns
+  clean Templated font
+  clean Hero font mix
+  clean Vibe purple
+  clean Gradients
+  clean Accent stripe
+  clean Glassmorphism
+  clean Colored glow
+  clean Emoji nav
+  clean Centered + Inter
+  clean Perma dark
+  clean 1·2·3 steps
+  clean Stat banner
+  clean Headline badge
+  clean FAQ
+
+# The same detector and page run, with Arrange pressed by a script once the page was there (a throwaway wrapper: the tool itself presses nothing)
+http://127.0.0.1:8843/ui#flows/supply-chain/warehouse
+Clean: score 0/100, 0/14 patterns
+  clean Templated font
+  clean Hero font mix
+  clean Vibe purple
+  clean Gradients
+  clean Accent stripe
+  clean Glassmorphism
+  clean Colored glow
+  clean Emoji nav
+  clean Centered + Inter
+  clean Perma dark
+  clean 1·2·3 steps
+  clean Stat banner
+  clean Headline badge
+  clean FAQ
