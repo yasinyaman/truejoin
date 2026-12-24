@@ -737,7 +737,7 @@ function applyAccess() {
 }
 
 // Where a visit with no address starts: the first screen the caller may open.
-const LANDING = ["query", "catalog", ...ADMIN, "docs"];
+const LANDING = ["query", "catalog", "flows", ...ADMIN, "docs"];
 
 function landing() {
   return LANDING.find((name) => PAGES[name] && may(name)) || "query";

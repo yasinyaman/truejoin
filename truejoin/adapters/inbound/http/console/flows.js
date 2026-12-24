@@ -1,0 +1,777 @@
+"use strict";
+// Flows: where the objects of a certified flow stand, and how they moved. Reads the four
+// routes under /flows and writes nothing. Uses el, api, $, page (console.js), svg (svg.js)
+// and flowDrawing, flowMotion, pictogram (flowmap.js). Names, titles and refusals from the
+// server are shown as they came, never translated.
+//
+// Two windows: the last thirty days, and one of the last eight weeks. Both end by this
+// browser's clock, said to the minute, so that every read of one visit is of the same moment.
+
+const FLOW_WEEKS = 8;
+const FLOW_DAYS = 30; // said in words where the screen names it
+const FLOW_PLAY = 2200; // how long a week stays while the weeks are played
+
+const board = {
+  listed: null, // [{ database, flows, error }]
+  open: 0, // which visit this is: an answer to an earlier one is not drawn
+  key: null, // the flow's address: its name, or database:name where two databases have it
+  database: null,
+  look: null,
+  view: "place",
+  picked: null,
+  week: null, // which of the weeks is shown; null: the last thirty days
+  asked: new Map(), // the figures read, by view and window
+  past: {}, // by view: the history, or { error }
+  playing: null,
+  parts: {},
+};
+
+// -- what the server gave, as text ----------------------------------------------------------
+
+const flowNumber = (n, digits = 0) => n.toLocaleString(LANG, { maximumFractionDigits: digits });
+const flowShare = (n) => n.toLocaleString(LANG, { style: "percent", maximumFractionDigits: 0 });
+
+// A figure as the routes give one: its number, "< n" where it is about fewer than n, or a dash
+// where there is none (a share of nothing).
+function flowFigure(figure, write = flowNumber) {
+  if (figure?.below) return `< ${figure.below}`;
+  return figure?.value === null || figure?.value === undefined ? "–" : write(figure.value);
+}
+
+const flowDays = (n) => (n === 1 ? tr("1 day") : tr`${flowNumber(n, 1)} days`);
+const flowDate = (text, parts = { day: "numeric", month: "short" }) => new Date(text).toLocaleDateString(LANG, parts);
+const flowTitled = (title, name) => title?.[LANG] || title?.en || Object.values(title || {})[0] || name;
+const flowTexts = (part) => part?.title?.texts || part?.title;
+
+// What a stage, a place, a measure or an object of this flow is called: the definition's title
+// where it gives one, else its name. A place has a name only.
+function flowNameOf(name) {
+  const stage = board.look.definition.stages.find((s) => s.id === name);
+  return stage ? flowTitled(flowTexts(stage), name) : name;
+}
+const flowMeasureName = (name) => flowTitled(flowTexts(board.look.definition.measures?.[name]), name);
+const flowCounted = () => flowTitled(flowTexts(board.look.definition.objects?.[board.look.definition.follows]), board.look.definition.follows);
+
+// -- which flows there are ------------------------------------------------------------------
+
+// The databases this server serves: the public /health names them.
+async function flowDatabases() {
+  try {
+    const health = await (await fetch("/health", { headers: withAuth() })).json();
+    return Object.keys(health.databases || {});
+  } catch {
+    return [];
+  }
+}
+
+async function listFlows() {
+  const names = await flowDatabases();
+  const read = async (database) => {
+    try {
+      const found = await api("GET", `${API_PREFIX}/flows${database ? `?database=${encodeURIComponent(database)}` : ""}`);
+      found.flows.sort((a, b) => a.name.localeCompare(b.name));
+      return { database: found.database, flows: found.flows };
+    } catch (error) {
+      return { database: database || "", flows: [], error };
+    }
+  };
+  return Promise.all((names.length ? names : [null]).map(read));
+}
+
+const flowsListed = () => (board.listed || []).flatMap((d) => d.flows.map((f) => ({ ...f, database: d.database })));
+
+// A flow's address is its name. Two databases of one schema may both have it, and then the
+// database stands before it: a colon is in no flow's name.
+function flowKey(one) {
+  const several = flowsListed().filter((f) => f.name === one.name).length > 1;
+  return several ? `${one.database}:${one.name}` : one.name;
+}
+
+function flowsNav() {
+  const shown = (board.listed || []).filter((d) => d.flows.length || d.error);
+  $("flows-nav").hidden = !shown.length;
+  $("flows-nav").replaceChildren(
+    ...shown.flatMap((d) => [
+      el("h3", {}, d.database),
+      d.error ? el("p", { class: "error" }, d.error.message) : null,
+      ...d.flows.map((f) => {
+        const key = flowKey({ ...f, database: d.database }), here = key === board.key;
+        return el("a", { class: here ? "item current" : "item", href: hashOf("flows", key), "aria-current": here ? "page" : null }, flowTitled(f.title, f.name));
+      }),
+    ]).filter(Boolean),
+  );
+}
+
+// -- reading ----------------------------------------------------------------------------------
+
+function flowMoment(date) {
+  const two = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}:00`;
+}
+
+const flowPath = (...parts) => `${API_PREFIX}/flows/${parts.map(encodeURIComponent).join("/")}?database=${encodeURIComponent(board.database)}`;
+
+// The window shown: the thirty days, or the picked week as the history says it.
+function flowWindow(week = board.week) {
+  if (week === null) return board.whole;
+  const { from, to } = board.past[board.view].moments[week];
+  return { from, to };
+}
+
+// The figures of a window, asked once and kept while the flow is open.
+function flowFigures(view, window) {
+  const key = `${view} ${window.from} ${window.to}`;
+  if (!board.asked.has(key)) {
+    const reading = api("GET", `${flowPath(board.look.name, "metrics")}&by=${view}&from=${window.from}&to=${window.to}`);
+    board.asked.set(key, reading);
+    reading.then((figures) => (reading.figures = figures), () => board.asked.delete(key)); // a failure is asked again
+  }
+  return board.asked.get(key);
+}
+
+const flowRead = (view, window) => board.asked.get(`${view} ${window.from} ${window.to}`)?.figures;
+const flowNames = (view = board.view) => (view === "place" ? board.look.places.map((p) => p.name) : board.look.definition.stages.map((s) => s.id));
+const flowStagesOf = (name) => (board.view === "place" ? board.look.places.find((p) => p.name === name).stages : [name]);
+const flowSaysPlaces = () => board.look.definition.stages.some((s) => s.place);
+
+// -- opening ----------------------------------------------------------------------------------
+
+function flowSay(text, error = false) {
+  $("flows-status").className = error ? "error" : "";
+  $("flows-status").textContent = text;
+}
+
+function flowNotice(title, ...lines) {
+  flowMotion.move([]);
+  board.parts = {};
+  $("flows-body").replaceChildren(el("div", { class: "welcome flow-notice" }, el("p", {}, el("strong", {}, title)), ...lines));
+}
+
+const flowAgain = (then) => el("div", { class: "bar" }, el("button", { type: "button", class: "secondary small", onclick: then }, tr("Try again")));
+
+// Every flow is closed to this caller (row rules, or masks nothing says enough about): the gate,
+// with the reason as the server gives it.
+function flowGate(message) {
+  clearCurrent();
+  $("view-gate").hidden = false;
+  $("gate").replaceChildren(
+    el("div", { class: "welcome" }, el("p", {}, el("strong", {}, tr("You may not read the flows here."))), el("p", {}, message), el("p", {}, tr("Flows are sums over every row. Ask an administrator for a key they are open to."))),
+  );
+}
+
+async function openFlows([key, picked], moved) {
+  const visit = ++board.open;
+  flowStop();
+  flowSay("");
+  if (!board.listed || !key) {
+    if (!board.listed) flowNotice(tr("Loading…"));
+    const listed = await listFlows();
+    if (visit !== board.open) return;
+    board.listed = listed;
+    if (listed.length && listed.every((d) => d.error?.status === 403)) return flowGate(listed[0].error.message);
+  }
+  const flows = flowsListed();
+  if (!key) {
+    const one = flows.find((f) => flowKey(f) === board.key) || flows[0];
+    if (!one) {
+      flowsNav();
+      return flowNone();
+    }
+    key = flowKey(one);
+    address("flows", [key], true);
+  }
+  // A bare name that two databases have: the first of them, named fully.
+  const named = flows.find((f) => flowKey(f) === key) ? null : flows.find((f) => f.name === key);
+  if (named) {
+    key = flowKey(named);
+    address("flows", [key, picked], true);
+  }
+  // The same flow, another place: what is on screen is picked in, and nothing is asked again.
+  if (!moved && key === board.key && board.parts.map && picked && picked !== board.picked) {
+    if (flowNames().includes(picked)) return flowPick(picked, false);
+    const other = board.view === "place" ? "stage" : "place";
+    if (flowNames(other).includes(picked)) return flowTurn(other, picked, false);
+  }
+  return openFlow(key, picked, visit);
+}
+
+// Which database a flow's address is about: the listed one's; else, for a flow that is not in
+// a list (its tables changed, it is masked for the caller), each is asked, for its reason.
+async function lookAt(key) {
+  const listed = flowsListed().find((f) => flowKey(f) === key);
+  const named = /^([^:]+):(.+)$/.exec(key);
+  const [name, databases] = listed ? [listed.name, [listed.database]] : named ? [named[2], [named[1]]] : [key, (board.listed || []).map((d) => d.database)];
+  const refused = [];
+  for (const database of databases) {
+    try {
+      return { look: await api("GET", `${API_PREFIX}/flows/${encodeURIComponent(name)}${database ? `?database=${encodeURIComponent(database)}` : ""}`) };
+    } catch (error) {
+      refused.push({ database, error });
+    }
+  }
+  return { refused };
+}
+
+async function openFlow(key, picked, visit) {
+  Object.assign(board, { key, look: null, week: null, past: {}, picked: null });
+  board.asked.clear();
+  board.parts = {};
+  flowsNav();
+  flowNotice(tr("Loading…"));
+  const now = new Date(), start = new Date(now);
+  start.setDate(start.getDate() - FLOW_DAYS);
+  board.whole = { from: flowMoment(start), to: flowMoment(now) };
+  const { look, refused } = await lookAt(key);
+  if (visit !== board.open) return;
+  if (!look) return flowRefused(refused);
+  board.look = look;
+  board.database = look.database;
+  board.view = flowSaysPlaces() ? "place" : "stage";
+  if (picked && !flowNames().includes(picked) && flowNames("stage").includes(picked)) board.view = "stage";
+  board.picked = picked && flowNames().includes(picked) ? picked : flowNames()[0];
+  try {
+    await flowFigures(board.view, board.whole);
+  } catch (error) {
+    if (visit === board.open) flowRefused([{ database: board.database, error }]);
+    return;
+  }
+  if (visit !== board.open) return;
+  flowBuild();
+  await flowPast(visit);
+}
+
+// The eight weeks, after the first figures: what they fill is drawn without them until then.
+async function flowPast(visit = board.open) {
+  const view = board.view;
+  if (board.past[view]?.moments || flowRead(view, board.whole).without) return;
+  delete board.past[view];
+  try {
+    const past = await api("GET", `${flowPath(board.look.name, "history")}&to=${board.whole.to}&every=7&count=${FLOW_WEEKS}&by=${view}`);
+    if (visit !== board.open) return;
+    board.past[view] = past;
+  } catch (error) {
+    if (visit !== board.open) return;
+    board.past[view] = { error };
+  }
+  if (view === board.view) flowDraw();
+}
+
+// -- what stands in place of the screen ---------------------------------------------------------
+
+const flowCommand = (text) => el("code", {}, ...text.split(" ").flatMap((word) => [el("span", {}, word), " "]));
+
+function flowNone() {
+  const failed = (board.listed || []).find((d) => d.error);
+  if (failed) return flowRefused(board.listed.filter((d) => d.error).map((d) => ({ database: d.database, error: d.error })));
+  return flowNotice(
+    tr("No flow is certified yet."),
+    el("p", {}, tr("A flow says where the objects of a database stand, stage by stage. It is written in a file and certified by command, on the server:")),
+    el(
+      "ol",
+      { class: "plain" },
+      el("li", {}, tr("Write the definition: what is followed, and the stages it passes through.")),
+      el("li", {}, tr("Ask the database whether it reads right:"), " ", flowCommand("truejoin flow check -d <database> -f flow.yaml")),
+      el("li", {}, tr("Certify it, and it is here:"), " ", flowCommand("truejoin flow certify -d <database> -f flow.yaml --by <name>")),
+    ),
+  );
+}
+
+// How the server says that a flow is another database's (application/flows/service.py). Each
+// database was asked for a flow that no list has: what those say is not why it is not given.
+const FLOW_ELSEWHERE = "is not one the flow";
+
+// A flow that is not given: the server's words, and what can be done about it.
+function flowRefused(all) {
+  const about = all.filter((r) => !r.error.message.includes(FLOW_ELSEWHERE));
+  const refused = about.length ? about : all;
+  const status = Math.max(...refused.map((r) => r.error.status || 0));
+  const what = {
+    403: [tr("You may not read this flow."), tr("It reads a column that is masked for you. Ask an administrator, or pick another flow at the side.")],
+    404: [tr("There is no such flow."), tr("Pick one at the side.")],
+    409: [tr("This flow cannot be read as it stands."), tr("Once the reason is put right, check and certify the definition again: truejoin flow check, then truejoin flow certify.")],
+    429: [tr("The server is busy with other flows."), tr("Wait a few seconds and try again.")],
+    502: [tr("The database did not answer."), tr("Nothing is wrong with the flow itself. Try again; if it goes on, the database's administrator can say why.")],
+  }[status] || [tr("The flow could not be read."), tr("Try again; if it goes on, the server's log says more.")];
+  // The same words from every database are said once, and for none of them.
+  const same = refused.every((r) => r.error.message === refused[0].error.message);
+  const several = refused.length > 1 && !same;
+  flowNotice(
+    what[0],
+    ...(same ? refused.slice(0, 1) : refused).map((r) => el("p", {}, several && r.database ? `${r.database}: ${r.error.message}` : r.error.message)),
+    el("p", {}, what[1]),
+    status === 403 || status === 404 ? null : flowAgain(() => {
+      board.listed = null; // the lists too: a database that did not answer is missing from them
+      go("flows", ...(board.key ? [board.key] : []));
+    }),
+  );
+}
+
+// -- the screen -----------------------------------------------------------------------------------
+
+function flowBuild() {
+  const parts = (board.parts = {
+    head: el("header", { class: "page-head flow-head" }),
+    tiles: el("div", { class: "flow-tiles" }),
+    map: el("div", { class: "flow-canvas" }),
+    key: el("ul", { class: "flow-key" }),
+    weeks: el("div", { class: "flow-weeks" }),
+    picked: el("div", { class: "flow-picked", "aria-live": "polite" }),
+  });
+  $("flows-body").replaceChildren(parts.head, parts.tiles, el("div", { class: "flow-frame" }, parts.map, parts.key), el("div", { class: "flow-lower" }, parts.weeks, parts.picked));
+  flowHead();
+  flowDraw();
+  flowSight();
+  let drawnAt = parts.map.clientWidth;
+  new ResizeObserver(() => {
+    if (parts !== board.parts || !parts.map.clientWidth || parts.map.clientWidth === drawnAt) return;
+    drawnAt = parts.map.clientWidth;
+    flowMap();
+  }).observe(parts.map);
+}
+
+function flowHead() {
+  const { look } = board;
+  const window = el("span", {});
+  board.parts.window = window;
+  const views = flowSaysPlaces()
+    ? el(
+        "fieldset",
+        { class: "modes" },
+        el("legend", { class: "sr-only" }, tr("Show the flow by")),
+        ...[["place", tr("Places")], ["stage", tr("Stages")]].map(([view, label]) => el("label", {}, el("input", { type: "radio", name: "flow-view", value: view, checked: board.view === view, onchange: () => flowTurn(view) }), label)),
+      )
+    : null;
+  board.parts.head.replaceChildren(
+    el(
+      "div",
+      {},
+      el("h2", {}, flowTitled(look.title, look.name)),
+      el("p", { class: "flow-facts" }, el("span", {}, look.database), window, el("span", {}, tr`Certified by ${look.certified.by} on ${flowDate(look.certified.at, { day: "numeric", month: "short", year: "numeric" })}`), el("code", { title: tr("What identifies the certified definition") }, look.digest)),
+    ),
+    ...(views ? [views] : []),
+  );
+}
+
+// Everything the shown window is in. The figures are there: what is asked is asked before.
+function flowDraw() {
+  const { from, to } = flowWindow();
+  board.parts.window.textContent = flowPastless() ? tr("as it stands now") : `${flowDate(from)} – ${flowDate(to, { day: "numeric", month: "short", year: "numeric" })}`;
+  flowTiles();
+  flowMap();
+  flowWeeks();
+  flowPicked();
+}
+
+const flowNow = () => flowRead(board.view, flowWindow());
+const flowMoments = () => board.past[board.view]?.moments || null;
+const flowWeekAt = () => board.week ?? FLOW_WEEKS - 1; // the thirty days end where the last week ends
+
+// -- the tiles
+
+function flowSpark(series) {
+  const known = series.map((f, i) => [i, f.value]).filter(([, v]) => v !== null);
+  if (known.length < 2) return null;
+  const top = Math.max(1, ...known.map(([, v]) => v));
+  const x = (i) => 5 + (i * 86) / (series.length - 1), y = (v) => 35 - (30 * v) / top;
+  // A week that is held back breaks the line: nothing is drawn across it.
+  const runs = known.reduce((all, [i, v]) => (all.length && all.at(-1).at(-1)[0] === i - 1 ? all.at(-1).push([i, v]) : all.push([[i, v]]), all), []);
+  const here = series[flowWeekAt()];
+  return svg(
+    "svg",
+    { class: "flow-spark", viewBox: "0 0 96 40", role: "img", "aria-label": tr`The last eight weeks: ${series.map((f) => flowFigure(f)).join(", ")}` },
+    ...runs.map((run) => svg("polyline", { points: run.map(([i, v]) => `${x(i)},${y(v)}`).join(" ") })),
+    here.value === null ? null : svg("circle", { cx: x(flowWeekAt()), cy: y(here.value), r: 4 }),
+  );
+}
+
+function flowTile(title, big, beside, series = null) {
+  return el("div", { class: "flow-tile" }, el("h3", {}, title), el("p", {}, el("span", { class: "big" }, big), beside ? el("span", { class: "of" }, beside) : null), series ? flowSpark(series) : null);
+}
+
+function flowTiles() {
+  const figures = flowNow(), moments = flowMoments(), first = flowNames()[0];
+  const tiles = [flowTile(tr`In the flow: ${flowCounted()}`, flowFigure(figures.counted), "", moments?.map((m) => m.counted))];
+  if (figures.inflow[first]) {
+    tiles.push(flowTile(tr`New in ${flowNameOf(first)}`, flowFigure(figures.inflow[first]), board.week === null ? tr("in 30 days") : tr("in the week"), moments?.map((m) => m.inflow[first])));
+  }
+  const late = board.look.definition.stages.find((s) => figures.late[s.id]);
+  if (late) tiles.push(flowTile(tr`Late: ${flowNameOf(late.id)}`, flowFigure(figures.late[late.id].share, flowShare), figures.late[late.id].share.below ? tr(" judged").trim() : tr`of ${flowFigure(figures.late[late.id].judged)} judged`));
+  const [measure] = Object.keys(board.look.definition.measures || {});
+  if (measure && figures.measures[measure]) tiles.push(flowTile(tr`In the whole flow: ${flowMeasureName(measure)}`, ...flowSum(Object.values(figures.measures[measure].amount))));
+  board.parts.tiles.replaceChildren(...tiles);
+}
+
+// An amount over every place: the sum of what is given, and how many places are not in it.
+function flowSum(amounts) {
+  const held = amounts.filter((a) => a.below).length, given = amounts.filter((a) => a.value !== null);
+  if (!given.length) return [flowFigure(amounts[0]), held ? flowCounted() : ""];
+  const sum = flowNumber(given.reduce((all, a) => all + a.value, 0));
+  return [sum, held ? tr`${held} held back` : ""];
+}
+
+// -- the canvas
+
+// The lateness of a place's stages in the window, the greatest share first. How late an entry is
+// stays a stage's: the routes give it so in both views.
+function flowLate(name, figures) {
+  return flowStagesOf(name)
+    .filter((stage) => figures.late[stage])
+    .map((stage) => ({ stage, ...figures.late[stage] }))
+    .sort((a, b) => (b.share.value || 0) - (a.share.value || 0));
+}
+
+// A share held back is about too few judged, not too few late: it is said of those.
+const flowLateText = (late) => (late.share.below ? tr`${flowFigure(late.share)} judged` : tr`${flowFigure(late.share, flowShare)} late of ${flowFigure(late.judged)}`);
+const flowMoved = (move) => move.objects.below || move.objects.value > 0;
+
+// The moves of this view: those of the window, and those of the other windows read so far, which
+// are drawn as a thin line where nothing went that way in this one.
+function flowMoves(figures) {
+  const key = (move) => `${move.from} ${move.to}`;
+  const now = new Map(figures.transitions.filter(flowMoved).map((move) => [key(move), move]));
+  const known = new Map();
+  for (const [asked, reading] of board.asked) {
+    if (asked.startsWith(`${board.view} `)) for (const move of reading.figures?.transitions || []) if (flowMoved(move)) known.set(key(move), move);
+  }
+  const order = Object.fromEntries(flowNames().map((name, i) => [name, i]));
+  return [...known.values()]
+    .sort((a, b) => order[a.from] - order[b.from] || order[a.to] - order[b.to])
+    .map(({ from, to }) => {
+      const move = now.get(`${from} ${to}`), way = `${flowNameOf(from)} → ${flowNameOf(to)}`;
+      const back = order[from] > order[to];
+      if (!move) return { from, to, back, idle: true, title: tr`${way}: none in this window`, count: "", days: "" };
+      const held = Boolean(move.objects.below), days = !held && move.median_days.value !== null ? flowDays(move.median_days.value) : "";
+      const count = flowFigure(move.objects);
+      return { from, to, back, held, count, days, objects: held ? 0 : move.objects.value, crossing: move.median_days.value, title: days ? tr`${way}: ${count}, median ${days}` : `${way}: ${count}` };
+    });
+}
+
+function flowMap() {
+  const { map, key } = board.parts, figures = flowNow(), { look } = board;
+  const held = document.activeElement?.dataset?.place; // a new drawing gives the focus back
+  const moves = flowMoves(figures), moments = flowMoments();
+  const leaves = new Set(moves.filter((move) => !move.idle).map((move) => move.from));
+  const anyLate = look.definition.stages.some((s) => figures.late[s.id] || flowRead(board.view, board.whole).late[s.id]);
+  const most = Math.max(0, ...flowRead(board.view, board.whole).transitions.map((t) => t.objects.value || 0));
+  const drawing = flowDrawing(
+    {
+      names: flowNames(),
+      positions: (board.view === "place" ? look.place_positions : look.positions) || {},
+      moves,
+      most, // a week's ribbons are as thick as the thirty days' would be for as many
+      label: tr("Where the objects stand, and how they moved"),
+      boxHigh: 78 + (flowPastless() ? 0 : 62) + (anyLate ? 22 : 0),
+      box: (name, g, m) => flowBox(name, g, m, { figures, moments, leaves: leaves.has(name) }),
+    },
+    map.clientWidth || 980,
+  );
+  board.parts.nodes = drawing.nodes;
+  const { scrollLeft } = map;
+  map.replaceChildren(drawing.root);
+  map.scrollLeft = scrollLeft;
+  // A name longer than its box is cut, and whole in the box's title.
+  for (const label of drawing.root.querySelectorAll(".flow-name")) flowFit(label, Number(label.dataset.room));
+  flowMarks();
+  if (held) drawing.nodes[held]?.focus({ preventScroll: true });
+  flowMotion.move(drawing.dots);
+  flowKeyOf(key, { moves, moments, means: Boolean(drawing.root.querySelector(".flow-mean")), per: drawing.per, dots: drawing.dots.length, least: figures.least });
+}
+
+const flowPastless = () => Boolean(flowRead(board.view, board.whole).without);
+
+function flowFit(label, room) {
+  const whole = label.textContent;
+  for (let n = whole.length - 1; n > 0 && label.getComputedTextLength() > room; n--) label.textContent = `${whole.slice(0, n)}…`;
+}
+
+function flowBox(name, g, m, { figures, moments, leaves }) {
+  const title = flowNameOf(name), stock = figures.stock[name], late = flowLate(name, figures)[0];
+  const icon = flowIcon(name), right = m.wide - 14, room = m.wide - 28;
+  const said = [tr`${title}: ${flowFigure(stock)} standing`];
+  if (icon) g.append(icon);
+  g.append(svg("text", { class: "flow-stock", x: right, y: 40, "text-anchor": "end" }, flowFigure(stock)));
+  g.append(svg("text", { class: "flow-name", x: 14, y: 62, "data-room": room }, title));
+  let y = 66;
+  if (moments) {
+    const series = moments.map((moment) => moment.stock[name]), known = series.every((f) => f.value !== null);
+    const top = Math.max(1, ...series.map((f) => f.value || 0)), base = 118, tall = 42, each = room / series.length;
+    series.forEach((f, i) => {
+      const height = f.value === null ? 8 : Math.max(1, (tall * f.value) / top);
+      const cls = `flow-bar${f.value === null ? " held" : ""}${i === flowWeekAt() ? " at" : ""}`;
+      g.append(svg("rect", { class: cls, x: 14 + i * each, y: base - height, width: Math.max(2, each - 3), height }));
+    });
+    // The one figure worked out here: what stood there on average at the ends of the weeks. Only
+    // where something leaves: where nothing does it only grows, and its mean says nothing.
+    const mean = known ? series.reduce((sum, f) => sum + f.value, 0) / series.length : 0;
+    if (leaves && mean) {
+      const at = base - (tall * mean) / top;
+      g.append(svg("line", { class: "flow-mean", x1: 10, x2: m.wide - 10, y1: at, y2: at }), svg("text", { class: "flow-average", x: 14, y: 134 }, tr`average ${flowNumber(mean, 1)}`));
+      said.push(tr`average ${flowNumber(mean, 1)}`);
+    }
+    said.push(tr`The last eight weeks: ${series.map((f) => flowFigure(f)).join(", ")}`);
+  }
+  if (!flowPastless()) y = 140;
+  if (late?.share.value) {
+    g.append(pictogram("warning--alt", { class: "flow-pictogram late", transform: `translate(14 ${y + 1}) scale(0.44)` }), svg("text", { class: "flow-late", x: 32, y: y + 12 }, flowLateText(late)));
+    said.push(`${flowNameOf(late.stage)}: ${flowLateText(late)}`);
+  }
+  g.append(svg("title", {}, said.join("\n")));
+  g.setAttribute("aria-label", said.join(". "));
+  g.addEventListener("click", () => flowPick(name));
+  g.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    flowPick(name);
+  });
+}
+
+function flowIcon(name) {
+  const icon = board.look.icons?.[name];
+  return icon ? pictogram(icon, { transform: "translate(13 14) scale(0.88)" }) : null;
+}
+
+// What the drawing's marks mean: those that are on it, and no others.
+function flowKeyOf(list, { moves, moments, means, per, dots, least }) {
+  const mark = (...children) => svg("svg", { width: 20, height: 12, viewBox: "0 0 20 12", "aria-hidden": "true" }, ...children);
+  const line = (cls, thick) => mark(svg("path", { class: cls, d: "M0,6 L20,6", "stroke-width": thick }));
+  const shown = moves.filter((move) => !move.idle), lines = [];
+  const add = (sign, text) => lines.push(el("li", {}, sign, text));
+  if (!shown.length && !flowPastless()) lines.push(el("li", { class: "said" }, tr("Nothing moved in this window.")));
+  if (dots) add(mark(svg("circle", { class: "flow-dot", cx: 10, cy: 6, r: 3.5 })), tr`one dot: ${flowNumber(per)} ${flowCounted()}`);
+  if (shown.some((move) => !move.held)) add(line("flow-ribbon", 8), tr("as thick as what moved; the days are the median"));
+  if (shown.some((move) => move.back)) add(line("flow-ribbon back", 5), tr("goes back"));
+  if (moves.some((move) => move.idle)) add(line("flow-idle", 1), tr("none in this window"));
+  if (moments) add(mark(svg("rect", { class: "flow-bar", x: 4, y: 2, width: 5, height: 10 }), svg("rect", { class: "flow-bar at", x: 11, y: 5, width: 5, height: 7 })), tr("standing at the end of each of the last eight weeks"));
+  if (means) add(mark(svg("line", { class: "flow-mean", x1: 0, x2: 20, y1: 6, y2: 6 })), tr("their average, where something leaves"));
+  if (least > 1) lines.push(el("li", {}, tr`< ${least}: held back, being about fewer than ${least}; its ribbon's thickness says nothing`));
+  list.replaceChildren(...lines);
+}
+
+// -- picking a place, another view
+
+function flowMarks() {
+  for (const [name, node] of Object.entries(board.parts.nodes)) {
+    node.classList.toggle("on", name === board.picked);
+    node.setAttribute("aria-pressed", String(name === board.picked));
+  }
+  for (const cell of board.parts.weeks.querySelectorAll("[data-row]")) cell.classList.toggle("on", cell.dataset.row === board.picked);
+}
+
+function flowPick(name, say = true) {
+  board.picked = name;
+  if (say) address("flows", [board.key, name]);
+  flowMarks();
+  flowSight();
+  flowPicked();
+}
+
+// The picked place in sight, where the drawing is wider than the window.
+function flowSight() {
+  const { map, nodes } = board.parts, box = nodes[board.picked].getBoundingClientRect(), seen = map.getBoundingClientRect();
+  if (box.left < seen.left) map.scrollLeft -= seen.left - box.left + 14;
+  else if (box.right > seen.right) map.scrollLeft += box.right - seen.right + 14;
+}
+
+async function flowTurn(view, picked = null, say = true) {
+  const visit = board.open, was = board.view;
+  if (view === was) return;
+  flowStop();
+  const from = board.picked;
+  const next = picked || (view === "stage" ? board.look.places.find((p) => p.name === from).stages[0] : board.look.places.find((p) => p.stages.includes(from)).name);
+  try {
+    await flowFigures(view, board.whole);
+    if (board.week !== null) {
+      const { from: start, to } = flowWindow(); // the same week in either view
+      await flowFigures(view, { from: start, to });
+    }
+  } catch (error) {
+    if (visit !== board.open) return;
+    flowHead(); // the switch goes back to what is shown
+    board.parts.window.textContent = "";
+    flowDraw();
+    return flowSay(error.message, true);
+  }
+  if (visit !== board.open) return;
+  const week = board.week;
+  Object.assign(board, { view, picked: next, week: null });
+  if (say) address("flows", [board.key, next]);
+  for (const radio of board.parts.head.querySelectorAll('[name="flow-view"]')) radio.checked = radio.value === view;
+  flowDraw();
+  flowSight();
+  await flowPast(visit);
+  if (week !== null && visit === board.open && board.view === view && flowMoments()) await flowShow(week);
+}
+
+// -- the weeks: what stood where, and the time control
+
+function flowWeeks() {
+  const box = board.parts.weeks, past = board.past[board.view], figures = flowRead(board.view, board.whole);
+  const title = el("h3", {}, tr("Standing at the end of each week"));
+  if (figures.without) return box.replaceChildren(title, el("p", {}, tr`This flow has no weeks to show: ${figures.without}`));
+  if (past?.error) return box.replaceChildren(title, el("p", { class: "error" }, past.error.message), flowAgain(() => flowPast()));
+  if (!past) return box.replaceChildren(title, el("p", { class: "muted" }, tr("Loading…")));
+  if (box.dataset.shown !== board.view || !box.querySelector("table")) flowWeeksTable(box, title, past);
+  for (const cell of box.querySelectorAll("[data-week]")) {
+    const here = Number(cell.dataset.week) === board.week;
+    cell.classList.toggle("at", here);
+    if (cell.tagName === "BUTTON") cell.setAttribute("aria-pressed", String(here));
+  }
+  const play = box.querySelector(".flow-play");
+  play.textContent = board.playing ? tr("Stop") : tr("Play the weeks");
+}
+
+function flowWeeksTable(box, title, past) {
+  box.dataset.shown = board.view;
+  const most = Math.max(1, ...past.moments.flatMap((m) => Object.values(m.stock).map((f) => f.value || 0)));
+  const depth = (f) => (f.value === null ? "held" : f.value === 0 ? "none" : `heat-${Math.ceil((5 * f.value) / most)}`);
+  box.replaceChildren(
+    el(
+      "div",
+      { class: "flow-bar-top" },
+      title,
+      el("button", { type: "button", class: "secondary small", onclick: () => (flowStop(), flowShow(null)) }, tr("Last 30 days")),
+      el("button", { type: "button", class: "secondary small", onclick: flowPlay }, el("span", { class: "flow-play" }, tr("Play the weeks"))),
+    ),
+    el(
+      "div",
+      { class: "scroll" },
+      el(
+        "table",
+        {},
+        el(
+          "thead",
+          {},
+          el("tr", {}, el("td", {}), ...past.moments.map((m, i) => el("th", { scope: "col" }, el("button", { type: "button", class: "link", "data-week": i, onclick: () => (flowStop(), flowShow(i)) }, flowDate(m.to))))),
+        ),
+        el(
+          "tbody",
+          {},
+          ...flowNames().map((name) =>
+            el(
+              "tr",
+              {},
+              el("th", { scope: "row", "data-row": name, title: flowNameOf(name) }, flowNameOf(name)),
+              // A cell is a shortcut with the mouse: the week's own button and the place reach the same.
+              ...past.moments.map((m, i) => el("td", { class: depth(m.stock[name]), "data-week": i, onclick: () => (flowStop(), flowPick(name), flowShow(i)) }, flowFigure(m.stock[name]))),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  flowMarks();
+}
+
+// One week everywhere, or the thirty days again: asked when it is picked, and kept.
+async function flowShow(week) {
+  if (week === board.week) return true;
+  const visit = board.open, turn = (board.turn = (board.turn || 0) + 1), window = flowWindow(week);
+  board.parts.map.setAttribute("aria-busy", "true");
+  flowSay("");
+  try {
+    await flowFigures(board.view, window);
+  } catch (error) {
+    if (visit === board.open && turn === board.turn) flowSay(error.message, true);
+    return false;
+  } finally {
+    board.parts.map?.removeAttribute("aria-busy");
+  }
+  if (visit !== board.open || turn !== board.turn) return false;
+  board.week = week;
+  flowDraw();
+  return true;
+}
+
+function flowStop() {
+  if (!board.playing) return;
+  clearTimeout(board.playing.timer);
+  board.playing = null;
+  const play = board.parts.weeks?.querySelector(".flow-play");
+  if (play) play.textContent = tr("Play the weeks");
+}
+
+// Steps through the weeks and stops at the last; a week that cannot be read stops it too.
+async function flowPlay() {
+  if (board.playing) return flowStop();
+  const playing = (board.playing = { timer: 0 });
+  const step = async (week) => {
+    const shown = board.week === week || (await flowShow(week));
+    if (board.playing !== playing) return;
+    if (!shown || week === FLOW_WEEKS - 1 || currentView !== "flows") return flowStop();
+    playing.timer = setTimeout(step, FLOW_PLAY, week + 1);
+  };
+  flowWeeks();
+  await step(board.week === null || board.week === FLOW_WEEKS - 1 ? 0 : board.week);
+}
+
+// -- the picked place
+
+function flowPicked() {
+  const box = board.parts.picked, name = board.picked, figures = flowNow(), stages = flowStagesOf(name);
+  const pair = (label, value) => el("div", {}, el("dt", {}, label), el("dd", {}, value));
+  const amount = (figure) => (figure.below ? [flowFigure(figure), el("span", { class: "of" }, flowCounted())] : [flowFigure(figure)]);
+  const list = el("dl", {}, pair(tr("Standing"), flowFigure(figures.stock[name])));
+  if (figures.inflow[name]) list.append(pair(tr("Entered"), flowFigure(figures.inflow[name])), pair(tr("Left"), flowFigure(figures.outflow[name])));
+  for (const [measure, by] of Object.entries(figures.measures)) {
+    const [text, of = null] = amount(by.amount[name]);
+    list.append(el("div", {}, el("dt", {}, flowMeasureName(measure)), el("dd", {}, text, of)));
+  }
+  const late = flowLate(name, figures).map((one) =>
+    el("p", { class: "flow-lateness" }, one.share.value ? el("span", { class: "sign" }, svg("svg", { width: 16, height: 16, viewBox: "0 0 32 32", "aria-hidden": "true" }, pictogram("warning--alt", { class: "flow-pictogram late" }))) : null, `${flowNameOf(one.stage)}: `, one.judged.value === 0 ? tr("none was judged") : flowLateText(one)),
+  );
+  const inside = el("div", {});
+  box.replaceChildren(el("h3", {}, flowNameOf(name)), list, ...late, inside);
+  if (board.view === "place" && stages.length > 1) flowInside(inside, stages);
+}
+
+// The stages gathered in the picked place, with their own figures: a second read of the window.
+async function flowInside(box, stages) {
+  const visit = board.open, window = flowWindow(), name = board.picked;
+  const still = () => visit === board.open && box.isConnected && name === board.picked;
+  if (!flowRead("stage", window)) box.replaceChildren(el("p", { class: "muted" }, tr("Loading…")));
+  let figures;
+  try {
+    figures = flowRead("stage", window) || (await flowFigures("stage", window));
+  } catch (error) {
+    if (still()) box.replaceChildren(el("h4", {}, tr("The stages in it")), el("p", { class: "error" }, error.message), flowAgain(() => flowInside(box, stages)));
+    return;
+  }
+  if (!still()) return;
+  const heads = [tr("Stage"), tr("Standing"), ...(figures.without ? [] : [tr("Entered"), tr("Left")])];
+  const moves = figures.transitions.filter((t) => stages.includes(t.from) && stages.includes(t.to) && flowMoved(t));
+  box.replaceChildren(
+    el("h4", {}, tr("The stages in it")),
+    el(
+      "table",
+      {},
+      el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { scope: "col" }, h)))),
+      el(
+        "tbody",
+        {},
+        ...stages.map((stage) =>
+          el("tr", {}, el("th", { scope: "row" }, flowNameOf(stage)), ...[figures.stock, ...(figures.without ? [] : [figures.inflow, figures.outflow])].map((by) => el("td", { class: "num" }, flowFigure(by[stage])))),
+        ),
+      ),
+    ),
+    ...moves.map((t) => {
+      const way = `${flowNameOf(t.from)} → ${flowNameOf(t.to)}`, count = flowFigure(t.objects);
+      return el("p", { class: "muted" }, t.median_days.value === null ? `${way}: ${count}` : tr`${way}: ${count}, median ${flowDays(t.median_days.value)}`);
+    }),
+  );
+}
+
+// #flows, #flows/<name>, #flows/<name>/<place or stage>
+page("flows", {
+  needs: "read",
+  open: openFlows,
+  stale() {
+    flowStop();
+    flowMotion.move([]);
+    board.open++;
+    Object.assign(board, { listed: null, key: null, look: null, past: {}, parts: {} });
+    board.asked.clear();
+    $("flows-nav").replaceChildren();
+    $("flows-body").replaceChildren();
+    flowSay("");
+  },
+});

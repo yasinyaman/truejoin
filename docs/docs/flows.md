@@ -14,8 +14,8 @@ design and its reasons are in
 [ADR 18](adr/0018-flows-from-a-certified-definition.md).
 
 !!! note "What is not there yet"
-    Figures only: there is no screen, a definition is written by hand, and
-    certifying is done by command. The figures were held to two worlds worked
+    A definition is written by hand, and certifying is done by command: the
+    [screen](#on-the-console) reads and changes nothing. The figures were held to two worlds worked
     out by hand, on PostgreSQL and MySQL; the SQL for SQL Server and Oracle is
     written and has not run on them. The [settings](#set-how-it-is-counted) ran
     on PostgreSQL only. What one read costs a source database has
@@ -564,7 +564,41 @@ guessed: what is given none has none. These are the names there are, of icons of
 A name that is not among them is refused when the definition is read, and so is a
 pictogram for what is neither a stage nor a place of the flow. As with a position, one
 the file leaves out is taken from the certified flow of the same name when that has it:
-to change it, write another; leaving it out does not take it off. No screen draws them yet.
+to change it, write another; leaving it out does not take it off.
+
+## On the console
+
+**Flows** in the console's menu draws the certified flows, for whoever [may read](#who-may-read)
+them. A flow's address is its name (`/ui#flows/orders`), and a place or a stage of it can be
+in it too (`/ui#flows/orders/warehouse`).
+
+![A supply flow by its places on the Flows screen: four figures above, the places with what stands in each and the ribbons between them, a table of places by weeks, and the picked place with its stages](assets/flow-screen.png)
+
+The picture is of a made-up world of eleven orders, from the source tree.
+
+- **The drawing** is by place where the definition says places, with a switch to the stages.
+  A box has what stands there now and at the end of each of the last eight weeks; where
+  something leaves, a dashed line is the mean of those eight. A ribbon is as thick as the
+  objects that moved in the window, with their number and the median days beside it, and each
+  object is a dot. Where that would be more dots than can be told apart, or more than 1,000 in
+  all, a dot stands for several, and the line under the drawing says how many. A dot's speed
+  follows the median days; its place on the ribbon is nobody's.
+- **The window** is the last thirty days, up to now by the reader's browser, and what stands
+  where is read at its end. Pressing a week in the table under the drawing shows that week
+  everywhere, and the weeks can be played one after another.
+- **A picked place** shows what stands there, what entered and left, its amounts, and the
+  stages in it with their own figures.
+- **A figure held back** (see [small groups](#small-groups)) is `< n`. Its ribbon is the
+  thinnest, whatever the number is, and carries no dots and no days.
+- A flow of today's states is drawn with what stands where, and no weeks.
+
+Everything on it is what the routes below answer, but the mean of the eight weeks, and an
+amount over every place, which the screen adds up. The first figures are one read, and the
+eight weeks another that follows; a week picked is one more, and a place with several stages
+one more for its window. Each is a read in the audit trail like any other.
+
+The browser's clock and the database's are taken to agree: in a browser that is hours behind
+the database, what happened in those hours is not in the window.
 
 ## Read the figures
 

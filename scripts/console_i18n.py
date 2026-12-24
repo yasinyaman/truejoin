@@ -25,6 +25,8 @@ FILES = [
     "assistant.js",
     "catalog.js",
     "ontology.js",
+    "flowmap.js",
+    "flows.js",
     "guide.js",
     "docs.js",
     "audit.js",
