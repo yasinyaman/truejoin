@@ -1,0 +1,15 @@
+# the planner's check of windows and units in a browser (feat/a2.4-time at bd1dc32), 2026-12-24, nothing else running
+# node docs/plans/flows/spike/time/verify_screen.mjs http://127.0.0.1:8861   (serve.py --port 8861, PostgreSQL 16; headless Chrome, 1336 x 960)
+ok   the default window ends with today and is thirty days /flows/supply-chain/metrics?database=supply&by=place&from=2026-11-25T00:00:00&to=2026-12-25T00:00:00
+ok   weeks, the last 30 days: the table's 40 cells are /metrics' standing at each bucket's end, asked apart 0 differ
+ok   days: the table's 40 cells are /metrics' standing at each bucket's end, asked apart 0 differ
+ok   months, counted back from tomorrow: the table's 40 cells are /metrics' standing at each bucket's end, asked apart 0 differ
+ok   the title and the play control follow the unit
+ok   last month set by typing: the first tile is /metrics' count for it, the goal tiles the stage view's In the flow: order | 10 |   ·  Reached delivered | 2 | in 30 days  ·  Late: received | 40% | of 5 judged  ·  Before delivered: amount | 6,000 | 
+ok   months, the window ending with a month: whole calendar months: the table's 40 cells are /metrics' standing at each bucket's end, asked apart 0 differ
+ok   whole calendar months are named by the month Apr May Jun Jul Aug Sep Oct Nov
+ok   back to the last 30 days and to weeks: no address was asked twice 13 asked; twice: 
+ok   weeks again: the table's 40 cells are /metrics' standing at each bucket's end, asked apart 0 differ
+ok   a start after the end, or after today, asks nothing 0 asked
+ok   no page error
+all held

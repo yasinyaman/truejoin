@@ -253,8 +253,9 @@ A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 - Sürükle ve "konumu sakla": `PUT {api_prefix}/flows/{ad}/layout` (`admin`). Onayı düşürmez; denetim kaydına yazılır.
 - **Yapıldı (2026-12-24, `feat/a2.3-saved-positions`, PR açık):** saklanan konum onaylı dosyanın yanında ayrı dosyada durur (`<ad>.layout.json`), onaylı dosyaya dokunulmaz; sahibi denemeden sonra bu yolu ve `DELETE`'i (onaylandığı gibi çiz) onayladı (`spike/redraw/THRESHOLDS.md`). `PUT`/`DELETE …/layout`, `admin` ve akışın okunabilirliği gerekir; her biri denetim kaydına ad ve sayıyla yazılır. Ekranda yöneticiye "Arrange" kipi: işaretçiyle ve ok tuşlarıyla taşıma, sakla, vazgeç, onaylandığı gibi. Düzenlemenin dört eşiği ve ekranın beş eşiği tuttu (`evidence/screen/measure-arranging-quiet.txt`).
 
-### [ ] A2.4 Zaman (O)
+### [x] A2.4 Zaman (O)
 - Pencere seçimi (son 30 gün dışında bir aralık) ve hafta dışındaki kovalar (gün, ay). Haftaların oynatılması A2.2'nin tablosundadır; oynatma tarayıcıda yalnız kovalar arasında geçiştir.
+- **Yapıldı (2026-12-24, `feat/a2.4-time`, PR açık):** pencere iki tarihle seçilir ve sonu bir gündür (varsayılan: bugünle biten 30 gün); sekiz kova gün, hafta ya da takvim ayıdır ve pencerenin sonunda biter; rotada `/history?unit=days|months` (ifade değişmedi). Deneme: `spike/time/THRESHOLDS.md` (T4'ün 53 anlık kısmı tutmadı: 7,30 sn, sekiz haftanın 3,33 katı; ekran sekiz an ister). Ekranın dört zaman eşiği ve önceki dokuz eşik tuttu (`evidence/screen/measure-time-quiet.txt`). Sınırlama: gün ve ay veritabanı saatinin günü ve ayıdır.
 
 ### [ ] A2.5 Belgeler (O)
 - `docs/docs/flows.md`, README yetenek satırı ("deneysel"), iki `llms.txt`, CHANGELOG. `mkdocs build --strict`. Kılavuz bölümü ekranı değiştiren her PR'da güncellenir (A2.2–A2.4).

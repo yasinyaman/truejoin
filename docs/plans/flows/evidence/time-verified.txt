@@ -1,0 +1,32 @@
+# the planner's check of a history by days and months, by the routes (feat/a2.4-time at bd1dc32), 2026-12-24
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/time/verify_build.py
+ok   tedarik, eight months from 2026-07-01, by stage: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   tedarik, eight months from 2026-07-01, by place: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   tedarik, eight months from a 31st, with an hour, by stage: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   tedarik, eight months from a 31st, with an hour, by place: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   tedarik, four quarters from 2026-06-30, by stage: the windows are the trial's, and every moment is /metrics of its window 4 moments, 0 figures differ
+ok   tedarik, four quarters from 2026-06-30, by place: the windows are the trial's, and every moment is /metrics of its window 4 moments, 0 figures differ
+ok   tedarik, months from a leap day, by stage: the windows are the trial's, and every moment is /metrics of its window 3 moments, 0 figures differ
+ok   tedarik, months from a leap day, by place: the windows are the trial's, and every moment is /metrics of its window 3 moments, 0 figures differ
+ok   tedarik, eight days, by stage: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   tedarik, eight days, by place: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   tedarik, 53 days, by stage: the windows are the trial's, and every moment is /metrics of its window 53 moments, 0 figures differ
+ok   tedarik, 53 days, by place: the windows are the trial's, and every moment is /metrics of its window 53 moments, 0 figures differ
+ok   tedarik: `unit=days` is to the letter the answer without a unit
+ok   tedarik: seven askings refused with 422 {}
+ok   a flow of today's states has no history by months either (409) 409
+ok   musteri, eight months from 2026-07-01, by stage: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   musteri, eight months from 2026-07-01, by place: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   musteri, eight months from a 31st, with an hour, by stage: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   musteri, eight months from a 31st, with an hour, by place: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   musteri, four quarters from 2026-06-30, by stage: the windows are the trial's, and every moment is /metrics of its window 4 moments, 0 figures differ
+ok   musteri, four quarters from 2026-06-30, by place: the windows are the trial's, and every moment is /metrics of its window 4 moments, 0 figures differ
+ok   musteri, months from a leap day, by stage: the windows are the trial's, and every moment is /metrics of its window 3 moments, 0 figures differ
+ok   musteri, months from a leap day, by place: the windows are the trial's, and every moment is /metrics of its window 3 moments, 0 figures differ
+ok   musteri, eight days, by stage: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   musteri, eight days, by place: the windows are the trial's, and every moment is /metrics of its window 8 moments, 0 figures differ
+ok   musteri, 53 days, by stage: the windows are the trial's, and every moment is /metrics of its window 53 moments, 0 figures differ
+ok   musteri, 53 days, by place: the windows are the trial's, and every moment is /metrics of its window 53 moments, 0 figures differ
+ok   musteri: `unit=days` is to the letter the answer without a unit
+ok   musteri: seven askings refused with 422 {}
+all held
