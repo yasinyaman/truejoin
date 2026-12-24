@@ -567,8 +567,9 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   where it cannot be used and takes nothing from the flow. `PUT` and `DELETE …/flows/{name}/layout`,
   the only routes of flows that write, need `admin` and the flow's `may_read`
   (`Flows.redraw`, `drawn_as_certified`: a look's door, one turn of `looks`), and leave one
-  `update` event each, refusals too (`drawing` in `routes/flows.py`): the digest and a count, never
-  a position or the body, which is read by hand so that a refused one is recorded. Only a position
+  `update` event each, those refused by the route's own code too (`drawing` in `routes/flows.py`;
+  a missing permission is refused before it, as on every route, and leaves none): the digest and
+  a count, never a position or the body, which is read by hand so that a refused one is recorded. Only a position
   that is said is refused for lying over another. `save` removes the file, once `_placed` handed the
   positions on by name; `remove` takes the flow's file first and that one then, which is what
   lets a `redraw` beside another process's certification see that the flow is gone. Writing the

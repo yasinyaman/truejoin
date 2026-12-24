@@ -249,8 +249,9 @@ A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 - Satır içi stil yok (CSP); renkler Carbon tema değişkenlerinden, açık ve koyu; pano sistemin temasını izler.
 - Bitmeden Design Slop Cop (`spike/design/slopcop.mjs`, `e2fab6c`) ile denetlenir; bırakılan bayrak nedeniyle yazılır.
 
-### [ ] A2.3 Konumu saklama (O)
+### [x] A2.3 Konumu saklama (O)
 - Sürükle ve "konumu sakla": `PUT {api_prefix}/flows/{ad}/layout` (`admin`). Onayı düşürmez; denetim kaydına yazılır.
+- **Yapıldı (2026-12-24, `feat/a2.3-saved-positions`, PR açık):** saklanan konum onaylı dosyanın yanında ayrı dosyada durur (`<ad>.layout.json`), onaylı dosyaya dokunulmaz; sahibi denemeden sonra bu yolu ve `DELETE`'i (onaylandığı gibi çiz) onayladı (`spike/redraw/THRESHOLDS.md`). `PUT`/`DELETE …/layout`, `admin` ve akışın okunabilirliği gerekir; her biri denetim kaydına ad ve sayıyla yazılır. Ekranda yöneticiye "Arrange" kipi: işaretçiyle ve ok tuşlarıyla taşıma, sakla, vazgeç, onaylandığı gibi. Düzenlemenin dört eşiği ve ekranın beş eşiği tuttu (`evidence/screen/measure-arranging-quiet.txt`).
 
 ### [ ] A2.4 Zaman (O)
 - Pencere seçimi (son 30 gün dışında bir aralık) ve hafta dışındaki kovalar (gün, ay). Haftaların oynatılması A2.2'nin tablosundadır; oynatma tarayıcıda yalnız kovalar arasında geçiştir.
