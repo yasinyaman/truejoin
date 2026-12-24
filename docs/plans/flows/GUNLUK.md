@@ -41,6 +41,12 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 PR #46, #47, #48, #49 `main`'de. Sahibi iki öneriyi onayladı: sunucunun yerleşimi kalır, yerler aynı işlevle yerleşir, dagre alınmaz; tek ifadenin düşüşünü hatırlamak denenir. Ekran iki PR'da yapılacak: önce sunucuda yerlerin konumu ve simge adları (`feat/a2.2a-place-layout`), sonra konsoldaki pano. Düşüşü hatırlamanın eşikleri ölçümden önce yazıldı (`spike/fallback-memory/THRESHOLDS.md`).
 
+**Düşüşü hatırlamak: deneme ve yapım (`feat/a2.1a-fallback-memory`).** Deneme paketi değiştirmeden gerçek PostgreSQL'de koşuldu (`evidence/fallback-memory-trial.txt`): dört eşik de tuttu (tek ifade hiç bitmezken üç okuma 2,9 / 3,1 / 2,7 sn yerine 2,9 / 0,6 / 0,6 sn). Yapım önce başarısız olan 14 birim testi ve bir entegrasyon testiyle: `FALL_BACK_FOR` 10 dakika, `FALL_BACKS_KEPT` 100, anahtar veritabanı + tam tanım + görünüm, zaman servisin saatinden.
+
+Kendi girdimle, yapılan kodda (`spike/fallback-memory/verify_build.py`, `evidence/fallback-memory-verified.txt`, 11 kontrolün 11'i): denemenin hiç bitmeyen ifadesi, ürünün kendi hatırlaması ve benim oynattığım saatle: ilk okuma düşüyor ve bekliyor, ikinci ve üçüncü denemiyor; başka akış ve öbür görünüm etkilenmiyor; 10 dakikadan bir saniye önce denenmiyor, sonra deneniyor; kaynak düzelince süre dolana kadar tek tek, sonra tek ifade ve hatırlanan siliniyor; yeni servis hatırlamıyor.
+
+Açık nokta: her hata hatırlanıyor (önerildiği gibi), yalnız süre aşımı değil. Koşulmadı: PostgreSQL dışındaki entegrasyon, smoke, demo: CI.
+
 ## 2026-12-24 — A2.1: yerleşim denemesi
 
 Eşikler ölçümden önce (`6bb9a03`). İki dünyada sunucunun yerleşimi, dagre (`dagre-d3-es` 7.0.14, bu makinede vardı; bir şey kurulmadı) ve yerler için iki aday (Y1: aynı işlev yerlerin üstünde; Y2: aşamaların ortalaması), düz çizgiyle kesişme ve kutunun üstünden geçme sayılarak karşılaştırıldı. Kesişme hiçbirinde yok. Üstünden geçme: tedarik aşama 4'e 2-3, müşteri aşama 2'ye 0 dagre lehine; müşteri yer görünümünde Y1 3, dagre 0. **L1 gereği dagre sahibine gidiyor; L2 ve (şeride sığan kutuyla) L3 tutmadı.** İlk koşunun kutusu şeride sığmıyordu; ikinci koşu sonradan eklendi ve öyle yazıldı.

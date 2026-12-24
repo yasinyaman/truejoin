@@ -1,0 +1,18 @@
+# the planner's check of the built fall-back memory (feat/a2.1a-fallback-memory at d4e31aa), 2026-12-24, PostgreSQL 16 on 127.0.0.1:5544
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/fallback-memory/verify_build.py
+ok   a source that is well: read whole  0.23 s whole
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+ok   the one statement never ends: the first read falls back and pays the patience  3.01 s fell back
+ok   the second and third do not try it and do not wait  0.68 s apart;  0.79 s apart
+ok   the figures are the same whichever way
+ok   another flow and the other view are read whole meanwhile  0.35 s whole;  0.39 s whole
+ok   one second short of 0:10:00: still not tried  1.04 s apart
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+ok   past it: tried again, and falls back again  2.73 s fell back
+ok   the source well again, within the time: still a statement a figure  0.74 s apart
+ok   past the time: read whole, and the next one too  0.19 s whole;  0.25 s whole
+ok   nothing is remembered then 0
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+ok   a new service remembers nothing: its first read tries  2.84 s fell back
+all held
