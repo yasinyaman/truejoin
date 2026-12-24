@@ -518,6 +518,15 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `tj_place_turns`), of entries that follow one another in a place the first. `late` stays a
   stage's. A place is in the digest only when one is said; a definition that says none is what it
   was to the letter. The cache is by view. Held to `spike/places/hand.yaml` and both worlds.
+- **A history is one statement on every engine, and has no other way** (`FlowWriter.history`,
+  `Flows.history`, `GET …/flows/{name}/history?to=&every=&count=&by=`): the flow's steps as they
+  are, `tj_moments` with a row for each moment (its window bound, only the number of moments
+  written), and the last SELECTs of stock, counted and inflow joined to it. Each moment is what
+  `/metrics` gives of its window (`tests/flows/support.py::history_as_apart`); a change to one of
+  those three figures is made in `_THEN` too. One that fails is a 502, never asked another way.
+  Amounts, lateness, leavings and moves have none, nor has a flow of today's states (409). It is
+  worked out from today's rows: a record corrected since changes past moments. Only PostgreSQL
+  was timed (`evidence/history-build.txt`).
 - **Whatever a source is asked goes through `patience.in_time`**, connecting and letting go too:
   `asyncio.wait_for` waits for what it cancelled, and a driver on a silent connection does not end.
   The read-only account is used when there is one.

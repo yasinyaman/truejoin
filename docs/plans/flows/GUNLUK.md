@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `feat/a2.1a-history` | Geçmiş rotası: sekiz an tek ifadede | PR açık (PR #47'nin üstünde) |
 | `feat/a2.1a-one-statement` | Bir okumaya bir ifade (PostgreSQL) | PR açık (PR #46'nın üstünde) |
 | `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | PR açık |
 | `fix/flow-table-named-as-step` | Adım adını taşıyan tablo reddedilir (yanlış tutar veriyordu) | `main`'de (PR #45) |
@@ -49,6 +50,8 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 Ölçüm (`spike/single/measure_build.py`, `evidence/single-build.txt`; servis üzerinden, 50.000 kayıt, PostgreSQL 16): tek tek 9,5–10,1 sn, tek ifade 1,6–2,0 sn; **eşik (2 sn) tuttu, payı dar** (bir tur 2,10 sn). Kendi koşum: 7,34 sn ve 1,70 sn (0,23 kat), sayılar aynı, düşen okuma yok. Kendi girdimle rota yanıtları `main`'inkilerle aynı (16 kontrolün 16'sı; tedarik dünyası PostgreSQL lehçesinde, yani tek ifadeyle okunuyor).
 
 Koşulmadı: MySQL ve Oracle entegrasyon testleri (yazıldı; CI ilk kez koşacak), SQL Server, 200.000 kayıt servis üzerinden. Bulunan: tek ifadeyi hiç bitirmeyen kaynakta her okuma 30 sn'ye kadar fazla sürer (servis düşüşü hatırlamıyor): sahibin kararı. `pytest tests/flows` bu makinede artık 32 dakika.
+
+**Geçmiş rotası, yapım (`feat/a2.1a-history`, tek ifadenin üstünde).** `GET …/flows/{ad}/history`: N an için bekleyen, sayılan, giren tek ifadede; her motor böyle okur. Servis üzerinden sekiz hafta 50.000 kayıtta 1,8–2,0 sn, 200.000 kayıtta 8,2–8,7 sn: H2 tuttu (200.000'de pay dar). Kendi girdimle: rotanın sekiz haftası `main`'den hafta hafta alınan dökümle aynı, yere göre de (13 kontrolün 13'ü). Tutarın ve gecikmenin geçmişi yok. Koşulmadı: MySQL, Oracle (CI), SQL Server. `pytest tests/flows` artık 34 dakika.
 
 ## 2026-12-23 — A2.0: ekranın çizimi (`design/a2.0-flow-screen`)
 
