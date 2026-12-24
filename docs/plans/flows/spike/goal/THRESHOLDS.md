@@ -48,3 +48,25 @@ Denemede paketin kodu değişmez: iki sayı, rotaların bugünkü yanıtlarında
 ## Denenmeyecek
 
 "Önce"nin tanımın sırası yerine gözlenen geçişlerden çıkarılması; hedefin birden çok aşama olması; tutarın geçmişi (rotada yok: bekleyenin sekiz haftalık çizgisi olmaz); Oracle, MySQL, SQL Server (yeni ifade yok; sayılar aşama okumasının satırlarından çıkar, o okuma dört lehçede tutuluyor).
+
+## Sonuç (2026-12-24; `evidence/goal-trial.txt`)
+
+İki dünya, DuckDB, rotalar testlerin sorduğu gibi soruldu; paketin kodu değişmedi. İki kez koşuldu, sonuç aynı.
+
+| | Sonuç |
+|---|---|
+| G1 | **tuttu**: tedarikte haziran: varan 4, bekleyen 3.500; mayıs: varan 1. Müşteride haziran: varan 1, bekleyen tutar 3.200, faturalanan 900; mayıs: varan 2, faturalanan 1.500. Hepsi elle yazılanla aynı |
+| G2 | **tuttu**: dokuz pencerenin dokuzunda varan ve bekleyen, onaylanan tasarımın iki kutusundaki sayılarla aynı (otuz gün: 4 ve 3.500; haftalar: 1/4.800, 0/6.900, 0/7.500, 0/8.000, 2/5.200, 2/3.500, 0/3.500, 0/3.500) |
+| G3 | **tuttu**: müşteride dokuz pencerenin dördünde `cash` yerine giriş, `paid` aşamasına varandan farklı (ör. 13 Mayıs haftası: yere 2 giriş, ödenen 0; 27 Mayıs haftası: yere 1, ödenen 2) |
+| G4 | **tuttu**: 14 durumda ekranın toplayabildiği, tutarın altında kaldı; oysa arkasındaki nesneler en küçük grubun altında değildi (ör. tedarik, otuz gün, en küçük grup 3: aşamaların verilen tutarları 0 ediyor, dördü tutulmuş; tutar 3.500, 6 nesne hakkında) |
+| G5 | **tuttu**: `work-orders` aşama okumasında giriş de ölçü de yok |
+| G6 | **tuttu**: müşteride 18 karşılaştırmanın 14'ünde hedefin yerinden önceki yerlerin tutarı bekleyenden farklı (otuz gün: 2.300'e karşı 3.200; faturalanan 0'a karşı 900) |
+
+Öyleyse, ölçümden önce yazıldığı gibi: hedef bir aşamadır; iki sayısı yalnız aşama görünümünün yanıtında verilir ve ekran yer görünümündeyken aşama görünümünü de okur; bekleyen sunucuda tek sayı olarak, arkasındaki nesnelerin toplamına göre verilir; yalnız bugünü tutan akışta hedef reddedilir.
+
+## Denenmeyenler
+
+- Yukarıda yazılanlar: "önce"nin gözlenen geçişlerden çıkarılması, birden çok hedef, tutarın geçmişi, öbür üç motor.
+- Hedefi tanımın sırasında son yan aşamalardan sonra yazılmış bir tanım (ör. `lost` hedeften önce yazılmışsa bekleyene girer): sıranın anlamı kılavuzda söylenecek, denetlenmiyor.
+- Hedefe iki kez giren bir nesne iki dünyada yok; varan, girişin kendisi olduğu için iki sayılır (girişin kuralı).
+- G4'teki "arkasındaki nesne sayısı" bugün hiçbir yanıtta yok; denemede okumanın satırlarından dinlendi. Küçük grup kuralı gösterimdir, koruma değil: tek sayı olarak verilen bekleyen ile aşamaların verilen tutarlarından, tutulan aşamaların toplamı çıkarılabilir.

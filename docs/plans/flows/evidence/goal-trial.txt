@@ -1,0 +1,23 @@
+# 2026-12-24, on 1fdb03f (thresholds and hand figures) with trial.py
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/goal/trial.py
+   tedarik june: reached 4, waiting {'amount': '3500'}
+   tedarik may: reached 1, waiting {'amount': '7600'}
+   musteri june: reached 1, waiting {'amount': '3200', 'billed': '900'}
+   musteri may: reached 2, waiting {'amount': '3700', 'billed': '1500'}
+G1 held: every hand figure of both worlds is what the stage view gives
+   thirty days: reached 4 (design 4), waiting 3500 (design 3500)
+   week to May 12: reached 1 (design 1), waiting 4800 (design 4800)
+   week to May 19: reached 0 (design 0), waiting 6900 (design 6900)
+   week to May 26: reached 0 (design 0), waiting 7500 (design 7500)
+   week to Jun 02: reached 0 (design 0), waiting 8000 (design 8000)
+   week to Jun 09: reached 2 (design 2), waiting 5200 (design 5200)
+   week to Jun 16: reached 2 (design 2), waiting 3500 (design 3500)
+   week to Jun 23: reached 0 (design 0), waiting 3500 (design 3500)
+   week to Jun 30: reached 0 (design 0), waiting 3500 (design 3500)
+G2 held: 9 of 9 windows as the approved design's two tiles
+G3 held: 4 of 9 windows differ; week to May 13: into cash 2, reached paid 0; week to May 27: into cash 1, reached paid 2; week to Jun 10: into cash 0, reached paid 1
+G6 held: 14 of 18 differ; thirty days amount: places before cash 2300, waiting 3200; thirty days billed: places before cash 0, waiting 900; week to May 13 amount: places before cash 5300, waiting 8300
+G4 held: 14 cases; tedarik thirty days amount: the stages' given amounts sum to 0 (4 held back), the amount is 3500.00 about 6 objects; tedarik week to May 12 amount: the stages' given amounts sum to 0 (3 held back), the amount is 4800.00 about 4 objects; tedarik week to May 19 amount: the stages' given amounts sum to 0 (3 held back), the amount is 6900.00 about 6 objects
+G5 held: work-orders: inflow {}, measures {}; the flow is read from snapshots, which keep only today's sta…
+
+all held
