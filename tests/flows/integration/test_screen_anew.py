@@ -86,7 +86,12 @@ BETWEEN = """
 (() => {
   const real = window.fetch;
   window.asked = [];
-  window.fetch = async (url, ...rest) => {
+  window.waiting = 0; // how many are asked and not answered
+  window.fetch = (...all) => {
+    window.waiting++;
+    return ask(...all).finally(() => window.waiting--);
+  };
+  const ask = async (url, ...rest) => {
     window.asked.push(String(url));
     await window.wait?.(String(url));
     const got = await real(url, ...rest);
@@ -123,7 +128,7 @@ class Page:
         self.browser.read(
             "new Promise((done) => { let n = -1; const look = () => { const now = "
             "performance.getEntriesByType('resource').length + window.asked.length; "
-            "if (now === n && !document.querySelector('[aria-busy]')) done(); "
+            "if (now === n && !window.waiting && !document.querySelector('[aria-busy]')) done(); "
             "else { n = now; setTimeout(look, 600); } }; look(); })"
         )
 
@@ -384,14 +389,14 @@ async def test_an_answer_that_comes_while_the_boxes_are_moved_waits_for_the_end_
             before = page.seen()
             digest = on.certify(only_dear(FLOW))
             page.browser.read(
-                "void (window.wait = (url) => url.includes('/history') "
-                "&& new Promise((done) => { window.let = done; }))"
+                "void (window.held = [], window.wait = (url) => url.includes('/history') "
+                "&& new Promise((done) => window.held.push(done)))"
             )
             page.switch("flow-unit", "months")
-            page.browser.until("!!window.let")
+            page.browser.until("window.held.length === 2")  # by place, and the goal's
             page.press("Arrange")
             page.key("customer", "ArrowDown")
-            page.browser.read("void (window.wait = null, window.let())")
+            page.browser.read("void (window.wait = null, window.held.forEach((go) => go()))")
             page.browser.read("new Promise((done) => setTimeout(done, 1500))")
             seen = page.seen()  # nothing that was moved is lost
             assert seen["arranging"] and seen["digest"] == before["digest"]
@@ -411,7 +416,9 @@ async def test_a_stage_may_be_called_constructor(
         with on.page(program) as page:
             for flow in (moved, told(renamed(today, "waiting", "constructor"), name=NAME)):
                 on.certify(flow)
-                page.open(f"#flows/{NAME}/constructor", f"({SEEN}).boxes.constructor !== undefined")
+                page.open(
+                    f"#flows/{NAME}/constructor", f"Object.hasOwn(({SEEN}).boxes, 'constructor')"
+                )
                 seen = page.seen()
                 stock = on.get(f"{NAME}/metrics?by=place&from=2026-01-01&to=2026-02-01")["stock"]
                 assert set(seen["boxes"]) == set(stock) and seen["picked"] == "constructor"
