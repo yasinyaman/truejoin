@@ -37,7 +37,6 @@ from contextlib import asynccontextmanager, contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from itertools import pairwise
 from typing import Any, Literal
 
 from truejoin.application.dashboards.service import DIALECT_OF, facts_of
@@ -73,6 +72,7 @@ from truejoin.domain.flows.layout import (
 from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import Presets, is_preset_name, no_name, sources_of
 from truejoin.domain.flows.rules import DEFAULTS, quoted
+from truejoin.domain.flows.windows import Unit, windows_back
 from truejoin.domain.gateway.table_filter import select_tables
 from truejoin.ports.database import DatabaseGateway, DatabaseGatewayFactory
 from truejoin.ports.flow_presets import FlowPresets
@@ -113,11 +113,16 @@ FALL_BACK_WORTH = timedelta(seconds=1)
 #: whose statements it keeps. The oldest goes first, and costs one more try.
 FALL_BACKS_KEPT = STATEMENTS_KEPT
 
-#: The most days between two moments of a history, and the most moments it is of: a
-#: quarter, and a year of weeks. Eight weeks were measured, on PostgreSQL alone
-#: (docs/plans/flows/spike/history); what more of them cost a source was not.
+#: The most days, or calendar months, between two moments of a history, and the most moments it
+#: is of: a quarter, and a year of weeks. What a history takes goes by how many moments it is of
+#: and not by how far apart they are: measured on PostgreSQL alone, eight days, weeks and months
+#: and 53 days (docs/plans/flows/spike/history, spike/time).
 MOST_DAYS_APART = 92
+MOST_MONTHS_APART = 3
 MOST_MOMENTS = 53
+_MOST_APART: Mapping[Unit, int] = {"days": MOST_DAYS_APART, "months": MOST_MONTHS_APART}
+#: How far apart they are where nobody says: a week, or a month.
+_APART: Mapping[Unit, int] = {"days": 7, "months": 1}
 
 #: From before any row to after any: every move a source has seen.
 _EVER = (datetime(1900, 1, 1), datetime(2100, 1, 1))
@@ -259,6 +264,8 @@ class FlowHistory:
     #: Oldest first.
     moments: tuple[PastMoment, ...]
     by: View = "stage"
+    #: How many of its unit, days or months, lie between two moments.
+    every: int = 7
 
     @property
     def count(self) -> int:
@@ -779,13 +786,15 @@ class Flows:
         database: str,
         end: datetime | None = None,
         *,
-        every: int = 7,
+        every: int | None = None,
         count: int = 8,
         may_read: MayRead | None = None,
         by: View = "stage",
+        unit: Unit = "days",
     ) -> FlowHistory:
         """What counted and stood where at ``count`` moments, the last of them ``end`` and
-        ``every`` days between them, and what entered in the ``every`` days before each.
+        ``every`` days or calendar months (``unit``) between them, and what entered in the
+        time before each. Without ``every``: 7 days, or 1 month.
 
         Each is what :meth:`read` gives of that window. Asked in one statement on every
         engine: there is no other way to ask for it, so one that comes to nothing is told as
@@ -795,7 +804,9 @@ class Flows:
             FlowRefusedError: As :meth:`read`; or the flow is of today's states.
         """
         stored = await self._kept_for(name, may_read)
-        windows = _windows(self.clock() if end is None else end, every, count)
+        if every is None:
+            every = _APART.get(unit, 1)
+        windows = _windows(self.clock() if end is None else end, count, every, unit)
         config = self._for(stored.flow, database)
         without = (await self._written(stored, by)).without
         if without:
@@ -806,7 +817,7 @@ class Flows:
             asked = await self.statements.history(stored.flow, count, by)
             rows = await _answer(gateway, asked.query, asked.bind(windows), self.query_seconds)
             moments = _past(stored.flow.stands_in(by), asked, rows, windows, least)
-        return FlowHistory(stored, least, moments, by)
+        return FlowHistory(stored, least, moments, by, every)
 
     async def _asked(
         self, flow: Flow, by: View, ask: _Asking, least: int, database: str
@@ -951,18 +962,20 @@ def _on_its_clock(*moments: datetime) -> None:
         )
 
 
-def _windows(end: datetime, every: int, count: int) -> list[tuple[datetime, datetime]]:
-    """``count`` windows of ``every`` days one after another, the last up to ``end``."""
+def _windows(end: datetime, count: int, every: int, unit: Unit) -> list[tuple[datetime, datetime]]:
+    """``count`` windows of ``every`` days or months one after another, the last up to ``end``."""
     _on_its_clock(end)
-    if not (1 <= every <= MOST_DAYS_APART and 1 <= count <= MOST_MOMENTS):
+    if unit not in _MOST_APART:
+        raise FlowWindowError("The moments of a history are days or months apart")
+    if not (1 <= every <= _MOST_APART[unit] and 1 <= count <= MOST_MOMENTS):
         raise FlowWindowError(
-            f"A history is of 1 to {MOST_MOMENTS} moments, 1 to {MOST_DAYS_APART} days apart"
+            f"A history is of 1 to {MOST_MOMENTS} moments, 1 to {MOST_DAYS_APART} days "
+            f"or 1 to {MOST_MONTHS_APART} months apart"
         )
     try:
-        ends = [end - timedelta(days=every * back) for back in range(count, -1, -1)]
+        return windows_back(end, count, every, unit)
     except OverflowError:
         raise FlowWindowError("A history cannot begin before the year 1") from None
-    return list(pairwise(ends))
 
 
 def _past(
