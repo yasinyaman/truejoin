@@ -100,9 +100,15 @@ class Drawing(BaseModel):
     place_positions: _Positions
 
 
-Database = Annotated[
+#: The most characters a database's name has.
+LONGEST_NAME = 63
+_WHICH = "Which database. Not needed when only one is configured."
+Database = Annotated[str | None, Query(max_length=LONGEST_NAME, description=_WHICH)]
+#: The same for a route that writes. The framework is not given the length to judge: what it
+#: refuses never comes to the route, and would be missing from the trail.
+DrawnDatabase = Annotated[
     str | None,
-    Query(max_length=63, description="Which database. Not needed when only one is configured."),
+    Query(description=f"{_WHICH} At most {LONGEST_NAME} characters."),
 ]
 
 
@@ -371,6 +377,11 @@ def create_flows_router(
     async def drawing(http: Request, database: str | None) -> AsyncIterator[_Asked]:
         """As :func:`asked`, for what writes: every refusal is in the trail, with its status."""
         try:
+            if database is not None and len(database) > LONGEST_NAME:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"A database's name has at most {LONGEST_NAME} characters",
+                )
             async with asked(http, database) as about:
                 yield about
         except HTTPException as refused:
@@ -453,7 +464,7 @@ def create_flows_router(
             }
         },
     )
-    async def redraw(http: Request, name: str, database: Database = None) -> dict[str, Any]:
+    async def redraw(http: Request, name: str, database: DrawnDatabase = None) -> dict[str, Any]:
         """Where the stages and the places said are drawn from now on, for everybody; those
         not said stay where they are. Needs ``admin`` beside ``read``. The answer is the
         flow's own, as ``GET /flows/{name}`` gives it.
@@ -475,7 +486,7 @@ def create_flows_router(
     @router.delete(
         "/{name}/layout", dependencies=draws, summary="Draw a certified flow as it was certified"
     )
-    async def undraw(http: Request, name: str, database: Database = None) -> dict[str, Any]:
+    async def undraw(http: Request, name: str, database: DrawnDatabase = None) -> dict[str, Any]:
         """Forgets the positions saved since the flow was certified, for everybody. Needs
         ``admin`` beside ``read``. The answer is the flow's own, as ``GET /flows/{name}`` gives
         it, also when nothing was saved."""

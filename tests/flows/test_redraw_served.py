@@ -565,6 +565,39 @@ def test_a_caller_who_goes_away_leaves_no_traceback_in_the_servers_log(
     assert [r for r in caplog.records if r.exc_info or r.levelname == "ERROR"] == []
 
 
+@pytest.mark.parametrize("length", [64, 5000])
+def test_a_database_name_that_is_too_long_is_refused_and_recorded(site: Site, length: int) -> None:
+    long = "x" * length
+    refused = both(site, path=f"{LAYOUT}?database={long}")
+    events = site.served.events()
+    assert [(e["action"], e["status"], e["flow"], e["database"]) for e in events] == [
+        ("update", 422, NAME, "")
+    ] * 2
+    assert "xxxx" not in site.served.trail.read_text() and saved(site) == []
+    for said in refused:
+        assert said.status_code == 422 and "63" in said.json()["detail"]
+        assert long not in said.text
+    # One that is as long as a name may be is only one there is none of.
+    assert put(site, path=f"{LAYOUT}?database={'x' * 63}").status_code == 404
+    # What reads answers as it did, and leaves nothing.
+    count = len(site.served.events())
+    assert site.get(LOOK, database=long).status_code == 422
+    assert len(site.served.events()) == count
+
+
+def test_the_length_of_a_database_name_is_still_described(site: Site) -> None:
+    paths = site.client.get("/openapi.json").json()["paths"]
+    looked, put_, deleted = (
+        next(p for p in paths[path][how]["parameters"] if p["name"] == "database")
+        for path, how in (
+            ("/flows/{name}", "get"),
+            ("/flows/{name}/layout", "put"),
+            ("/flows/{name}/layout", "delete"),
+        )
+    )
+    assert put_ == deleted and "63" in json.dumps(put_) and "63" in json.dumps(looked)
+
+
 async def test_of_two_puts_at_once_the_second_is_refused_and_recorded(tmp_path: Path) -> None:
     site = await asyncio.to_thread(admin_site, tmp_path)
     object.__setattr__(site.served.flows, "looks", Gate(2))

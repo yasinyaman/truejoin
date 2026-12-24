@@ -630,7 +630,7 @@ certified under the name can be lost.
 | 401, 403 | no key; no `admin` or no `read`; row rules; a masked column the flow reads |
 | 404 | no such flow, or no such database |
 | 409 | the flow's file was changed by hand; the database is not, or no longer, one it fits; it was certified anew in that moment |
-| 422 | nothing is said; a name that is no stage (or no place) of the flow; a place's position on a flow that says no place; not two finite numbers from -100,000 to 100,000; a stage that is said would lie over another, or a place over another, each taking its cell of 240 by 120; any other key; a body over 64 kB |
+| 422 | nothing is said; a name that is no stage (or no place) of the flow; a place's position on a flow that says no place; not two finite numbers from -100,000 to 100,000; a stage that is said would lie over another, or a place over another, each taking its cell of 240 by 120; any other key; a body over 64 kB; a database name of over 63 characters |
 | 429, 502 | as a look: the server is busy, or the database did not answer |
 | 500 | the folder cannot be written |
 

@@ -1654,6 +1654,8 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   stage or place is given a free one, and the next certification does not take the bad one on.
 - **Flows: a layout whose caller goes away in the middle of it is one audit event** (`update`,
   400). It left two tracebacks in the server's log and nothing in the trail. Nothing was or is saved.
+  So is one for a database whose name is over 63 characters (422): it was refused before the
+  route could record it. The detail of that refusal is now a sentence, as the route's others are.
 - **Flows: `flow check` and `flow certify` say when the goal is not that of the certified flow
   of the name**, as they do of the rules and the places.
 - **Flows: a table with the name of one of the statements' own steps gave wrong figures
