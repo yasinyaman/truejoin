@@ -37,6 +37,18 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-24 — A2.2: pano, konsolun beşinci ekranı
+
+Eşikler yapımdan önce depoya yazıldı (`bench/flows/thresholds.yaml`, `45679bc`). Ekran: `console/flows.js` ve `flowmap.js`, adres `#flows/<ad>/<yer ya da aşama>`; yerler ve aşamalar arasında geçiş; dört kutu, tuval (simgeler, şeritler, noktalar, son sekiz haftanın sütunları, ortalama yalnız bir şeyin çıktığı yerde), yer × hafta tablosu (zaman denetimi) ve seçili yer. Simgeler `@carbon/icons` 11.94.0'dan, `ICONS` listesiyle iki yönlü tutuluyor. Kılavuz bölümü iki dilde.
+
+Ölçüm (`spike/screen/measure.mjs`, `evidence/screen/measure.txt`; başsız Chrome, iki çekirdek, sahibin makinesi değil): CSP ihlali 0; ilk sayılar 50 aşamada en yavaş 1,25 sn (eşik 2); 1.000 hareketli noktada karelerin %95'i 16,8 ms (eşik 33); azaltılmış harekette oynayan öğe 0; klavyeyle ulaşılamayan kutu 0 (67 kutuda). Beşi de tuttu. Sayfadaki 510 sayı rotalarınkiyle aynı. Yönlendirme 200 rastgele akışta denendi: kutu kutunun, şerit kutunun, yazı yazının üstüne gelmiyor. Design Slop Cop: iki akışta 14'ün 0'ı.
+
+Kendi girdimle (`spike/screen/verify_build.mjs`, `evidence/screen/verified.txt`, 9 kontrolün 9'u): sunucuyu kaynaktan başlattım, ekranı tarayıcıda sürdüm; kutulardaki bekleyen, sayılan ve tutar kutusu rotaların ayrı okunan yanıtlarıyla aynı; klavyeyle seçilen yer adrese yazılıyor; sayfa hatası ve CSP ihlali yok; hiçbir öğede `style` yok. Görüntülere baktım.
+
+Onaylanan tasarımdan farklar: üstteki iki tedarike özel kutu yerine "yeni giren" ve akıştaki toplam tutar (tanımda hedef yok); yerin içindeki aşamalar küçük tablo; gecikme kutunun içinde; tuvalin nokta ızgarası yok. Rotaların eksiği: okunabilen veritabanlarını listeleyen rota yok (ekran `/health`'ten alıyor); pencere tarayıcının saatiyle bitiyor.
+
+Koşulmadı: bütün paket ve kapsam eşiği, entegrasyon, smoke, demo (CI); Firefox, Safari, ekran okuyucu; sahibin makinesi.
+
 ## 2026-12-24 — A2.2a: yerlerin konumu ve simge adları
 
 Sahibi yerleşim önerisini onayladı (sunucunun yerleşimi ve Y1; dagre alınmaz). Yapım `feat/a2.2a-place-layout`: `Layout.place_positions` ve `Layout.icons`; ikisi de görünüş (özette yok, onaylı akıştan adla devralınır, konumu olan yer oynatılmaz). Simgeler `domain/flows/icons.py`'deki 32 Carbon adından; listeden ad çıkarılmaz. Bakış (`GET …/flows/{ad}`) ikisini de söyler, yoksa anahtarı koymaz.

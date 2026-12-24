@@ -197,10 +197,10 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   exception: they are interface text, and the build fails when one has no Turkish). `wrap` wraps
   every literal the dictionary knows, so a badge's word is capitalised ("Key", "Draft"): a
   lower-case one would wrap an element id too. No local variable may be called `tr`.
-- **The console has four screens, and every place an address.** Query, Catalog, Administration
-  (Databases, Keys, Users, Audit, Settings: panes of `#view-admin`) and Docs. A screen registers
+- **The console has five screens, and every place an address.** Query, Catalog, Flows,
+  Administration (Databases, Keys, Users, Audit, Settings: panes of `#view-admin`) and Docs. A screen registers
   itself with `page(name, {needs, area, open, stale})` (console.js); `navigate()` opens what the hash
-  names (`#catalog/smoke/musteriler`, `#admin/settings/masking`), `go()` moves there, `address()`
+  names (`#catalog/smoke/musteriler`, `#flows/<name>/<place or stage>`, `#admin/settings/masking`), `go()` moves there, `address()`
   keeps the hash in step with what a screen opens on its own, and `hashOf()` builds every link.
   `applyAccess()` hides what `/ui/access` does not allow (a hint: the routes still check); an address
   the caller may not open shows `#view-gate`. A side panel (`<nav>`) holds what to pick from; a form
@@ -433,7 +433,15 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
 
 - A flow (`domain/flows/flow.py`) is certified by command (`truejoin flow check|certify|list|show|presets`)
   and served by `GET {api_prefix}/flows[/{name}[/metrics?from=&to=]]`; both go through `Flows`
-  (`application/flows/service.py`), wired in `bootstrap._flows`. There is no screen yet.
+  (`application/flows/service.py`), wired in `bootstrap._flows`.
+- **The console's Flows screen** (`console/flows.js`; the drawing in `flowmap.js`) reads these
+  routes and writes nothing. The only figures it works out are a place's mean over the eight
+  weeks and an amount summed over the places; every other number on it is a route's
+  (`spike/screen/measure.mjs` compares them). A change to it is held to
+  `bench/flows/thresholds.yaml` by that script, and a change to the routing of moves to
+  `spike/screen/routes.mjs`. Pictograms are drawn from `vendor/icons/pictograms.js`: a name added
+  to `ICONS` is vendored again with `scripts/vendor_carbon.py --icons`, or a test fails. Nothing
+  the server sends goes into `innerHTML`, and no element carries a `style` attribute.
 - **Every read takes the kept, certified flow and checks the fingerprint first** (`Flows.kept_as`,
   `_fit`): a draft, a file changed by hand or a schema that changed is refused, never read anyway.
   A database that lacks a table or a column the flow reads is another database, and is said to be.

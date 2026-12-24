@@ -1,0 +1,13 @@
+# the planner's check of the flow screen (feat/a2.2-flow-dashboard at 613cbda), 2026-12-24
+# server: PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/screen/serve.py --port 8821
+# node docs/plans/flows/spike/screen/verify_build.mjs http://127.0.0.1:8821   (headless Chrome, 1336 x 1000, dark)
+ok   the look answers and says places ["vendor","warehouse","factory","customer","returned"]
+ok   the route gives a stock for every place {"vendor":3,"warehouse":2,"factory":1,"customer":4,"returned":1}
+ok   each place's box shows the route's stock (5 of 5)
+ok   the tile shows the route's count 11
+ok   the amount tile is the sum of the route's amounts 9300
+ok   the weeks' table has a cell for each place and week (8 x 5) 46
+ok   a place picked by the keyboard is in the address flows/supply-chain/vendor
+ok   no page error, no content-policy violation (5 boxes)
+ok   no element of the screen carries a style attribute 0
+all held
