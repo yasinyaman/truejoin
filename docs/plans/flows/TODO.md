@@ -228,7 +228,8 @@ Onaylanan pano, rotaların bugün vermediği üç şey ister. Her biri yapımdan
 ### [ ] A2.1a Yerler ve geçmiş: yapım (B)
 A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 - Tanımda `place` (özet, denetimler, `flow show`, kılavuz); derleyicide yer adımı (dört lehçe, `hand.yaml`); rotada yer görünümü. ✔ PR #44.
-- **Bir okumaya bir ifade** (`spike/single/`: PostgreSQL'de ilk görüntü 7,2 sn yerine 1,5 sn): derleyici bir okumanın sayılarını adımları paylaşan tek ifadede yazar. `CLAUDE.md`'deki "one aggregate a figure" kuralını değiştirir: **sahibi onayladı (2026-12-24)**. MySQL, Oracle ve SQL Server'da ölçülür; kazanç olmayan motorda bugünkü yol kalır.
+- ✔ (PR açık, `feat/a2.1a-one-statement`) **Bir okumaya bir ifade** (`spike/single/`: PostgreSQL'de ilk görüntü 7,2 sn yerine 1,5 sn): derleyici bir okumanın sayılarını adımları paylaşan tek ifadede yazar. `CLAUDE.md`'deki "one aggregate a figure" kuralını değiştirir: **sahibi onayladı (2026-12-24)**. MySQL, Oracle ve SQL Server'da ölçülür; kazanç olmayan motorda bugünkü yol kalır.
+- **Açık karar:** tek ifadeyi hiç bitirmeyen kaynakta her okuma, bugünkü yola düşmeden önce bekleme süresi kadar (30 sn'ye kadar) fazla sürer ve servis bunu hatırlamaz. Öneri: bir kaynak için düşüşü bir süre hatırlamak; denenmedi.
 - Geçmiş: sekiz an bir ifadede (bekleyen, sayılan, giren), `GET …/flows/{ad}/history`; pano onu ilk görüntüden sonra doldurur. Tutar ve gecikmenin geçmişi ayrı iş.
 
 ### [ ] A2.2 Çizim: genel durum panosu (B)

@@ -501,9 +501,23 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `0 < warn_share <= stop_share <= 1`), passed to the gradings as `Shares`; a new grading by a share
   takes them too. They change what a check says and no figure, so they are in no digest. `true` and
   `false` are refused as one (pydantic reads `true` as 1).
-- **Nothing is loaded into the analytics store.** One aggregate a figure, at the source, for one
-  window; `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
+- **Nothing is loaded into the analytics store.** The figures are read at the source, for one
+  window: on PostgreSQL one statement a read (`CompiledFlow.whole`, its steps shared; `READS_WHOLE`
+  in `sqlglot_flow.py` says which dialects, and a dialect joins it only when it was measured),
+  elsewhere one aggregate a figure. Where the one statement fails or runs out of time the figures
+  are read a statement a figure, once, and the log says so (the database's name and the error's
+  kind, nothing else): a read is never worse than a statement a figure. `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
   A read's load on a source is not measured.
+- **A step of the statements is called `tj_…`** (`as_written`, the one place the prefix is said), so
+  that it stands in front of no table a database has. `STEPS` holds the names as written; a second
+  step of one name is numbered (`tj_documents_2`); a table called as a step is refused
+  (`_refuse_steps`), and `_query` asserts that every step it writes is one. A new step goes in
+  `STEPS`, or the assertion fails.
+- **A stage may name a `place`** and the figures are read by place too (`by="place"`,
+  `?by=place`): the stages' own statements with one step more (`tj_stage_entries`, `tj_in_place`,
+  `tj_place_turns`), of entries that follow one another in a place the first. `late` stays a
+  stage's. A place is in the digest only when one is said; a definition that says none is what it
+  was to the letter. The cache is by view. Held to `spike/places/hand.yaml` and both worlds.
 - **Whatever a source is asked goes through `patience.in_time`**, connecting and letting go too:
   `asyncio.wait_for` waits for what it cancelled, and a driver on a silent connection does not end.
   The read-only account is used when there is one.
