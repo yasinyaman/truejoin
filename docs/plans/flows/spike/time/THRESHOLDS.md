@@ -35,3 +35,25 @@ Denemede paketin kodu değişmez: ayın hesabı betiktedir ve pencereler, ifaden
 ## Denenmeyecek
 
 Tutarın ve gecikmenin geçmişi (rotada yok); sekizden başka kova sayısı; pazartesiyle başlayan takvim haftası; veritabanı için saat dilimi ayarı (T5'in düzeltmesi); MySQL, Oracle, SQL Server (ifade değişmiyor; yapımda entegrasyon testi CI'da koşar); yaz saati geçişi olan bir veritabanı saati.
+
+## Sonuç (2026-12-24; `evidence/time-trial.txt`)
+
+İki dünya DuckDB'de, testlerin sorduğu gibi; süre gerçek PostgreSQL 16'da, 50.000 kayıt, makine boşken. Paketin kodu değişmedi.
+
+| | Sonuç |
+|---|---|
+| T1 | **tuttu**: elle yazılan dokuz durumun dokuzu; saat korunuyor; dört ayrı sondan 53 ay geri, boşluksuz ve çakışmasız |
+| T2 | **tuttu**: 2026-07-01'den iki ay geri haziran ve mayıs; girişler, duranlar ve sayılan elle tutulanlarla aynı |
+| T3 | **tuttu**: 16 geçmiş (iki dünya, iki görünüm, dört pencere dizisi), 1.858 satır, her biri penceresinin tek tek okunanıyla aynı; 31'inden geri sayılan aylar 28, 30 ve 31 gün uzunluğunda |
+| T4 | **tutmadı**: sekiz gün 1,98 sn ve sekiz ay 1,74 sn, sekiz haftanın (2,19 sn) 0,90 ve 0,79 katı (sınır 1,25: bu kısım tuttu); **53 gün 7,30 sn, 3,33 katı** (sınır 3). Bir kez ölçüldü |
+| T5 | **tuttu** (beklenen sınırlama görüldü): tedarik dünyasının ayları 04-30 21:00 ve 05-31 21:00'de başlıyor; 06-30 21:00'den bir ay geri 05-30 21:00. Rotanın ayı veritabanı saatinin ayı; dünyanın kendi ay başları verilince girişler elle tutulanlarla aynı. Bu dünyada aradaki bir günde hiçbir giriş olmadığı için sayılar farklı çıkmadı |
+
+**T4 hakkında.** Aşan, yeni birimler değil an sayısıdır: 53 an bugün de istenebiliyor (`count` 1–53) ve süre an sayısıyla büyüyor. Ekran sekiz an ister. Ölçümden önce yazılan kurala göre birim yapılır ve süre sahibe söylenir; 53 anın süresi faz sonu denetimine nottur.
+
+Öyleyse, ölçümden önce yazıldığı gibi: pencerenin sonu bir gündür; kova pencerenin sonunda biter ve bir gün, bir hafta ya da bir takvim ayı uzunluğundadır; sekiz kova; rotada `unit=days|months`. T5 belgeye ve kılavuza yazılır.
+
+## Denenmeyenler
+
+- Yukarıda yazılanlar (tutarın ve gecikmenin geçmişi, sekizden başka kova sayısı, takvim haftası, veritabanı saat dilimi ayarı, öbür üç motor, yaz saati geçişi).
+- Ayların süresi yalnız 50.000 kayıtta ölçüldü; 200.000'de ölçülmedi.
+- Ekranın kendisi (tarih seçimi, birim değişince süre, klavye): yapımda, önceden yazılan eşiklerle (`bench/flows/thresholds.yaml`, `time`).

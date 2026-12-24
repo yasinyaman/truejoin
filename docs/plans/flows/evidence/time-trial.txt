@@ -1,0 +1,22 @@
+# 2026-12-24, on 5a421be (thresholds) with trial.py; the two sample worlds on DuckDB
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/time/trial.py
+T1 held: 9 cases by hand: 0 wrong; the hour is kept: True; 53 months back from four ends follow one another with no gap: True
+T2 held: two months back from 2026-07-01 are June and May; entries, standing and counted as held by hand: True 
+T3 held: 16 histories, 1858 rows, each the same as its window read apart; the months from a 31st are [28, 30, 31] days long
+   the world's own months begin at 04-30 21:00 and 05-31 21:00; a month back from 06-30 21:00 is 05-30 21:00 and two are 04-30 21:00
+   entries by the world's own months: may {'received': 4, 'stored': 2, 'produced': 2, 'approved': 3, 'delivered': 1, 'requested': 6}, june {'requested': 2, 'received': 2, 'stored': 4, 'produced': 3, 'approved': 1, 'delivered': 4, 'returned': 1}
+   entries by the route's months:      may {'produced': 2, 'delivered': 1, 'received': 4, 'stored': 2, 'approved': 3, 'requested': 6}, june {'requested': 2, 'stored': 4, 'approved': 1, 'produced': 3, 'delivered': 4, 'received': 2, 'returned': 1}
+T5 held: the route's month is the database clock's month, a day off the world's: True; with the world's own month starts the entries are those held by hand: True; the figures differ here: False
+
+all held
+
+# the time, on PostgreSQL, nothing else running
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/time/trial.py --timing
+50000 records, PostgreSQL 16.16
+   eight weeks    2.19 s (2.03, 2.27, 2.19); from 2026-05-06 to 2026-07-01; counted at the end 50000
+   eight days     1.98 s (1.92, 1.98, 2.33); from 2026-06-23 to 2026-07-01; counted at the end 50000
+   eight months   1.74 s (1.74, 1.66, 2.39); from 2025-11-01 to 2026-07-01; counted at the end 50000
+   53 days        7.30 s (7.32, 6.80, 7.30); from 2026-05-09 to 2026-07-01; counted at the end 50000
+T4 NOT HELD: eight days 0.90 and eight months 0.79 times eight weeks (at most 1.25); 53 days 3.33 times (at most 3)
+
+NOT ALL HELD
