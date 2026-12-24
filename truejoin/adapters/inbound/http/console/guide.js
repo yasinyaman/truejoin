@@ -249,7 +249,7 @@ const GUIDE = [
         id: "canvas",
         title: tr("Reading the drawing"),
         body: [
-          tr("Above the drawing: how many objects are in the flow, how many came into its first place in the window, the share that came late where a due date is set, and the first amount added up over every place."),
+          tr("Above the drawing: how many objects are in the flow, how many came into its first place in the window, the share that came late where a due date is set, and the first amount added up over every place. Where the definition names a `goal`, a stage, two of them are about it: how many reached it in the window, and the first amount standing in the stages before it. They are the same by places and by stages."),
           tr("Each box is a place, or a stage where the definition names no places. The large number is what stands there now, by this browser's clock; the bars are what stood there at the end of each of the last eight weeks. The dashed line is their average, drawn only where something leaves: where nothing does, the number only grows."),
           tr("A ribbon is a move, as thick as the objects that made it in the window. The number beside it says how many, and the days are the median time from entering the one place to entering the next. A dashed ribbon goes back, and a thin dotted line is a way nothing went in this window."),
           tr("Each dot is one object, or as many as the line under the drawing says. How fast it goes follows the median days; where it is on the ribbon is not where any object is. Where your system asks for less motion, the dots stand still."),
@@ -277,7 +277,7 @@ const GUIDE = [
         id: "held",
         title: tr("Numbers that are held back"),
         body: [
-          tr("`< 5` stands for a number about fewer than five objects (an administrator sets how many). Its ribbon is the thinnest, carries no dots and no days, and its thickness says nothing. An amount over every place then leaves out the places held back, and says how many."),
+          tr("`< 5` stands for a number about fewer than five objects (an administrator sets how many). Its ribbon is the thinnest, carries no dots and no days, and its thickness says nothing. An amount over every place then leaves out the places held back, and says how many. The amount before a goal is one number, given or held back as a whole."),
           { note: tr("This keeps the screen from singling anyone out at a glance; it is not a protection. What is held back can often be worked out from the numbers beside it.") },
         ],
       },

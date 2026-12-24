@@ -614,6 +614,8 @@ B = {
     "The last eight weeks: {0}": "Son sekiz hafta: {0}",
     "In the flow: {0}": "Akışta: {0}",
     "New in {0}": "Yeni giren: {0}",
+    "Reached {0}": "Varan: {0}",
+    "Before {0}: {1}": "{0} öncesi: {1}",
     "in 30 days": "30 günde",
     "in the week": "o hafta",
     "Late: {0}": "Geç: {0}",
