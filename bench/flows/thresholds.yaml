@@ -18,3 +18,19 @@ screen:
   stages_not_reached_by_keyboard:
     most: 0
     what: stages or places of the drawn flow that the Tab key does not reach, or that Enter or Space does not pick once reached
+
+# Arranging (plan item A2.3), written on 2026-12-24 before the arranging was built or
+# measured. The five above are measured again with it.
+arranging:
+  boxes_not_moved_by_keyboard:
+    most: 0
+    what: stages or places that, with the keyboard alone, cannot be moved a cell, saved, and found in the new cell after the page is opened again
+  controls_shown_to_a_reader:
+    most: 0
+    what: controls for arranging, saving or taking back positions that a caller without `admin` is shown
+  boxes_left_over_another:
+    most: 0
+    what: boxes that share a cell with another after any of fifty random moves by keyboard and pointer, before or after saving
+  save_seconds:
+    most: 1.0
+    what: from pressing save, for a flow of 50 stages, until the screen has drawn what the server answered
