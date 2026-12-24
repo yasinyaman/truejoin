@@ -1624,11 +1624,12 @@ truejoin<span class="w"> </span>flow<span class="w"> </span>presets<span class="
 <span class="w">  </span><span class="nt">amount</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">object</span><span class="p">:</span><span class="w"> </span><span class="nv">order</span><span class="p p-Indicator">,</span><span class="nt"> expr</span><span class="p">:</span><span class="w"> </span><span class="nv">amount</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <p>A <code>table</code>, wherever a definition names one, may not have the name of a step in the
-statements Truejoin writes: <code>visits</code>, <code>entries</code>, <code>documents</code>, <code>dates</code>, <code>totals</code>,
-<code>moves</code>, <code>limits</code> and some others. The step would be read in the table's place, so
-the flow is refused, and the refusal names the table. How the name is capitalised is
-no matter. The data has to be in a <strong>table</strong> of another name: a view will not do,
-because a flow reads only what the database lists as a table.</p>
+statements Truejoin writes. Those names are Truejoin's own and all begin with <code>tj_</code>:
+<code>tj_visits</code>, <code>tj_entries</code>, <code>tj_documents</code> and some others. The step would be read in
+the table's place, so the flow is refused, and the refusal names the table. How the
+name is capitalised is no matter. The data has to be in a <strong>table</strong> of another name: a
+view will not do, because a flow reads only what the database lists as a table. Any
+other name is read, <code>visits</code> and <code>documents</code> among them.</p>
 <p><strong>Check</strong> asks the database one aggregate question for each thing that may be
 wrong (stages in the wrong order, documents no route leads from, a line that
 names two records, mixed units, dates that are missing) and prints what it found, never a row's value. No
