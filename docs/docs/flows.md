@@ -674,6 +674,14 @@ The picture is of a made-up world of eleven orders, from the source tree.
 - **A figure held back** (see [small groups](#small-groups)) is `< n`. Its ribbon is the
   thinnest, whatever the number is, and carries no dots and no days.
 - A flow of today's states is drawn with what stands where, and no weeks.
+- **Arrange**, for a caller with `admin`, lets the boxes of the view shown be moved: dragged, or
+  with the arrow keys, a cell at a time. A box does not go where another stands, and goes no
+  further than one column or row past the others. **Save positions** sends those that moved to
+  the [route that keeps them](#saving-where-it-is-drawn), for everybody; **Cancel** sends
+  nothing; **As certified** asks, and takes back every saved position, of stages and of places.
+  Until one of the three the dots stand still, and the list, the weeks and the switch between
+  the views are out of use. A refused save says why and leaves the boxes where they were put.
+  Columns and rows left empty before the first box are not drawn.
 
 Everything on it is what the routes below answer, but the mean of the eight weeks, and an
 amount over every place, which the screen adds up where there is no goal. The first figures are one read, and the

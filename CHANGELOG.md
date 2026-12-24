@@ -159,8 +159,10 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   with the count and the median days beside them, and a dot for each object that moved
   (above a number the screen says, for several). A table of places by weeks is the time
   control: a week picked is shown everywhere, and the weeks can be played. A place picked
-  shows its figures and those of the stages in it. It reads the routes there were and
-  nothing else, and works out one figure itself, a place's mean over the eight weeks. A
+  shows its figures and those of the stages in it. An administrator can arrange it: boxes are
+  dragged or moved with the arrow keys, a cell at a time and never over another, and saved for
+  everybody, or drawn again as certified. That is the one thing it writes; a caller without
+  `admin` is shown no control for it. It reads the routes there were, and works out one figure itself, a place's mean over the eight weeks. A
   number held back is `< n`, with a ribbon that says nothing of it. Nothing moves by itself
   where the reader's system asks for less motion, and every place is reached and picked by
   keyboard. Where the definition names a goal, two of the four figures above the drawing are

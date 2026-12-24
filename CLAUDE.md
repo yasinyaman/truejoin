@@ -435,7 +435,12 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   and served by `GET {api_prefix}/flows[/{name}[/metrics?from=&to=]]`; both go through `Flows`
   (`application/flows/service.py`), wired in `bootstrap._flows`.
 - **The console's Flows screen** (`console/flows.js`; the drawing in `flowmap.js`) reads these
-  routes and writes nothing. The only figures it works out are a place's mean over the eight
+  routes and writes one thing: where a flow is drawn, for an administrator, through `PUT` and
+  `DELETE …/layout` (`flowSend`, the only call that is no `GET`; the controls are made only where
+  `ACCESS.admin`). Arranging (`board.arrange`) works on cells from the first column and row as they
+  were when it began, sends only the boxes that moved, ends by its own controls and draws from the
+  answer; a change to it is held to the part `arranging` of the thresholds by
+  `spike/screen/arrange.mjs`. The only figures it works out are a place's mean over the eight
   weeks and, where the flow says no goal, an amount summed over the places; every other number on it is a route's
   (`spike/screen/measure.mjs` compares them). A change to it is held to
   `bench/flows/thresholds.yaml` by that script, and a change to the routing of moves to
