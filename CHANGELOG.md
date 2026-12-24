@@ -18,8 +18,8 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   is a draft again; reword a title or move a stage on the screen and it is
   not. Definitions are read from and written to YAML a person can review.
   A flow compiles to one aggregate SELECT for each of its figures, in its
-  source database's dialect (PostgreSQL, MySQL, T-SQL, Oracle; the last two
-  are written and have not run on their engines): the objects that count, how
+  source database's dialect (PostgreSQL, MySQL, T-SQL, Oracle; Oracle's is run on
+  small cases by the integration tests, and T-SQL has not run on its engine): the objects that count, how
   many stand in each stage, what entered, left and moved in a window, a
   measure's amount, the median days of a move and a stage's late share. A
   flow of today's states gives the first two and says why it has no others.
@@ -64,7 +64,8 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   file mode, for a server that runs as another user than the command.
   `GET {api_prefix}/flows`, `/flows/{name}` and `/flows/{name}/metrics?from=&to=`
   serve them: the kept, certified flow, while the tables it reads are still as
-  they were, one aggregate at the source for each figure of one window.
+  they were, read at the source for one window: on PostgreSQL in one statement (see
+  *Changed*), elsewhere in one aggregate for each figure.
   Nothing is loaded into the analytics store. They need `read` and refuse a
   caller with row rules, and, outside development, everyone
   while authentication is off. A caller with masked columns is refused the
@@ -152,7 +153,8 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   it), which is not written again, so the certification, the digest and every figure are what
   they were. A new certification under the name keeps the positions by name. A name the flow
   does not have, a number that is none, and a stage or place put over another are refused.
-  Each call leaves one `update` event with the flow, the digest and a count, and no position.
+  Each change leaves one `update` event with the flow, the digest and a count, and no position;
+  one that is refused leaves its status, unless the caller lacks a permission.
 - **Flows on the console: its fifth screen** (`#flows/<name>`), for whoever may read. It
   draws a certified flow by its places, or by its stages: what stands in each now and at
   the end of each of the last eight weeks, ribbons as thick as what moved in the window
@@ -166,7 +168,8 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   shows its figures and those of the stages in it. An administrator can arrange it: boxes are
   dragged or moved with the arrow keys, a cell at a time and never over another, and saved for
   everybody, or drawn again as certified. That is the one thing it writes; a caller without
-  `admin` is shown no control for it. It reads the routes there were, and works out one figure itself, a place's mean over the eight weeks, days or months. A
+  `admin` is shown no control for it. It works out two figures itself, a place's mean over the eight weeks, days or months and,
+  where the definition names no goal, the first amount over every place. A
   number held back is `< n`, with a ribbon that says nothing of it. Nothing moves by itself
   where the reader's system asks for less motion, and every place is reached and picked by
   keyboard. Where the definition names a goal, two of the four figures above the drawing are

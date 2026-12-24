@@ -7,6 +7,16 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `docs/phase-a2-report` | A2 faz sonu raporu (kural 12): `evidence/phase-a2.md` | PR açık |
 | `fix/flows-screen-recertified` | A2 faz sonu incelemesi: açıkken yeniden onaylanan akış yeniden açılır (inceleme 1, 2, 5) | PR #60 açık |
 | `fix/flow-positions-judged` | A2 faz sonu incelemesi: konumlar yazıldıkları yerde yargılanır (inceleme 3, 4; D1–D3) | PR #59 açık |
+| `feat/a2-checkpoint-2` | Kontrol noktası 2: eşiklerin raporu; sahibin makinesinde okunacak iki sayı için betik (denemede O1 tutmadı) | PR açık (#57'nin üstünde) |
+| `feat/a2.6-screen-smoke` | A2.6: ekranın duman testi, gerçek Chrome'da, içerik politikası altında | PR açık (#56'nın üstünde) |
+| `docs/a2.5-flows` | A2.5: akış belgeleri koda karşı yeniden okundu; README ve `llms.txt` "deneysel" | PR açık |
+| `feat/a2.4-time` | A2.4: kendi penceresi; gün, hafta, ay kovaları | `main`'de (PR #55) |
+| `feat/a2.3-saved-positions` | A2.3: konumu saklamak, "Arrange" kipi | `main`'de (PR #54) |
+| `feat/a2.2b-goal` | A2.2b: akışın hedefi | `main`'de (PR #53) |
+| `feat/a2.2-flow-dashboard` | A2.2: pano, konsolun beşinci ekranı | `main`'de (PR #52) |
+| `feat/a2.1a-fallback-memory` | Tek ifadenin düşüşü hatırlanır (yalnız beklenmiş olan) | `main`'de (PR #51) |
+| `feat/a2.2a-place-layout` | A2.2a: yerlerin konumu ve simge adları | `main`'de (PR #50) |
+| `trial/a2.1-layout` | A2.1: yerleşim denemesi (dagre alınmadı) | `main`'de (PR #49) |
 | `feat/a2.1a-history` | Geçmiş rotası: sekiz an tek ifadede | `main`'de (PR #48) |
 | `feat/a2.1a-one-statement` | Bir okumaya bir ifade (PostgreSQL) | `main`'de (PR #47) |
 | `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | `main`'de (PR #46) |
@@ -43,6 +53,46 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 ## 2026-12-24 — Faz A2 sonu: bütünün kontrolü (`docs/phase-a2-report`)
 
 Rapor `evidence/phase-a2.md`. Bir önemli bulgu (açık sayfada yeniden onaylanan akışın sayıları eski adla çiziliyordu), dört küçük, yüksek ya da orta güvenlik bulgusu yok; hepsi PR #59 ve #60'ta. Kendi sınamam #60'ta bir hata daha buldu (odak tarih kutusundayken). Karar bekleyenler raporun 6. bölümünde; güvenlik denetiminin dosyaları onarımlar birleşince girer.
+
+## 2026-12-24 — Kontrol noktası 2: rapor; sahibin makinesinde okunacak iki sayı
+
+Rapor `evidence/checkpoint-2.md`: ekranı görmek için iki komut, on üç eşiğin burada okunan değerleri (on üçü tuttu), ve kapanmayan tek şey: kare süresi eşiği sahibin makinesi içindir, orada okunmadı.
+
+O iki sayıyı (ilk sayılar, kare süresi) Node ve Playwright kurmadan okuyan betik denendi (`spike/owner/THRESHOLDS.md`, eşikler `b17970a`'da ölçümden önce; `spike/screen/owner.py`; `evidence/owner-trial.txt`). Duman testinin yardımcısını kullanır, Chrome'u pencerede açar. O2–O5 tuttu: kare süresi iki yolda aynı (16,7–16,8 ms, 1.000 nokta), sanal ekranda pencerede koştu, tarayıcı ve sunucu yokken birer cümle, geride süreç yok.
+
+**O1 tutmadı** (iki yolun "yedi açılışın en yavaşı" arasındaki fark ≤ 0,3 sn): kayda geçen oturumda üç koşuda tuttu (0,21 / 0,20 / 0,07), kayda geçmeyen altı koşunun üçünde tutmadı (0,83 / 0,49 / 0,81). Eşiği gürültüsüne bakmadan koymuşum: eski betiğin kendi en yavaşı bugün 1,13 / 1,61 / 1,47 sn. Ortancalar arasındaki fark en çok 0,09 sn (bu sayım birinci koşudan sonra eklendi). Kurala göre betik sahibine verilmeyecekti; karar sahibine bırakıldı.
+
+Yan bulgular: sunucu yeni başladıktan sonraki ilk açılış burada yaklaşık 1,95 sn (eşik 2 sn; iki kez denendi); `measure.mjs`'in Playwright'lı Chrome'u her koşuda `accounts.google.com`'u arıyor, yardımcınınki aramıyor. İkisi de faz sonu denetimine.
+
+Ayrıca aynı ölçüm günün önceki sessiz koşusundan yavaş (ilk sayılar 0,88 sn yerine 1,1–1,5 sn): makine paylaşılıyor, neden ayrıştırılmadı.
+
+## 2026-12-24 — A2.6: ekranın duman testi
+
+Eşikler ölçümden önce (`6aaab86`). Önerilen: tarayıcıyı Node ve Playwright'la değil (ikisi de bağımlılık değil, CI'da yok, test orada hep atlanırdı), Python'dan, kilitteki `websockets` ile Chrome'un kendi protokolü üstünden sürmek. Deneme (`spike/smoke/trial.py`, `evidence/smoke-trial.txt`) örnek sunucuya karşı üç koşuda sekiz eşiği tuttu: 5 kutu ve rotada 5 yer, ilk sayı 11 ve rotanın `counted`'ı 11, ihlal 0, konan ihlal görüldü, iki saniyede 121–122 kare (p95 16,7–16,8 ms), tarayıcının açılıp kapanması 4,5–4,8 sn, tarayıcı yokken tek cümle ve ayrı çıkış kodu, geride süreç ve klasör yok.
+
+İlk koşu iki şey gösterdi: betiğin kendi hatası (`/metrics`'i penceresiz sordu; şimdi ekranın sorduğu adresi soruyor) ve Chrome'un açılırken kendi güncelleme sunucusunu araması. Chrome artık bileşen güncellemesi kapalı ve 127.0.0.1 dışındaki her adı çözülemez sayarak başlıyor; dokuzuncu eşik (sayfanın sunucu dışına isteği: 0) ilk koşudan sonra eklendi ve öyle yazıldı.
+
+Yapım (Opus): `tests/flows/browser.py` (tarayıcıyı bulan ve süren yardımcı), `tests/flows/integration/test_screen_smoke.py`, beş birim testi (`test_browser_finder.py`; önce düştü). Test tedarik dünyasını PostgreSQL'e koyar, tarihlerini bugüne taşır, akışı yerleri ve hedefiyle onaylar, `truejoin serve`'ü kendi sürecinde kimlik doğrulama açıkken başlatır ve okuyucu anahtarıyla `#flows/<ad>`'ı açar. Ürün kodu değişmedi. CI'ın entegrasyon komutuna `-rs` eklendi: atlanan test nedeniyle birlikte görünür.
+
+Kendi girdimle: test olduğu gibi geçti (10,3 sn; 122 kare, p95 16,7 ms). Üç yerinden kör ettim, üçünde de düştü ve hepsini geri aldım: ürünün politikasına `'unsafe-inline'` eklenince "konan ihlal görülmedi"; ekrana başka bir adrese istek eklenince `connect-src` ihlali, satırıyla; ilk kutu bir fazlasını gösterince `'12' == '11'`. Geliştirici de üç yerinden kör etti (satır içi stil, yanlış sayı, betik hatası). Koşudan sonra Chrome ve sunucu süreci yok, profil klasörü yok, veritabanında dünyanın tablosu yok.
+
+**CI'da koştu (PR #57'nin ilk koşusu, `938acd8`, entegrasyon işi):** `test_screen_smoke.py` geçti, atlananlar arasında yok (99 geçti, 37 atlandı; atlananların hepsi SQL Server, Oracle ODBC ve Superset). Koşucuda Chrome var ve kök olmayan kullanıcıyla, korumalı alanı açıkken başlıyor. CI'ın entegrasyon işine `TRUEJOIN_REQUIRE_BROWSER=1` kondu: Chrome bir gün koşucudan kalkarsa test sessizce atlanmaz, iş düşer.
+
+**Vekil (kendi bulgum, PR açıldıktan sonra):** yardımcının Chrome'u ortamdaki vekili kullanıyordu; vekil varken `https://example.com/` isteği vekile gidiyordu (ad çözme kuralı vekilin çözdüğü ada işlemiyor), yani "127.0.0.1 dışına çıkamaz" cümlesi vekilli makinede doğru değildi. `--no-proxy-server` ile denedim: `http` ve `https` ikisi de `ERR_NAME_NOT_RESOLVED`, vekile istek yok, kendi sunucusu açılıyor. Geliştirici önce düşen testi yazdı (`test_browser_stays_here.py`: vekil yerine dinleyen bir soket, beş ortam değişkeni; bayraksız 7 bağlantı görüyor), sonra bayrağı ekledi. Bayrağı kaldırıp kendim koştum: düştü; geri koydum: geçti. Yalnız adlar sınandı; 127.0.0.1 dışında sayıyla yazılmış bir adres denenmedi.
+
+Bırakılan, söylenerek: kare süresi CI kaydında görünmez (geçen testin çıktısı yazılmaz). Bulunan ama açılamayan bir Chrome testi atlatmaz, düşürür. Burada denenmedi: testcontainers yolu (Docker yok; CI'da koştu); Chromium, Firefox, Safari.
+
+## 2026-12-24 — A2.5: belgeler koda karşı yeniden okundu
+
+Kılavuzun (`docs/docs/flows.md`) çoğu PR PR yazılmıştı; davranış anlatan cümleyi hiçbir test tutmuyor. Geliştirici (Opus) kılavuzu, CHANGELOG'un akış maddelerini, `CLAUDE.md`'nin akış bölümünü ve konsolun kılavuzunu koda karşı baştan okudu; ben değişen her cümleyi kodda ayrıca aradım.
+
+Eskimiş çıkanlar: "ekran hiçbir şey değiştirmez" (yönetici konum saklayabiliyor); "Oracle'ın SQL'i hiç koşmadı" (entegrasyon testleri Oracle'a elle çıkarılmış küçük durumları soruyor: yerler, geçmiş, tek ifade; denetimler, servis, tutar ve gecikme sorulmuyor); yer görünümünün adım adları (`tj_` öneki yoktu); aynı adlı akış iki veritabanındaysa adres `veritabanı:ad`; gecikme kutusunun çizgisi yok; sekizden biri gizliyse ortalama çizgisi çizilmiyor; `/metrics` yanıtında `database` ve `digest`; CHANGELOG'da "sayı başına bir toplam" ve "her çağrı bir olay bırakır" cümleleri; `CLAUDE.md`'de rotalar ve alan modülleri eksikti. ADR 18'in aynı cümlesine tarihsiz bir düzeltme değil, "karar verildiğinde böyleydi, sonra şu oldu" notu kondu. Konsolun kılavuzunda eskiyen çıkmadı.
+
+Kılavuzun başındaki not artık motor motor neyin sorulduğunu tabloyla söylüyor: PostgreSQL (bir dünya, denetimler, servis, her ayar elle), MySQL (öteki dünya; ayarlar yalnız "iki sorma yolu aynı sonucu veriyor" diye), Oracle (küçük durumlar), SQL Server (hiç; SQL'i yalnız DuckDB'de çevrilerek koşuyor). README'nin yetenek satırı, konsol satırı ve Türkçe özeti "deneysel" diyor ve nedenini söylüyor; iki `llms.txt`'ye akış satırı eklendi.
+
+Koştu: `mkdocs build --strict`, paket testleri, konsol kılavuzu ve dil testleri. Koşmadı: sunucu, tarayıcı, veritabanı (ekran kodu okunarak denetlendi); sayma kurallarının örnekleri yeniden hesaplanmadı, onları tutan testlere güvenildi.
+
+Faz sonu denetimine not: geçmiş yanıtı `every`'yi veriyor, birimini (`unit`) vermiyor; belgede söylendi, yanıta eklemek ayrı iş.
 
 ## 2026-12-24 — A2.4: pencere ve kovalar
 
@@ -177,7 +227,6 @@ Koşulmadı: MySQL ve Oracle entegrasyon testleri (Docker yok; Oracle testi bir 
 **Yolda bulunan, `main`'de bugün de olan hata:** derleyicinin kendi adımlarından birinin adını taşıyan tablo (`visits`, `entries`, `dated`, `firsts`, `kept`, `still_in`, `stands_at`, `in_turn`) hata vermeden yanlış tutar veriyor (elle 1, okunan 2). Yeniden ürettim: `spike/places/step_name.py`, `evidence/table-named-as-step.txt`. Düzeltmesi kendi PR'ında, önce başarısız olan testle: `fix/flow-table-named-as-step`.
 
 **Düzeltme (PR #45):** böyle bir tablo artık reddediliyor (21 adım adı; liste yazılan ifadelere iki yoldan bağlı); hiçbir ifade değişmedi. Yeniden üretme betiğim on bir adın on birini reddediyor. **Bedeli ve sahibin kararı:** `documents`, `visits`, `entries`, `moves`, `dates`, `totals`, `limits` olağan tablo adlarıdır ve çıkış yolu yok (akış görünümden okuyamıyor). Kimseyi reddetmeyen çare, adımlara hiçbir tablonun taşımayacağı adlar vermektir: her ifadenin metni değişir, hiçbir sayı değişmez; önce denenir. PR #44 ile ilişkisi: yerlerin üç adımı listeye eklenmeli (ikinci birleşende).
-
 
 ## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
 
