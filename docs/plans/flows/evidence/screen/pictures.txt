@@ -1,0 +1,27 @@
+# node docs/plans/flows/spike/screen/shots.mjs, 2026-12-24, on 47f5c49 + spike/screen (the console's files as committed there)
+# Servers: serve.py --port 8811; serve.py --port 8812 --least 3; serve.py --port 8813 --none. Headless Chrome 159,
+# which asks for less motion, so the dots stand still. Each name: what, width, theme.
+supply-places-1336-light.png
+supply-places-1336-dark.png
+supply-places-412-light.png
+supply-places-412-dark.png
+supply-stages-1336-light.png
+supply-stages-1336-dark.png
+supply-stages-412-light.png
+supply-stages-412-dark.png
+supply-week-1336-light.png
+supply-week-1336-dark.png
+supply-week-412-light.png
+supply-week-412-dark.png
+customer-places-1336-light.png
+customer-places-1336-dark.png
+customer-places-412-light.png
+customer-places-412-dark.png
+held-back-1336-light.png
+held-back-1336-dark.png
+held-back-412-light.png
+held-back-412-dark.png
+none-certified-1336-light.png
+none-certified-1336-dark.png
+none-certified-412-light.png
+none-certified-412-dark.png

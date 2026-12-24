@@ -46,6 +46,7 @@ const GUIDE = [
             list: [
               { needs: "query", text: tr("[Query](#query): ask in SQL or in words, and read the answer.") },
               { needs: "read", text: tr("[Catalog](#catalog): what the tables, columns and business terms mean. A model drafts it and a reviewer approves it.") },
+              { needs: "read", text: tr("[Flows](#flows): where the objects of a certified flow stand, and how they moved.") },
               { needs: "manage", text: tr("[Administration](#admin): databases, dashboards, keys, users, the audit trail and settings.") },
               tr("[Docs](#docs): this guide, how an agent connects, and the REST API."),
             ],
@@ -225,6 +226,67 @@ const GUIDE = [
         id: "export",
         title: tr("Exporting"),
         body: [tr("**Export…** saves the catalog: as JSON or YAML that another install can import, as Markdown to read, or as an Apache Ossie semantic model.")],
+      },
+    ],
+  },
+  {
+    id: "guide-flows",
+    title: tr("Following a flow"),
+    needs: "read",
+    intro: tr("The [Flows screen](#flows) shows where the objects of a certified flow stand, an order or a customer, and how they moved: place by place, for the last thirty days or for one of the last eight weeks."),
+    sections: [
+      {
+        id: "which",
+        title: tr("Which flows are listed"),
+        covers: "flows",
+        body: [
+          tr("The side panel lists the certified flows, under the database each is read from. Pick one; its address is its name, so it can be sent to someone."),
+          tr("Only a certified flow is here. One is written in a file and certified by command on the server; when there is none yet, the screen says the steps."),
+          tr("A flow is a sum over every row, so a sign-in held to row rules is given none, and one that columns are masked for is given only the flows that read none of them."),
+        ],
+      },
+      {
+        id: "canvas",
+        title: tr("Reading the drawing"),
+        body: [
+          tr("Above the drawing: how many objects are in the flow, how many came into its first place in the window, the share that came late where a due date is set, and the first amount added up over every place."),
+          tr("Each box is a place, or a stage where the definition names no places. The large number is what stands there now, by this browser's clock; the bars are what stood there at the end of each of the last eight weeks. The dashed line is their average, drawn only where something leaves: where nothing does, the number only grows."),
+          tr("A ribbon is a move, as thick as the objects that made it in the window. The number beside it says how many, and the days are the median time from entering the one place to entering the next. A dashed ribbon goes back, and a thin dotted line is a way nothing went in this window."),
+          tr("Each dot is one object, or as many as the line under the drawing says. How fast it goes follows the median days; where it is on the ribbon is not where any object is. Where your system asks for less motion, the dots stand still."),
+          tr("A warning sign with a share says how many of a stage's entries came after their due date, and of how many that could be judged."),
+        ],
+      },
+      {
+        id: "place",
+        title: tr("Looking into a place"),
+        body: [
+          tr("Pick a box with the mouse, or reach it with Tab and press Enter or Space. Beside the weeks the screen then shows what stands there, what **Entered** and **Left** in the window, and its amounts."),
+          tr("Under **Places** the picked place also lists the stages gathered in it, each with its own numbers. **Stages** draws the whole flow stage by stage. The switch is there only for a flow whose definition names places."),
+        ],
+      },
+      {
+        id: "weeks",
+        title: tr("Going back a week"),
+        body: [
+          tr("The table under the drawing has what stood in each place at the end of each week, darker as the number grows. Press a week's date to see that week everywhere: the boxes, the ribbons, the numbers above and the picked place."),
+          tr("**Last 30 days** goes back to where the screen opened. **Play the weeks** steps through them and stops at the last; **Stop** ends it sooner."),
+          tr("The weeks come from the dates as they are now: a record corrected since is read as it is today. A flow that keeps only today's state has no weeks, and says so."),
+        ],
+      },
+      {
+        id: "held",
+        title: tr("Numbers that are held back"),
+        body: [
+          tr("`< 5` stands for a number about fewer than five objects (an administrator sets how many). Its ribbon is the thinnest, carries no dots and no days, and its thickness says nothing. An amount over every place then leaves out the places held back, and says how many."),
+          { note: tr("This keeps the screen from singling anyone out at a glance; it is not a protection. What is held back can often be worked out from the numbers beside it.") },
+        ],
+      },
+      {
+        id: "refused",
+        title: tr("When a flow cannot be read"),
+        body: [
+          tr("When the tables have changed since the flow was certified, the screen says so in the server's words: the definition has to be checked and certified again. When the database does not answer, **Try again** asks once more."),
+        ],
       },
     ],
   },

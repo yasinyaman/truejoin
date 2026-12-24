@@ -1,0 +1,20 @@
+# The flow dashboard's thresholds (plan item A2.0), approved by the owner on 2026-12-22 and
+# written here on 2026-12-24, before the screen was built or anything of it measured.
+# A threshold that is not met is reported as not met (CLAUDE.md, "A proposal is proven before
+# it is built"). Measured by docs/plans/flows/spike/screen/measure.mjs; results beside it.
+screen:
+  csp_violations:
+    most: 0
+    what: content-security-policy violations the browser reports while the screen is opened, a flow picked, a place picked, a week picked and the weeks played
+  first_figures_seconds:
+    most: 2.0
+    what: from opening the address of a flow of 50 stages until its definition and the first figures are drawn (the source answering at once; the time is the screen's and the server's own)
+  frame_ms_p95:
+    most: 33
+    what: the 95th percentile of the time between frames while 1,000 tokens move, on the owner's machine (measured here in headless Chrome on this machine, which is said with the result)
+  moving_with_reduced_motion:
+    most: 0
+    what: elements whose position changes between two moments one second apart when the browser asks for reduced motion
+  stages_not_reached_by_keyboard:
+    most: 0
+    what: stages or places of the drawn flow that the Tab key does not reach, or that Enter or Space does not pick once reached

@@ -18,11 +18,15 @@
 <script src="/ui/tr.js" defer></script>
 <script src="/ui/i18n.js" defer></script>
 <script src="/ui/carbon.js" defer></script>
+<script src="/ui/svg.js" defer></script>
 <script src="/ui/assistant.js" defer></script>
 <script src="/ui/console.js" defer></script>
 <script src="/ui/results.js" defer></script>
 <script src="/ui/catalog.js" defer></script>
 <script src="/ui/ontology.js" defer></script>
+<script src="/ui/vendor/icons/pictograms.js" defer></script>
+<script src="/ui/flowmap.js" defer></script>
+<script src="/ui/flows.js" defer></script>
 <script src="/ui/guide.js" defer></script>
 <script src="/ui/docs.js" defer></script>
 <script src="/ui/audit.js" defer></script>
@@ -40,6 +44,7 @@
   <cds-header-nav menu-bar-label="Views" data-t-attrs="menu-bar-label">
     <cds-header-nav-item id="tab-query" href="#query" is-active data-t>Query</cds-header-nav-item>
     <cds-header-nav-item id="tab-catalog" href="#catalog" data-t>Catalog</cds-header-nav-item>
+    <cds-header-nav-item id="tab-flows" href="#flows" data-t>Flows</cds-header-nav-item>
     <cds-header-nav-item id="tab-admin" href="#admin" data-t>Administration</cds-header-nav-item>
     <cds-header-nav-item id="tab-docs" href="#docs" data-t>Docs</cds-header-nav-item>
   </cds-header-nav>
@@ -69,6 +74,7 @@
   <cds-side-nav-items>
     <cds-side-nav-link id="side-query" href="#query" active data-t>Query</cds-side-nav-link>
     <cds-side-nav-link id="side-catalog" href="#catalog" data-t>Catalog</cds-side-nav-link>
+    <cds-side-nav-link id="side-flows" href="#flows" data-t>Flows</cds-side-nav-link>
     <cds-side-nav-menu id="side-admin" title="Administration" data-t-attrs="title" expanded>
       <cds-side-nav-menu-item id="side-databases" href="#admin/databases" data-t>Databases</cds-side-nav-menu-item>
       <cds-side-nav-menu-item id="side-dashboards" href="#admin/dashboards" data-t>Dashboards</cds-side-nav-menu-item>
@@ -136,6 +142,15 @@
     <div id="catalog-head"></div>
     <p id="catalog-status" role="status"></p>
     <div id="catalog-table"><p class="muted empty" data-t>Pick a table to review.</p></div>
+  </section>
+</div>
+
+<div class="view" id="view-flows" role="region" aria-label="Flows" data-t-label tabindex="-1" hidden>
+  <nav id="flows-nav" aria-label="Certified flows" data-t-label></nav>
+  <section aria-label="Flow" data-t-label>
+    <h1 class="sr-only" data-t>Flows</h1>
+    <p id="flows-status" role="status"></p>
+    <div id="flows-body"></div>
   </section>
 </div>
 

@@ -3,18 +3,6 @@
 // Editing stays in the table review. Uses el, api, $ (console.js) and review,
 // badge, verdict, catalogPath, openTable (catalog.js).
 
-const SVG = "http://www.w3.org/2000/svg";
-
-function svg(tag, attrs = {}, ...children) {
-  const e = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else e.setAttribute(k, v);
-  }
-  e.append(...children.filter((c) => c !== null && c !== undefined));
-  return e;
-}
-
 const ltext = (localized) => localized?.texts?.[review.lang] || "";
 const list = (items) => (items && items.length ? items.join(", ") : "");
 

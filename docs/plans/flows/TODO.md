@@ -237,7 +237,8 @@ A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 - **Açık karar:** tek ifadeyi hiç bitirmeyen kaynakta her okuma, bugünkü yola düşmeden önce bekleme süresi kadar (30 sn'ye kadar) fazla sürer ve servis bunu hatırlamaz. Öneri: bir kaynak için düşüşü bir süre hatırlamak; denenmedi.
 - ✔ (PR açık, `feat/a2.1a-history`) Geçmiş: sekiz an bir ifadede (bekleyen, sayılan, giren), `GET …/flows/{ad}/history`; pano onu ilk görüntüden sonra doldurur. Tutar ve gecikmenin geçmişi ayrı iş.
 
-### [ ] A2.2 Çizim: genel durum panosu (B)
+### [x] A2.2 Çizim: genel durum panosu (B)
+- **Yapıldı (2026-12-24, `feat/a2.2-flow-dashboard`, PR açık):** konsolun beşinci ekranı `#flows/<ad>`. Beş eşik tuttu (`evidence/screen/measure.txt`); 510 sayı rotalarla karşılaştırıldı, farklı yok. Onaylanan tasarımdan farklar ve rotaların eksikleri PR'da ve günlükte.
 - `console/flows.js`; görünüm `page("flows", …)` ile kaydolur, adresi `#flows/<ad>`. `ontology.js`'in `svg()` yardımcısı ve kenar sınıfları ortak dosyaya alınır.
 - Onaylanan tasarım (`evidence/design/dashboard.html`) konsolun diliyle: üst sıra (dört sayı ve çizgileri), tuval (simgeli yerler, kalınlığı geçen nesne olan şeritler, her nesne bir nokta ya da lejantta söylenen kadar nesne), her yerde son sekiz haftanın bekleyeni ve, bir şeyin çıktığı yerde, ortalaması; yer × hafta tablosu (zaman denetimi); seçili yerin sayıları ve içindeki adımlar. Yeri olmayan akışta aşamalar yer gibi çizilir.
 - Eşiğin altındaki sayı `< n` diye yazılır; şeridin kalınlığı ve noktalar ondan çıkarılamaz biçimde çizilir (en ince şerit, nokta yok).
