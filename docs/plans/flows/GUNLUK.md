@@ -4,10 +4,11 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `fix/flow-table-named-as-step` | Adım adını taşıyan tablo reddedilir (yanlış tutar veriyordu) | PR #45 açık |
-| `feat/a2.1a-places` | A2.1a: yerler (aşamaya `place`, `by=place`) | PR #44 açık (PR #43'ün üstünde) |
-| `fix/flow-transitions-order` | Geçişler tanımın sırasıyla | PR #43 açık |
-| `design/a2.0-flow-screen` | A2.0: pano tasarımı (onaylandı) ve istediklerinin denemeleri (yerler, geçmiş, tek ifade) | PR #42 açık |
+| `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | PR açık |
+| `fix/flow-table-named-as-step` | Adım adını taşıyan tablo reddedilir (yanlış tutar veriyordu) | `main`'de (PR #45) |
+| `feat/a2.1a-places` | A2.1a: yerler (aşamaya `place`, `by=place`) | `main`'de (PR #44) |
+| `fix/flow-transitions-order` | Geçişler tanımın sırasıyla | `main`'de (PR #43) |
+| `design/a2.0-flow-screen` | A2.0: pano tasarımı (onaylandı) ve istediklerinin denemeleri (yerler, geçmiş, tek ifade) | `main`'de (PR #42) |
 | `docs/phase-a1t-report` | A1T faz sonu raporu (kural 12): `evidence/phase-a1t.md` | `main`'de (PR #41) |
 | `fix/preset-files-hardening` | A1T faz sonu incelemesi: bozuk, büyük, bağ olan ve iki kez yazılmış dosyalar (P1–P7) | `main`'de (PR #40) |
 | `fix/line-names-several` | A1T faz sonu incelemesi: iki kaydı birden adlandıran satır (`lines_name_one`) | `main`'de (PR #39) |
@@ -39,6 +40,14 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 Eşikler ölçümden önce (`6bb9a03`). İki dünyada sunucunun yerleşimi, dagre (`dagre-d3-es` 7.0.14, bu makinede vardı; bir şey kurulmadı) ve yerler için iki aday (Y1: aynı işlev yerlerin üstünde; Y2: aşamaların ortalaması), düz çizgiyle kesişme ve kutunun üstünden geçme sayılarak karşılaştırıldı. Kesişme hiçbirinde yok. Üstünden geçme: tedarik aşama 4'e 2-3, müşteri aşama 2'ye 0 dagre lehine; müşteri yer görünümünde Y1 3, dagre 0. **L1 gereği dagre sahibine gidiyor; L2 ve (şeride sığan kutuyla) L3 tutmadı.** İlk koşunun kutusu şeride sığmıyordu; ikinci koşu sonradan eklendi ve öyle yazıldı.
 
 Sayılan şey panonun çizmediği düz çizgi: yönlendirilmiş çizimde (atlayan üstten yay, yan şeride inen o şeridin içinden, geri dönen alttan kesikli) sunucunun yerleşiminde hiçbir şerit kutunun üstünden geçmiyor (göz kararı; `evidence/layout-places/`). Öneri: sunucunun yerleşimi ve Y1; dagre alınmasın. Ekran için bulgu: panonun kutusu şeritten yüksek, konumlar hücre olarak okunmalı.
+
+## 2026-12-24 — A2.0b: adımların adları; tek ifadenin onayı
+
+**Sahibinin kararı:** iki öneri de onaylandı: adımlara hiçbir tablonun taşımayacağı adlar; bir okumaya bir ifade. PR #42, #43, #44, #45 `main`'de.
+
+**Adımların adları, deneme** (`spike/step-names/`, eşikler `2f05e1b`, ölçümden önce): adımlar `tj_` ile başlayınca üç akışın 288 ifadesinin (aşama ve yer görünümü, sayılar ve denetimler, dört lehçe) satırları bugünkülerle aynı; adı eski bir adım adı olan 24 tablo dört lehçede ve gerçek PostgreSQL'de doğru okunuyor (bugünkü adlarla 8'i yanlış ya da hatalı). Dört eşik tuttu. Denenmedi: gerçek MySQL, SQL Server, Oracle.
+
+**Yapım (aynı dal):** ön ek tek yerde söyleniyor (`_OURS`, `as_written`); adımlar yazıldıkları yerde ad alıyor, ret kuralı yeni adlarla duruyor. Hiçbir sayı değişmedi; tanımların özeti ve dosyası aynı; eski ifadelerin özetleriyle fark yalnız adlar (test bunu tutuyor); önceden onaylı akış yeniden onay istemeden okunuyor. Kendi girdimle: yeniden üretme betiğindeki on iki tablonun on ikisi tutar 1 ve 1 veriyor, hiçbiri reddedilmiyor; HTTP üzerinden aşama görünümü `main`'in yanıtıyla, yer görünümü tedarikte 3, 2, 1, 4, 1 (16 kontrolün 16'sı). Koşulmadı: son küçük düzeltmeden sonra bütün `tests/flows`, MySQL ve Oracle entegrasyonu, kapsam eşiği: CI koşar. Not: `test_step_names.py` artık 5 dakika sürüyor.
 
 ## 2026-12-23 — A2.0: ekranın çizimi (`design/a2.0-flow-screen`)
 

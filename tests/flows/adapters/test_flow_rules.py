@@ -647,7 +647,7 @@ def test_a_calendar_day_is_the_midnight_of_each_end() -> None:
 def deadlines(dialect: str, **rules: Any) -> str:
     """What is made of a due date, as it is written."""
     text = said(dialect, "late", "paid", **rules)
-    found = re.search(r"deadlines AS \( SELECT .*?turn, (.*?) AS due FROM limits \)", text)
+    found = re.search(r"tj_deadlines AS \( SELECT .*?turn, (.*?) AS due FROM tj_limits \)", text)
     assert found is not None
     return found[1]
 

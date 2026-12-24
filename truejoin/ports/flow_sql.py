@@ -129,7 +129,7 @@ class FlowSqlCompiler(Protocol):
         Raises:
             FlowSqlError: For an expression that is more than a scalar over
                 its own table, a name the schema lacks, or a table called as a
-                step of the place view is.
+                step of the statements is, in either view.
         """
         ...
 
