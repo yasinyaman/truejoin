@@ -152,7 +152,7 @@ class Page:
 
     def set_day(self, day: str, which: str = "first") -> None:
         self.browser.read(
-            f"(() => {{ const one = document.querySelector('.flow-window input:{which}-of-type');"
+            f"(() => {{ const one = document.querySelector('.flow-window input:{which}-of-type'); one.focus();"
             f"one.value = '{day}'; one.dispatchEvent(new Event('change')); }})()"
         )
         self.browser.read("new Promise((done) => setTimeout(done, 500))")

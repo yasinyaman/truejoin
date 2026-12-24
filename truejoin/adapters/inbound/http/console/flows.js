@@ -545,8 +545,9 @@ function flowDatesFill() {
   flowDaysSaid();
 }
 
-// Left as no window: they say again what is shown.
+// Left as no window: they say again what is shown. Fields that are taken off the page are left too.
 function flowDatesLeft(e) {
+  if (e.currentTarget !== board.parts.window) return;
   if (!e.currentTarget.contains(e.relatedTarget) && !flowDaysSaid()) flowDatesFill();
 }
 
