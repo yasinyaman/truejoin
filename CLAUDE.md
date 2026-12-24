@@ -146,8 +146,8 @@ truejoin/
 │   build_olap, load_settings, convert_to_mcp), main.py (ASGI target), mcpgen.py (Stargate SDK),
 │   runtime_mcpgen.py
 ├── domain/      olap/ (Fusion, whole)  gateway/ governance/ catalog/ (Warp, split)  mcp/ (Stargate)
-│                dashboards/ (patterns, profiles)  flows/ (flow, rules, checks,
-│                figures, layout)
+│                dashboards/ (patterns, profiles)  flows/ (flow, rules, presets,
+│                passed, checks, figures, windows, layout, icons)
 │                settings_catalog.py (which settings are bootstrap, dangerous, secret)
 ├── ports/       flat: 46 Protocols in 33 modules (stores: key_store, user_store, settings_store,
 │                database_store, profile_store, flow_store)
@@ -432,7 +432,8 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
 ## Flows
 
 - A flow (`domain/flows/flow.py`) is certified by command (`truejoin flow check|certify|list|show|presets`)
-  and served by `GET {api_prefix}/flows[/{name}[/metrics?from=&to=]]`; both go through `Flows`
+  and served by `GET {api_prefix}/flows[/{name}[/metrics?from=&to=|/history]]`, with `PUT` and `DELETE
+  …/{name}/layout` for where it is drawn; all go through `Flows`
   (`application/flows/service.py`), wired in `bootstrap._flows`.
 - **The console's Flows screen** (`console/flows.js`; the drawing in `flowmap.js`) reads these
   routes and writes one thing: where a flow is drawn, for an administrator, through `PUT` and
