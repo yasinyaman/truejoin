@@ -58,8 +58,11 @@ jobs:
         # Oracle runs here in thin mode (no driver); its ODBC route and SQL
         # Server need their ODBC drivers and skip themselves. The nightly
         # workflow installs both drivers and requires both engines. `-rs` says
-        # what was skipped and why (the screen's smoke test, without a Chrome).
+        # what was skipped and why. The runner has a Chrome (the screen's smoke
+        # test ran here on 2026-12-24), so one that is missing fails the job.
         run: uv run pytest tests -m integration -rs
+        env:
+          TRUEJOIN_REQUIRE_BROWSER: "1"
 
   quality:
     name: lint, format, types, lock, chart & docs
