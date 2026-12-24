@@ -696,6 +696,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#saving-where-it-is-drawn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saving where it is drawn
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pictograms" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1619,6 +1630,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#saving-where-it-is-drawn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saving where it is drawn
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pictograms" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2322,6 +2344,62 @@ a flow whose layout changed stays certified.</p>
 says places, and <code>icons</code> for one that gives any; <code>flow show</code> prints them in the file, under <code>layout</code>. For a flow certified
 before places had positions they are worked out from the order of the places alone, until
 it is certified again.</p>
+<h3 id="saving-where-it-is-drawn">Saving where it is drawn<a class="headerlink" href="#saving-where-it-is-drawn" title="Permanent link">&para;</a></h3>
+<p>What a flow looks like can be changed without certifying it again:</p>
+<div class="highlight"><pre><span></span><code>PUT    {api_prefix}/flows/{name}/layout   {"positions": {"approved": [240, 120]}, "place_positions": {"vendor": [0, 240]}}
+DELETE {api_prefix}/flows/{name}/layout   as it was certified
+</code></pre></div>
+<p>Either part may be left out. What is not said stays where it is, and what was saved before
+stays saved. Both answer 200 with what <code>GET {api_prefix}/flows/{name}</code> gives, and it is
+drawn so for everybody.</p>
+<p><strong>It takes nothing from the certification.</strong> The certified file is not written again: its
+digest, who certified it and every figure are what they were. The positions are kept in a file
+beside it, in <code>settings.flows.storage_path</code> (<code>&lt;the flow's file&gt;.layout.json</code>): <strong>back the two up
+together</strong>. Without that file the flow is drawn as it was certified, and so it is when the file cannot be read;
+of one that holds something unusable the rest is used, and the server's log names the file once.</p>
+<p><strong>A new certification keeps the positions by name</strong>, as it keeps those of the certified file:
+a stage or a place that is still in the flow stands where it was put, unless the definition
+brings a position of its own. They are in the certified file from then on, so <code>DELETE</code> goes back
+to them and not to what was before. A position saved in the moment another definition is being
+certified under the name can be lost.</p>
+<p><strong>Who:</strong> the <code>admin</code> permission, and beside it all that <a href="#who-may-read">reading the flow</a> takes:
+<code>read</code>, no row rules, and no column the flow reads masked for the caller.</p>
+<table>
+<thead>
+<tr>
+<th>Refused with</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>401, 403</td>
+<td>no key; no <code>admin</code> or no <code>read</code>; row rules; a masked column the flow reads</td>
+</tr>
+<tr>
+<td>404</td>
+<td>no such flow, or no such database</td>
+</tr>
+<tr>
+<td>409</td>
+<td>the flow's file was changed by hand; the database is not, or no longer, one it fits; it was certified anew in that moment</td>
+</tr>
+<tr>
+<td>422</td>
+<td>nothing is said; a name that is no stage (or no place) of the flow; a place's position on a flow that says no place; not two finite numbers from -100,000 to 100,000; a stage that is said would lie over another, or a place over another, each taking its cell of 240 by 120; any other key; a body over 64 kB</td>
+</tr>
+<tr>
+<td>429, 502</td>
+<td>as a look: the server is busy, or the database did not answer</td>
+</tr>
+<tr>
+<td>500</td>
+<td>the folder cannot be written</td>
+</tr>
+</tbody>
+</table>
+<p>Only what is said is judged: two that already lay over each other are let be, and two that
+change cells are said together. <code>flow show</code> prints where things are drawn now.</p>
 <h3 id="pictograms">Pictograms<a class="headerlink" href="#pictograms" title="Permanent link">&para;</a></h3>
 <p><code>icons</code> gives a stage, by its id, or a place, by its name, a pictogram. Nothing is
 guessed: what is given none has none. These are the names there are, of icons of
@@ -2365,6 +2443,14 @@ in it too (<code>/ui#flows/orders/warehouse</code>).</p>
 <li><strong>A figure held back</strong> (see <a href="#small-groups">small groups</a>) is <code>&lt; n</code>. Its ribbon is the
   thinnest, whatever the number is, and carries no dots and no days.</li>
 <li>A flow of today's states is drawn with what stands where, and no weeks.</li>
+<li><strong>Arrange</strong>, for a caller with <code>admin</code>, lets the boxes of the view shown be moved: dragged, or
+  with the arrow keys, a cell at a time. A box does not go where another stands, and goes no
+  further than one column or row past the others. <strong>Save positions</strong> sends those that moved to
+  the <a href="#saving-where-it-is-drawn">route that keeps them</a>, for everybody; <strong>Cancel</strong> sends
+  nothing; <strong>As certified</strong> asks, and takes back every saved position, of stages and of places.
+  Until one of the three the dots stand still, and the list, the weeks and the switch between
+  the views are out of use. A refused save says why and leaves the boxes where they were put.
+  Columns and rows left empty before the first box are not drawn.</li>
 </ul>
 <p>Everything on it is what the routes below answer, but the mean of the eight weeks, and an
 amount over every place, which the screen adds up where there is no goal. The first figures are one read, and the
@@ -2379,6 +2465,7 @@ GET {api_prefix}/flows/{name}                   the definition, its evidence, it
 GET {api_prefix}/flows/{name}/metrics?from=&amp;to= the figures of one window; with &amp;by=place, by place
 GET {api_prefix}/flows/{name}/history?to=&amp;every=&amp;count=&amp;by=place what stood at several moments
 </code></pre></div>
+<p>Beside these, <a href="#saving-where-it-is-drawn">where a flow is drawn</a> can be saved, with <code>admin</code>.</p>
 <p><code>?database=</code> names the database; with exactly one configured it may be left
 out. <code>from</code> is in the window and <code>to</code> is not, both on the database's own clock
 and without an offset; what stands where is read at <code>to</code>. A flow that keeps
@@ -2555,7 +2642,12 @@ served. <code>flows</code> is a reserved database name.</p>
 <p>Each list, look, read and history leaves one audit event: who, which flow, which
 tables and how many figures; never the SQL, a figure or a value. A read refused
 because of the caller's row rules or masks leaves one too, with status
-403 and the flow and the database asked for, and no column.</p>
+403 and the flow and the database asked for, and no column.
+<a href="#saving-where-it-is-drawn">Saving where a flow is drawn</a>, or taking that back, leaves one
+event with the action <code>update</code>, which says how many positions and never which or where
+(<code>flow layout e82ceea4e5d5: 3 positions</code>, <code>flow layout e82ceea4e5d5: as certified</code>); one that was
+refused leaves one with its status, unless the caller has no key or lacks a permission, which
+no route of flows records.</p>
 <h3 id="small-groups">Small groups<a class="headerlink" href="#small-groups" title="Permanent link">&para;</a></h3>
 <p>A figure about fewer objects than <code>settings.flows.min_group</code> (5) is given as
 <code>{"value": null, "below": 5}</code>. What a figure is about:</p>
