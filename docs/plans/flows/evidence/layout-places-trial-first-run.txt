@@ -1,0 +1,23 @@
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/layout-places/trial.py OUT.json
+# 2026-12-24, on 7f49a7d (the package unchanged); first run, as the thresholds were written (boxes 172 x 124)
+cells 240 x 120, boxes 172 x 124; a move is the straight line between two boxes' centres
+
+tedarik/stage: 7 boxes, 8 moves
+   server                      crossings 0  through 4  unreadable 4  overlaps 0  forward drawn left 0
+   dagre                       crossings 0  through 3  unreadable 3  overlaps 0  forward drawn left 0
+tedarik/place: 5 boxes, 5 moves
+   Y1 (laid_out over places)   crossings 0  through 2  unreadable 2  overlaps 0  forward drawn left 0
+   Y2 (mean of its stages)     crossings 0  through 2  unreadable 2  overlaps 0  forward drawn left 0
+   dagre                       crossings 0  through 2  unreadable 2  overlaps 0  forward drawn left 0
+musteri/stage: 8 boxes, 9 moves
+   server                      crossings 0  through 2  unreadable 2  overlaps 2  forward drawn left 0
+   dagre                       crossings 0  through 0  unreadable 0  overlaps 0  forward drawn left 0
+musteri/place: 5 boxes, 7 moves
+   Y1 (laid_out over places)   crossings 0  through 3  unreadable 3  overlaps 1  forward drawn left 0
+   Y2 (mean of its stages)     crossings 0  through 3  unreadable 3  overlaps 1  forward drawn left 0
+   dagre                       crossings 0  through 0  unreadable 0  overlaps 0  forward drawn left 0
+
+thresholds
+   L1 (dagre goes to the owner): YES   server against dagre: {'tedarik': (4, 3), 'musteri': (2, 0)}
+   L2 (Y1: no overlap, nothing forward drawn left, no less readable than the stages): NOT HELD
+   L3 (Y1 no less readable than Y2): held

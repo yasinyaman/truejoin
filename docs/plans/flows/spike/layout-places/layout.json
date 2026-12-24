@@ -1,0 +1,625 @@
+{
+ "tedarik/stage": {
+  "nodes": [
+   "requested",
+   "approved",
+   "received",
+   "stored",
+   "produced",
+   "delivered",
+   "returned"
+  ],
+  "moves": [
+   [
+    "requested",
+    "approved"
+   ],
+   [
+    "requested",
+    "received"
+   ],
+   [
+    "approved",
+    "received"
+   ],
+   [
+    "approved",
+    "delivered"
+   ],
+   [
+    "received",
+    "stored"
+   ],
+   [
+    "stored",
+    "produced"
+   ],
+   [
+    "produced",
+    "delivered"
+   ],
+   [
+    "delivered",
+    "returned"
+   ]
+  ],
+  "server": {
+   "requested": [
+    0.0,
+    0.0
+   ],
+   "approved": [
+    240.0,
+    0.0
+   ],
+   "received": [
+    480.0,
+    0.0
+   ],
+   "stored": [
+    720.0,
+    0.0
+   ],
+   "produced": [
+    960.0,
+    0.0
+   ],
+   "delivered": [
+    1200.0,
+    0.0
+   ],
+   "returned": [
+    1440.0,
+    0.0
+   ]
+  },
+  "at server": {
+   "requested": [
+    0.0,
+    0.0
+   ],
+   "approved": [
+    240.0,
+    0.0
+   ],
+   "received": [
+    480.0,
+    0.0
+   ],
+   "stored": [
+    720.0,
+    0.0
+   ],
+   "produced": [
+    960.0,
+    0.0
+   ],
+   "delivered": [
+    1200.0,
+    0.0
+   ],
+   "returned": [
+    1440.0,
+    0.0
+   ]
+  },
+  "at dagre": {
+   "requested": [
+    0,
+    35
+   ],
+   "approved": [
+    240,
+    0
+   ],
+   "received": [
+    480,
+    80
+   ],
+   "stored": [
+    720,
+    80
+   ],
+   "produced": [
+    960,
+    80
+   ],
+   "delivered": [
+    1200,
+    45
+   ],
+   "returned": [
+    1440,
+    45
+   ]
+  }
+ },
+ "tedarik/place": {
+  "nodes": [
+   "vendor",
+   "warehouse",
+   "factory",
+   "customer",
+   "returned"
+  ],
+  "moves": [
+   [
+    "vendor",
+    "warehouse"
+   ],
+   [
+    "vendor",
+    "customer"
+   ],
+   [
+    "warehouse",
+    "factory"
+   ],
+   [
+    "factory",
+    "customer"
+   ],
+   [
+    "customer",
+    "returned"
+   ]
+  ],
+  "Y1": {
+   "vendor": [
+    0.0,
+    0.0
+   ],
+   "warehouse": [
+    240.0,
+    0.0
+   ],
+   "factory": [
+    480.0,
+    0.0
+   ],
+   "customer": [
+    720.0,
+    0.0
+   ],
+   "returned": [
+    960.0,
+    0.0
+   ]
+  },
+  "Y2": {
+   "vendor": [
+    120.0,
+    0.0
+   ],
+   "warehouse": [
+    600.0,
+    0.0
+   ],
+   "factory": [
+    960.0,
+    0.0
+   ],
+   "customer": [
+    1200.0,
+    0.0
+   ],
+   "returned": [
+    1440.0,
+    0.0
+   ]
+  },
+  "stock": {
+   "vendor": 3,
+   "warehouse": 2,
+   "factory": 1,
+   "customer": 4,
+   "returned": 1
+  },
+  "objects": {
+   "vendor>warehouse": 7,
+   "vendor>customer": 1,
+   "warehouse>factory": 5,
+   "factory>customer": 4,
+   "customer>returned": 1
+  },
+  "days": {
+   "vendor>warehouse": 15,
+   "vendor>customer": 28,
+   "warehouse>factory": 18,
+   "factory>customer": 7,
+   "customer>returned": 14
+  },
+  "at Y1 (laid_out over places)": {
+   "vendor": [
+    0.0,
+    0.0
+   ],
+   "warehouse": [
+    240.0,
+    0.0
+   ],
+   "factory": [
+    480.0,
+    0.0
+   ],
+   "customer": [
+    720.0,
+    0.0
+   ],
+   "returned": [
+    960.0,
+    0.0
+   ]
+  },
+  "at Y2 (mean of its stages)": {
+   "vendor": [
+    120.0,
+    0.0
+   ],
+   "warehouse": [
+    600.0,
+    0.0
+   ],
+   "factory": [
+    960.0,
+    0.0
+   ],
+   "customer": [
+    1200.0,
+    0.0
+   ],
+   "returned": [
+    1440.0,
+    0.0
+   ]
+  },
+  "at dagre": {
+   "vendor": [
+    0,
+    0
+   ],
+   "warehouse": [
+    240,
+    35
+   ],
+   "factory": [
+    480,
+    35
+   ],
+   "customer": [
+    720,
+    0
+   ],
+   "returned": [
+    960,
+    0
+   ]
+  }
+ },
+ "musteri/stage": {
+  "nodes": [
+   "new",
+   "open",
+   "quoted",
+   "ordered",
+   "invoiced",
+   "paid",
+   "lost",
+   "cancelled"
+  ],
+  "moves": [
+   [
+    "new",
+    "open"
+   ],
+   [
+    "open",
+    "quoted"
+   ],
+   [
+    "open",
+    "lost"
+   ],
+   [
+    "quoted",
+    "ordered"
+   ],
+   [
+    "quoted",
+    "lost"
+   ],
+   [
+    "ordered",
+    "invoiced"
+   ],
+   [
+    "ordered",
+    "cancelled"
+   ],
+   [
+    "invoiced",
+    "paid"
+   ],
+   [
+    "lost",
+    "open"
+   ]
+  ],
+  "server": {
+   "new": [
+    0.0,
+    0.0
+   ],
+   "open": [
+    240.0,
+    0.0
+   ],
+   "quoted": [
+    480.0,
+    0.0
+   ],
+   "ordered": [
+    720.0,
+    0.0
+   ],
+   "invoiced": [
+    960.0,
+    0.0
+   ],
+   "paid": [
+    1200.0,
+    0.0
+   ],
+   "lost": [
+    720.0,
+    120.0
+   ],
+   "cancelled": [
+    960.0,
+    120.0
+   ]
+  },
+  "at server": {
+   "new": [
+    0.0,
+    0.0
+   ],
+   "open": [
+    240.0,
+    0.0
+   ],
+   "quoted": [
+    480.0,
+    0.0
+   ],
+   "ordered": [
+    720.0,
+    0.0
+   ],
+   "invoiced": [
+    960.0,
+    0.0
+   ],
+   "paid": [
+    1200.0,
+    0.0
+   ],
+   "lost": [
+    720.0,
+    120.0
+   ],
+   "cancelled": [
+    960.0,
+    120.0
+   ]
+  },
+  "at dagre": {
+   "new": [
+    0,
+    175
+   ],
+   "open": [
+    240,
+    175
+   ],
+   "quoted": [
+    480,
+    60
+   ],
+   "ordered": [
+    720,
+    50
+   ],
+   "invoiced": [
+    960,
+    0
+   ],
+   "paid": [
+    1200,
+    0
+   ],
+   "lost": [
+    720,
+    170
+   ],
+   "cancelled": [
+    960,
+    120
+   ]
+  }
+ },
+ "musteri/place": {
+  "nodes": [
+   "lead",
+   "offer",
+   "order",
+   "cash",
+   "gone"
+  ],
+  "moves": [
+   [
+    "lead",
+    "offer"
+   ],
+   [
+    "lead",
+    "gone"
+   ],
+   [
+    "offer",
+    "order"
+   ],
+   [
+    "offer",
+    "gone"
+   ],
+   [
+    "order",
+    "cash"
+   ],
+   [
+    "order",
+    "gone"
+   ],
+   [
+    "gone",
+    "lead"
+   ]
+  ],
+  "Y1": {
+   "lead": [
+    0.0,
+    0.0
+   ],
+   "offer": [
+    240.0,
+    0.0
+   ],
+   "order": [
+    480.0,
+    0.0
+   ],
+   "cash": [
+    720.0,
+    0.0
+   ],
+   "gone": [
+    720.0,
+    120.0
+   ]
+  },
+  "Y2": {
+   "lead": [
+    120.0,
+    0.0
+   ],
+   "offer": [
+    480.0,
+    0.0
+   ],
+   "order": [
+    720.0,
+    0.0
+   ],
+   "cash": [
+    1080.0,
+    0.0
+   ],
+   "gone": [
+    840.0,
+    120.0
+   ]
+  },
+  "stock": {
+   "lead": 3,
+   "offer": 1,
+   "order": 1,
+   "cash": 4,
+   "gone": 3
+  },
+  "objects": {
+   "lead>offer": 8,
+   "lead>gone": 2,
+   "offer>order": 6,
+   "offer>gone": 1,
+   "order>cash": 4,
+   "order>gone": 1,
+   "gone>lead": 1
+  },
+  "days": {
+   "lead>offer": 12.125,
+   "lead>gone": 29.041666666666668,
+   "offer>order": 7,
+   "offer>gone": 14.416666666666666,
+   "order>cash": 14,
+   "order>gone": 16.416666666666668,
+   "gone>lead": 14
+  },
+  "at Y1 (laid_out over places)": {
+   "lead": [
+    0.0,
+    0.0
+   ],
+   "offer": [
+    240.0,
+    0.0
+   ],
+   "order": [
+    480.0,
+    0.0
+   ],
+   "cash": [
+    720.0,
+    0.0
+   ],
+   "gone": [
+    720.0,
+    120.0
+   ]
+  },
+  "at Y2 (mean of its stages)": {
+   "lead": [
+    120.0,
+    0.0
+   ],
+   "offer": [
+    480.0,
+    0.0
+   ],
+   "order": [
+    720.0,
+    0.0
+   ],
+   "cash": [
+    1080.0,
+    0.0
+   ],
+   "gone": [
+    840.0,
+    120.0
+   ]
+  },
+  "at dagre": {
+   "lead": [
+    0,
+    160
+   ],
+   "offer": [
+    240,
+    45
+   ],
+   "order": [
+    480,
+    10
+   ],
+   "cash": [
+    720,
+    0
+   ],
+   "gone": [
+    720,
+    140
+   ]
+  }
+ }
+}
