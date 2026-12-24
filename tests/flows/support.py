@@ -50,6 +50,12 @@ CHECKS_BY_HAND: dict[str, Any] = yaml.safe_load(
         Path(__file__).parents[2] / "docs" / "plans" / "flows" / "spike" / "checks" / "hand.yaml"
     ).read_text(encoding="utf-8")
 )
+#: What each world's flow says of its goal, worked out by hand before it was tried.
+GOALS_BY_HAND: dict[str, Any] = yaml.safe_load(
+    (
+        Path(__file__).parents[2] / "docs" / "plans" / "flows" / "spike" / "goal" / "hand.yaml"
+    ).read_text(encoding="utf-8")
+)
 #: The last columns of an amount: the figure, and how many objects have a part in it.
 PARTED = ("amount", "objects")
 #: The outcomes, from the one that says least.
@@ -707,4 +713,31 @@ async def _served(world: FlowWorld, flow: Flow, flows: Flows, database: str) -> 
         same(f"days.{move}", figures.days[a, b], written["gives"])
     for stage, got in figures.late.items():
         same(f"late.{stage}", got.share, expected["late"][stage]["gives"])
+    return held
+
+
+def aimed(world: FlowWorld, flow: Flow | None = None) -> Flow:
+    """The world's flow, or ``flow`` of it, with the goal ``hand.yaml`` gives it."""
+    said = (flow or world.flow).model_dump(by_alias=True)
+    return Flow.model_validate({**said, "goal": GOALS_BY_HAND[world.name]["goal"]})
+
+
+async def check_goal(world: FlowWorld, flows: Flows, database: str) -> int:
+    """Certify the flow of ``world`` with its goal and hold what the service gives of it to
+    ``hand.yaml``. ``flows`` gives every figure. Returns how many figures it held."""
+    flow, by_hand, held = aimed(world), GOALS_BY_HAND[world.name], 0
+    assert flow.name == by_hand["flow"]
+    await flows.certify(flow, database, by="ayse")
+    for name, gives in by_hand["windows"].items():
+        moments = moments_of(world.expected["windows"][name])
+        reading = await flows.read(flow.name, database, moments["from"], moments["to"])
+        goal = reading.figures.goal
+        assert goal is not None and goal.stage == by_hand["goal"]
+        assert goal.reached.value == gives["reached"], name
+        assert goal.reached == reading.figures.inflow[goal.stage]
+        assert list(goal.waiting) == list(flow.measures)
+        waiting = {measure: money(one.value) for measure, one in goal.waiting.items()}
+        by_measure = {measure: money(value) for measure, value in gives.get("waiting", {}).items()}
+        assert {measure: waiting[measure] for measure in by_measure} == by_measure, name
+        held += 1 + len(by_measure)
     return held

@@ -1,0 +1,20 @@
+# the planner's check of the goal's tiles on the screen (feat/a2.2b-goal at e5b8cfe), 2026-12-24, nothing else running
+# node docs/plans/flows/spike/goal/verify_screen.mjs http://127.0.0.1:8831   (serve.py --port 8831, PostgreSQL 16; headless Chrome, 1336 x 960)
+ok   supply-chain by place: the stage view is read too
+ok   supply-chain: the tile "Reached delivered" shows the route's reached 4 in 30 days | route {"value":4}
+ok   supply-chain: the tile "Before delivered: amount" shows the route's waiting 3,500 | route {"value":3500}
+ok   supply-chain: four tiles, the old two gone In the flow: order · Reached delivered · Late: received · Before delivered: amount
+ok   supply-chain: a week picked, the tile is that week's reached 2 in the week | route {"value":2}
+ok   supply-chain: the same tile by stages 2
+ok   supply-chain: no address asked twice, no page error 7 requests; 0 twice
+ok   lead-to-payment by place: the stage view is read too
+ok   lead-to-payment: the tile "Reached paid" shows the route's reached 1 in 30 days | route {"value":1}
+ok   lead-to-payment: the tile "Before paid: amount" shows the route's waiting 3,200 | route {"value":3200}
+ok   lead-to-payment: four tiles, the old two gone In the flow: lead · Reached paid · Late: paid · Before paid: amount
+ok   lead-to-payment: a week picked, the tile is that week's reached 1 in the week | route {"value":1}
+ok   lead-to-payment: the same tile by stages 1
+ok   lead-to-payment: no address asked twice, no page error 7 requests; 0 twice
+ok   fifty-steps (no goal): the tiles it had In the flow: record · New in step_01
+first figures of supply-chain by place with its goal (two reads), seven visits: 1.25 1.46 1.40 1.81 1.49 1.40 1.32 s; slowest 1.81 s
+   (measured, not a threshold written before: the written one is for fifty stages, 2 s)
+all held

@@ -12,7 +12,7 @@ import pytest
 
 from bench.discovery.worlds import Speaking
 from tests.e2e.test_flows import tables_held
-from tests.flows.support import check_served, load_world
+from tests.flows.support import check_goal, check_served, load_world
 from truejoin.application.flows.service import FlowMisfitError
 from truejoin.application.settings import Settings
 from truejoin.bootstrap import build_container
@@ -70,6 +70,7 @@ async def _served(world, config, gateway, tmp_path) -> list[str]:
         fusion = await asyncio.to_thread(container.olap_factory, "development")
         try:
             held = await check_served(world, container.flows, config.name)
+            assert await check_goal(world, container.flows, config.name) >= 3
             assert tables_held(fusion) == 0
         finally:
             await asyncio.to_thread(fusion.close)

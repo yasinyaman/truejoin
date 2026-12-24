@@ -257,6 +257,9 @@ class Flow(_Strict):
     #: In the order an object passes through them: a date or another object's
     #: row only moves it forward in this order, and only a log moves it back.
     stages: list[Stage]
+    #: The stage the flow is there to reach. What is written before it is on its way there;
+    #: a return or a loss, which is not, is written after it.
+    goal: str | None = None
     measures: dict[str, FlowMeasure] = Field(default_factory=dict)
     late: list[Late] = Field(default_factory=list)
     layout: Layout = Field(default_factory=Layout)
@@ -299,6 +302,7 @@ class Flow(_Strict):
                         "would be read as either"
                     )
         self._check_kinds()
+        self._check_goal(ids)
         self._check_routes()
         for name, measure in self.measures.items():
             self._object(measure.object, f"measures.{name}")
@@ -411,6 +415,16 @@ class Flow(_Strict):
                 f"stages.{today[0]}: snapshots stand in a flow of their own, not beside '{dated[0]}'"
             )
 
+    def _check_goal(self, ids: list[str]) -> None:
+        if self.goal is None:
+            return
+        if self.goal not in ids:
+            raise FlowError(f"goal: no stage {quoted(self.goal)}")
+        if any(stage.kind == "snapshots" for stage in self.stages):  # and so all of them
+            raise FlowError(
+                f"goal: snapshots keep no moment of entering a stage, so nothing reaches '{self.goal}'"
+            )
+
     def _check_routes(self) -> None:
         needed = {
             self.follows,
@@ -463,6 +477,12 @@ class Flow(_Strict):
         )
 
     @property
+    def before_goal(self) -> tuple[str, ...]:
+        """The stages written before its goal, in their order; none when it says no goal."""
+        ids = self.stands_in("stage")
+        return () if self.goal is None else ids[: ids.index(self.goal)]
+
+    @property
     def says_places(self) -> bool:
         return any(stage.place is not None for stage in self.stages)
 
@@ -493,7 +513,8 @@ class Flow(_Strict):
         outside a quoted value, nor the flow's name, titles, reasons,
         evidence, layout and drill. Of its rules, those that are not the
         default are, so that a flow that sets none has the digest it had
-        before there were any; and so are the places its stages say. The preset's name is not: it says where the
+        before there were any; and so are the places its stages say, and its goal
+        when it says one. The preset's name is not: it says where the
         rules came from, and stands in only while they were not looked up.
         """
         canonical: dict[str, Any] = {
@@ -538,6 +559,8 @@ class Flow(_Strict):
             canonical["preset"] = self.preset
         if self.says_places:
             canonical["places"] = {s.id: s.place for s in self.stages if s.place is not None}
+        if self.goal is not None:
+            canonical["goal"] = self.goal
         text = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 

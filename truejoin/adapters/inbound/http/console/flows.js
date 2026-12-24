@@ -20,7 +20,7 @@ const board = {
   view: "place",
   picked: null,
   week: null, // which of the weeks is shown; null: the last thirty days
-  asked: new Map(), // the figures read, by view and window
+  asked: new Map(), // what was read: figures by view and window, histories by view
   past: {}, // by view: the history, or { error }
   playing: null,
   parts: {},
@@ -118,16 +118,22 @@ function flowWindow(week = board.week) {
   return { from, to };
 }
 
-// The figures of a window, asked once and kept while the flow is open.
-function flowFigures(view, window) {
-  const key = `${view} ${window.from} ${window.to}`;
-  if (!board.asked.has(key)) {
-    const reading = api("GET", `${flowPath(board.look.name, "metrics")}&by=${view}&from=${window.from}&to=${window.to}`);
-    board.asked.set(key, reading);
-    reading.then((figures) => (reading.figures = figures), () => board.asked.delete(key)); // a failure is asked again
+// Asked once and kept while the flow is open; a failure is asked again.
+function flowKept(key, path) {
+  const { asked } = board;
+  if (!asked.has(key)) {
+    const reading = api("GET", path);
+    asked.set(key, reading);
+    reading.then((figures) => (reading.figures = figures), () => asked.get(key) === reading && asked.delete(key));
   }
-  return board.asked.get(key);
+  return asked.get(key);
 }
+
+const flowFigures = (view, window) => flowKept(`${view} ${window.from} ${window.to}`, `${flowPath(board.look.name, "metrics")}&by=${view}&from=${window.from}&to=${window.to}`);
+
+// The views read to show one: a goal is a stage, and its figures are the stage view's in either.
+const flowViews = (view = board.view) => (board.look.definition.goal && view !== "stage" ? [view, "stage"] : [view]);
+const flowShown = (view, window) => Promise.all(flowViews(view).map((one) => flowFigures(one, window)));
 
 const flowRead = (view, window) => board.asked.get(`${view} ${window.from} ${window.to}`)?.figures;
 const flowNames = (view = board.view) => (view === "place" ? board.look.places.map((p) => p.name) : board.look.definition.stages.map((s) => s.id));
@@ -230,7 +236,7 @@ async function openFlow(key, picked, visit) {
   if (picked && !flowNames().includes(picked) && flowNames("stage").includes(picked)) board.view = "stage";
   board.picked = picked && flowNames().includes(picked) ? picked : flowNames()[0];
   try {
-    await flowFigures(board.view, board.whole);
+    await flowShown(board.view, board.whole);
   } catch (error) {
     if (visit === board.open) flowRefused([{ database: board.database, error }]);
     return;
@@ -242,18 +248,22 @@ async function openFlow(key, picked, visit) {
 
 // The eight weeks, after the first figures: what they fill is drawn without them until then.
 async function flowPast(visit = board.open) {
-  const view = board.view;
-  if (board.past[view]?.moments || flowRead(view, board.whole).without) return;
+  if (flowPastless()) return;
+  await Promise.all(flowViews().filter((view) => !board.past[view]?.moments).map((view) => flowPastOf(view, visit)));
+}
+
+async function flowPastOf(view, visit) {
   delete board.past[view];
+  let past;
   try {
-    const past = await api("GET", `${flowPath(board.look.name, "history")}&to=${board.whole.to}&every=7&count=${FLOW_WEEKS}&by=${view}`);
-    if (visit !== board.open) return;
-    board.past[view] = past;
+    past = await flowKept(`history ${view}`, `${flowPath(board.look.name, "history")}&to=${board.whole.to}&every=7&count=${FLOW_WEEKS}&by=${view}`);
   } catch (error) {
-    if (visit !== board.open) return;
-    board.past[view] = { error };
+    past = { error };
   }
+  if (visit !== board.open || board.past[view] === past) return;
+  board.past[view] = past;
   if (view === board.view) flowDraw();
+  else flowTiles(); // the goal's line, and nothing else
 }
 
 // -- what stands in place of the screen ---------------------------------------------------------
@@ -389,15 +399,16 @@ function flowTile(title, big, beside, series = null) {
 }
 
 function flowTiles() {
-  const figures = flowNow(), moments = flowMoments(), first = flowNames()[0];
+  const figures = flowNow(), moments = flowMoments(), first = flowNames()[0], goal = flowRead("stage", flowWindow())?.goal;
+  const during = board.week === null ? tr("in 30 days") : tr("in the week");
   const tiles = [flowTile(tr`In the flow: ${flowCounted()}`, flowFigure(figures.counted), "", moments?.map((m) => m.counted))];
-  if (figures.inflow[first]) {
-    tiles.push(flowTile(tr`New in ${flowNameOf(first)}`, flowFigure(figures.inflow[first]), board.week === null ? tr("in 30 days") : tr("in the week"), moments?.map((m) => m.inflow[first])));
-  }
+  if (goal) tiles.push(flowTile(tr`Reached ${flowNameOf(goal.stage)}`, flowFigure(goal.reached), during, board.past.stage?.moments?.map((m) => m.inflow[goal.stage])));
+  else if (figures.inflow[first]) tiles.push(flowTile(tr`New in ${flowNameOf(first)}`, flowFigure(figures.inflow[first]), during, moments?.map((m) => m.inflow[first])));
   const late = board.look.definition.stages.find((s) => figures.late[s.id]);
   if (late) tiles.push(flowTile(tr`Late: ${flowNameOf(late.id)}`, flowFigure(figures.late[late.id].share, flowShare), figures.late[late.id].share.below ? tr(" judged").trim() : tr`of ${flowFigure(figures.late[late.id].judged)} judged`));
   const [measure] = Object.keys(board.look.definition.measures || {});
-  if (measure && figures.measures[measure]) tiles.push(flowTile(tr`In the whole flow: ${flowMeasureName(measure)}`, ...flowSum(Object.values(figures.measures[measure].amount))));
+  if (goal && measure) tiles.push(flowTile(tr`Before ${flowNameOf(goal.stage)}: ${flowMeasureName(measure)}`, flowFigure(goal.waiting[measure]), goal.waiting[measure].below ? flowCounted() : ""));
+  else if (measure && figures.measures[measure]) tiles.push(flowTile(tr`In the whole flow: ${flowMeasureName(measure)}`, ...flowSum(Object.values(figures.measures[measure].amount))));
   board.parts.tiles.replaceChildren(...tiles);
 }
 
@@ -579,10 +590,10 @@ async function flowTurn(view, picked = null, say = true) {
   const from = board.picked;
   const next = picked || (view === "stage" ? board.look.places.find((p) => p.name === from).stages[0] : board.look.places.find((p) => p.stages.includes(from)).name);
   try {
-    await flowFigures(view, board.whole);
+    await flowShown(view, board.whole);
     if (board.week !== null) {
       const { from: start, to } = flowWindow(); // the same week in either view
-      await flowFigures(view, { from: start, to });
+      await flowShown(view, { from: start, to });
     }
   } catch (error) {
     if (visit !== board.open) return;
@@ -669,7 +680,7 @@ async function flowShow(week) {
   board.parts.map.setAttribute("aria-busy", "true");
   flowSay("");
   try {
-    await flowFigures(board.view, window);
+    await flowShown(board.view, window);
   } catch (error) {
     if (visit === board.open && turn === board.turn) flowSay(error.message, true);
     return false;

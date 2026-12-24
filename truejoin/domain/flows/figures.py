@@ -67,6 +67,20 @@ class LateGiven:
 
 
 @dataclass(frozen=True, slots=True)
+class GoalGiven:
+    """What came to a flow's goal, and what was still on its way there."""
+
+    #: The goal's stage.
+    stage: str
+    #: The entries into it in the window: its ``inflow``, about itself.
+    reached: Given
+    #: By measure, at the end of the window: the amount standing in all the stages written
+    #: before the goal, as one figure. About the objects standing there that have a part in
+    #: it, together, whatever each stage's own amount is about.
+    waiting: Mapping[str, Given]
+
+
+@dataclass(frozen=True, slots=True)
 class FlowFigures:
     """What a flow says of one window, each figure as it is given.
 
@@ -92,6 +106,8 @@ class FlowFigures:
     undated: Mapping[str, Given] = field(default_factory=dict)
     #: By stage in either view.
     late: Mapping[str, LateGiven] = field(default_factory=dict)
+    #: Of a flow that says a goal, in the stage view only: the goal's place is not the goal.
+    goal: GoalGiven | None = None
     #: Why the figures it does not have cannot be had, where there is a reason.
     without: str = ""
 
@@ -101,7 +117,8 @@ class FlowFigures:
         by_stage = len(self.stock) + len(self.inflow) + len(self.outflow)
         by_move = len(self.transitions) + len(self.days)
         amounts = sum(len(figures) for figures in self.amounts.values()) + len(self.undated)
-        return 1 + by_stage + by_move + amounts + 3 * len(self.late)
+        goal = 1 + len(self.goal.waiting) if self.goal else 0
+        return 1 + by_stage + by_move + amounts + 3 * len(self.late) + goal
 
 
 @dataclass(frozen=True, slots=True)

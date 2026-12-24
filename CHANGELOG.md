@@ -137,6 +137,13 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   answers to the letter.
   The release smoke certifies a flow in the image, on its read-only root, and
   reads it ([docs/docs/flows.md](docs/docs/flows.md)).
+  **A definition may name its goal** (`goal`, one of its stages). `GET /flows/{name}/metrics`
+  by stage then gives, under `goal`, what `reached` it in the window (that stage's inflow) and,
+  for each measure, the amount `waiting` in the stages written before it, as one figure held
+  back or given by the objects behind all of them. Both come from rows the read already had: no
+  statement is new. The place view has none, and a flow of today's states may not name one. A
+  goal is in the digest when it is said; a definition that names none keeps its digest, its
+  file and its answers. `flow check`, `certify` and `show` say it in one line.
 - **Flows on the console: its fifth screen** (`#flows/<name>`), for whoever may read. It
   draws a certified flow by its places, or by its stages: what stands in each now and at
   the end of each of the last eight weeks, ribbons as thick as what moved in the window
@@ -147,7 +154,8 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   nothing else, and works out one figure itself, a place's mean over the eight weeks. A
   number held back is `< n`, with a ribbon that says nothing of it. Nothing moves by itself
   where the reader's system asks for less motion, and every place is reached and picked by
-  keyboard. The 32 pictograms a flow may name are vendored from `@carbon/icons` 11.94.0
+  keyboard. Where the definition names a goal, two of the four figures above the drawing are
+  what reached it and what waits before it, by places as by stages. The 32 pictograms a flow may name are vendored from `@carbon/icons` 11.94.0
   (Apache-2.0) and brought again by `scripts/vendor_carbon.py --icons`. The user guide has a
   chapter on the screen.
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**

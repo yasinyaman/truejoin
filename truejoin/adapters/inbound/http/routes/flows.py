@@ -45,7 +45,7 @@ from truejoin.application.flows.service import (
     MayRead,
     is_address,
 )
-from truejoin.domain.flows.figures import FlowFigures, Given
+from truejoin.domain.flows.figures import FlowFigures, Given, GoalGiven
 from truejoin.domain.flows.flow import Flow, View
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.access import AccessScope
@@ -91,7 +91,16 @@ def _each(figures: Mapping[str, Given]) -> dict[str, Any]:
     return {name: given_json(figure) for name, figure in figures.items()}
 
 
+def _goal_json(goal: GoalGiven) -> dict[str, Any]:
+    return {
+        "stage": goal.stage,
+        "reached": given_json(goal.reached),
+        "waiting": _each(goal.waiting),
+    }
+
+
 def figures_json(figures: FlowFigures) -> dict[str, Any]:
+    """The figures as they are answered. ``goal`` is there only where there is one."""
     return {
         "least": figures.least,
         "counted": given_json(figures.counted),
@@ -123,6 +132,7 @@ def figures_json(figures: FlowFigures) -> dict[str, Any]:
             for stage, late in figures.late.items()
         },
         "without": figures.without,
+        **({"goal": _goal_json(figures.goal)} if figures.goal else {}),
     }
 
 
@@ -374,6 +384,11 @@ def create_flows_router(
         about the entries that had a date to be held against, and an amount about the
         objects standing in the stage that have a part in it.
 
+        Where the definition says a ``goal``, and by stage only, ``goal`` has what
+        ``reached`` it in the window, which is that stage's ``inflow``, and for each measure
+        the amount ``waiting``: what stands at ``to`` in the stages written before it, as one
+        figure about the objects behind all of them.
+
         A flow of today's states has only ``counted`` and ``stock``, as they are now
         whatever the window, and ``without`` says why.
         """
@@ -419,7 +434,8 @@ def create_flows_router(
         "below": least}``, judged by itself at each moment. As there, this is a rule of display
         and not a protection.
 
-        Amounts and what was late have no history. A flow of today's states has none at all,
+        Amounts and what was late have no history, and so what waits before a goal has none;
+        what reached it is the ``inflow`` of its stage. A flow of today's states has none at all,
         and is refused with the reason (409).
         """
         async with asked(http, database) as about:

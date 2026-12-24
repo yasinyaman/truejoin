@@ -1,4 +1,5 @@
-# node docs/plans/flows/spike/screen/shots.mjs, 2026-12-24, on 47f5c49 + spike/screen (the console's files as committed there)
+# node docs/plans/flows/spike/screen/shots.mjs, 2026-12-24, with the flows' goals (the console and the servers as committed at 51745ae)
+# All were taken again; the four none-certified ones came out the same to the byte.
 # Servers: serve.py --port 8811; serve.py --port 8812 --least 3; serve.py --port 8813 --none. Headless Chrome 159,
 # which asks for less motion, so the dots stand still. Each name: what, width, theme.
 supply-places-1336-light.png
