@@ -93,7 +93,7 @@ def main() -> None:
         with tempfile.TemporaryDirectory() as tmp:
             site = Site(Path(tmp), name, least=1)
 
-            def get(path: str, **params: str) -> Any:
+            def get(path: str, site: Site = site, **params: str) -> Any:
                 return site.client.get(
                     path, headers={"X-API-Key": "k-reader"}, params=params
                 ).json()
