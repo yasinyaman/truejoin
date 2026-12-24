@@ -37,6 +37,14 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-24 — A2.2a: yerlerin konumu ve simge adları
+
+Sahibi yerleşim önerisini onayladı (sunucunun yerleşimi ve Y1; dagre alınmaz). Yapım `feat/a2.2a-place-layout`: `Layout.place_positions` ve `Layout.icons`; ikisi de görünüş (özette yok, onaylı akıştan adla devralınır, konumu olan yer oynatılmaz). Simgeler `domain/flows/icons.py`'deki 32 Carbon adından; listeden ad çıkarılmaz. Bakış (`GET …/flows/{ad}`) ikisini de söyler, yoksa anahtarı koymaz.
+
+Kendi girdimle (`spike/layout-places/verify_build.py`, `evidence/place-layout-verified.txt`, 12 kontrolün 12'si): iki dünyada yerler denemenin Y1 konumlarında; aşamalar yerinde; yer söylemeyen akışın bakışı `main`'in verdiğiyle aynı; liste dışı simge reddediliyor; sürüklenen yer yerinde kalıyor, özet değişmiyor. İlk koşuda iki kontrol betiğin kendi kusuruyla düştü (karşılaştırdığı döküm `places` anahtarından önce alınmıştı).
+
+Bırakılan: dosyadan çıkarılan simge geri gelir; olmayan bir adın konumu sessizce atılır. Koşulmadı: entegrasyon, smoke, demo: CI.
+
 ## 2026-12-24 — A2.1: yerleşim denemesi
 
 Eşikler ölçümden önce (`6bb9a03`). İki dünyada sunucunun yerleşimi, dagre (`dagre-d3-es` 7.0.14, bu makinede vardı; bir şey kurulmadı) ve yerler için iki aday (Y1: aynı işlev yerlerin üstünde; Y2: aşamaların ortalaması), düz çizgiyle kesişme ve kutunun üstünden geçme sayılarak karşılaştırıldı. Kesişme hiçbirinde yok. Üstünden geçme: tedarik aşama 4'e 2-3, müşteri aşama 2'ye 0 dagre lehine; müşteri yer görünümünde Y1 3, dagre 0. **L1 gereği dagre sahibine gidiyor; L2 ve (şeride sığan kutuyla) L3 tutmadı.** İlk koşunun kutusu şeride sığmıyordu; ikinci koşu sonradan eklendi ve öyle yazıldı.

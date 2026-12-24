@@ -221,6 +221,10 @@ Onaylanan pano, rotaların bugün vermediği üç şey ister. Her biri yapımdan
 - **Sahibi onayladı (2026-12-24).** Deneme tuttu (`spike/step-names/THRESHOLDS.md`, `evidence/step-names-trial.txt`): adımlar `tj_` ile başlar; 288 ifadenin satırları aynı; adı eski bir adım adı olan 24 tablonun 24'ü doğru okunuyor. Yapım bu dalda.
 - PR #45 adım adını taşıyan tabloyu reddediyor (`documents`, `visits`, `moves` gibi olağan adlar dahil; görünümden okuma yok). Öneri: adımlara hiçbir tablonun taşımayacağı adlar vermek. Her ifadenin metni değişir, hiçbir sayı değişmez; eşikleri önce yazılarak denenir (iki dünya ve elle durumlar, dört lehçe: sayılar aynı; bayt bayt tutan testlerin yeni özetleri).
 
+### [ ] A2.2a Yerlerin konumu ve simge adları (B)
+- ✔ (PR açık, `feat/a2.2a-place-layout`) `Layout.place_positions` (aşamalarınkiyle aynı işlevlerle, aynı biçimde saklanır) ve `Layout.icons` (aşama ya da yer adından Carbon simge adına; `domain/flows/icons.py`'deki 32 adlık kapalı liste). Görünüştür: özete girmez, yeniden onay istemez.
+- Bırakılan: dosyadan çıkarılan simge, onaylı akış durdukça geri gelir (başka bir adla değiştirilebilir, kaldırılamaz); olmayan bir aşamanın ya da yerin konumu reddedilmez, sessizce atılır (aşamalar için bugün de böyle).
+
 ### [ ] A2.1 Yerleşim gerçek akışlarda (K)
 - **Denendi (2026-12-24, `spike/layout-places/THRESHOLDS.md`).** Düz çizgi ölçüsünde dagre daha iyi (müşteri dünyasında 2'ye 0) ve eşik gereği **sahibine gidiyor 🛑**; Y1 için yazılan eşikler tutmadı. Panonun yönlendirilmiş çiziminde sunucunun yerleşimi kutuların üstünden geçmiyor (göz kararı, iki çizim `evidence/layout-places/`). Öneri: sunucunun yerleşimi ve Y1 kalsın, dagre alınmasın.
 - A1.0'ın iki dünyasında `layout.py`'nin çıktısı ile dagre'ninki (MIT; `spike/` düzeniyle) yan yana: kesişme sayısı ve geri dönen kenarların okunurluğu. dagre belirgin iyiyse (kesişme ≥ 1,5 kat az) vendor kararı sahibine gelir; değilse sunucudaki yerleşim kalır. ELK aday değildir (kural 8).

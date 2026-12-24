@@ -1,0 +1,98 @@
+{
+ "supply-chain": {
+  "layout": {
+   "positions": {
+    "requested": [
+     0.0,
+     0.0
+    ],
+    "approved": [
+     240.0,
+     0.0
+    ],
+    "received": [
+     480.0,
+     0.0
+    ],
+    "stored": [
+     720.0,
+     0.0
+    ],
+    "produced": [
+     960.0,
+     0.0
+    ],
+    "delivered": [
+     1200.0,
+     0.0
+    ],
+    "returned": [
+     1440.0,
+     0.0
+    ]
+   }
+  },
+  "kept file": "f2c027ca09a62b7cce2286a965b8646eaf8dbef8114968beec90fbcfa894e40f",
+  "look": "ed264a14e48c2544ed81c9f19a48215df4c85cc49e3b116d28979b699d6f3007"
+ },
+ "work-orders": {
+  "layout": {
+   "positions": {
+    "waiting": [
+     0.0,
+     0.0
+    ],
+    "running": [
+     240.0,
+     0.0
+    ],
+    "finished": [
+     480.0,
+     0.0
+    ]
+   }
+  },
+  "kept file": "72af52663b0654ee81d5a2de98f1009b67dd2e9d506df07823523bf6be6a8044",
+  "look": "5cf0d0b8a8965f48ca7bc4f5615c7bb3c7196f0d1ee5e56aed19cd4f14787332"
+ },
+ "lead-to-payment": {
+  "layout": {
+   "positions": {
+    "new": [
+     0.0,
+     0.0
+    ],
+    "open": [
+     240.0,
+     0.0
+    ],
+    "quoted": [
+     480.0,
+     0.0
+    ],
+    "ordered": [
+     720.0,
+     0.0
+    ],
+    "invoiced": [
+     960.0,
+     0.0
+    ],
+    "paid": [
+     1200.0,
+     0.0
+    ],
+    "lost": [
+     720.0,
+     120.0
+    ],
+    "cancelled": [
+     960.0,
+     120.0
+    ]
+   }
+  },
+  "kept file": "183e69c2ccb629d58f0ded5b9b0a1f92234e9fb9cba80d926c1cd9ddd6deff43",
+  "look": "ac9e801450336e71f4c63752a72a97b6a7286496e6141cf8b827a8677ec32776"
+ }
+}
