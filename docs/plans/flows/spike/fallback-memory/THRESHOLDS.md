@@ -24,3 +24,28 @@ Denemede paketin kodu değişmez: hatırlama, servisin tek ifadeyi sorduğu yeri
 ## Denenmeyecek
 
 Aynı anda gelen iki okumanın ikisinin de tek ifadeyi denemesi (hatırlanan henüz yokken; ikisi de düşer, zararı bir bekleme süresi); sürenin değeri (10 dakika bir seçimdir, ölçülmedi); PostgreSQL dışındaki motorlar (tek ifadeyi okumuyorlar).
+
+## Sonuç (2026-12-24; `evidence/fallback-memory-trial.txt`)
+
+Büyütülmüş durum 6.000 kayıt ve 18.000 günlük satırıyla: düz bir tek tek okuma (tek ifadesi hiç denenmeyen; beş okumanın ortancası) 0,71 sn, tek ifadeyle okuma 0,2 sn kadar. Bekleme süresi 2 sn, hatırlama 4 sn (düşüşün anından sayılır). Bir kez koşuldu.
+
+| Tek ifade hiç bitmiyorken | 1. okuma | 2. okuma | 3. okuma |
+|---|---|---|---|
+| Bugün | 2,86 sn | 3,05 sn | 2,72 sn |
+| Hatırlayınca | 2,86 sn | **0,62 sn** | **0,56 sn** |
+
+| | Sonuç |
+|---|---|
+| M1 | **tuttu**: bugün üçü de bekleme süresini ödüyor; hatırlayınca yalnız ilki. Sonraki ikinin yavaşı düz okumanın 0,87 katı (eşik 1,25) |
+| M2 | **tuttu**: süre dolunca ilk okuma yeniden denedi (2,87 sn). Kaynak düzeldikten sonra, süre içindeki okuma hâlâ tek tek (0,66 sn); süre dolunca ilk okuma ve ondan sonraki tek ifadeyle (0,17 ve 0,16 sn), hatırlanan silinmiş |
+| M3 | **tuttu**: 29 okumanın hepsinde, üç okuma biçiminde de (tek ifade, tek tek, düşerek) sayılar aynı. Akışın bir görünümü düşmüşken öbür görünümü ve aynı veritabanındaki başka bir akış tek ifadeyle okundu |
+| M4 | **tuttu**: eskisi hatırlarken yeni servisin ilk okuması tek ifadeyi denedi (3,12 sn) |
+
+Bedeli M2'de görünüyor: kaynak düzelse de süre dolana kadar okumalar tek tek sürer.
+
+## Denenmeyenler
+
+- Yukarıda yazılanlar: aynı anda gelen iki okuma, 10 dakikanın değeri, PostgreSQL dışındaki motorlar.
+- Tek ifadenin süresi dolmadan **hata vermesi** (kaynak kısa süre erişilemezken de olur): denemede tek ifade yalnız hiç bitmedi. Önerilen ikisini ayırmaz.
+- Hatırlananın sayısının sınırı ve vazgeçen çağıran: yapımda birim testleriyle tutulur.
+- Daha büyük durum ve yük altındaki bir kaynak.
