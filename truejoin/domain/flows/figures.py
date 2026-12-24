@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
 
 from truejoin.domain.flows.layout import Move
@@ -30,6 +31,11 @@ class Given:
 def given(value: Decimal | None, about: int, least: int) -> Given:
     """``value``, unless it is about somebody and about fewer than ``least``."""
     return Given(None, below=least) if 0 < about < least else Given(value)
+
+
+def given_count(number: int | Decimal, least: int) -> Given:
+    """A count, which is about what it counts."""
+    return given(Decimal(number), int(number), least)
 
 
 def in_order(stages: Sequence[str], moves: Iterable[Move]) -> list[Move]:
@@ -96,3 +102,23 @@ class FlowFigures:
         by_move = len(self.transitions) + len(self.days)
         amounts = sum(len(figures) for figures in self.amounts.values()) + len(self.undated)
         return 1 + by_stage + by_move + amounts + 3 * len(self.late)
+
+
+@dataclass(frozen=True, slots=True)
+class PastMoment:
+    """What a flow says of one moment of its history: three of :class:`FlowFigures`, each
+    judged by itself as those are, whatever the moments beside it say."""
+
+    #: The window that ends at the moment, which is not in it.
+    start: datetime
+    end: datetime
+    counted: Given
+    #: By stage or place, at the moment.
+    stock: Mapping[str, Given]
+    #: By stage or place, in the window.
+    inflow: Mapping[str, Given]
+
+    @property
+    def count(self) -> int:
+        """How many figures there are, those held back too."""
+        return 1 + len(self.stock) + len(self.inflow)
