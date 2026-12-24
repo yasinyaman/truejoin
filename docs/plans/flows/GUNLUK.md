@@ -4,6 +4,14 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `docs/a2.5-flows` | A2.5: akış belgeleri koda karşı yeniden okundu; README ve `llms.txt` "deneysel" | PR açık |
+| `feat/a2.4-time` | A2.4: kendi penceresi; gün, hafta, ay kovaları | `main`'de (PR #55) |
+| `feat/a2.3-saved-positions` | A2.3: konumu saklamak, "Arrange" kipi | `main`'de (PR #54) |
+| `feat/a2.2b-goal` | A2.2b: akışın hedefi | `main`'de (PR #53) |
+| `feat/a2.2-flow-dashboard` | A2.2: pano, konsolun beşinci ekranı | `main`'de (PR #52) |
+| `feat/a2.1a-fallback-memory` | Tek ifadenin düşüşü hatırlanır (yalnız beklenmiş olan) | `main`'de (PR #51) |
+| `feat/a2.2a-place-layout` | A2.2a: yerlerin konumu ve simge adları | `main`'de (PR #50) |
+| `trial/a2.1-layout` | A2.1: yerleşim denemesi (dagre alınmadı) | `main`'de (PR #49) |
 | `feat/a2.1a-history` | Geçmiş rotası: sekiz an tek ifadede | `main`'de (PR #48) |
 | `feat/a2.1a-one-statement` | Bir okumaya bir ifade (PostgreSQL) | `main`'de (PR #47) |
 | `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | `main`'de (PR #46) |
@@ -36,6 +44,18 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-24 — A2.5: belgeler koda karşı yeniden okundu
+
+Kılavuzun (`docs/docs/flows.md`) çoğu PR PR yazılmıştı; davranış anlatan cümleyi hiçbir test tutmuyor. Geliştirici (Opus) kılavuzu, CHANGELOG'un akış maddelerini, `CLAUDE.md`'nin akış bölümünü ve konsolun kılavuzunu koda karşı baştan okudu; ben değişen her cümleyi kodda ayrıca aradım.
+
+Eskimiş çıkanlar: "ekran hiçbir şey değiştirmez" (yönetici konum saklayabiliyor); "Oracle'ın SQL'i hiç koşmadı" (entegrasyon testleri Oracle'a elle çıkarılmış küçük durumları soruyor: yerler, geçmiş, tek ifade; denetimler, servis, tutar ve gecikme sorulmuyor); yer görünümünün adım adları (`tj_` öneki yoktu); aynı adlı akış iki veritabanındaysa adres `veritabanı:ad`; gecikme kutusunun çizgisi yok; sekizden biri gizliyse ortalama çizgisi çizilmiyor; `/metrics` yanıtında `database` ve `digest`; CHANGELOG'da "sayı başına bir toplam" ve "her çağrı bir olay bırakır" cümleleri; `CLAUDE.md`'de rotalar ve alan modülleri eksikti. ADR 18'in aynı cümlesine tarihsiz bir düzeltme değil, "karar verildiğinde böyleydi, sonra şu oldu" notu kondu. Konsolun kılavuzunda eskiyen çıkmadı.
+
+Kılavuzun başındaki not artık motor motor neyin sorulduğunu tabloyla söylüyor: PostgreSQL (bir dünya, denetimler, servis, her ayar elle), MySQL (öteki dünya; ayarlar yalnız "iki sorma yolu aynı sonucu veriyor" diye), Oracle (küçük durumlar), SQL Server (hiç; SQL'i yalnız DuckDB'de çevrilerek koşuyor). README'nin yetenek satırı, konsol satırı ve Türkçe özeti "deneysel" diyor ve nedenini söylüyor; iki `llms.txt`'ye akış satırı eklendi.
+
+Koştu: `mkdocs build --strict`, paket testleri, konsol kılavuzu ve dil testleri. Koşmadı: sunucu, tarayıcı, veritabanı (ekran kodu okunarak denetlendi); sayma kurallarının örnekleri yeniden hesaplanmadı, onları tutan testlere güvenildi.
+
+Faz sonu denetimine not: geçmiş yanıtı `every`'yi veriyor, birimini (`unit`) vermiyor; belgede söylendi, yanıta eklemek ayrı iş.
 
 ## 2026-12-24 — A2.4: pencere ve kovalar
 
