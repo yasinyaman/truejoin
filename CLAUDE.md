@@ -440,8 +440,13 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `ACCESS.admin`). Arranging (`board.arrange`) works on cells from the first column and row as they
   were when it began, sends only the boxes that moved, ends by its own controls and draws from the
   answer; a change to it is held to the part `arranging` of the thresholds by
-  `spike/screen/arrange.mjs`. The only figures it works out are a place's mean over the eight
-  weeks and, where the flow says no goal, an amount summed over the places; every other number on it is a route's
+  `spike/screen/arrange.mjs`. The window (`board.days`, two days; null: the last thirty, up to
+  today's end) and the unit of the eight buckets (`FLOW_UNITS`) are the visit's, in no address; view,
+  unit and window change through `flowTurn` alone, which draws the last one asked and leaves the
+  screen as it was when a read fails, and what was read is kept by view, window and unit
+  (`flowKept`), so nothing is asked twice. A change to these is held to the part `time` by
+  `spike/screen/time.mjs`. The only figures it works out are a place's mean over the eight
+  buckets and, where the flow says no goal, an amount summed over the places; every other number on it is a route's
   (`spike/screen/measure.mjs` compares them). A change to it is held to
   `bench/flows/thresholds.yaml` by that script, and a change to the routing of moves to
   `spike/screen/routes.mjs`. Pictograms are drawn from `vendor/icons/pictograms.js`: a name added
@@ -546,14 +551,16 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   the goal. The console reads the stage view for them in either view (`flowViews`). Refused on a
   flow of today's states. Held to `spike/goal/hand.yaml` (`support.check_goal`).
 - **A history is one statement on every engine, and has no other way** (`FlowWriter.history`,
-  `Flows.history`, `GET …/flows/{name}/history?to=&every=&count=&by=`): the flow's steps as they
+  `Flows.history`, `GET …/flows/{name}/history?to=&unit=&every=&count=&by=`): the flow's steps as they
   are, `tj_moments` with a row for each moment (its window bound, only the number of moments
   written), and the last SELECTs of stock, counted and inflow joined to it. Each moment is what
   `/metrics` gives of its window (`tests/flows/support.py::history_as_apart`); a change to one of
   those three figures is made in `_THEN` too. One that fails is a 502, never asked another way.
   Amounts, lateness, leavings and moves have none, nor has a flow of today's states (409). It is
-  worked out from today's rows: a record corrected since changes past moments. Only PostgreSQL
-  was timed (`evidence/history-build.txt`).
+  worked out from today's rows: a record corrected since changes past moments. `unit=months` counts
+  calendar months back from `to` itself, in Python (`domain/flows/windows.py`), and binds them: the
+  statement is the same, and the month is the database clock's. Only PostgreSQL
+  was timed (`evidence/history-build.txt`, `evidence/time-trial.txt`).
 - **A layout is display** (`Layout`: `positions`, `place_positions`, `icons`): in no digest, handed
   on by name from the certified flow of the name, and what has a position is never moved. Places
   are laid out by the stages' own functions over the moves between places (`_between_places`),

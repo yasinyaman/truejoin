@@ -650,7 +650,7 @@ to change it, write another; leaving it out does not take it off.
 them. A flow's address is its name (`/ui#flows/orders`), and a place or a stage of it can be
 in it too (`/ui#flows/orders/warehouse`).
 
-![A supply flow by its places on the Flows screen: four figures above, the places with what stands in each and the ribbons between them, a table of places by weeks, and the picked place with its stages](assets/flow-screen.png)
+![A supply flow by its places on the Flows screen: four figures above, the places with what stands in each and the ribbons between them, a table of places by the last eight weeks, and the picked place with its stages](assets/flow-screen.png)
 
 The picture is of a made-up world of eleven orders, from the source tree.
 
@@ -658,39 +658,48 @@ The picture is of a made-up world of eleven orders, from the source tree.
   window, the share that came late where the definition has a due date, and the first measure's
   amount over every place. Where it says a [goal](#a-goal-the-stage-it-is-there-to-reach), the
   second is what reached the goal and the last is what waits before it, the same by places and
-  by stages. The small lines are the last eight weeks; an amount has no history, and so no line.
+  by stages. The small lines are the eight weeks of the table below, or its days or months; an amount has no history, and so no line.
 - **The drawing** is by place where the definition says places, with a switch to the stages.
-  A box has what stands there now and at the end of each of the last eight weeks; where
+  A box has what stands there at the end of the window and at the end of each of those eight; where
   something leaves, a dashed line is the mean of those eight. A ribbon is as thick as the
   objects that moved in the window, with their number and the median days beside it, and each
   object is a dot. Where that would be more dots than can be told apart, or more than 1,000 in
   all, a dot stands for several, and the line under the drawing says how many. A dot's speed
   follows the median days; its place on the ribbon is nobody's.
-- **The window** is the last thirty days, up to now by the reader's browser, and what stands
-  where is read at its end. Pressing a week in the table under the drawing shows that week
-  everywhere, and the weeks can be played one after another.
+- **The window** is two dates in the screen's head, both of them in it: the last thirty days
+  when the screen opens, up to the end of today by the reader's browser. Others can be set, up to
+  today, and **Last 30 days** goes back. What stands where is read at the window's end.
+- **The table** under the drawing has what stood where at the end of each of eight **Days**,
+  **Weeks** or **Months** that follow one another up to the window's end. A week is any seven
+  days; a month is [the route's](#what-stood-before), so the eight are whole calendar months, and
+  called by their names, when the window ends with the last day of a month. Pressing one shows it
+  everywhere, and they can be played one after another. The window and the unit stay while other
+  flows are opened; they are not in the address.
 - **A picked place** shows what stands there, what entered and left, its amounts, and the
   stages in it with their own figures.
 - **A figure held back** (see [small groups](#small-groups)) is `< n`. Its ribbon is the
   thinnest, whatever the number is, and carries no dots and no days.
-- A flow of today's states is drawn with what stands where, and no weeks.
+- A flow of today's states is drawn with what stands where, and has no dates to set and no table.
 - **Arrange**, for a caller with `admin`, lets the boxes of the view shown be moved: dragged, or
   with the arrow keys, a cell at a time. A box does not go where another stands, and goes no
   further than one column or row past the others. **Save positions** sends those that moved to
   the [route that keeps them](#saving-where-it-is-drawn), for everybody; **Cancel** sends
   nothing; **As certified** asks, and takes back every saved position, of stages and of places.
-  Until one of the three the dots stand still, and the list, the weeks and the switch between
-  the views are out of use. A refused save says why and leaves the boxes where they were put.
+  Until one of the three the dots stand still, and the list, the dates, the table and the
+  switch between the views are out of use. A refused save says why and leaves the boxes where they were put.
   Columns and rows left empty before the first box are not drawn.
 
-Everything on it is what the routes below answer, but the mean of the eight weeks, and an
+Everything on it is what the routes below answer, but the mean of the eight, and an
 amount over every place, which the screen adds up where there is no goal. The first figures are one read, and the
-eight weeks another that follows; a week picked is one more, and a place with several stages
+eight another that follows; one of them picked is one more, and so is another window or another
+unit; and a place with several stages
 one more for its window. By place, a flow with a goal is read by stage as well each time, for
-the goal's figures and their eight weeks. Each is a read in the audit trail like any other.
+the goal's figures and their eight. Each is a read in the audit trail like any other, and none is
+asked twice while the flow stays open.
 
-The browser's clock and the database's are taken to agree: in a browser that is hours behind
-the database, what happened in those hours is not in the window.
+Which day is today is the browser's to say; where a day begins is the database's, whose clock the
+dates are read on. In a database that keeps UTC for a business in Istanbul, a day on this screen,
+and a month, begins at three in the morning there.
 
 ## Read the figures
 
@@ -698,7 +707,7 @@ the database, what happened in those hours is not in the window.
 GET {api_prefix}/flows                          the certified flows that fit the database
 GET {api_prefix}/flows/{name}                   the definition, its evidence, its places, its rules and their sources
 GET {api_prefix}/flows/{name}/metrics?from=&to= the figures of one window; with &by=place, by place
-GET {api_prefix}/flows/{name}/history?to=&every=&count=&by=place what stood at several moments
+GET {api_prefix}/flows/{name}/history?to=&unit=&every=&count=&by=place what stood at several moments
 ```
 
 Beside these, [where a flow is drawn](#saving-where-it-is-drawn) can be saved, with `admin`.
@@ -737,7 +746,7 @@ What a question that was given up goes on costing the database has not been meas
 ### What stood before
 
 ```text
-GET {api_prefix}/flows/{name}/history?to=2026-07-01T00:00:00&every=7&count=8&by=stage
+GET {api_prefix}/flows/{name}/history?to=2026-07-01T00:00:00&unit=days&every=7&count=8&by=stage
 ```
 
 How many counted, and stood in each stage, at the end of each of the last eight weeks,
@@ -746,11 +755,21 @@ and how many entered each stage in each of those weeks.
 | Parameter | Is | Left out |
 |---|---|---|
 | `to` | the last moment, on the database's own clock and without an offset | now, **by the server's clock**: say it where the database keeps another |
-| `every` | the whole days between two moments, 1 to 92 | 7 |
+| `unit` | what `every` counts: `days`, or `months` | `days` |
+| `every` | how many of them lie between two moments: 1 to 92 days, or 1 to 3 months | 7 days, or 1 month |
 | `count` | how many moments, 1 to 53 | 8 |
 | `by` | `stage`, or `place` | `stage` |
 
 Anything else answers 422.
+
+**A month** is a calendar month counted back from `to`: the same day of the month at the same
+hour, or the month's last day where it has none (from 31 March one month back is 28 February, and
+two are 31 January). So `to` decides what the windows are: with the first of a month at midnight
+they are whole calendar months. The month is the database clock's. Where the database keeps
+another clock than the business does, a month begins where that clock says: a business in Istanbul
+whose database keeps UTC has its months begin at 21:00 on the day before, and a month back from
+30 June 21:00 is 30 May 21:00, not 31 May 21:00. Ask `/metrics` for such a month by its own `from`
+and `to`.
 
 ```json
 {
@@ -812,8 +831,10 @@ the two that may run at once.
 A **history** is one statement on every engine, whatever the number of moments. There is
 no other way to ask for it, so one that fails or is not done in thirty seconds answers
 502. It takes one of the same two places. Only PostgreSQL was timed, on a made-up case and
-for eight weeks: some two seconds at 50,000 records and eight to nine at 200,000. On MySQL, SQL Server and Oracle, and for more moments,
-what it takes has not been measured.
+for eight weeks: some two seconds at 50,000 records and eight to nine at 200,000. What it takes goes by how many moments
+there are and not by how far apart: eight days and eight months took no longer than eight weeks,
+and 53 days 3.3 times as long, 7.3 seconds at 50,000 records. On MySQL, SQL Server and Oracle it
+has not been measured.
 
 ### Who may read
 
