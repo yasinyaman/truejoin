@@ -34,6 +34,12 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-24 — A2.1: yerleşim denemesi
+
+Eşikler ölçümden önce (`6bb9a03`). İki dünyada sunucunun yerleşimi, dagre (`dagre-d3-es` 7.0.14, bu makinede vardı; bir şey kurulmadı) ve yerler için iki aday (Y1: aynı işlev yerlerin üstünde; Y2: aşamaların ortalaması), düz çizgiyle kesişme ve kutunun üstünden geçme sayılarak karşılaştırıldı. Kesişme hiçbirinde yok. Üstünden geçme: tedarik aşama 4'e 2-3, müşteri aşama 2'ye 0 dagre lehine; müşteri yer görünümünde Y1 3, dagre 0. **L1 gereği dagre sahibine gidiyor; L2 ve (şeride sığan kutuyla) L3 tutmadı.** İlk koşunun kutusu şeride sığmıyordu; ikinci koşu sonradan eklendi ve öyle yazıldı.
+
+Sayılan şey panonun çizmediği düz çizgi: yönlendirilmiş çizimde (atlayan üstten yay, yan şeride inen o şeridin içinden, geri dönen alttan kesikli) sunucunun yerleşiminde hiçbir şerit kutunun üstünden geçmiyor (göz kararı; `evidence/layout-places/`). Öneri: sunucunun yerleşimi ve Y1; dagre alınmasın. Ekran için bulgu: panonun kutusu şeritten yüksek, konumlar hücre olarak okunmalı.
+
 ## 2026-12-23 — A2.0: ekranın çizimi (`design/a2.0-flow-screen`)
 
 Düğüm, kenar, kart ve lejant, iki örnek dünyada rotaların verdiği gerçek sayılarla çizildi (ANALIZ §5.6, `spike/design/`, `evidence/design/`): tedarik akışı açık ve koyu temada, müşteri akışı yan şeridi ve geri dönüşüyle, bir de varsayılan en küçük grupla (her sayı eşiğin altında). Ekran kodu yazılmadı; onay bekliyor.
