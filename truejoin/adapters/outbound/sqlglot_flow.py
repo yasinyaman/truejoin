@@ -70,6 +70,7 @@ What a definition is checked with is written from the same steps, beside this in
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -193,6 +194,19 @@ _DAYS: dict[str, tuple[tuple[tuple[str, str], ...], str]] = {
     ),
 }
 
+#: What a step of a flow's statements may be called, the checks' among them
+#: (``sqlglot_flow_checks.py``). A step stands in front of a table of its name in every step
+#: after it, so a flow reads no table called as one. A step that is not here is not written.
+STEPS = frozenset(
+    {
+        *("dated", "firsts", "kept", "logged", "still_in", "stands_at", "in_turn"),
+        *("entries", "visits", "documents", "dates", "totals", "moves", "timed", "placed"),
+        *("stage_entries", "in_place", "place_turns"),  # the place view's
+        *("limits", "deadlines", "earliest"),
+        *("followed", "parted", "worth"),
+    }
+)
+
 #: In a reported name, what the gateway's binder (``db/params.py``) would take for a value.
 _LIKE_A_VALUE = re.compile(r"'|(?<![\w:]):[A-Za-z_]")
 
@@ -240,6 +254,7 @@ class CheckedFlow:
         Raises:
             FlowSqlError: With the place of what it may not.
         """
+        _refuse_steps(flow.tables)
         try:
             return cls._held(flow, schema)
         except DatasetSqlError as e:
@@ -298,6 +313,30 @@ class CheckedFlow:
         return held
 
 
+def _refuse_steps(tables: Iterable[str]) -> None:
+    """Refuse a table a step would stand in front of, in whatever figure or check.
+
+    A name with a schema before it is one quoted name here, and no step's.
+    """
+    for table in tables:
+        if _alike(table) in STEPS:
+            raise FlowSqlError(
+                f"the table '{table}' has the name of a step in the flow's own statements, "
+                "which would be read in its place: a flow cannot read a table of that name"
+            )
+
+
+def _alike(name: str) -> str:
+    """``name`` as the most forgiving engine compares it.
+
+    Case is no matter to any that folds; to a collation neither may accents be, the two i of
+    Turkish or a space at the end. A name refused for nothing is better than a figure of
+    another table.
+    """
+    plain = unicodedata.normalize("NFKD", name.casefold().replace("ı", "i"))
+    return "".join(c for c in plain if not unicodedata.combining(c)).rstrip()
+
+
 def _pairs(link: Link, table_of: Mapping[str, str]) -> Iterator[tuple[str, str, str, str]]:
     """The columns a link holds equal: table, other table, column, other column."""
     start, end = table_of[link.from_], table_of[link.to]
@@ -332,13 +371,6 @@ class FlowWriter:
         self._checked = checked
         #: Of a flow that says no place the views are one, letter for letter.
         self._by_place = by == "place" and flow.says_places
-        if self._by_place:
-            taken = sorted(set(_PLACE_STEPS) & {table.lower() for table in flow.tables})
-            if taken:  # a step stands before a table of its name in what is read after it
-                raise FlowSqlError(
-                    f"the flow cannot be read by place: it reads a table called '{taken[0]}', "
-                    "which is what a step of the place view is called"
-                )
         try:
             # Its values are written into the SQL. A flow that was read holds only what
             # there is; one made without being validated may hold anything.
@@ -817,6 +849,7 @@ class FlowWriter:
         if steps:
             assert isinstance(last, exp.Select)
             for name, step in steps:
+                assert name in STEPS, name  # or a table of that name would not be refused
                 last = last.with_(name, as_=step, copy=False)
         for identifier in last.find_all(exp.Identifier):
             if _LIKE_A_VALUE.search(identifier.name):
@@ -899,8 +932,6 @@ _ENTRIES = (
     "SELECT id, step, stage, moment, written FROM in_turn "
     "WHERE stood_in IS NULL OR stood_in <> step"
 )
-#: The steps only the place view has.
-_PLACE_STEPS = ("stage_entries", "in_place", "place_turns")
 _PLACE_TURNS = (
     "SELECT id, step, stage, moment, written, "
     "LAG(stage) OVER (PARTITION BY id ORDER BY moment, step) AS stood_in FROM in_place"

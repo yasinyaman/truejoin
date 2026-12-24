@@ -215,7 +215,7 @@ async def test_a_flow_that_cannot_be_read_by_place_is_not_certified(tmp_path: Pa
         served.flows.check(flow, "tedarik"),
         served.flows.certify(flow, "tedarik", by="ayse"),
     ):
-        with pytest.raises(FlowSqlError, match="cannot be read by place"):
+        with pytest.raises(FlowSqlError, match="'in_place' has the name of a step"):
             await asked
     assert served.flows.kept() == []
 

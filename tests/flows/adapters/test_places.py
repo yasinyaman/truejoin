@@ -465,8 +465,10 @@ def test_the_place_view_is_the_stages_with_one_step_added(dialect) -> None:
 
 
 @pytest.mark.parametrize("name", ["in_place", "Stage_Entries", "place_turns"])
-def test_a_table_called_as_a_step_of_the_place_view_is_refused_there_and_not_before(name) -> None:
+def test_a_table_called_as_a_step_of_the_place_view_is_refused_in_either_view(name) -> None:
+    # As every step's name is, whether the flow says a place or not: one rule, and no
+    # definition that can be read one way and not the other.
     flow = changed(orders_flow("postgres"), objects__ord__table=name)
-    assert SqlglotFlowCompiler().compile(flow).queries
-    with pytest.raises(FlowSqlError, match="cannot be read by place.*" + name.lower()):
-        SqlglotFlowCompiler().compile(flow, by="place")
+    for by in ("stage", "place"):
+        with pytest.raises(FlowSqlError, match=f"'{name}' has the name of a step"):
+            SqlglotFlowCompiler().compile(flow, by=by)

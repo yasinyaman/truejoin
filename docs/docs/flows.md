@@ -49,6 +49,13 @@ measures:
   amount: {object: order, expr: amount}
 ```
 
+A `table`, wherever a definition names one, may not have the name of a step in the
+statements Truejoin writes: `visits`, `entries`, `documents`, `dates`, `totals`,
+`moves`, `limits` and some others. The step would be read in the table's place, so
+the flow is refused, and the refusal names the table. How the name is capitalised is
+no matter. The data has to be in a **table** of another name: a view will not do,
+because a flow reads only what the database lists as a table.
+
 **Check** asks the database one aggregate question for each thing that may be
 wrong (stages in the wrong order, documents no route leads from, a line that
 names two records, mixed units, dates that are missing) and prints what it found, never a row's value. No
@@ -491,9 +498,9 @@ A place is part of the definition a certification is of: name one, or move a sta
 another, and the flow has to be certified again. A definition that names none has the
 digest it always had, and stays certified. The checks are of stages. `flow check` and
 `flow certify` print the places, and that they are not those of the certified flow of
-the name where so; `flow show` prints them above the file. A flow that says places and
-reads a table called `stage_entries`, `in_place` or `place_turns` is refused: these are
-steps of the statements that read it by place.
+the name where so; `flow show` prints them above the file. The steps that read a flow by
+place (`stage_entries`, `in_place`, `place_turns`) are among the names no table of a
+flow may have.
 
 The figures by place were held to a case worked out by hand and to both worlds, whose
 stages they have to add up from, on PostgreSQL. The same tests are written for MySQL and
