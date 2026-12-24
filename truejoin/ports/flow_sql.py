@@ -8,7 +8,7 @@ where a flow's expressions, written outside this process, are held to what a
 flow may say.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal, Protocol
@@ -46,6 +46,11 @@ from truejoin.ports.dataset_sql import TableFacts
 Figure = Literal[
     "counted", "stock", "inflow", "outflow", "transitions", "amount", "undated", "days", "late"
 ]  # fmt: skip
+
+
+#: The figures a history has: ``counted`` and ``stock`` at each of its moments, and ``inflow``
+#: in each of the windows that end at them.
+PastFigure = Literal["counted", "stock", "inflow"]
 
 
 class FlowSqlError(ValueError):
@@ -116,6 +121,48 @@ class WholeRead:
 
 
 @dataclass(frozen=True, slots=True)
+class HistoryRead:
+    """The figures of several moments in one SELECT, which takes a window for each.
+
+    A row says which figure it is of (``figure``) and of which moment (``moment``, the place
+    of its window among those given, from 0), and holds ``stage`` and ``objects``. ``stage``
+    is a place in the place view, and nothing where the figure is of the whole flow. What
+    there is none of has no row, ``counted`` neither.
+    """
+
+    query: FlowQuery
+    #: How many moments it is of.
+    count: int
+
+    def bind(self, windows: Sequence[tuple[datetime, datetime]]) -> dict[str, Any]:
+        """Every value the statement names, for ``windows``: each its start and its end, which
+        is the moment.
+
+        Raises:
+            FlowSqlError: When there are not as many as it is of.
+        """
+        if len(windows) != self.count:
+            raise FlowSqlError(f"it takes {self.count} windows, not {len(windows)}")
+        ends = (moment for window in windows for moment in window)
+        return self.query.bind(dict(zip(self.query.moments, ends, strict=True)))
+
+    def apart(
+        self, rows: Iterable[Mapping[str, Any]]
+    ) -> list[dict[PastFigure, list[Mapping[str, Any]]]]:
+        """The rows of each figure, by moment in the order the windows were given in.
+
+        Raises:
+            KeyError: When a row is of no figure or no moment of this read.
+        """
+        found: dict[int, dict[PastFigure, list[Mapping[str, Any]]]] = {
+            number: {"counted": [], "stock": [], "inflow": []} for number in range(self.count)
+        }
+        for row in rows:
+            found[int(row["moment"])][row["figure"]].append(row)
+        return list(found.values())
+
+
+@dataclass(frozen=True, slots=True)
 class CompiledFlow:
     """A flow's figures as SELECTs, by figure and by what it is of.
 
@@ -166,6 +213,16 @@ class FlowSqlCompiler(Protocol):
             FlowSqlError: For an expression that is more than a scalar over
                 its own table, a name the schema lacks, or a table called as a
                 step of the statements is, in either view.
+        """
+        ...
+
+    def history(self, flow: Flow, count: int, by: View = "stage") -> HistoryRead:
+        """Write what stood in each stage, or place, of ``flow`` at ``count`` moments and what
+        entered it in the window before each, as one SELECT.
+
+        Raises:
+            FlowSqlError: As :meth:`compile`; for a flow of today's states, which has no
+                history; and for no moment.
         """
         ...
 

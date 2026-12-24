@@ -66,6 +66,10 @@ Beside a statement for each figure there is one that gives them all (:meth:`Flow
 the same steps, each once, and the same last SELECTs one under another. It is put together
 from the trees the others are written from, and held to what they are.
 
+A history (:meth:`FlowWriter.history`) is one statement as well: the steps up to ``visits``,
+and one more, ``moments``, a row for each moment asked about with the window that ends at it.
+Its last SELECTs are those of the stock, of what counts and of the inflow, joined to it.
+
 Each finished statement is read back once, with its values bound as the gateway
 binds them, and reads the definition's own tables or is not handed out.
 
@@ -104,7 +108,15 @@ from truejoin.domain.flows.flow import (
 )
 from truejoin.domain.flows.rules import RulesError, said_rules
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
-from truejoin.ports.flow_sql import CompiledFlow, Figure, FlowQuery, FlowSqlError, WholeRead
+from truejoin.ports.flow_sql import (
+    CompiledFlow,
+    Figure,
+    FlowQuery,
+    FlowSqlError,
+    HistoryRead,
+    PastFigure,
+    WholeRead,
+)
 
 #: A moment with its time of day, to the fraction the engine keeps.
 _MOMENT = {
@@ -243,6 +255,7 @@ STEPS = frozenset(
         *("entries", "visits", "documents", "dates", "totals", "moves", "timed", "placed"),
         *("stage_entries", "in_place", "place_turns"),  # the place view's
         *("limits", "deadlines", "earliest"),
+        "moments",  # a history's
         *("followed", "parted", "worth"),
     )
 )
@@ -286,6 +299,15 @@ class SqlglotFlowCompiler:
             whole=writer.whole(asked),
             reads_whole=flow.dialect in READS_WHOLE,
         )
+
+    def history(self, flow: Flow, count: int, by: View = "stage") -> HistoryRead:
+        """Write the history of ``count`` moments, by stage or by place, as one SELECT."""
+        if count < 1:
+            raise FlowSqlError("history: it is of one moment or more")
+        checked = CheckedFlow.of(flow, None)
+        if all(stage.kind == "snapshots" for stage in flow.stages):
+            raise FlowSqlError(f"history: {_TODAY_ONLY}")
+        return FlowWriter(flow, checked, by).history(count)
 
 
 @dataclass(frozen=True)
@@ -450,7 +472,7 @@ class FlowWriter:
 
     def of_moves(self) -> Iterator[tuple[tuple[Figure, str | None], _Asked]]:
         of_stages = self._entries()
-        entries = self._gathered(of_stages) if self._by_place else of_stages
+        entries = self._in_view(of_stages)
         visits = [*entries, self._visits()]
         counted = self._parsed("SELECT COUNT(DISTINCT id) FROM entries").where(
             _before("moment", "at")
@@ -566,6 +588,10 @@ class FlowWriter:
             ("in_turn", self._parsed(_TURNS)),
             ("entries", self._parsed(_ENTRIES)),
         ]
+
+    def _in_view(self, steps: list[tuple[str, exp.Query]]) -> list[tuple[str, exp.Query]]:
+        """The steps up to every entry into what the view is by, from those into stages."""
+        return self._gathered(steps) if self._by_place else steps
 
     def _gathered(self, steps: list[tuple[str, exp.Query]]) -> list[tuple[str, exp.Query]]:
         """The same steps up to every entry into a place, from those up to every entry."""
@@ -958,6 +984,45 @@ class FlowWriter:
         last = all_of([select for select, _ in parts])
         return WholeRead(self._query(list(steps.items()), last, list(kinds), moments), own)
 
+    # -- a history ---------------------------------------------------------
+
+    def history(self, count: int) -> HistoryRead:
+        """What stood and counted at ``count`` moments, and what entered before each.
+
+        One moment or fifty, the flow's steps are in it once. A moment and the start of its
+        window are values the caller binds (``to_0``, ``from_0`` and so on); only their
+        number is written.
+        """
+        steps = [*self._in_view(self._entries()), self._visits(), ("moments", self._moments(count))]
+        parts: list[exp.Select] = []
+        for figure, text in _THEN.items():
+            select = self._parsed(text)
+            turn, *stage, objects = select.expressions
+            said = [exp.Literal.string(figure), turn, *(stage or [self._nothing("name")]), objects]
+            select.set("expressions", said)
+            parts.append(select)
+        ends = [name for turn in range(count) for name in _window_of(turn)]
+        # Oracle's one row to select a value from, which is no table of the definition's.
+        beside = [_DUAL] if self._flow.dialect == "oracle" else []
+        columns = ["figure", "moment", "stage", "objects"]
+        return HistoryRead(self._query(steps, all_of(parts), columns, ends, beside=beside), count)
+
+    def _moments(self, count: int) -> exp.Query:
+        """A row for each moment: its number, and the window that ends at it."""
+        kind = exp.DataType.build(_MOMENT[self._flow.dialect], dialect=self._flow.dialect)
+        rows: list[exp.Select] = []
+        for turn in range(count):
+            starts, ends = (
+                exp.Cast(this=value_of(name), to=kind.copy()) for name in _window_of(turn)
+            )
+            row = exp.select(
+                exp.alias_(exp.Literal.number(turn), "turn"),
+                exp.alias_(starts, "starts_at"),
+                exp.alias_(ends, "ends_at"),
+            )
+            rows.append(row.from_(_DUAL) if self._flow.dialect == "oracle" else row)
+        return all_of(rows)
+
     def _nothing(self, kind: str) -> exp.Expr:
         dialect = self._flow.dialect
         return exp.Cast(
@@ -971,10 +1036,12 @@ class FlowWriter:
         columns: Sequence[str],
         moments: Sequence[str],
         numbers: Sequence[str] = (),
+        beside: Sequence[str] = (),
     ) -> FlowQuery:
         """``last`` after ``steps``, its output columns called ``columns``.
 
         ``steps`` go by their short names, and are written by those of the statements.
+        ``beside`` is what it may read that is neither a step nor a table of the definition's.
         """
         steps = [(as_written(name), step) for name, step in steps]
         for select in _selects(last):
@@ -993,7 +1060,7 @@ class FlowWriter:
         sql = last.sql(dialect=self._flow.dialect, pretty=True, comments=False)
         # Only what it names: the gateway's binder refuses a value nothing asks for.
         values = {name: said for name, said in self._values.items() if f":{name}" in named}
-        self._own_tables(sql, [*moments, *values, *numbers], [name for name, _ in steps])
+        self._own_tables(sql, [*moments, *values, *numbers], [name for name, _ in steps], beside)
         return FlowQuery(
             sql=sql,
             columns=tuple(columns),
@@ -1002,7 +1069,9 @@ class FlowWriter:
             numbers=tuple(numbers),
         )
 
-    def _own_tables(self, sql: str, names: Sequence[str], steps: Sequence[str]) -> None:
+    def _own_tables(
+        self, sql: str, names: Sequence[str], steps: Sequence[str], beside: Sequence[str]
+    ) -> None:
         """Hold a finished statement to the definition's tables (``reads_only``).
 
         ``:from`` is a keyword to a parser, not a name. So the statement is read as a
@@ -1018,7 +1087,7 @@ class FlowWriter:
                 "a statement written for the flow names a value it does not take"
             ) from None
         try:
-            reads_only(bound, self._flow.dialect, self._flow.tables, steps)
+            reads_only(bound, self._flow.dialect, [*self._flow.tables, *beside], steps)
         except DatasetSqlError as e:
             raise FlowSqlError(f"a statement of the flow is not handed out: {e}") from None
 
@@ -1106,6 +1175,23 @@ _LATE = (
     "SELECT AVG(CASE WHEN v.written > e.due THEN 1.0 WHEN v.written <= e.due THEN 0.0 END), "
     "COUNT(e.due), COUNT(*) - COUNT(e.due) FROM visits v LEFT JOIN earliest e ON e.id = v.id"
 )
+
+#: The last SELECTs of a history, by figure: each as the figure's own, at every moment at once.
+_THEN: dict[PastFigure, str] = {
+    "stock": "SELECT m.turn, v.stage, COUNT(*) FROM visits v JOIN moments m "
+    "ON v.entered < m.ends_at AND (v.left_at IS NULL OR v.left_at >= m.ends_at) "
+    "GROUP BY m.turn, v.stage",
+    "counted": "SELECT m.turn, COUNT(DISTINCT e.id) FROM entries e JOIN moments m "
+    "ON e.moment < m.ends_at GROUP BY m.turn",
+    "inflow": "SELECT m.turn, v.stage, COUNT(*) FROM visits v JOIN moments m "
+    "ON v.entered >= m.starts_at AND v.entered < m.ends_at GROUP BY m.turn, v.stage",
+}
+_DUAL = "DUAL"
+
+
+def _window_of(turn: int) -> tuple[str, str]:
+    """What the start and the end of a history's window are bound by."""
+    return f"from_{turn}", f"to_{turn}"
 
 
 def _first_of(dates: Sequence[str]) -> str:

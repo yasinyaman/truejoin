@@ -143,6 +143,8 @@ class Installation:
 def get(client: TestClient, who: str, path: str = "", **params: str) -> Any:
     if path.endswith("/metrics"):
         params = {**EVER, **params}
+    if path.endswith("/history"):
+        params = {"to": "2026-07-01", **params}
     return client.get(f"/api/v1/flows{path}", headers={"X-API-Key": f"k-{who}"}, params=params)
 
 
@@ -156,15 +158,20 @@ def readable(client: TestClient, who: str, **params: str) -> set[str]:
     """The flows ``who`` is served, which the list, a look and the figures agree on."""
     names = listed(client, who, **params)
     for name in NAMES:
-        expected = 200 if name in names else 403
-        for path in (f"/{name}", f"/{name}/metrics"):
+        for path in (f"/{name}", f"/{name}/metrics", f"/{name}/history"):
+            expected = 200 if name in names else 403
+            if expected == 200 and path == "/work-orders/history":
+                expected = 409  # of today's states: it may be read, and has no history
             said = get(client, who, path, **params)
             assert said.status_code == expected, (who, path, said.text)
     return names
 
 
 def refused_everywhere(client: TestClient, who: str, **params: str) -> None:
-    for path in ("", *(f"/{name}{rest}" for name in NAMES for rest in ("", "/metrics"))):
+    for path in (
+        "",
+        *(f"/{name}{rest}" for name in NAMES for rest in ("", "/metrics", "/history")),
+    ):
         said = get(client, who, path, **params)
         assert said.status_code == 403, (who, path, said.text)
 
@@ -213,7 +220,8 @@ def test_no_window_gives_a_masked_caller_a_figure_of_a_flow_over_what_is_masked(
         said = get(client, "okur", "/supply-chain/metrics", to=f"2026-06-{day:02d}")
         assert said.status_code == 403 and set(said.json()) == {"detail"}
     for none in ({"to": "1800-01-01"}, {"to": "2026-06-01T00:00:00+03:00"}):  # refused first
-        assert get(client, "okur", "/supply-chain/metrics", **none).status_code == 403
+        for path in ("/supply-chain/metrics", "/supply-chain/history"):
+            assert get(client, "okur", path, **none).status_code == 403
     assert "supply-chain" not in get(client, "okur").text
 
 
@@ -221,7 +229,7 @@ def test_a_flow_closed_to_a_caller_is_not_asked_of_the_source(tmp_path: Path) ->
     here = Installation(tmp_path, L_MONEY)
     with here.running() as client:
         here.served.factory.accounts.clear()
-        for path in ("/supply-chain", "/supply-chain/metrics"):
+        for path in ("/supply-chain", "/supply-chain/metrics", "/supply-chain/history"):
             assert get(client, "okur", path).status_code == 403
         assert here.served.factory.accounts == []
 
@@ -477,13 +485,14 @@ def test_a_flow_reads_no_column_it_does_not_say_it_reads(world: str) -> None:
 
 def test_a_refusal_and_its_event_name_no_column_and_no_value(money) -> None:
     here, client = money
-    said = [get(client, "okur", path) for path in ("/supply-chain", "/supply-chain/metrics")]
+    paths = ("/supply-chain", "/supply-chain/metrics", "/supply-chain/history")
+    said = [get(client, "okur", path) for path in paths]
     for refused in said:
         assert refused.status_code == 403
         assert not [word for word in NEVER if word in refused.text]
         assert "masked" in refused.json()["detail"]
     events = here.refusals()
-    assert len(events) == 2
+    assert len(events) == 3
     for event in events:
         assert (event["actor"], event["flow"]) == ("okur", "supply-chain")
         assert (event["database"], event["action"]) == ("tedarik", "read")

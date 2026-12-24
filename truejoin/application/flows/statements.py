@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 from truejoin.domain.flows.flow import Flow, View
-from truejoin.ports.flow_sql import CompiledFlow, FlowSqlCompiler
+from truejoin.ports.flow_sql import CompiledFlow, FlowSqlCompiler, HistoryRead
 
 #: How many flows' statements one service keeps, each view of a flow by itself. An
 #: installation has a handful of flows; one that has more than this writes the oldest again
@@ -31,11 +31,14 @@ class Statements:
         self._compiler = compiler
         self._most = most
         self._made: dict[Key, CompiledFlow] = {}
+        #: By how many moments too. Apart, and as many at the most: whoever asks for a history
+        #: of one length after another writes no other flow's figures again.
+        self._histories: dict[tuple[Key, int], HistoryRead] = {}
         #: Held while one is written, by a worker thread and never by the loop.
         self._writing = threading.Lock()
 
     def __len__(self) -> int:
-        return len(self._made)
+        return len(self._made) + len(self._histories)
 
     async def of(self, flow: Flow, by: View = "stage") -> CompiledFlow:
         """The statements of ``flow`` in one view. One that says no place has only one.
@@ -43,19 +46,37 @@ class Statements:
         Raises:
             FlowSqlError: When it cannot be written; it is tried again next time.
         """
-        key = _key(flow, by if flow.says_places else "stage")
-        made = self._made.get(key)
-        return made if made is not None else await asyncio.to_thread(self._write, key, flow)
+        key = _key(flow, _view(flow, by))
+        return await self._kept(self._made, key, lambda: self._compiler.compile(flow, by=key[-1]))
 
-    def _write(self, key: Key, flow: Flow) -> CompiledFlow:
+    async def history(self, flow: Flow, count: int, by: View = "stage") -> HistoryRead:
+        """The statement of a history of ``count`` moments, in one view.
+
+        Raises:
+            FlowSqlError: As :meth:`of`; or the flow has no history.
+        """
+        view = _view(flow, by)
+        return await self._kept(
+            self._histories,
+            (_key(flow, view), count),
+            lambda: self._compiler.history(flow, count, view),
+        )
+
+    async def _kept[K, V](self, made: dict[K, V], key: K, write: Callable[[], V]) -> V:
+        found = made.get(key)
+        return (
+            found if found is not None else await asyncio.to_thread(self._write, made, key, write)
+        )
+
+    def _write[K, V](self, made: dict[K, V], key: K, write: Callable[[], V]) -> V:
         with self._writing:
-            made = self._made.get(key)  # by another read, while this one waited
-            if made is None:
-                made = self._compiler.compile(flow, by=key[-1])
-                while len(self._made) >= self._most:
-                    del self._made[next(iter(self._made))]
-                self._made[key] = made
-            return made
+            found = made.get(key)  # by another read, while this one waited
+            if found is None:
+                found = write()
+                while len(made) >= self._most:
+                    del made[next(iter(made))]
+                made[key] = found
+            return found
 
     def keep_only(self, flows: Iterable[Flow]) -> None:
         """Forget the statements of every definition that is not among ``flows``."""
@@ -64,6 +85,12 @@ class Statements:
         with self._writing:
             for gone in self._made.keys() - keys:
                 del self._made[gone]
+            for past in [past for past in self._histories if past[0] not in keys]:
+                del self._histories[past]
+
+
+def _view(flow: Flow, by: View) -> View:
+    return by if flow.says_places else "stage"
 
 
 def _key(flow: Flow, by: View) -> Key:

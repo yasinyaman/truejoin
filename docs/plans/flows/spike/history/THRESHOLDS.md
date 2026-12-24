@@ -59,3 +59,13 @@ Denemenin iki kusuru (koşudan önce düzeltildi): DuckDB'de Oracle'ın tek sat�
 - **H1 panonun değil, bugünkü rotanın bulgusudur:** `/metrics` yedi ifade okur ve bu büyüklükte, ifadeler art arda koşunca, 7 saniye sürer. Servisin aynı anda okuması (`READS_AT_ONCE`) ölçülmedi; iki çekirdekli bu makinede kaynak da aynı makinedeydi.
 - Yazıldığı gibi: hiçbir yol H2'yi tutmadığı için pano geçmişi ilk görüntüden sonra doldurur. Geçmişin yolu K'dır (rota: bekleyen, sayılan, giren; sekiz an, üç ifade).
 - **Sıradaki deneme (eşikleri ayrıca, ölçümden önce):** bütün sayıları, adımları paylaşan **tek ifadede** okumak. PostgreSQL birden çok kez okunan adımı bir kez hesaplar; öbür motorlar farklı davranır. Tutarsa hem ilk görüntü hem geçmiş bir ifadenin süresine iner.
+
+## Yapım (2026-12-24; `feat/a2.1a-history`)
+
+`GET …/flows/{ad}/history?to=&every=&count=&by=`: sekiz an, bekleyen, sayılan ve giren tek ifadede (`tj_moments`; anlar bağlı değer, metne yalnız sayıları yazılır). Her motor bu ifadeyle okur; başka yolu yoktur. Servis üzerinden ölçüm (`measure_build.py`, `evidence/history-build.txt`; üç koşu): 50.000 kayıtta 1,79–2,03 sn (eşik 3 sn), 200.000 kayıtta 8,24–8,71 sn (eşik 10 sn): **H2 tuttu**, 200.000'de pay dar (en yavaş tek tur 9,13 sn). 104 sayının hepsi sekiz anda `Flows.read`'inkiyle aynı; sekiz ayrı okuma 8,7–10,8 sn ve 36–37 sn sürüyor.
+
+Kendi girdimle (`verify_build.py`, `evidence/history-build-verified.txt`, 13 kontrolün 13'ü): rotanın sekiz haftası, tasarım denemesinde `main`'den hafta hafta alınan dökümle aynı (aşamaya göre bekleyen, giren, sayılan; yere göre bekleyen); yere göre her an, o pencerenin `/metrics?by=place` yanıtıyla aynı; sınır dışı istekler 422, bugünün durumunu tutan akış 409.
+
+Yapımın seçimleri: `to` verilmezse sunucunun saatiyle şimdi; yanıtta `database` ve `least` de var; `tj_moments` adlı tablo reddedilir; Oracle'da anlar `DUAL`'dan okunur. Geçmiş bugünkü satırlardan hesaplanır: sonradan düzeltilen kayıt geçmiş anları değiştirir (kılavuz söylüyor).
+
+Koşulmadı: MySQL ve Oracle entegrasyon testleri (yazıldı; CI koşar), SQL Server, PostgreSQL dışında süre.

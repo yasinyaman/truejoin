@@ -4,7 +4,8 @@ Put together by the composition root, and reached from the container by the rout
 commands. A read goes one way: the kept, certified flow of a name; whether the connected
 database is still the one it was certified on; then the figures, at the source: in one
 statement where the compiler says the flow's engine is asked so, and otherwise, or when that
-one failed, in one aggregate for each. Nothing is loaded into the analytics store, and nothing here holds it.
+one failed, in one aggregate for each. A history, what stood at several moments, is one
+statement on every engine. Nothing is loaded into the analytics store, and nothing here holds it.
 
 Who may ask is not decided here: the figures are of every row, so whoever serves them
 refuses a caller row rules apply to, and says of each flow, by the columns it reads, whether
@@ -20,11 +21,20 @@ import asyncio
 import logging
 import math
 import re
-from collections.abc import AsyncIterator, Callable, Coroutine, Iterator, Mapping
+from collections.abc import (
+    AsyncIterator,
+    Callable,
+    Coroutine,
+    Iterable,
+    Iterator,
+    Mapping,
+    Sequence,
+)
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import asdict, dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from itertools import pairwise
 from typing import Any, Literal
 
 from truejoin.application.dashboards.service import DIALECT_OF, facts_of
@@ -34,7 +44,15 @@ from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusabl
 from truejoin.application.flows.statements import Statements
 from truejoin.application.settings import DatabaseConfig, Settings
 from truejoin.domain.flows.checks import SHARES, CheckReport, CheckResult, Shares, blocking
-from truejoin.domain.flows.figures import FlowFigures, Given, LateGiven, given, in_order
+from truejoin.domain.flows.figures import (
+    FlowFigures,
+    Given,
+    LateGiven,
+    PastMoment,
+    given,
+    given_count,
+    in_order,
+)
 from truejoin.domain.flows.flow import Flow, FlowError, Layout, View
 from truejoin.domain.flows.layout import Move, laid_out, placed
 from truejoin.domain.flows.passed import PassedBy
@@ -49,6 +67,7 @@ from truejoin.ports.flow_sql import (
     FlowQuery,
     FlowSqlCompiler,
     FlowSqlError,
+    HistoryRead,
 )
 from truejoin.ports.flow_store import FlowStore, FlowStoreError, StoredFlow
 from truejoin.ports.table_profiler import TableProfiler
@@ -68,6 +87,12 @@ WAIT_SECONDS = 5.0
 #: How long one thing asked of a source may take before it is given up: connecting, what its
 #: catalog says of the tables, one statement of figures, and letting go.
 QUERY_SECONDS = 30.0
+
+#: The most days between two moments of a history, and the most moments it is of: a
+#: quarter, and a year of weeks. Eight weeks were measured, on PostgreSQL alone
+#: (docs/plans/flows/spike/history); what more of them cost a source was not.
+MOST_DAYS_APART = 92
+MOST_MOMENTS = 53
 
 #: From before any row to after any: every move a source has seen.
 _EVER = (datetime(1900, 1, 1), datetime(2100, 1, 1))
@@ -104,6 +129,10 @@ class FlowWithheldError(FlowRefusedError):
 
 class FlowWindowError(FlowRefusedError):
     """A window no figure can be read for."""
+
+
+class FlowPastlessError(FlowRefusedError):
+    """A history asked of a flow that has none: it is read from today's states."""
 
 
 class FlowBusyError(FlowRefusedError):
@@ -181,6 +210,21 @@ class FlowReading:
     figures: FlowFigures
     #: What they are by.
     by: View = "stage"
+
+
+@dataclass(frozen=True, slots=True)
+class FlowHistory:
+    stored: StoredFlow
+    #: The least number of things a figure is given about.
+    least: int
+    #: Oldest first.
+    moments: tuple[PastMoment, ...]
+    by: View = "stage"
+
+    @property
+    def count(self) -> int:
+        """How many figures there are, those held back too."""
+        return sum(moment.count for moment in self.moments)
 
 
 @dataclass(frozen=True)
@@ -593,10 +637,7 @@ class Flows:
             FlowRefusedError: As :meth:`look`; or no window.
         """
         stored = await self._kept_for(name, may_read)
-        if start.tzinfo is not None or end.tzinfo is not None:
-            raise FlowWindowError(
-                "A window is on the database's own clock: write its moments without an offset"
-            )
+        _on_its_clock(start, end)
         if start >= end:
             raise FlowWindowError("A window's start has to come before its end")
         config = self._for(stored.flow, database)
@@ -607,6 +648,41 @@ class Flows:
             least = self.settings.settings.flows.min_group
             figures = await self._asked(stored.flow, by, ask, least, config.name)
         return FlowReading(stored, figures, by)
+
+    async def history(
+        self,
+        name: str,
+        database: str,
+        end: datetime | None = None,
+        *,
+        every: int = 7,
+        count: int = 8,
+        may_read: MayRead | None = None,
+        by: View = "stage",
+    ) -> FlowHistory:
+        """What counted and stood where at ``count`` moments, the last of them ``end`` and
+        ``every`` days between them, and what entered in the ``every`` days before each.
+
+        Each is what :meth:`read` gives of that window. Asked in one statement on every
+        engine: there is no other way to ask for it, so one that comes to nothing is told as
+        a source that did not answer. Without ``end`` the last is now, by this server's clock.
+
+        Raises:
+            FlowRefusedError: As :meth:`read`; or the flow is of today's states.
+        """
+        stored = await self._kept_for(name, may_read)
+        windows = _windows(self.clock() if end is None else end, every, count)
+        config = self._for(stored.flow, database)
+        without = (await self._written(stored, by)).without
+        if without:
+            raise FlowPastlessError(f"The flow '{stored.flow.name}' has no history: {without}")
+        least = self.settings.settings.flows.min_group
+        async with self._turn(self.slots), self._opened(config) as gateway:
+            await self._fit(stored, config, gateway)
+            asked = await self.statements.history(stored.flow, count, by)
+            rows = await _answer(gateway, asked.query, asked.bind(windows), self.query_seconds)
+            moments = _past(stored.flow.stands_in(by), asked, rows, windows, least)
+        return FlowHistory(stored, least, moments, by)
 
     async def _asked(
         self, flow: Flow, by: View, ask: _Asking, least: int, database: str
@@ -685,22 +761,79 @@ class _Asking:
     async def _answer(self, query: FlowQuery) -> list[Row]:
         moments = {"at": self.end, "from": self.start, "to": self.end}
         values = query.bind({name: moments[name] for name in query.moments})
-        rows = await in_time(self.gateway.execute_query(query.sql, values), self.seconds)
-        # Oracle and others hand column names back in their own case.
-        return [{str(name).lower(): value for name, value in row.items()} for row in rows]
+        return await _answer(self.gateway, query, values, self.seconds)
 
     async def number(self, figure: Any, column: str, of: str | None = None) -> int:
         (row,) = await self.rows(figure, of)
         return int(row[column])
 
     async def by_stage(self, figure: Any) -> dict[str, int]:
-        return {row["stage"]: int(row["objects"]) for row in await self.rows(figure)}
+        return _by_stage(await self.rows(figure))
 
     async def by_move(self, figure: Any, column: str = "objects") -> dict[Move, Decimal]:
         return {
             (row["from_stage"], row["to_stage"]): Decimal(str(row[column]))
             for row in await self.rows(figure)
         }
+
+
+async def _answer(
+    gateway: DatabaseGateway, query: FlowQuery, values: dict[str, Any], seconds: float
+) -> list[Row]:
+    rows = await in_time(gateway.execute_query(query.sql, values), seconds)
+    # Oracle and others hand column names back in their own case.
+    return [{str(name).lower(): value for name, value in row.items()} for row in rows]
+
+
+def _by_stage(rows: Iterable[Row]) -> dict[str, int]:
+    return {row["stage"]: int(row["objects"]) for row in rows}
+
+
+def _counts(names: Iterable[str], found: Mapping[str, int], least: int) -> dict[str, Given]:
+    """A count for each of ``names``. A stage with nothing in it has no row."""
+    return {name: given_count(found.get(name, 0), least) for name in names}
+
+
+def _on_its_clock(*moments: datetime) -> None:
+    if any(moment.tzinfo is not None for moment in moments):
+        raise FlowWindowError(
+            "A window is on the database's own clock: write its moments without an offset"
+        )
+
+
+def _windows(end: datetime, every: int, count: int) -> list[tuple[datetime, datetime]]:
+    """``count`` windows of ``every`` days one after another, the last up to ``end``."""
+    _on_its_clock(end)
+    if not (1 <= every <= MOST_DAYS_APART and 1 <= count <= MOST_MOMENTS):
+        raise FlowWindowError(
+            f"A history is of 1 to {MOST_MOMENTS} moments, 1 to {MOST_DAYS_APART} days apart"
+        )
+    try:
+        ends = [end - timedelta(days=every * back) for back in range(count, -1, -1)]
+    except OverflowError:
+        raise FlowWindowError("A history cannot begin before the year 1") from None
+    return list(pairwise(ends))
+
+
+def _past(
+    names: Sequence[str],
+    asked: HistoryRead,
+    rows: Iterable[Row],
+    windows: Sequence[tuple[datetime, datetime]],
+    least: int,
+) -> tuple[PastMoment, ...]:
+    """The moments of a history, each figure given or held back by what it is about."""
+    return tuple(
+        PastMoment(
+            start,
+            end,
+            # No row where nothing counted yet.
+            counted=given_count(sum(int(row["objects"]) for row in found["counted"]), least),
+            stock=_counts(names, _by_stage(found["stock"]), least),
+            inflow=_counts(names, _by_stage(found["inflow"]), least),
+        )
+        for (start, end), found in zip(windows, asked.apart(rows), strict=True)
+    )
 
 
 async def _figures(flow: Flow, by: View, ask: _Asking, least: int) -> FlowFigures:
@@ -711,11 +844,10 @@ async def _figures(flow: Flow, by: View, ask: _Asking, least: int) -> FlowFigure
     names = flow.stands_in(by)
 
     def count(number: int | Decimal) -> Given:
-        return given(Decimal(number), int(number), least)
+        return given_count(number, least)
 
     def counts(found: Mapping[str, int]) -> dict[str, Given]:
-        # A stage with nothing in it has no row.
-        return {name: count(found.get(name, 0)) for name in names}
+        return _counts(names, found, least)
 
     counted = count(await ask.number("counted", "objects"))
     stock = counts(await ask.by_stage("stock"))

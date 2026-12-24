@@ -30,7 +30,12 @@ KEYS = [
     ApiKeyConfig(key="k-elsewhere", name="elsewhere", permissions=["all"], row_filters=ELSEWHERE),
     ApiKeyConfig(key="k-asker", name="asker", permissions=["query"]),
 ]
-PATHS = ("/flows", "/flows/supply-chain", "/flows/supply-chain/metrics")
+PATHS = (
+    "/flows",
+    "/flows/supply-chain",
+    "/flows/supply-chain/metrics",
+    "/flows/supply-chain/history",
+)
 
 
 class Site:
@@ -60,6 +65,8 @@ class Site:
     def get(self, path: str, key: str | None = "k-reader", **params: str) -> Any:
         if path.endswith("/metrics"):
             params = {**JUNE, **params}
+        if path.endswith("/history"):
+            params = {"to": JUNE["to"], **params}
         headers = {} if key is None else {"X-API-Key": key}
         return self.client.get(path, headers=headers, params=params)
 
@@ -312,8 +319,8 @@ def test_a_busy_server_says_when_to_come_back(site: Site) -> None:
 def test_each_read_is_one_event_of_names_and_counts(site: Site) -> None:
     for path in PATHS:
         assert site.get(path).status_code == 200
-    listed, looked, read = site.served.events()
-    for event in (listed, looked, read):
+    listed, looked, read, past = site.served.events()
+    for event in (listed, looked, read, past):
         assert (event["event"], event["action"]) == ("data_access", "read")
         assert (event["actor"], event["tenant"], event["roles"]) == ("reader", "t", ["dpo"])
         assert event["database"] == "tedarik" and event["change"] == ""
@@ -322,7 +329,10 @@ def test_each_read_is_one_event_of_names_and_counts(site: Site) -> None:
     assert looked["flow"] == read["flow"] == "supply-chain" and looked["row_count"] == 0
     assert read["table"] == ",".join(SUPPLY.flow.tables)
     assert read["row_count"] == 1 + 7 * 4 + 8 * 2 + 3
-    trail = json.dumps([listed, looked, read])
+    # Of eight moments: what counts, and by stage what stands and what entered.
+    assert (past["flow"], past["table"]) == (read["flow"], read["table"])
+    assert past["row_count"] == 8 * (1 + 7 * 2) and past.keys() == read.keys()
+    trail = json.dumps([listed, looked, read, past])
     for never in ("SELECT", "cancel", "3800", "2026-05-31", "amount"):
         assert never not in trail, never
 

@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -36,7 +36,7 @@ from truejoin.application.settings import Settings
 from truejoin.bootstrap import build_container
 from truejoin.domain.flows.checks import CheckReport, Outcome
 from truejoin.domain.flows.figures import FlowFigures, LateGiven
-from truejoin.domain.flows.flow import Flow
+from truejoin.domain.flows.flow import Flow, View
 from truejoin.ports.flow_sql import CompiledFlow, FlowQuery, WholeRead
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -142,6 +142,8 @@ def speaking(database: BindingDuckDb, dialect: str) -> BindingDuckDb:
             "TRUNC(moment) AS CAST(moment AS DATE)",
         ):
             database._connection.execute(f"CREATE MACRO {macro}")
+        # And its table of one row, which a value with no table of its own is selected from.
+        database._connection.execute("CREATE TABLE DUAL AS SELECT 'X' AS DUMMY")
     return database
 
 
@@ -290,6 +292,74 @@ async def whole_as_apart(database: Any, compiled: CompiledFlow, **moments: str) 
         held += len(apart)
     assert held == len(asked)
     return held
+
+
+Window = tuple[datetime, datetime]
+
+
+async def history_as_apart(
+    database: Any, flow: Flow, windows: Sequence[Window], by: View = "stage"
+) -> int:
+    """Hold a history's rows to those of the stock and the count at each window's end and of
+    the inflow in it, each asked by its own statement. Returns how many rows there were."""
+    compiler = SqlglotFlowCompiler()
+    past, apart = compiler.history(flow, len(windows), by), compiler.compile(flow, by=by)
+    asked = in_lower_case(await database.execute_query(past.query.sql, past.bind(windows)))
+    assert all(tuple(row) == past.query.columns for row in asked)
+    held = 0
+    for (start, end), found in zip(windows, past.apart(asked), strict=True):
+        for figure, rows in found.items():
+            query, given = apart.query(figure), {"at": end, "from": start, "to": end}
+            bound = query.bind({name: given[name] for name in query.takes})
+            alone = in_lower_case(await database.execute_query(query.sql, bound))
+            if figure == "counted" and alone == [{"objects": 0}]:
+                alone = []  # a moment with nothing has no row in a history
+            own = [{name: row[name] for name in query.columns} for row in rows]
+            assert sorted(own, key=str) == sorted(alone, key=str), (figure, end)
+            held += len(own)
+    assert held == len(asked)
+    return held
+
+
+async def moment_of(
+    database: Any, flow: Flow, window: Window, by: View = "stage"
+) -> dict[str, dict[str, int]]:
+    """A history of one moment: each figure by stage or place, ``counted`` under ``""``."""
+    past = SqlglotFlowCompiler().history(flow, 1, by)
+    rows = in_lower_case(await database.execute_query(past.query.sql, past.bind([window])))
+    (found,) = past.apart(rows)
+    return {
+        figure: {row["stage"] or "": row["objects"] for row in of} for figure, of in found.items()
+    }
+
+
+async def history_by_hand(world: FlowWorld, flow: Flow, database: Any) -> int:
+    """Hold histories of one moment to ``expected.yaml``, at each of its moments and windows."""
+    expected, held = world.expected, 0
+
+    def given(figure: str, name: str) -> dict[str, int]:
+        gives = expected[figure]["gives"][name]
+        by_hand = gives if isinstance(gives, dict) else {"": gives}
+        return {stage: number for stage, number in by_hand.items() if number}
+
+    since = moments_of(EVER)["from"]
+    for name, at in moments_of(expected["moments"]).items():
+        said = await moment_of(database, flow, (since, at))
+        for figure in ("counted", "stock"):
+            assert said[figure] == given(figure, name), (figure, name)
+            held += 1
+    for name, window in expected["windows"].items():
+        ends = moments_of(window)
+        said = await moment_of(database, flow, (ends["from"], ends["to"]))
+        assert said["inflow"] == given("inflow", name), name
+        held += 1
+    return held
+
+
+def weekly(end: datetime, count: int) -> list[Window]:
+    """``count`` weeks one after another, the last up to ``end``."""
+    week = timedelta(days=7)
+    return [(end - week * (back + 1), end - week * back) for back in reversed(range(count))]
 
 
 class AtOnce:

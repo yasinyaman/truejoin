@@ -1,4 +1,4 @@
-"""``/flows``: the certified flows, and the figures of one for one window.
+"""``/flows``: the certified flows, and the figures of one for one window or for several moments.
 
 These routes read; nothing is written over HTTP. A flow is certified by command
 (``truejoin flow certify``), and only what was certified is served.
@@ -29,10 +29,13 @@ from truejoin.adapters.inbound.http.request_context import request_id_of
 from truejoin.application.container import Container
 from truejoin.application.flows.reuse import Reusable
 from truejoin.application.flows.service import (
+    MOST_DAYS_APART,
+    MOST_MOMENTS,
     DatabaseUnsaidError,
     FlowAlteredError,
     FlowBusyError,
     FlowMisfitError,
+    FlowPastlessError,
     FlowRefusedError,
     Flows,
     FlowSourceError,
@@ -59,6 +62,7 @@ _STATUS: dict[type[FlowRefusedError], int] = {
     FlowUnknownError: 404,
     FlowAlteredError: 409,
     FlowMisfitError: 409,
+    FlowPastlessError: 409,
     FlowWindowError: 422,
     FlowBusyError: 429,
     FlowSourceError: 502,
@@ -371,6 +375,62 @@ def create_flows_router(
             "to": end.isoformat(),
             "by": reading.by,
             **figures_json(reading.figures),
+        }
+
+    @router.get("/{name}/history", summary="What stood in a certified flow at several moments")
+    async def history(
+        http: Request,
+        name: str,
+        end: Annotated[
+            datetime | None,
+            Query(
+                alias="to",
+                description="The last moment. No offset. Without it, now by this server's clock.",
+            ),
+        ] = None,
+        every: Annotated[
+            int, Query(ge=1, le=MOST_DAYS_APART, description="Whole days between two moments.")
+        ] = 7,
+        count: Annotated[int, Query(ge=1, le=MOST_MOMENTS, description="How many moments.")] = 8,
+        database: Database = None,
+        by: Annotated[
+            View, Query(description="By the flow's stages, or the places they are gathered into.")
+        ] = "stage",
+    ) -> dict[str, Any]:
+        """At each of ``count`` moments, ``every`` days apart and the last of them ``to``, how
+        many objects count and how many stand in each stage; and how many entered each in the
+        ``every`` days before it. Oldest first, on the database's own clock.
+
+        Each moment is what ``/metrics`` gives of that window, in the same shapes: a figure is
+        ``{"value": n}``, and one about fewer than ``least`` objects is ``{"value": null,
+        "below": least}``, judged by itself at each moment. As there, this is a rule of display
+        and not a protection.
+
+        Amounts and what was late have no history. A flow of today's states has none at all,
+        and is refused with the reason (409).
+        """
+        async with asked(http, database) as about:
+            past = await flows().history(
+                name, about.name, end, every=every, count=count, may_read=about.may_read, by=by
+            )
+        record(http, about.name, [past.stored], past.count)
+        return {
+            "database": about.name,
+            "name": name,
+            "digest": past.stored.flow.digest,
+            "by": past.by,
+            "every": every,
+            "least": past.least,
+            "moments": [
+                {
+                    "from": moment.start.isoformat(),
+                    "to": moment.end.isoformat(),
+                    "counted": given_json(moment.counted),
+                    "stock": _each(moment.stock),
+                    "inflow": _each(moment.inflow),
+                }
+                for moment in past.moments
+            ],
         }
 
     return router
