@@ -657,6 +657,16 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Flows: tables called `visits`, `entries`, `documents`, `dates`, `totals`, `moves`,
+  `limits` and the like are read, and read right.** They had the names of steps in a
+  flow's own statements, and a flow over one was refused (see *Fixed*). The steps are now
+  called `tj_…` (`tj_visits`, `tj_entries`), in every figure and check and in the four
+  dialects, and it is a table of one of those 24 names that is refused. **No figure and no
+  check's answer changes**, nor any definition's digest: the statements differ by these
+  names alone, which whoever watches them at the database will see. **A flow already
+  certified stays certified.** One certified on a table that was refused is read again
+  without being certified again; its checks were asked with the old statements, so run
+  `truejoin flow check` on it ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Flows: a new check, `lines_name_one`, stops a definition whose lines name two
   records at once.** Where the lines of a `through` name the records a route arrives
   at by columns that are not their key, and two that count carry what a line names,
@@ -1564,7 +1574,8 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   `certify` name the table; a flow certified before is no longer read (409). Such a table
   cannot be read by a flow: give the data a table of another name and certify the flow on
   that. A view of another name is not enough, since a flow reads only what the database
-  lists as a table ([docs/docs/flows.md](docs/docs/flows.md)).
+  lists as a table ([docs/docs/flows.md](docs/docs/flows.md)). **Since then** the steps
+  have been given names of their own and all of these tables are read: see *Changed*.
 - **Flows: the moves of `/flows/{name}/metrics` come in the definition's order.**
   `transitions` was listed as the database happened to return its rows, so two calls
   over the same data could give the same figures in another order. A move is now placed
