@@ -47,6 +47,7 @@ from truejoin.domain.flows.checks import SHARES, CheckReport, CheckResult, Share
 from truejoin.domain.flows.figures import (
     FlowFigures,
     Given,
+    GoalGiven,
     LateGiven,
     PastMoment,
     given,
@@ -862,6 +863,7 @@ async def _figures(flow: Flow, by: View, ask: _Asking, least: int) -> FlowFigure
     days = await ask.by_move("days", "days")
     amounts: dict[str, dict[str, Given]] = {}
     undated: dict[str, Given] = {}
+    waiting: dict[str, Given] = {}
     for measure, one in flow.measures.items():
         parts = {row["stage"]: row for row in await ask.rows("amount", measure)}
         amounts[measure] = {
@@ -870,6 +872,8 @@ async def _figures(flow: Flow, by: View, ask: _Asking, least: int) -> FlowFigure
             else Given(Decimal(0))
             for name in names
         }
+        if by == "stage":
+            waiting[measure] = _together((parts.get(name) for name in flow.before_goal), least)
         if one.at:
             undated[measure] = count(await ask.number("undated", "documents", measure))
     late: dict[str, LateGiven] = {}
@@ -881,6 +885,9 @@ async def _figures(flow: Flow, by: View, ask: _Asking, least: int) -> FlowFigure
             judged=count(judged),
             undated=count(int(row["undated"])),
         )
+    goal = None
+    if flow.goal is not None and by == "stage":
+        goal = GoalGiven(flow.goal, inflow[flow.goal], waiting)
     return FlowFigures(
         least=least,
         counted=counted,
@@ -892,7 +899,16 @@ async def _figures(flow: Flow, by: View, ask: _Asking, least: int) -> FlowFigure
         amounts=amounts,
         undated=undated,
         late=late,
+        goal=goal,
     )
+
+
+def _together(parts: Iterable[Row | None], least: int) -> Given:
+    """The amounts of several stages as one figure, about the objects behind them all: an
+    object stands in one stage at a time. A stage with nothing in it has no row."""
+    found = [row for row in parts if row is not None]
+    amount = sum((Decimal(str(row["amount"])) for row in found), Decimal(0))
+    return given(amount, sum(int(row["objects"]) for row in found), least)
 
 
 def _said_places(flow: Flow) -> list[tuple[str, tuple[str, ...]]]:

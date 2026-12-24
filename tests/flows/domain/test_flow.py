@@ -554,5 +554,5 @@ class TestAGoal:
         aimed = Flow.model_validate({**said, "goal": "shipped"})
         assert aimed.status == "draft"
         assert aimed.certify(by="ayse", at=NOW).status == "certified"
-        goals = (None, "placed", "shipped", "cancelled")
-        assert len({a_flow({"goal": goal}).definition for goal in goals}) == 4
+        goals = [{}, {"goal": "placed"}, {"goal": "shipped"}, {"goal": "cancelled"}]
+        assert len({a_flow(goal).definition for goal in goals}) == 4

@@ -166,7 +166,7 @@ def test_the_commands_say_the_goal_in_one_line_when_there_is_one(
 ) -> None:
     desk, line = Desk(tmp_path), "its goal is the stage delivered"
     for said in (desk.on("check"), desk.on("certify"), desk.run("show", "supply-chain")):
-        assert said.exit_code == 0 and "goal" not in said.output
+        assert said.exit_code == 0 and "its goal" not in said.output
     desk.file.write_text(write_flow(supply), encoding="utf-8")
     checked, certified = desk.on("check"), desk.on("certify", "--by", "ayse")
     for said in (checked, certified):

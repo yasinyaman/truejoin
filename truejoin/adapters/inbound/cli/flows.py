@@ -169,6 +169,11 @@ def _places(flow: Flow) -> list[str]:
     ]
 
 
+def _goal(flow: Flow) -> list[str]:
+    """The stage ``flow`` is there to reach; nothing when it says none."""
+    return [] if flow.goal is None else [f"its goal is the stage {flow.goal}"]
+
+
 def _by_shares(shares: Shares) -> str:
     """From which shares the checks speak, and whether they are the usual ones."""
     if shares == SHARES:
@@ -188,9 +193,9 @@ def _number(share: Decimal) -> str:
 
 
 def _say_ruled(flows: Flows, found: Resolved) -> None:
-    """Say the rules of ``found`` with where each came from, its places when it says any, and
-    the shares when somebody set them: what a person goes by when they certify it."""
-    for line in [*_rules(found.flow, found.rules_from), *_places(found.flow)]:
+    """Say the rules of ``found`` with where each came from, its places when it says any, its
+    goal when it says one, and the shares when somebody set them: what a person goes by when they certify it."""
+    for line in [*_rules(found.flow, found.rules_from), *_places(found.flow), *_goal(found.flow)]:
         click.echo(f"  {line}")
     if flows.shares != SHARES:
         click.echo(f"  {_by_shares(flows.shares)}")
@@ -288,7 +293,7 @@ def certify(
 
     It takes the place of the kept flow of the same name. The file is not changed. First of
     all it says the rules the flow is counted by and the places its stages are gathered into,
-    and how they differ from the kept one's.
+    and how they differ from the kept one's; and its goal when it says one.
     """
 
     async def work() -> None:
@@ -418,8 +423,8 @@ def show(ctx: click.Context, name: str) -> None:
     """Print a certified flow as the file it can be certified from again.
 
     Above it, as comments, the rules it is counted by and where each came from when it was
-    certified, the places its stages are gathered into when it says any, the shares its
-    checks went by and the checks that were accepted. The file
+    certified, the places its stages are gathered into when it says any, its goal when
+    it says one, the shares its checks went by and the checks that were accepted. The file
     says all six rules itself, so it can be certified again also when the preset it names
     has changed or is gone; each then came from the definition.
     """
@@ -428,7 +433,7 @@ def show(ctx: click.Context, name: str) -> None:
         stored = flows.kept_as(name)
     except FlowRefusedError as error:
         raise click.ClickException(str(error)) from None
-    for line in [*_rules(stored.flow, stored.sources), *_places(stored.flow)]:
+    for line in [*_rules(stored.flow, stored.sources), *_places(stored.flow), *_goal(stored.flow)]:
         click.echo(f"# {line}")
     if None in stored.sources.values():
         click.echo("# It was certified before where a rule came from was kept.")
