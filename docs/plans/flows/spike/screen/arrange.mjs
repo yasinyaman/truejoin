@@ -253,7 +253,7 @@ const ended = (page) => page.waitForFunction(() => !document.querySelector('.flo
   await arrange();
   tried('the move is told: the box and its cell', (await page.textContent('.flow-head [role="status"]')) === (await spot()), await spot());
   const inert = await page.evaluate(() => [...document.querySelectorAll('#view-flows [inert]')].map((e) => e.id || e.className));
-  tried('the list and the weeks are out of reach, and the views are not there', inert.join() === 'flows-nav,flow-weeks' && !(await page.locator('[name="flow-view"]').count()), inert.join());
+  tried('the list, the dates and the weeks are out of reach, and the views are not there', inert.join() === 'flows-nav,flow-window,flow-weeks' && !(await page.locator('[name="flow-view"]').count()), inert.join());
   const dots = () => page.evaluate(() => [...document.querySelectorAll('.flow-dot')].map((d) => d.getAttribute('cx')).join());
   const still = await dots();
   await page.waitForTimeout(500);

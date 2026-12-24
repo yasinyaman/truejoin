@@ -219,7 +219,7 @@ async function compare(base, view, flow = 'supply-chain') {
       const waiting = goal.waiting[measure];
       same(`${at}, tile reached, its name`, shown.tiles[1][2], `Reached ${goal.stage}`);
       same(`${at}, tile reached`, shown.tiles[1][0], text(goal.reached));
-      same(`${at}, tile reached, its line`, shown.tiles[1][3], `The last eight weeks: ${reached.map((f) => text(f)).join(', ')}`);
+      same(`${at}, tile reached, its line`, shown.tiles[1][3], `Eight weeks: ${reached.map((f) => text(f)).join(', ')}`);
       same(`${at}, tile before the goal, its name`, shown.tiles[3]?.[2], `Before ${goal.stage}: ${measure}`);
       same(`${at}, tile before the goal`, shown.tiles[3]?.[0], text(waiting));
       same(`${at}, tile before the goal, of what`, shown.tiles[3]?.[1], waiting.below ? counted : '');
