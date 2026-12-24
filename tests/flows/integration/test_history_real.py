@@ -1,5 +1,7 @@
 """A flow's history in one statement on the engines it is written for: every one is asked so."""
 
+from datetime import datetime
+
 import pytest
 
 from bench.discovery.worlds import Speaking
@@ -9,13 +11,14 @@ from tests.flows.domain.test_rules import OTHERWISE
 from tests.flows.support import history_as_apart, history_by_hand, load_world, moments_of, weekly
 from truejoin.application.settings import Settings
 from truejoin.bootstrap import build_container
+from truejoin.domain.flows.windows import windows_back
 
 pytestmark = pytest.mark.integration
 
 
 async def _world(name: str, gateway) -> int:
     """Both views of a world's flow, with the default rules and with others; a year of weeks;
-    and the figures by hand."""
+    eight calendar months up to a 31st; and the figures by hand."""
     world, database, held = load_world(name), Speaking(gateway), 0
     await database.hold(world)
     try:
@@ -24,6 +27,8 @@ async def _world(name: str, gateway) -> int:
             for by in ("stage", "place"):
                 held += await history_as_apart(database, flow, windows_in(world), by)
         held += await history_as_apart(database, world.flow, weekly(as_of(world), 53))
+        months = windows_back(datetime(2026, 7, 31), 8, 1, "months")
+        held += await history_as_apart(database, world.flow, months)
         assert await history_by_hand(world, world.flow, database) == 8
     finally:
         await database.forget(world)

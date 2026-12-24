@@ -12,6 +12,7 @@ import logging
 import threading
 from dataclasses import replace
 from datetime import datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -133,6 +134,49 @@ def test_as_many_moments_as_may_be_and_as_far_apart(tmp_path: Path) -> None:
     assert said["moments"][-1]["counted"] == {"value": 11}
 
 
+# -- by months -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("by", ["stage", "place"])
+async def test_each_month_is_what_a_read_of_its_window_gives(tmp_path: Path, by) -> None:
+    served = Served(tmp_path, "musteri", least=1)
+    flow = gathered(served.world.flow, PLACES["musteri"])
+    await served.flows.certify(flow, "musteri", by="ayse")
+    past = await served.flows.history(
+        flow.name, "musteri", datetime(2026, 7, 1), every=1, count=3, unit="months", by=by
+    )
+    firsts = [datetime(2026, month, 1) for month in (4, 5, 6, 7)]
+    assert [(one.start, one.end) for one in past.moments] == list(pairwise(firsts))
+    for one in past.moments:
+        figures = (await served.flows.read(flow.name, "musteri", one.start, one.end, by=by)).figures
+        assert (one.counted, one.stock, one.inflow) == (
+            figures.counted, figures.stock, figures.inflow,
+        )  # fmt: skip
+
+
+def test_the_route_gives_months_and_the_answer_is_of_the_same_shape(tmp_path: Path) -> None:
+    site = Site(tmp_path, least=1)
+    said = site.get(HISTORY, unit="months", every="1", count="2")
+    assert said.status_code == 200, said.text
+    past = said.json()
+    assert list(past) == list(site.get(HISTORY).json()) and past["every"] == 1
+    assert [(one["from"], one["to"]) for one in past["moments"]] == [
+        ("2026-04-30T21:00:00", "2026-05-30T21:00:00"),
+        ("2026-05-30T21:00:00", "2026-06-30T21:00:00"),
+    ]
+    for one in past["moments"]:
+        read = site.get(METRICS, **{"from": one["from"], "to": one["to"]}).json()
+        assert one == {key: read[key] for key in one}
+    # A month apart where nothing is said, as it is a week of days.
+    assert site.get(HISTORY, unit="months", count="2").json() == past
+
+
+def test_days_are_what_they_were_said_or_not(tmp_path: Path) -> None:
+    site = Site(tmp_path, least=1)
+    for asked in ({}, {"every": "7", "count": "8"}, {"every": "30", "count": "2"}):
+        assert site.get(HISTORY, unit="days", **asked).text == site.get(HISTORY, **asked).text
+
+
 # -- what is refused -------------------------------------------------------------------
 
 
@@ -143,6 +187,8 @@ def test_what_cannot_be_asked_is_refused_and_leaves_no_event(tmp_path: Path) -> 
         {"every": "0"}, {"every": "93"}, {"every": "1.5"}, {"every": "-7"}, {"every": "week"},
         {"count": "0"}, {"count": "54"}, {"count": "2.5"}, {"count": ""}, {"by": "table"},
         {"to": "yesterday"}, {"to": "2026-06-30T21:00:00+03:00"}, {"to": "0001-02-01"},
+        {"unit": "weeks"}, {"unit": ""}, {"unit": "months", "every": "0"},
+        {"unit": "months", "every": "4"}, {"unit": "months", "to": "0001-02-01"},
     ):  # fmt: skip
         assert site.get(HISTORY, **wrong).status_code == 422, wrong
     assert site.get("/flows/nope/history").status_code == 404
@@ -156,6 +202,11 @@ async def test_the_service_refuses_them_too(tmp_path: Path) -> None:
     for wrong in ({"every": 0}, {"every": 93}, {"count": 0}, {"count": 54}):
         with pytest.raises(FlowWindowError, match="1 to 53 moments, 1 to 92 days"):
             await served.flows.history("supply-chain", "tedarik", END, **wrong)
+    for wrong in ({"every": 0}, {"every": 4}, {"every": 1, "count": 0}, {"every": 1, "count": 54}):
+        with pytest.raises(FlowWindowError, match="1 to 53 moments, .* or 1 to 3 months apart"):
+            await served.flows.history("supply-chain", "tedarik", END, unit="months", **wrong)
+    with pytest.raises(FlowWindowError, match="days or months"):
+        await served.flows.history("supply-chain", "tedarik", END, unit="weeks")
 
 
 def test_a_flow_of_today_is_refused_with_its_reason(tmp_path: Path) -> None:
