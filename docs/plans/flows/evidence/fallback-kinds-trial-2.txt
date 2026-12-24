@@ -1,0 +1,61 @@
+# second run, 2026-12-24, trial.py with the second count added after the first run
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/fallback-kinds/trial.py
+6000 records, PostgreSQL 16.16
+a statement a figure, the one statement never tried: 0.61 s (median of 5)
+the one statement: 0.22 s (median of 3); patience 2.0 s, remembered 4.0 s
+
+rule today
+   a lasting:  2.98 s fell back;  0.74 s apart;  0.60 s apart   then well:  0.64 s apart
+   b lasting:  0.85 s fell back;  0.78 s apart;  0.85 s apart   then well:  0.68 s apart
+   c lasting:  1.99 s fell back;  0.66 s apart;  0.72 s apart   then well:  0.61 s apart
+   d lasting:  1.12 s fell back;  0.73 s apart;  0.77 s apart   then well:  0.56 s apart
+   b once:     0.93 s fell back   then well:  0.86 s apart
+   d once:     1.20 s fell back   then well:  0.68 s apart
+rule A
+   a lasting:  2.67 s fell back;  0.54 s apart;  0.78 s apart   then well:  0.61 s apart
+   b lasting:  0.94 s fell back;  0.83 s fell back;  0.58 s fell back   then well:  0.15 s whole
+   c lasting:  2.14 s fell back;  1.97 s fell back;  1.74 s fell back   then well:  0.15 s whole
+   d lasting:  1.16 s fell back;  1.15 s fell back;  1.03 s fell back   then well:  0.22 s whole
+   b once:     0.97 s fell back   then well:  0.16 s whole
+   d once:     1.06 s fell back   then well:  0.19 s whole
+rule B
+   a lasting:  2.79 s fell back;  0.67 s apart;  0.70 s apart   then well:  0.59 s apart
+   b lasting:  0.67 s fell back;  0.65 s fell back;  0.64 s fell back   then well:  0.16 s whole
+   c lasting:  1.95 s fell back;  0.72 s apart;  0.60 s apart   then well:  0.74 s apart
+   d lasting:  1.24 s fell back;  0.86 s fell back;  0.99 s fell back   then well:  0.22 s whole
+   b once:     0.77 s fell back   then well:  0.19 s whole
+   d once:     1.15 s fell back   then well:  0.15 s whole
+
+what arrives where the fall-back is decided
+   a never ends (the service's patience runs out): TimeoutError after 2.00 s
+   b fails at once: DivisionByZeroError after 0.00 s
+   c ended by the server after 1.2 s: QueryCanceledError after 1.22 s
+   d its connection lost after 0.3 s: ConnectionDoesNotExistError after 0.31 s
+K1 held: a TimeoutError 2.00 s; b DivisionByZeroError 0.00 s; c QueryCanceledError 1.22 s; d ConnectionDoesNotExistError 0.31 s
+   waited for 1.0 s or longer: a, c
+
+rule A
+K2 held: after one failure at once, the source well:  0.16 s whole (today:  0.86 s apart)
+K3 NOT HELD: second and third reads, a:  0.54 s apart,  0.78 s apart; c:  1.97 s fell back,  1.74 s fell back (bound 0.76 s)
+K4 NOT HELD: b lasting:  0.94 s fell back,  0.83 s fell back,  0.58 s fell back (bound 0.76 s)
+K5 held: after a lost connection the read gave its figures; then well:  0.19 s whole
+
+rule B
+K2 held: after one failure at once, the source well:  0.19 s whole (today:  0.86 s apart)
+K3 held: second and third reads, a:  0.67 s apart,  0.70 s apart; c:  0.72 s apart,  0.60 s apart (bound 0.76 s)
+K4 held: b lasting:  0.67 s fell back,  0.65 s fell back,  0.64 s fell back (bound 0.76 s)
+K5 held: after a lost connection the read gave its figures; then well:  0.15 s whole
+
+K6 held: 1 different figures over every read
+
+the second count (added after the first run): 4 services just made of each
+   a statement a figure, second and third reads: median 0.61 s (from 0.53 to 0.92); bound 0.76 s
+   rule A K3 a: held: apart; median 0.62 s (from 0.52 to 0.79)
+   rule A K3 c: NOT HELD: fell back; median 1.93 s (from 1.75 to 2.04)
+   rule A K4 b: held: fell back; median 0.59 s (from 0.52 to 0.95)
+   rule B K3 a: held: apart; median 0.71 s (from 0.58 to 0.79)
+   rule B K3 c: held: apart; median 0.54 s (from 0.52 to 0.88)
+   rule B K4 b: held: fell back; median 0.55 s (from 0.50 to 0.79)
+K6 held: 1 different figures over every read, the second count's too
+
+NOT ALL HELD
