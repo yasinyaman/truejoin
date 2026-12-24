@@ -61,7 +61,8 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
   the tests that publish to a real Superset.
 - The Flows screen in a real browser: `tests/flows/integration/test_screen_smoke.py` (`-m integration`)
   serves the product on a PostgreSQL, opens a flow in a headless Chrome or Chromium and holds the
-  content policy, the script errors and the drawn figures; the frame time is printed, not held. It is
+  content policy, the script errors and the drawn figures; the frame time is printed, not held. The
+  browser reaches 127.0.0.1 and no other name, whatever proxy is set. The test is
   skipped where no browser is found: `TRUEJOIN_CHROME` names one, `TRUEJOIN_REQUIRE_BROWSER=1` makes
   the skip a failure. With the `WARP_POSTGRES_*` above it runs alone against a server of your own.
 - Serve: `uv run truejoin serve -c config/database.yaml` — one process, one port (8000): the REST
