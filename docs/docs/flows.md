@@ -609,7 +609,10 @@ and have not been measured, so they are asked as before. There is no setting for
 
 When the one statement fails or is not done in thirty seconds, the figures are asked for
 one by one, once, and the answer is what those give, an error too. Such a read takes
-longer, by as much as the one statement was waited for. The server's log says that it
+longer, by as much as the one statement was waited for. For ten minutes after that, reads of
+the same flow, by the same view and of the same database, are asked for one by one at once,
+and the next one tries the one statement again. What is remembered is lost when a setting
+changes or the server starts again. The server's log says that it
 happened, with the database's name and the kind of the error, and holds no SQL and no value.
 The answer and the audit event say nothing of the way a read went, and it is one read of
 the two that may run at once.
