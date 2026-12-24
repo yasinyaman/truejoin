@@ -2,8 +2,9 @@
 
 Put together by the composition root, and reached from the container by the routes and the
 commands. A read goes one way: the kept, certified flow of a name; whether the connected
-database is still the one it was certified on; then one aggregate for each figure, at the
-source. Nothing is loaded into the analytics store, and nothing here holds it.
+database is still the one it was certified on; then the figures, at the source: in one
+statement where the compiler says the flow's engine is asked so, and otherwise, or when that
+one failed, in one aggregate for each. Nothing is loaded into the analytics store, and nothing here holds it.
 
 Who may ask is not decided here: the figures are of every row, so whoever serves them
 refuses a caller row rules apply to, and says of each flow, by the columns it reads, whether
@@ -42,14 +43,20 @@ from truejoin.domain.flows.rules import DEFAULTS, quoted
 from truejoin.domain.gateway.table_filter import select_tables
 from truejoin.ports.database import DatabaseGateway, DatabaseGatewayFactory
 from truejoin.ports.flow_presets import FlowPresets
-from truejoin.ports.flow_sql import CompiledFlow, FlowCheckCompiler, FlowSqlCompiler, FlowSqlError
+from truejoin.ports.flow_sql import (
+    CompiledFlow,
+    FlowCheckCompiler,
+    FlowQuery,
+    FlowSqlCompiler,
+    FlowSqlError,
+)
 from truejoin.ports.flow_store import FlowStore, FlowStoreError, StoredFlow
 from truejoin.ports.table_profiler import TableProfiler
 
 logger = logging.getLogger(__name__)
 
 #: How many reads of flow figures ask a source at once in this process. Small and fixed: one
-#: read is some ten aggregates over whole tables, and what that costs a source has not been
+#: read is some ten aggregates over whole tables, in one statement or in as many, and what that costs a source has not been
 #: measured (docs/plans/flows/ANALIZ.md 5.10).
 READS_AT_ONCE = 2
 #: How many lists of flows and looks at one read a source's catalog at once. Places of their
@@ -59,7 +66,7 @@ LOOKS_AT_ONCE = 4
 #: How long one more waits for its turn before it is told the server is busy.
 WAIT_SECONDS = 5.0
 #: How long one thing asked of a source may take before it is given up: connecting, what its
-#: catalog says of the tables, one figure, and letting go.
+#: catalog says of the tables, one statement of figures, and letting go.
 QUERY_SECONDS = 30.0
 
 #: From before any row to after any: every move a source has seen.
@@ -598,8 +605,29 @@ class Flows:
             compiled = await self._written(stored, by)
             ask = _Asking(compiled, gateway, start, end, self.query_seconds)
             least = self.settings.settings.flows.min_group
-            figures = await _figures(stored.flow, by, ask, least)
+            figures = await self._asked(stored.flow, by, ask, least, config.name)
         return FlowReading(stored, figures, by)
+
+    async def _asked(
+        self, flow: Flow, by: View, ask: _Asking, least: int, database: str
+    ) -> FlowFigures:
+        """The figures, in one statement where the flow's engine is asked so.
+
+        When that comes to nothing, whatever the reason, they are asked one after another
+        as everywhere else, once, and what those say is what is told.
+        """
+        if ask.compiled.reads_whole:
+            try:
+                return await _figures(flow, by, await ask.at_once(), least)
+            except Exception as error:
+                # Its kind and no more: its words may hold SQL or a row's value.
+                logger.warning(
+                    "Flow figures: %s did not give a whole read in one statement (%s), "
+                    "asked for each figure instead",
+                    database,
+                    type(error).__name__,
+                )
+        return await _figures(flow, by, ask, least)
 
     @asynccontextmanager
     async def _turn(self, places: asyncio.Semaphore) -> AsyncIterator[None]:
@@ -632,16 +660,29 @@ Row = Mapping[str, Any]
 
 @dataclass(frozen=True, slots=True)
 class _Asking:
-    """The figures of one flow, asked of a source one after another for one window."""
+    """The figures of one flow, asked of a source for one window: one after another, or at once."""
 
     compiled: CompiledFlow
     gateway: DatabaseGateway
     start: datetime
     end: datetime
     seconds: float
+    #: The rows of each figure, once they were asked for in one statement.
+    given: Mapping[tuple[Any, str | None], list[Row]] | None = None
+
+    async def at_once(self) -> _Asking:
+        """The same, with every figure already answered by the one statement of them all."""
+        whole = self.compiled.whole
+        if whole is None:
+            raise FlowSqlError("the flow has no statement of a whole read")
+        return replace(self, given=whole.apart(await self._answer(whole.query)))
 
     async def rows(self, figure: Any, of: str | None = None) -> list[Row]:
-        query = self.compiled.query(figure, of)
+        if self.given is not None:
+            return self.given[figure, of]
+        return await self._answer(self.compiled.query(figure, of))
+
+    async def _answer(self, query: FlowQuery) -> list[Row]:
         moments = {"at": self.end, "from": self.start, "to": self.end}
         values = query.bind({name: moments[name] for name in query.moments})
         rows = await in_time(self.gateway.execute_query(query.sql, values), self.seconds)

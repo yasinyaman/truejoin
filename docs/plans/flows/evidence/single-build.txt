@@ -1,0 +1,34 @@
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/single/measure_build.py
+# 2026-12-24, on b08fb90, PostgreSQL 16 on 127.0.0.1:5544, two cores, nothing else of ours running
+# Three runs of this commit's code (the first before its commits were reworded). One before them, on the same
+# code not yet committed, gave 7.79 s and 1.67 s. Single rounds of the one statement went over 2 s once (2.10)
+
+run 1
+50000 records, 16.16
+a REAL amount beside the empty ones stays real
+  a statement a figure   10.13 s   (7.95, 11.71, 10.13)
+  one statement           1.95 s   (1.95, 1.70, 2.10)
+  one statement takes 0.19 of the other
+  the same figures: True
+  warnings (a read that fell back): 0
+threshold: the first image within 2 s at 50000 records: held (1.95 s)
+
+run 2
+50000 records, 16.16
+a REAL amount beside the empty ones stays real
+  a statement a figure    9.64 s   (9.64, 9.66, 9.07)
+  one statement           1.98 s   (2.00, 1.88, 1.98)
+  one statement takes 0.21 of the other
+  the same figures: True
+  warnings (a read that fell back): 0
+threshold: the first image within 2 s at 50000 records: held (1.98 s)
+
+run 3
+50000 records, 16.16
+a REAL amount beside the empty ones stays real
+  a statement a figure    9.45 s   (9.60, 8.30, 9.45)
+  one statement           1.60 s   (1.73, 1.27, 1.60)
+  one statement takes 0.17 of the other
+  the same figures: True
+  warnings (a read that fell back): 0
+threshold: the first image within 2 s at 50000 records: held (1.60 s)

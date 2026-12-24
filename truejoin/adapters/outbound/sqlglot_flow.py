@@ -62,6 +62,10 @@ binds. The names in these statements are of three kinds: what the database
 reports is quoted, what an expression's author wrote keeps its quoting, and the
 steps and their columns are this module's own words, none of them reserved.
 
+Beside a statement for each figure there is one that gives them all (:meth:`FlowWriter.whole`):
+the same steps, each once, and the same last SELECTs one under another. It is put together
+from the trees the others are written from, and held to what they are.
+
 Each finished statement is read back once, with its values bound as the gateway
 binds them, and reads the definition's own tables or is not handed out.
 
@@ -73,8 +77,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from itertools import count
 
 import sqlglot
 from sqlglot import exp
@@ -99,7 +104,7 @@ from truejoin.domain.flows.flow import (
 )
 from truejoin.domain.flows.rules import RulesError, said_rules
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
-from truejoin.ports.flow_sql import CompiledFlow, Figure, FlowQuery, FlowSqlError
+from truejoin.ports.flow_sql import CompiledFlow, Figure, FlowQuery, FlowSqlError, WholeRead
 
 #: A moment with its time of day, to the fraction the engine keeps.
 _MOMENT = {
@@ -196,6 +201,29 @@ _DAYS: dict[str, tuple[tuple[tuple[str, str], ...], str]] = {
     ),
 }
 
+#: The dialects whose engine is asked for a whole read in one statement. PostgreSQL works a
+#: step that is read more than once out once, and there it was measured: a fifth of the time of
+#: the statements apart (docs/plans/flows/spike/single). The others go on being asked a
+#: statement a figure until each is measured: SQL Server works a step out again at every
+#: reading, so there may be nothing to gain, and MySQL and Oracle were not tried.
+READS_WHOLE = frozenset({"postgres"})
+
+#: Of a whole read's columns, those that hold a name and those that hold a share, an amount or
+#: days. The others hold a count.
+_NAMES = frozenset({"figure", "of_which", "stage", "from_stage", "to_stage"})
+_NUMBERS = frozenset({"amount", "days", "late_share"})
+
+#: What stands in a column of a whole read that a row's figure has not: nothing, of the
+#: column's own kind, because an engine takes the kind of a column from its first rows and
+#: PostgreSQL takes a bare NULL there for text. Of numbers the narrowest there is, so that the
+#: kind the figure itself has is the one that is kept.
+_NOTHING = {
+    "postgres": {"name": "TEXT", "count": "BIGINT", "number": "DECIMAL(1, 0)"},
+    "mysql": {"name": "CHAR", "count": "SIGNED", "number": "DECIMAL(1, 0)"},
+    "tsql": {"name": "VARCHAR(100)", "count": "BIGINT", "number": "DECIMAL(1, 0)"},
+    "oracle": {"name": "VARCHAR2(100)", "count": "NUMBER", "number": "NUMBER(1, 0)"},
+}
+
 #: What the name of every step begins with in a statement. Said here and nowhere else.
 _OURS = "tj_"
 
@@ -219,6 +247,15 @@ STEPS = frozenset(
     )
 )
 
+#: What a second step of one name has after it in a whole read: ``tj_documents_2``.
+_ANOTHER = re.compile(r"_[0-9]+$")
+
+
+def _is_step(name: str) -> bool:
+    """Whether a step of some statement may be called ``name``: as in :data:`STEPS`, or numbered."""
+    return _ANOTHER.sub("", name) in STEPS
+
+
 #: In a reported name, what the gateway's binder (``db/params.py``) would take for a value.
 _LIKE_A_VALUE = re.compile(r"'|(?<![\w:]):[A-Za-z_]")
 
@@ -241,10 +278,13 @@ class SqlglotFlowCompiler:
         checked = CheckedFlow.of(flow, schema)
         writer = FlowWriter(flow, checked, by)
         today = all(stage.kind == "snapshots" for stage in flow.stages)
+        asked = dict(writer.of_today() if today else writer.of_moves())
         return CompiledFlow(
-            queries=dict(writer.of_today() if today else writer.of_moves()),
+            queries={figure: writer.apart(one) for figure, one in asked.items()},
             without=_TODAY_ONLY if today else "",
             touched=checked.touched,
+            whole=writer.whole(asked),
+            reads_whole=flow.dialect in READS_WHOLE,
         )
 
 
@@ -331,7 +371,7 @@ def _refuse_steps(tables: Iterable[str]) -> None:
     A name with a schema before it is one quoted name here, and no step's.
     """
     for table in tables:
-        if _alike(table) in STEPS:
+        if _is_step(_alike(table)):
             raise FlowSqlError(
                 f"the table '{table}' has the name of a step in the flow's own statements, "
                 "which would be read in its place: a flow cannot read a table of that name"
@@ -375,6 +415,16 @@ class _Lines:
     share: str | None
 
 
+@dataclass(frozen=True)
+class _Asked:
+    """What one figure is read with: its steps by their short names, and the last SELECT."""
+
+    steps: Sequence[tuple[str, exp.Query]]
+    last: exp.Query
+    columns: Sequence[str]
+    moments: Sequence[str]
+
+
 class FlowWriter:
     """Writes the statements of one checked flow."""
 
@@ -398,30 +448,30 @@ class FlowWriter:
 
     # -- a flow with moments ----------------------------------------------
 
-    def of_moves(self) -> Iterator[tuple[tuple[Figure, str | None], FlowQuery]]:
+    def of_moves(self) -> Iterator[tuple[tuple[Figure, str | None], _Asked]]:
         of_stages = self._entries()
         entries = self._gathered(of_stages) if self._by_place else of_stages
         visits = [*entries, self._visits()]
         counted = self._parsed("SELECT COUNT(DISTINCT id) FROM entries").where(
             _before("moment", "at")
         )
-        yield ("counted", None), self._query(entries, counted, ["objects"], ["at"])
+        yield ("counted", None), _Asked(entries, counted, ["objects"], ["at"])
 
         by_stage = "SELECT stage, COUNT(*) FROM visits GROUP BY stage"
         stock = self._parsed(by_stage).where(*standing_at())
-        yield ("stock", None), self._query(visits, stock, ["stage", "objects"], ["at"])
+        yield ("stock", None), _Asked(visits, stock, ["stage", "objects"], ["at"])
 
         window = ["from", "to"]
         flows: tuple[tuple[Figure, str], ...] = (("inflow", "entered"), ("outflow", "left_at"))
         for figure, moment in flows:
             moved = self._parsed(by_stage).where(*_within(moment))
-            yield (figure, None), self._query(visits, moved, ["stage", "objects"], window)
+            yield (figure, None), _Asked(visits, moved, ["stage", "objects"], window)
         went = self._parsed(
             "SELECT stage, next_stage, COUNT(*) FROM visits GROUP BY stage, next_stage"
         ).where(*_within("left_at"))
         yield (
             ("transitions", None),
-            self._query(visits, went, ["from_stage", "to_stage", "objects"], window),
+            _Asked(visits, went, ["from_stage", "to_stage", "objects"], window),
         )
 
         for name, measure in self._flow.measures.items():
@@ -430,12 +480,12 @@ class FlowWriter:
             if measure.at:
                 documents.append(("dates", self._dates(measure)))
                 undated = self._parsed("SELECT COUNT(*) FROM dates WHERE moment IS NULL")
-                yield ("undated", name), self._query(documents, undated, ["documents"], [])
+                yield ("undated", name), _Asked(documents, undated, ["documents"], [])
                 totals = self._parsed(_TOTALS_BY).where(_before("moment", "at", "m"))
             amount = self._parsed(_AMOUNT).where(*standing_at("v"))
             yield (
                 ("amount", name),
-                self._query(
+                _Asked(
                     [*visits, *documents, ("totals", totals)],
                     amount,
                     ["stage", "amount", "objects"],
@@ -456,7 +506,7 @@ class FlowWriter:
         timed = [(name, self._parsed(text)) for name, text in steps]
         yield (
             ("days", None),
-            self._query(
+            _Asked(
                 [*visits, ("moves", moves), *timed],
                 self._parsed(last),
                 ["from_stage", "to_stage", "days"],
@@ -474,7 +524,7 @@ class FlowWriter:
             columns = ["late_share", "judged", "undated"]
             yield (
                 ("late", late.stage),
-                self._query([*visits, *self._limits(late)], share, columns, window),
+                _Asked([*visits, *self._limits(late)], share, columns, window),
             )
 
     def _entries(self) -> list[tuple[str, exp.Query]]:
@@ -815,7 +865,7 @@ class FlowWriter:
 
     # -- a flow of today's states -----------------------------------------
 
-    def of_today(self) -> Iterator[tuple[tuple[Figure, str | None], FlowQuery]]:
+    def of_today(self) -> Iterator[tuple[tuple[Figure, str | None], _Asked]]:
         followed = self._flow.objects[self._flow.follows]
 
         def standing(*names: exp.Expr, where: list[exp.Expr]) -> exp.Select:
@@ -824,7 +874,7 @@ class FlowWriter:
             conditions = [*holding(self._checked.objects[self._flow.follows], "x"), *where]
             return query.where(*conditions) if conditions else query
 
-        yield ("counted", None), self._query([], standing(where=[]), ["objects"], [])
+        yield ("counted", None), _Asked([], standing(where=[]), ["objects"], [])
         # Each stage on its own: an object two conditions hold for shows in both, and
         # the stocks then add up to more than what counts. In a place it is once, by
         # however many of the place's stages it stands there.
@@ -837,7 +887,7 @@ class FlowWriter:
             standing(exp.Literal.string(name), where=[self._any_of(stages)])
             for name, stages in within.items()
         ]
-        yield ("stock", None), self._query([], all_of(stock), ["stage", "objects"], [])
+        yield ("stock", None), _Asked([], all_of(stock), ["stage", "objects"], [])
 
     def _any_of(self, stages: Sequence[str]) -> exp.Expr:
         """That a record stands in one of ``stages`` now."""
@@ -845,6 +895,74 @@ class FlowWriter:
         return holds[0] if len(holds) == 1 else exp.paren(exp.or_(*holds))
 
     # -- a statement -------------------------------------------------------
+
+    def apart(self, asked: _Asked) -> FlowQuery:
+        """The statement of one figure."""
+        return self._query(asked.steps, asked.last.copy(), asked.columns, asked.moments)
+
+    def whole(self, figures: Mapping[tuple[Figure, str | None], _Asked]) -> WholeRead:
+        """Every figure of ``figures`` in one statement, each step in it once.
+
+        A step is the same as another when its text is, once the steps it reads are called
+        what they are here. One of a name another text has already, as a second measure's
+        ``documents``, is that name and a number, and so in what reads it.
+
+        A row says which figure it is of (``figure``) and of which measure or stage
+        (``of_which``), and holds that figure's own columns under their own names, nothing in
+        the others. So no two kinds of thing share a column, whose one type would change the
+        other's values: for that each measure's amount has a column of its own.
+        """
+        called: dict[str, str] = {}  # each step's text, and its name here
+        texts: dict[int, str] = {}
+        kept: list[exp.Query] = []  # so that no two of them ever have one id
+        steps: dict[str, exp.Query] = {}
+        parts: list[tuple[exp.Select, dict[str, exp.Expr]]] = []
+        own: dict[tuple[Figure, str | None], dict[str, str]] = {}
+        kinds = {"figure": "name", "of_which": "name"}
+        measures = list(self._flow.measures)
+        for (figure, of), asked in figures.items():
+            here: dict[str, str] = {}
+            for name, step in asked.steps:
+                step = _reading(step, here)
+                # The figures share most of their steps, which are written once.
+                text = texts.get(id(step)) or step.sql(dialect=self._flow.dialect)
+                texts[id(step)] = text
+                kept.append(step)
+                if text not in called:
+                    called[text] = _free(name, steps)
+                    steps[called[text]] = step
+                here[name] = called[text]
+            own[figure, of] = {
+                column: f"amount_{measures.index(of) + 1}" if column == "amount" and of else column
+                for column in asked.columns
+            }
+            for column, name in own[figure, of].items():
+                kinds[name] = (
+                    "name" if column in _NAMES else "number" if column in _NUMBERS else "count"
+                )
+            said: dict[str, exp.Expr] = {"figure": exp.Literal.string(figure)}
+            if of is not None:
+                said["of_which"] = exp.Literal.string(of)
+            for select in _selects(_reading(asked.last.copy(), here)):
+                given = (column.unalias() for column in select.expressions)
+                parts.append(
+                    (select, said | dict(zip(own[figure, of].values(), given, strict=True)))
+                )
+        for select, said in parts:
+            select.set(
+                "expressions",
+                [said[n] if n in said else self._nothing(k) for n, k in kinds.items()],
+            )
+        taken = {moment for asked in figures.values() for moment in asked.moments}
+        moments = [moment for moment in ("at", "from", "to") if moment in taken]
+        last = all_of([select for select, _ in parts])
+        return WholeRead(self._query(list(steps.items()), last, list(kinds), moments), own)
+
+    def _nothing(self, kind: str) -> exp.Expr:
+        dialect = self._flow.dialect
+        return exp.Cast(
+            this=exp.Null(), to=exp.DataType.build(_NOTHING[dialect][kind], dialect=dialect)
+        )
 
     def _query(
         self,
@@ -862,11 +980,9 @@ class FlowWriter:
         for select in _selects(last):
             for column, name in zip(list(select.expressions), columns, strict=True):
                 column.replace(exp.alias_(column.unalias().copy(), quoted(name)))
-        if steps:
-            assert isinstance(last, exp.Select)
-            for name, step in steps:
-                assert name in STEPS, name  # or a table of that name would not be refused
-                last = last.with_(name, as_=step, copy=False)
+        for name, step in steps:
+            assert _is_step(name), name  # or a table of that name would not be refused
+            last = last.with_(name, as_=step, copy=False)
         for identifier in last.find_all(exp.Identifier):
             if _LIKE_A_VALUE.search(identifier.name):
                 raise FlowSqlError(
@@ -1065,6 +1181,27 @@ def _selects(query: exp.Query) -> list[exp.Select]:
         return [*_selects(query.left), *_selects(query.right)]
     assert isinstance(query, exp.Select)
     return [query]
+
+
+def _reading(query: exp.Query, called: Mapping[str, str]) -> exp.Query:
+    """``query``, reading each step by what ``called`` says it is called.
+
+    A copy where that is anything else than it says already.
+    """
+    renamed = {as_written(a): as_written(b) for a, b in called.items() if a != b}
+    if not any(table.name in renamed for table in query.find_all(exp.Table)):
+        return query
+    query = query.copy()
+    for table in query.find_all(exp.Table):
+        if table.name in renamed:
+            table.set("this", exp.to_identifier(renamed[table.name]))
+    return query
+
+
+def _free(name: str, taken: Collection[str]) -> str:
+    """``name``, or where it is taken the first of it and a number that is not."""
+    numbered = (f"{name}_{number}" for number in count(2))
+    return name if name not in taken else next(one for one in numbered if one not in taken)
 
 
 def _before(column: str, moment: str, alias: str | None = None) -> exp.Expr:

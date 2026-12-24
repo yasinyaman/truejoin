@@ -2,12 +2,13 @@
 
 A flow says where the objects of one database stand; its figures are worked
 out where the rows are, each by one aggregate SELECT that returns a row for
-each stage or move and no row of the database's own. The compiler is also
+each stage or move and no row of the database's own, or all of them by one that
+returns the same rows one under another. The compiler is also
 where a flow's expressions, written outside this process, are held to what a
 flow may say.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal, Protocol
@@ -84,6 +85,37 @@ class FlowQuery:
 
 
 @dataclass(frozen=True, slots=True)
+class WholeRead:
+    """Every figure of a flow in one SELECT, which takes the moments of them all.
+
+    A row says which figure it is of (``figure``) and of which measure or stage
+    (``of_which``, nothing where it is of the whole flow), and holds that figure's columns;
+    in the others it has nothing.
+    """
+
+    query: FlowQuery
+    #: Each figure's columns, and what the statement calls them.
+    figures: Mapping[tuple[Figure, str | None], Mapping[str, str]]
+
+    def apart(
+        self, rows: Iterable[Mapping[str, Any]]
+    ) -> dict[tuple[Figure, str | None], list[Mapping[str, Any]]]:
+        """The rows of each figure, as its own statement would give them.
+
+        Raises:
+            KeyError: When a row is of no figure of this read.
+        """
+        found: dict[tuple[Figure, str | None], list[Mapping[str, Any]]] = {
+            figure: [] for figure in self.figures
+        }
+        for row in rows:
+            figure = row["figure"], row["of_which"]
+            own = self.figures[figure]
+            found[figure].append({column: row[name] for column, name in own.items()})
+        return found
+
+
+@dataclass(frozen=True, slots=True)
 class CompiledFlow:
     """A flow's figures as SELECTs, by figure and by what it is of.
 
@@ -96,6 +128,9 @@ class CompiledFlow:
     without: str = ""
     #: Every column the definition names, by table: what it needs a database to have.
     touched: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    #: The same figures in one statement, and whether the flow's engine is to be asked so.
+    whole: WholeRead | None = None
+    reads_whole: bool = False
 
     def query(self, figure: Figure, of: str | None = None) -> FlowQuery:
         """The SELECT of ``figure``.
@@ -118,7 +153,8 @@ class FlowSqlCompiler(Protocol):
         schema: Mapping[str, TableFacts] | None = None,
         by: View = "stage",
     ) -> CompiledFlow:
-        """Write the figures of ``flow`` as SELECTs in its own dialect, in one view.
+        """Write the figures of ``flow`` as SELECTs in its own dialect, in one view: each by
+        itself, and all of them in one.
 
         Of a flow that says no place the two views are the same statements. What a flow
         touches is the same in both.

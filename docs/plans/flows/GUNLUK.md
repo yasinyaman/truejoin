@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `feat/a2.1a-one-statement` | Bir okumaya bir ifade (PostgreSQL) | PR açık (PR #46'nın üstünde) |
 | `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | PR açık |
 | `fix/flow-table-named-as-step` | Adım adını taşıyan tablo reddedilir (yanlış tutar veriyordu) | `main`'de (PR #45) |
 | `feat/a2.1a-places` | A2.1a: yerler (aşamaya `place`, `by=place`) | `main`'de (PR #44) |
@@ -42,6 +43,12 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 **Adımların adları, deneme** (`spike/step-names/`, eşikler `2f05e1b`, ölçümden önce): adımlar `tj_` ile başlayınca üç akışın 288 ifadesinin (aşama ve yer görünümü, sayılar ve denetimler, dört lehçe) satırları bugünkülerle aynı; adı eski bir adım adı olan 24 tablo dört lehçede ve gerçek PostgreSQL'de doğru okunuyor (bugünkü adlarla 8'i yanlış ya da hatalı). Dört eşik tuttu. Denenmedi: gerçek MySQL, SQL Server, Oracle.
 
 **Yapım (aynı dal):** ön ek tek yerde söyleniyor (`_OURS`, `as_written`); adımlar yazıldıkları yerde ad alıyor, ret kuralı yeni adlarla duruyor. Hiçbir sayı değişmedi; tanımların özeti ve dosyası aynı; eski ifadelerin özetleriyle fark yalnız adlar (test bunu tutuyor); önceden onaylı akış yeniden onay istemeden okunuyor. Kendi girdimle: yeniden üretme betiğindeki on iki tablonun on ikisi tutar 1 ve 1 veriyor, hiçbiri reddedilmiyor; HTTP üzerinden aşama görünümü `main`'in yanıtıyla, yer görünümü tedarikte 3, 2, 1, 4, 1 (16 kontrolün 16'sı). Koşulmadı: son küçük düzeltmeden sonra bütün `tests/flows`, MySQL ve Oracle entegrasyonu, kapsam eşiği: CI koşar. Not: `test_step_names.py` artık 5 dakika sürüyor.
+
+**Bir okumaya bir ifade, yapım (`feat/a2.1a-one-statement`, adımların adlarının üstünde).** Derleyici bir okumanın bütün sayılarını, adımları paylaşan tek ifade olarak da yazıyor (`CompiledFlow.whole`); ifade derleyicinin ağaçlarından kuruluyor, kolonlar tipli, her ölçünün tutarı kendi kolonunda (tek kolonda kesin sayı hanesini yitiriyordu). Şimdilik yalnız PostgreSQL böyle okuyor (`READS_WHOLE`), çünkü ölçülen tek motor o. Tek ifade hata verir ya da süresi dolarsa sayılar bugünkü gibi tek tek okunur ve günlüğe yalnız veritabanının adı ile hatanın türü yazılır. Aynı adı taşıyıp metni başka olan ikinci adım numara alır (`tj_documents_2`) ve tablo adı olarak reddedilir.
+
+Ölçüm (`spike/single/measure_build.py`, `evidence/single-build.txt`; servis üzerinden, 50.000 kayıt, PostgreSQL 16): tek tek 9,5–10,1 sn, tek ifade 1,6–2,0 sn; **eşik (2 sn) tuttu, payı dar** (bir tur 2,10 sn). Kendi koşum: 7,34 sn ve 1,70 sn (0,23 kat), sayılar aynı, düşen okuma yok. Kendi girdimle rota yanıtları `main`'inkilerle aynı (16 kontrolün 16'sı; tedarik dünyası PostgreSQL lehçesinde, yani tek ifadeyle okunuyor).
+
+Koşulmadı: MySQL ve Oracle entegrasyon testleri (yazıldı; CI ilk kez koşacak), SQL Server, 200.000 kayıt servis üzerinden. Bulunan: tek ifadeyi hiç bitirmeyen kaynakta her okuma 30 sn'ye kadar fazla sürer (servis düşüşü hatırlamıyor): sahibin kararı. `pytest tests/flows` bu makinede artık 32 dakika.
 
 ## 2026-12-23 — A2.0: ekranın çizimi (`design/a2.0-flow-screen`)
 
