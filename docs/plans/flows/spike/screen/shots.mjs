@@ -2,6 +2,7 @@
 // --least 3 (figures held back), one with --none (no certified flow). The browser asks for less
 // motion, so that the dots stand still and two runs give the same picture.
 //   node shots.mjs [out folder] [http://127.0.0.1:8811] […:8812] […:8813]
+// ONLY=arranging (a part of a name) takes those alone. The arranging ones are an administrator's.
 import { mkdirSync } from 'node:fs';
 const { chromium } = await import(`${process.env.PLAYWRIGHT || '/opt/npm-tools/node_modules/playwright'}/index.mjs`);
 const [out = new URL('../../evidence/screen/', import.meta.url).pathname, site = 'http://127.0.0.1:8811', least = 'http://127.0.0.1:8812', none = 'http://127.0.0.1:8813'] = process.argv.slice(2);
@@ -19,13 +20,21 @@ const cases = {
   'customer-places': [site, '#flows/lead-to-payment/gone', weeks],
   'held-back': [least, '#flows/supply-chain/warehouse', weeks],
   'none-certified': [none, '#flows', (page) => page.waitForSelector('.flow-notice ol')],
+  // A box moved by one key, and not yet saved.
+  'arranging': [site, '#flows/lead-to-payment/order', async (page) => {
+    await weeks(page);
+    await page.click('text=Arrange');
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(() => document.querySelector('[data-place="order"]').getAttribute('aria-label').endsWith('row 2'));
+  }, 'sample-screen-admin'],
 };
-for (const [name, [base, hash, ready]] of Object.entries(cases)) {
+for (const [name, [base, hash, ready, key = 'sample-screen-reader']] of Object.entries(cases).filter(([name]) => name.includes(process.env.ONLY || ''))) {
   for (const width of [1336, 412]) {
     for (const colorScheme of ['light', 'dark']) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme, reducedMotion: 'reduce', locale: 'en-US' });
       const page = await context.newPage();
-      await page.addInitScript(() => sessionStorage.setItem('truejoin-console-key', 'sample-screen-reader')); // made up, of serve.py
+      await page.addInitScript((key) => sessionStorage.setItem('truejoin-console-key', key), key); // made up, of serve.py
       await page.goto(`${base}/ui${hash}`);
       await ready(page);
       await page.waitForTimeout(1200); // the picked place's stages
