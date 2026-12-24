@@ -626,6 +626,7 @@ certified under the name can be lost.
 
 | Refused with | When |
 |---|---|
+| 400 | the caller went away before the body's end; the audit event alone tells it |
 | 401, 403 | no key; no `admin` or no `read`; row rules; a masked column the flow reads |
 | 404 | no such flow, or no such database |
 | 409 | the flow's file was changed by hand; the database is not, or no longer, one it fits; it was certified anew in that moment |

@@ -522,6 +522,49 @@ def test_a_name_that_is_no_address_is_answered_as_a_look_is_and_becomes_no_path(
     assert all(event.get("flow", "") == "" for event in site.served.events())
 
 
+async def hung_up(app: Any, path: str = LAYOUT) -> list[Any]:
+    """What ``app`` sends to a PUT whose caller goes away after one byte of its body."""
+    coming = [
+        {"type": "http.request", "body": b"{", "more_body": True},
+        {"type": "http.disconnect"},
+    ]
+    sent: list[Any] = []
+
+    async def receive() -> Any:
+        return coming.pop(0) if len(coming) > 1 else coming[0]
+
+    async def send(message: Any) -> None:
+        sent.append(message)
+
+    headers = [(b"x-api-key", b"k-admin"), (b"content-length", b"1000")]
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "PUT"}
+    where = {"path": path, "raw_path": path.encode(), "query_string": b"", "root_path": ""}
+    ends = {"scheme": "http", "client": ("127.0.0.1", 1), "server": ("site", 80)}
+    await app({**scope, **where, **ends, "headers": headers, "state": {}}, receive, send)
+    return sent
+
+
+def test_a_caller_who_goes_away_is_one_event_and_no_failure(site: Site) -> None:
+    asyncio.run(hung_up(site.client.app))
+    (event,) = site.served.events()
+    assert (event["action"], event["status"]) == ("update", 400)
+    assert (event["flow"], event["database"], event["change"]) == (NAME, "tedarik", "")
+    assert saved(site) == []
+
+
+def test_a_caller_who_goes_away_leaves_no_traceback_in_the_servers_log(
+    tmp_path: Path, caplog
+) -> None:
+    keys = [{"key": "k-admin", "name": "boss", "permissions": ["read", "admin"], "roles": ["dpo"]}]
+    here = Installation(tmp_path, L_MONEY)
+    here.served.settings.settings.auth = AuthConfig(enabled=True, api_keys=keys)
+    with here.running() as client:
+        assert client.portal is not None
+        client.portal.call(hung_up, client.app, f"/api/v1{LAYOUT}")
+    assert [(e["action"], e["status"]) for e in here.served.events()] == [("update", 400)]
+    assert [r for r in caplog.records if r.exc_info or r.levelname == "ERROR"] == []
+
+
 async def test_of_two_puts_at_once_the_second_is_refused_and_recorded(tmp_path: Path) -> None:
     site = await asyncio.to_thread(admin_site, tmp_path)
     object.__setattr__(site.served.flows, "looks", Gate(2))

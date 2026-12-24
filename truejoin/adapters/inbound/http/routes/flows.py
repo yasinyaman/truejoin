@@ -25,6 +25,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, ValidationError
+from starlette.requests import ClientDisconnect
 
 from truejoin.adapters.inbound.http.auth import AuthManager, Permission, caller_of
 from truejoin.adapters.inbound.http.olap import scope_for
@@ -238,13 +239,17 @@ async def _drawing(http: Request) -> Drawing:
     readers take) is refused like any other body and not a failure of the answer.
 
     Raises:
-        HTTPException: 422, with the place and nothing of the body but its names.
+        HTTPException: 422, with the place and nothing of the body but its names; 400 when
+            the caller went away before its end, which only the trail hears.
     """
     raw = bytearray()
-    async for part in http.stream():
-        raw += part
-        if len(raw) > MOST_BYTES:
-            raise HTTPException(status_code=422, detail=f"The body is over {MOST_BYTES} bytes")
+    try:
+        async for part in http.stream():
+            raw += part
+            if len(raw) > MOST_BYTES:
+                raise HTTPException(status_code=422, detail=f"The body is over {MOST_BYTES} bytes")
+    except ClientDisconnect:
+        raise HTTPException(status_code=400, detail="The body did not come to its end") from None
     try:
         return Drawing.model_validate_json(bytes(raw))
     except ValidationError as error:
