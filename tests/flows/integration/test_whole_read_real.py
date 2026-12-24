@@ -6,6 +6,7 @@ statement is run here all the same, so that what it says is known when they are 
 
 import asyncio
 import logging
+import time
 from dataclasses import replace
 
 import pytest
@@ -180,5 +181,34 @@ async def test_the_service_reads_either_way_and_falls_back_on_postgresql(
         with caplog.at_level(logging.WARNING):
             assert await asyncio.wait_for(read(slow), 30) == at_once
         assert "in one statement (TimeoutError)" in caplog.text
+    finally:
+        await database.forget(world)
+
+
+async def test_the_second_read_does_not_wait_for_what_never_ends_on_postgresql(
+    postgres_config, pg_gateway, tmp_path, caplog
+):
+    world, database = load_world("tedarik"), Speaking(pg_gateway)
+    settings = Settings(
+        databases=[postgres_config],
+        settings={"flows": {"storage_path": str(tmp_path / "flows"), "min_group": 1}},
+    )
+    window, patience = moments_of(world.expected["windows"]["june"]), 3.0
+    await database.hold(world)
+    try:
+        flows = build_container(settings).flows
+        name = world.flow.name
+        await flows.certify(world.flow, postgres_config.name, by="ayse")
+        slow = replace(flows, compiler=Slowly(), query_seconds=patience)
+        took, said = [], []
+        with caplog.at_level(logging.WARNING):
+            for _ in range(2):
+                start = time.perf_counter()
+                asked = slow.read(name, postgres_config.name, window["from"], window["to"])
+                said.append((await asyncio.wait_for(asked, 30)).figures)
+                took.append(time.perf_counter() - start)
+        assert took[0] >= patience > took[1]
+        assert said[0] == said[1]
+        assert caplog.text.count("in one statement (TimeoutError)") == 1
     finally:
         await database.forget(world)

@@ -4,9 +4,9 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a2.1a-history` | Geçmiş rotası: sekiz an tek ifadede | PR açık (PR #47'nin üstünde) |
-| `feat/a2.1a-one-statement` | Bir okumaya bir ifade (PostgreSQL) | PR açık (PR #46'nın üstünde) |
-| `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | PR açık |
+| `feat/a2.1a-history` | Geçmiş rotası: sekiz an tek ifadede | `main`'de (PR #48) |
+| `feat/a2.1a-one-statement` | Bir okumaya bir ifade (PostgreSQL) | `main`'de (PR #47) |
+| `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | `main`'de (PR #46) |
 | `fix/flow-table-named-as-step` | Adım adını taşıyan tablo reddedilir (yanlış tutar veriyordu) | `main`'de (PR #45) |
 | `feat/a2.1a-places` | A2.1a: yerler (aşamaya `place`, `by=place`) | `main`'de (PR #44) |
 | `fix/flow-transitions-order` | Geçişler tanımın sırasıyla | `main`'de (PR #43) |
@@ -37,6 +37,27 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-24 — Düşüşün neyi hatırlanır: yalnız beklenmiş olan
+
+Sahibi "yalnız zaman aşımı hatırlansın" önerisini onayladı; öneri denenmemişti. Eşikler ölçümden önce (`5a55584`): gerçek PostgreSQL'de kaynağın dört hâli (hiç bitmeyen ifade, hemen gelen hata, sunucunun kendisinin 1,2 sn sonra kestiği ifade, 0,3 sn sonra kopan bağlantı) ve üç kural (bugünkü; A: yalnız `TimeoutError`; B: ayrıca en az 1 sn beklendikten sonra gelen hata).
+
+Sonuç (`spike/fallback-kinds/THRESHOLDS.md`, `evidence/fallback-kinds-trial-1.txt`, `-2.txt`): hemen gelen hatayı her okumada yeniden denemenin ölçülebilir bedeli yok (0,55–0,59 sn; düz tek tek okuma 0,61 sn). A, sunucunun kestiği ifadeyi hatırlamıyor: her okuma yeniden deniyor ve 1,93 sn sürüyor. B onu da hatırlıyor (0,54 sn). Yazılan süre sınırı birinci koşuda B'de de tutmadı: sınır çok okuma yapmış bir servisin ortancasına dayanıyordu, karşılaştırılanlar yeni servislerin okumalarıydı. İkinci sayım (benzer benzerle, dörder servisin ortancası) birinci koşudan sonra eklendi ve öyle yazıldı.
+
+Ölçümden önce yazılan kurala göre **A'nın yerine B yapıldı** (`643e1be`; önce başarısız testler `6aa6156`): `FALL_BACK_WORTH` 1 sn; `TimeoutError` ya da servisin saatiyle en az 1 sn beklenmiş hata hatırlanır. Sahibin onayladığından ayrıldığı yer bu ektir; PR #51'de yazıyor.
+
+Kendi girdimle, yapılan kodda (`spike/fallback-kinds/verify_build.py`, `evidence/fallback-kinds-verified.txt`, 13 kontrolün 13'ü): hemen gelen hata sürerken her okuma dener ve hiçbir şey hatırlanmaz, kaynak düzelince ilk okuma tek ifadeyle; kopan bağlantıdan sonra sayılar gelir ve sonraki okuma tek ifadeyle; sunucunun kestiği ifade hatırlanır, on dakikaya 5 sn kala denenmez, geçince denenir; yarım saniyelik bekleme süresinin dolması da hatırlanır; sayılar her okumada aynı.
+
+Bırakılan: servisin saati duvar saati; deneme sırasında ileri alınan bir saat (yaz saati) hemen gelen bir hatayı beklenmiş sayar, o akış on dakika tek tek okunur (sayılar değişmez). Bir saniyeden kısa sürede gelen ama süren hata her okumada günlüğe bir satır yazar. 1 saniyenin değeri seçimdir. Koşulmadı: entegrasyon, smoke, demo: CI.
+
+## 2026-12-24 — Sahibinin kararları: yerleşim; düşüşü hatırlamak
+
+PR #46, #47, #48, #49 `main`'de. Sahibi iki öneriyi onayladı: sunucunun yerleşimi kalır, yerler aynı işlevle yerleşir, dagre alınmaz; tek ifadenin düşüşünü hatırlamak denenir. Ekran iki PR'da yapılacak: önce sunucuda yerlerin konumu ve simge adları (`feat/a2.2a-place-layout`), sonra konsoldaki pano. Düşüşü hatırlamanın eşikleri ölçümden önce yazıldı (`spike/fallback-memory/THRESHOLDS.md`).
+
+**Düşüşü hatırlamak: deneme ve yapım (`feat/a2.1a-fallback-memory`).** Deneme paketi değiştirmeden gerçek PostgreSQL'de koşuldu (`evidence/fallback-memory-trial.txt`): dört eşik de tuttu (tek ifade hiç bitmezken üç okuma 2,9 / 3,1 / 2,7 sn yerine 2,9 / 0,6 / 0,6 sn). Yapım önce başarısız olan 14 birim testi ve bir entegrasyon testiyle: `FALL_BACK_FOR` 10 dakika, `FALL_BACKS_KEPT` 100, anahtar veritabanı + tam tanım + görünüm, zaman servisin saatinden.
+
+Kendi girdimle, yapılan kodda (`spike/fallback-memory/verify_build.py`, `evidence/fallback-memory-verified.txt`, 11 kontrolün 11'i): denemenin hiç bitmeyen ifadesi, ürünün kendi hatırlaması ve benim oynattığım saatle: ilk okuma düşüyor ve bekliyor, ikinci ve üçüncü denemiyor; başka akış ve öbür görünüm etkilenmiyor; 10 dakikadan bir saniye önce denenmiyor, sonra deneniyor; kaynak düzelince süre dolana kadar tek tek, sonra tek ifade ve hatırlanan siliniyor; yeni servis hatırlamıyor.
+
+Açık nokta: her hata hatırlanıyordu; aşağıdaki girişte değişti (yalnız beklenmiş olan). Koşulmadı: PostgreSQL dışındaki entegrasyon, smoke, demo: CI.
 ## 2026-12-24 — A2.2b: akışın hedefi
 
 Sahibi tanıma hedef eklenmesini onayladı ("eklensin"). Eşikler ve el sayıları ölçümden önce (`1fdb03f`): hedef bir aşama; varan o aşamanın girişi; bekleyen, tanımın sırasında hedeften önce yazılmış aşamalarda duranların tutarı. Deneme paketi değiştirmeden, rotaların bugünkü yanıtlarından hesapladı (`spike/goal/trial.py`, `evidence/goal-trial.txt`); altı eşik de tuttu: el sayıları (tedarik haziran 4 ve 3.500; müşteri 1, 3.200, faturalanan 900); onaylanan tasarımın iki kutusu dokuz pencerenin dokuzunda aynı; hedefin yeri hedef değil (müşteride dokuz pencerenin dördünde `cash` yerine giriş, `paid`e varandan farklı); ekranın toplayabildiği 14 durumda tutarın altında kalıyor (en küçük grup 3 iken tedarikte 0'a karşı 3.500), öyleyse bekleyen sunucuda tek sayı; bugünü tutan akışta verecek bir şey yok.

@@ -514,7 +514,14 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   in `sqlglot_flow.py` says which dialects, and a dialect joins it only when it was measured),
   elsewhere one aggregate a figure. Where the one statement fails or runs out of time the figures
   are read a statement a figure, once, and the log says so (the database's name and the error's
-  kind, nothing else): a read is never worse than a statement a figure. `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
+  kind, nothing else): a read's figures are never worse than a statement a figure's. A fall-back
+  that was waited for (a `TimeoutError`, or any failure after `FALL_BACK_WORTH`, a second, or longer by
+  the service's clock) is remembered for that database, full definition and view for ten minutes
+  (`FALL_BACK_FOR`, `Flows.fell_back`; the service's own, at most `FALL_BACKS_KEPT`); one that came
+  sooner is not, and the next read tries again. While it is remembered reads go a statement a
+  figure without trying; the next one after that tries again, and a whole read forgets it. A
+  skipped try is not logged. The first read, and one after each ten minutes, still pays the wait.
+  `READS_AT_ONCE` bounds the reads of one service and `LOOKS_AT_ONCE` its lists and looks.
   A read's load on a source is not measured.
 - **A step of the statements is called `tj_…`** (`as_written`, the one place the prefix is said), so
   that it stands in front of no table a database has. `STEPS` holds the names as written; a second

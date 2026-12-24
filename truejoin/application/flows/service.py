@@ -41,7 +41,7 @@ from truejoin.application.dashboards.service import DIALECT_OF, facts_of
 from truejoin.application.flows.checker import FlowChecker
 from truejoin.application.flows.patience import in_time
 from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusable_here
-from truejoin.application.flows.statements import Statements
+from truejoin.application.flows.statements import STATEMENTS_KEPT, Statements
 from truejoin.application.settings import DatabaseConfig, Settings
 from truejoin.domain.flows.checks import SHARES, CheckReport, CheckResult, Shares, blocking
 from truejoin.domain.flows.figures import (
@@ -88,6 +88,16 @@ WAIT_SECONDS = 5.0
 #: How long one thing asked of a source may take before it is given up: connecting, what its
 #: catalog says of the tables, one statement of figures, and letting go.
 QUERY_SECONDS = 30.0
+#: How long a source that did not give a whole read in one statement is not asked for that one
+#: again. Trying costs a read up to ``QUERY_SECONDS``, and not trying costs one of a source
+#: that is well again the statement a figure, some five times as long: ten minutes keeps both
+#: rare. Chosen, not measured (docs/plans/flows/spike/fallback-memory).
+FALL_BACK_FOR = timedelta(minutes=10)
+#: How long a failure must have been waited for to be remembered. Chosen, not measured.
+FALL_BACK_WORTH = timedelta(seconds=1)
+#: How many such failures one service remembers, each a few words long: as many as the flows
+#: whose statements it keeps. The oldest goes first, and costs one more try.
+FALL_BACKS_KEPT = STATEMENTS_KEPT
 
 #: The most days between two moments of a history, and the most moments it is of: a
 #: quarter, and a year of weeks. Eight weeks were measured, on PostgreSQL alone
@@ -99,6 +109,8 @@ MOST_MOMENTS = 53
 _EVER = (datetime(1900, 1, 1), datetime(2100, 1, 1))
 #: A flow's name is the last part of its address.
 _ADDRESS = re.compile(r"\w[\w .-]{0,99}")
+#: A database, a definition by all of its digest, and which view of it.
+OneStatement = tuple[str, str, View]
 #: Whether whoever asks may have what is read from these columns, by table.
 MayRead = Callable[[Mapping[str, frozenset[str]]], bool]
 
@@ -242,7 +254,8 @@ class Flows:
     #: Where the presets definitions name are looked up. None: there are none, and a
     #: definition that names one is refused.
     presets: FlowPresets | None = None
-    #: The moment a check reads the stages at, by this server's clock.
+    #: The moment a check reads the stages at and a failure is remembered from, by this
+    #: server's clock.
     clock: Callable[[], datetime] = datetime.now
     slots: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(READS_AT_ONCE))
     looks: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(LOOKS_AT_ONCE))
@@ -250,6 +263,12 @@ class Flows:
     query_seconds: float = QUERY_SECONDS
     #: What the compiler made of the kept flows: this service's own, and gone with it.
     statements: Statements = field(init=False, repr=False, compare=False)
+    #: When a whole read in one statement last came to nothing after a wait, by
+    #: :func:`_one_statement`, the oldest first. As the statements, gone with the service. Touched on the server's
+    #: loop alone, and never across a wait.
+    fell_back: dict[OneStatement, datetime] = field(
+        init=False, repr=False, compare=False, default_factory=dict
+    )
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "statements", Statements(self.compiler))
@@ -693,12 +712,22 @@ class Flows:
         """The figures, in one statement where the flow's engine is asked so.
 
         When that comes to nothing, whatever the reason, they are asked one after another
-        as everywhere else, once, and what those say is what is told.
+        as everywhere else, once, and what those say is what is told. Where that was waited
+        for (:meth:`_was_waited_for`) the one statement is then not tried again for a while
+        (``FALL_BACK_FOR``), which nobody is told; a failure that came at once is not
+        remembered, and the next read tries again.
         """
-        if ask.compiled.reads_whole:
+        asked = _one_statement(flow, by, database)
+        if ask.compiled.reads_whole and not self._fell_back_lately(asked):
+            since = self.clock()
             try:
-                return await _figures(flow, by, await ask.at_once(), least)
+                figures = await _figures(flow, by, await ask.at_once(), least)
+                self.fell_back.pop(asked, None)
+                return figures
             except Exception as error:
+                # One that came at once leaves what a read beside this one remembered meanwhile.
+                if self._was_waited_for(error, since):
+                    self._remember(asked)
                 # Its kind and no more: its words may hold SQL or a row's value.
                 logger.warning(
                     "Flow figures: %s did not give a whole read in one statement (%s), "
@@ -707,6 +736,22 @@ class Flows:
                     type(error).__name__,
                 )
         return await _figures(flow, by, ask, least)
+
+    def _was_waited_for(self, error: Exception, since: datetime) -> bool:
+        """Whether trying again would cost a wait: the patience ran out, however short it is,
+        or the failure took its time, as a server's own limit does."""
+        return isinstance(error, TimeoutError) or self.clock() - since >= FALL_BACK_WORTH
+
+    def _fell_back_lately(self, asked: OneStatement) -> bool:
+        since = self.fell_back.get(asked)
+        # Not when it is ahead: a clock that was set back would make the time longer.
+        return since is not None and timedelta(0) <= self.clock() - since < FALL_BACK_FOR
+
+    def _remember(self, asked: OneStatement) -> None:
+        self.fell_back.pop(asked, None)
+        while len(self.fell_back) >= FALL_BACKS_KEPT:
+            del self.fell_back[next(iter(self.fell_back))]
+        self.fell_back[asked] = self.clock()
 
     @asynccontextmanager
     async def _turn(self, places: asyncio.Semaphore) -> AsyncIterator[None]:
@@ -901,6 +946,12 @@ async def _figures(flow: Flow, by: View, ask: _Asking, least: int) -> FlowFigure
         late=late,
         goal=goal,
     )
+
+
+def _one_statement(flow: Flow, by: View, database: str) -> OneStatement:
+    """What a whole read asks of whom. A flow that says no place has one view, as its
+    statements have."""
+    return database, flow.definition, by if flow.says_places else "stage"
 
 
 def _together(parts: Iterable[Row | None], least: int) -> Given:

@@ -700,6 +700,19 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Flows: a source that was waited for and did not give a read in one statement is not asked
+  for it again for ten minutes.** On PostgreSQL a read asks for every figure at once, and for
+  one by one where that fails or runs out of time. The server did not remember it, so at a source that never
+  finishes the one statement every read took up to thirty seconds longer; now the first does,
+  and one after each ten minutes. What is remembered is a wait: the thirty seconds ran out, or
+  the statement failed after a second or longer, as where the server ends it by a limit of its
+  own. A failure that came sooner is not, and the next read tries again. It is remembered for
+  that database, that definition and that view alone, and until a setting changes or the server starts again. **No figure changes**,
+  nor the answer, its audit event or the line in the server's log. A source that is well again
+  is read a statement a figure until the ten minutes have passed. There is no setting for it
+  (`docs/plans/flows/evidence/fallback-memory-trial.txt`,
+  `docs/plans/flows/spike/fallback-kinds/THRESHOLDS.md`,
+  [docs/docs/flows.md](docs/docs/flows.md)).
 - **Flows: on PostgreSQL a read of the figures is one statement.** Each figure was asked
   for by itself, and each worked the entries out from the start. One statement now gives
   them all, its steps shared, and took about a fifth of the time on a made-up case of

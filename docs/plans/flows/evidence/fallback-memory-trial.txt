@@ -1,0 +1,48 @@
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/fallback-memory/trial.py
+# 2026-12-24, on d8d7043 (the package unchanged), PostgreSQL 16 on 127.0.0.1:5544, two cores, nothing else running; the first run and the only one
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+6000 records, PostgreSQL 16.16; patience 2.0 s, remembered 4.0 s
+
+a read of a source that is well
+   grown by stage:  0.23 s whole
+   grown by place:  0.18 s whole
+   other by stage:  0.25 s whole
+   grown by stage, the one statement never tried:  0.66 s apart,  0.74 s apart,  0.71 s apart,  0.98 s apart,  0.59 s apart
+   the median, 'plain': 0.71 s
+
+M1 three reads in a row, the one statement never done
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+   today:       2.86 s fell back,  3.05 s fell back,  2.72 s fell back
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+   remembered:  2.86 s fell back,  0.62 s apart,  0.56 s apart
+
+M2 the time passes
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+   still never done, after the time:  2.87 s fell back
+   the source is well, within the time:  0.66 s apart
+   and after it, two reads:  0.17 s whole,  0.16 s whole
+   remembered then: 0
+
+M3 one flow's one view never done, the others well
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+   grown by stage:  2.99 s fell back
+   grown by place:  0.41 s whole
+   other by stage:  0.65 s whole
+   grown by stage again:  0.66 s apart
+
+M4 a new service, the old one remembering
+Flow figures: grown did not give a whole read in one statement (TimeoutError), asked for each figure instead
+   the old one remembers 1; the new one's first read:  3.12 s fell back
+
+the figures
+   grown by stage: 21 reads (apart, fell back, whole), 1 answer(s)
+   grown by place: 4 reads (apart, whole), 1 answer(s)
+   other by stage: 4 reads (apart, whole), 1 answer(s)
+
+thresholds
+   M1: held (today 2.86, 3.05, 2.72 s; remembered 2.86, 0.62, 0.56 s; the slower of the last two is 0.87 times plain, at most 1.25)
+   M2: held (tried again 2.87 s; then  0.17 s whole,  0.16 s whole)
+   M3: held (the same figures: True; the others: whole, whole)
+   M4: held ( 3.12 s fell back)
