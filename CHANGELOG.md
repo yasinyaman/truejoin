@@ -655,6 +655,21 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
     mask refuses.
   - Code: `domain/olap/pilot.py`, `application/olap/pilot.py`.
 
+- **Flows: what stood in a flow at each of the last weeks**
+  (`GET {api_prefix}/flows/{name}/history?to=&every=&count=&by=stage|place`). For up to 53
+  moments, 1 to 92 days apart (eight weeks up to now when nothing is said): how many
+  objects counted and stood in each stage, or place, and how many entered each since the
+  moment before. Each is the figure `/metrics` gives of that window, in the same shape,
+  and small groups are held back at each moment by itself. It is read in one statement on
+  every engine, with no other way to fall back to; only PostgreSQL was timed, with eight
+  weeks on a made-up case: some two seconds at 50,000 records
+  and eight to nine at 200,000 (`docs/plans/flows/evidence/history-build.txt`).
+  Who may read, the fingerprint, the two reads at once and the audit event are a read's.
+  Amounts, lateness, leavings and moves have no history, nor has a flow of today's states
+  (409). A flow over a table called `tj_moments`, the name of the one step this adds, is
+  now refused as one over the other steps' names is. No figure, statement or digest of
+  before changes ([docs/docs/flows.md](docs/docs/flows.md)).
+
 ### Changed
 
 - **Flows: on PostgreSQL a read of the figures is one statement.** Each figure was asked

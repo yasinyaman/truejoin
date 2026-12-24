@@ -52,7 +52,7 @@ measures:
 
 A `table`, wherever a definition names one, may not have the name of a step in the
 statements Truejoin writes. Those names are Truejoin's own and all begin with `tj_`:
-`tj_visits`, `tj_entries`, `tj_documents` and some others, each also with a number after
+`tj_visits`, `tj_entries`, `tj_documents`, `tj_moments` and some others, each also with a number after
 it (`tj_documents_2`, a second measure's). The step would be read in
 the table's place, so the flow is refused, and the refusal names the table. How the
 name is capitalised is no matter. The data has to be in a **table** of another name: a
@@ -515,6 +515,7 @@ Oracle.
 GET {api_prefix}/flows                          the certified flows that fit the database
 GET {api_prefix}/flows/{name}                   the definition, its evidence, its places, its rules and their sources
 GET {api_prefix}/flows/{name}/metrics?from=&to= the figures of one window; with &by=place, by place
+GET {api_prefix}/flows/{name}/history?to=&every=&count=&by=place what stood at several moments
 ```
 
 `?database=` names the database; with exactly one configured it may be left
@@ -548,6 +549,52 @@ answer is given up and answers 502 with the kind of the error: thirty seconds
 each for connecting, for its catalog, for one statement of figures and for letting go.
 What a question that was given up goes on costing the database has not been measured.
 
+### What stood before
+
+```text
+GET {api_prefix}/flows/{name}/history?to=2026-07-01T00:00:00&every=7&count=8&by=stage
+```
+
+How many counted, and stood in each stage, at the end of each of the last eight weeks,
+and how many entered each stage in each of those weeks.
+
+| Parameter | Is | Left out |
+|---|---|---|
+| `to` | the last moment, on the database's own clock and without an offset | now, **by the server's clock**: say it where the database keeps another |
+| `every` | the whole days between two moments, 1 to 92 | 7 |
+| `count` | how many moments, 1 to 53 | 8 |
+| `by` | `stage`, or `place` | `stage` |
+
+Anything else answers 422.
+
+```json
+{
+  "database": "erp", "name": "orders", "digest": "3f9a…", "by": "stage", "every": 7, "least": 5,
+  "moments": [
+    {
+      "from": "2026-05-06T00:00:00", "to": "2026-05-13T00:00:00",
+      "counted": {"value": 164},
+      "stock": {"placed": {"value": 28}, "shipped": {"value": null, "below": 5}},
+      "inflow": {"placed": {"value": 12}, "shipped": {"value": 9}}
+    },
+    "... seven more, the last up to 1 July"
+  ]
+}
+```
+
+`moments` has the oldest first. Each is what `/metrics` gives of the window from its `from`
+to its `to`, in the same shapes: `counted` and `stock` at `to`, `inflow` in the window. The
+stages (or places) are in the definition's order, and a figure about too few is held back
+at each moment by itself.
+
+**What has no history:** what left a stage, the moves between stages and their days, the
+amounts, and what was late. Ask `/metrics` for the window meant. A flow that keeps only
+today's state has none at all, and answers 409 with the reason.
+
+A history is worked out from the dates and logs as they are now. It is not what
+`/metrics` answered at the time: a record corrected or cancelled since is read as it is
+today.
+
 ### How the database is asked
 
 | The database | A read is |
@@ -566,6 +613,12 @@ longer, by as much as the one statement was waited for. The server's log says th
 happened, with the database's name and the kind of the error, and holds no SQL and no value.
 The answer and the audit event say nothing of the way a read went, and it is one read of
 the two that may run at once.
+
+A **history** is one statement on every engine, whatever the number of moments. There is
+no other way to ask for it, so one that fails or is not done in thirty seconds answers
+502. It takes one of the same two places. Only PostgreSQL was timed, on a made-up case and
+for eight weeks: some two seconds at 50,000 records and eight to nine at 200,000. On MySQL, SQL Server and Oracle, and for more moments,
+what it takes has not been measured.
 
 ### Who may read
 
@@ -599,7 +652,7 @@ only, and what is masked for a caller with no role is masked for everybody. A fl
 (`settings.excluded_tables`, `included_tables`) is not certified and not
 served. `flows` is a reserved database name.
 
-Each list, look and read leaves one audit event: who, which flow, which
+Each list, look, read and history leaves one audit event: who, which flow, which
 tables and how many figures; never the SQL, a figure or a value. A read refused
 because of the caller's row rules or masks leaves one too, with status
 403 and the flow and the database asked for, and no column.

@@ -1,0 +1,55 @@
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/history/measure_build.py
+# 2026-12-24, on dd6f254, PostgreSQL 16 on 127.0.0.1:5544, two cores shared with it, nothing else of ours running
+# Three runs, one after another. One before them, on the same code not yet committed, gave 2.35 s (1.97, 2.35, 2.83)
+# and 8.20 s (9.00, 8.20, 7.89), with the same figures.
+
+run 1
+50000 records, 150000 log rows, PostgreSQL 16.16
+  eight weeks, Flows.history          1.80 s   (1.81, 1.78, 1.80)
+  the same weeks, Flows.read x 8      9.15 s   (one round)
+  the same figures: True (104 compared, 104 in the history)
+  the last moment counts 50000, stock [0, 1943, 831, 11667, 23613, 11946]
+  warnings: none
+200000 records, 600000 log rows, PostgreSQL 16.16
+  eight weeks, Flows.history          8.71 s   (9.13, 7.85, 8.71)
+  the same weeks, Flows.read x 8     37.48 s   (one round)
+  the same figures: True (104 compared, 104 in the history)
+  the last moment counts 200000, stock [0, 7777, 3333, 46667, 94445, 47778]
+  warnings: none
+threshold H2, eight weeks through the service:
+  50000 records within 3 s: held (1.80 s)
+  200000 records within 10 s: held (8.71 s)
+
+run 2
+50000 records, 150000 log rows, PostgreSQL 16.16
+  eight weeks, Flows.history          1.79 s   (1.67, 1.79, 2.27)
+  the same weeks, Flows.read x 8      8.74 s   (one round)
+  the same figures: True (104 compared, 104 in the history)
+  the last moment counts 50000, stock [0, 1943, 831, 11667, 23613, 11946]
+  warnings: none
+200000 records, 600000 log rows, PostgreSQL 16.16
+  eight weeks, Flows.history          8.24 s   (8.24, 8.26, 8.05)
+  the same weeks, Flows.read x 8     37.43 s   (one round)
+  the same figures: True (104 compared, 104 in the history)
+  the last moment counts 200000, stock [0, 7777, 3333, 46667, 94445, 47778]
+  warnings: none
+threshold H2, eight weeks through the service:
+  50000 records within 3 s: held (1.79 s)
+  200000 records within 10 s: held (8.24 s)
+
+run 3
+50000 records, 150000 log rows, PostgreSQL 16.16
+  eight weeks, Flows.history          2.03 s   (1.79, 2.03, 2.50)
+  the same weeks, Flows.read x 8     10.77 s   (one round)
+  the same figures: True (104 compared, 104 in the history)
+  the last moment counts 50000, stock [0, 1943, 831, 11667, 23613, 11946]
+  warnings: none
+200000 records, 600000 log rows, PostgreSQL 16.16
+  eight weeks, Flows.history          8.57 s   (9.09, 8.57, 7.95)
+  the same weeks, Flows.read x 8     36.14 s   (one round)
+  the same figures: True (104 compared, 104 in the history)
+  the last moment counts 200000, stock [0, 7777, 3333, 46667, 94445, 47778]
+  warnings: none
+threshold H2, eight weeks through the service:
+  50000 records within 3 s: held (2.03 s)
+  200000 records within 10 s: held (8.57 s)
