@@ -261,8 +261,9 @@ A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 - `docs/docs/flows.md`, README yetenek satırı ("deneysel"), iki `llms.txt`, CHANGELOG. `mkdocs build --strict`. Kılavuz bölümü ekranı değiştiren her PR'da güncellenir (A2.2–A2.4).
 - **Sonuç (2026-12-24, `docs/a2.5-flows`):** `docs/docs/flows.md` baştan sona koda karşı okundu; eskiyen cümleler düzeltildi (ekranın yazdığı tek şey, hangi motorda neyin sınandığı, yer görünümünün adım adları, çizgisi olmayan kutular). README'de akışlar yetenek satırı ve konsol satırı "deneysel", Türkçe özet beş ekranı söylüyor; iki `llms.txt`'e akışlar eklendi; CHANGELOG ve `CLAUDE.md`'de eskiyen yerler düzeltildi. Konsol kılavuzunun akış bölümü koda uyuyordu, değişmedi. SQL Server'da akışları soran bir test yok; Oracle'da yalnız küçük örnekler var.
 
-### [ ] A2.6 Duman testi (O)
+### [x] A2.6 Duman testi (O)
 - `spike/run.py` düzeniyle: konsol gerçek CSP'siyle açılır, akış çizilir, ihlal sayısı ve kare süresi okunur. `-m integration` altında; CI'da tarayıcı yoksa atlanır.
+- **Yapıldı (2026-12-24, `feat/a2.6-screen-smoke`, PR açık):** `tests/flows/integration/test_screen_smoke.py`. Tarayıcıyı Node ve Playwright yerine Python sürer: kilit dosyasındaki `websockets` ile Chrome'un kendi protokolü; yeni paket yok. Önce denendi (`spike/smoke/THRESHOLDS.md`, `evidence/smoke-trial.txt`): sekiz eşik tuttu, biri ilk koşudan sonra eklendi (Chrome kendi güncelleme sunucusunu aradı; artık 127.0.0.1 dışına çıkamıyor). Test ürünü olduğu gibi koşturur (`truejoin serve`, kimlik doğrulama açık, gerçek PostgreSQL), akışı açar ve şunları tutar: kutu sayısı ve ilk sayı rotanınkiyle aynı, CSP ihlali 0, betik hatası 0, sunucu dışına istek 0, iki saniyede en az 30 kare. Kare süresi yazılır, eşik olarak tutulmaz (eşik sahibin makinesi ve 1.000 nokta için). Tarayıcı yoksa atlanır; `TRUEJOIN_REQUIRE_BROWSER=1` atlamayı başarısızlık yapar. CI koşucusunda Chrome'un bulunup bulunmadığı **denenmedi**; PR'ın koşusu gösterir.
 
 **🛑 Kontrol noktası 2, ilk gösterilebilir sürüm.** Sahibi ekranı iki dünyada görür; A2.0 eşikleri raporlanır.
 
