@@ -1,0 +1,61 @@
+# node docs/plans/flows/spike/screen/time.mjs http://127.0.0.1:8851 http://127.0.0.1:8852, on 9ca1f3e, 2026-12-24 (servers: serve.py --port 8851; serve.py --port 8852 --least 3; PostgreSQL 16)
+# By the one who built it. Quiet: nothing ran but the servers, PostgreSQL and the script's own Chrome (ps before the first: the servers, started a minute earlier, at under 7% each; load 0.94).
+Chrome 159.0.8154.112, headless, 1336 x 960, no GPU; 2 cores (Intel(R) Xeon(R) Processor @ 2.30GHz); not the owner's machine
+held     figures_differing_after_a_change: 0 (at most 0) of 6516 in 90 states: days, months and weeks, each whole and with a bucket picked, for 2026-11-25 to 2026-12-24, 2026-10-01 to 2026-10-31, 2026-10-14 to 2026-10-30
+held     controls_not_worked_by_keyboard: 0 (at most 0) the two dates typed, the three units by the arrow keys, the focus kept
+ok       so is the way back, which goes and leaves the focus on the first date
+held     change_seconds: 0.93 (at most 2) the slowest of 6: days 0.27, months 0.23, a window by months 0.93, a window by days 0.92, a window by weeks 0.91, a window by months 0.90; a window's has the 0.4 s a typed date is waited for
+held     addresses_asked_again: 0 (at most 0) of 28 asked, by places and by stages: weeks, days, months, weeks; another window, the same there; the last 30 days, the same; that window again
+ok       a first day after the last, none at all, or a last day after today is not asked for
+ok       and once the dates are left they say what is shown
+ok       the picked bucket is kept by the other view
+ok       the window and the unit stay when another flow is opened
+ok       a flow of today's states has no dates, no units and no buckets: This flow has no past to show: the flow is read from snapshots, which keep only today's state: how many objects count and stand in each stage now, and no moment one entered or left a stage
+ok       three changes and a bucket before any answer: the last unit in the last view
+ok       a date that is being typed is not written over by an answer: Oct 14 – Dec 24, 2026
+ok       playing goes through the buckets and another unit ends it
+ok       a window that cannot be read is said, and the dates go back
+ok       buckets that cannot be read say so in their place, and can be asked again
+ok       while arranging the dates and the units are out of reach, and after it they are not
+ok       in Turkish: Günler,Haftalar,Aylar; Her ayın sonunda bekleyen; Ayları oynat; Son 30 gün
+ok       no error on any page, and no content policy violation
+
+# node docs/plans/flows/spike/screen/measure.mjs http://127.0.0.1:8851 http://127.0.0.1:8852, on 9ca1f3e, 2026-12-24, after it, as quiet
+Chrome 159.0.8154.112, headless, 1336 x 960, no GPU; 2 cores (Intel(R) Xeon(R) Processor @ 2.30GHz); not the owner's machine
+held     csp_violations: 0 (at most 0) flow opened and picked, a place, a week, the weeks played (seen:  0 1 2 3 4 5 6 7), the view switched; page errors: 0
+held     first_figures_seconds: 1.32 (at most 2) the slowest of 7: 1.29 1.32 1.32 1.25 1.31 1.12 1.26
+held     frame_ms_p95: 16.8 (at most 33) 599 frames in 10 s, median 16.7, longest 33.3; 1000 dots drawn, 1000 of them moved
+held     moving_with_reduced_motion: 0 (at most 0) of 4144 elements on three flows
+held     stages_not_reached_by_keyboard: 0 (at most 0) of 67 boxes on four drawings (Enter and Space by turns)
+figures, supply-chain by place: 191 compared, 0 differ
+figures, supply-chain by stage: 236 compared, 0 differ
+figures, lead-to-payment by place: 197 compared, 0 differ
+figures, supply-chain by place, least group 3: 191 compared, 0 differ
+
+# node docs/plans/flows/spike/screen/arrange.mjs http://127.0.0.1:8851, on 9ca1f3e, 2026-12-24, after that, as quiet
+Chrome 159.0.8154.112, headless, 1336 x 960, no GPU; 2 cores (Intel(R) Xeon(R) Processor @ 2.30GHz); not the owner's machine
+held     boxes_not_moved_by_keyboard: 0 (at most 0) of 67 boxes on four drawings, each saved and looked for on a page opened anew
+held     controls_shown_to_a_reader: 0 (at most 0) two views in two languages
+ok       nothing a reader does moves a box or is sent
+ok       the same search finds the control an administrator has: Arrange
+held     boxes_left_over_another: 0 (at most 0) fifty moves on each of four drawings: {"keys":98,"pointer":102,"moved":92,"refused":108,"saved":20}
+held     save_seconds: 0.29 (at most 1) the slowest of 9: 0.20 0.22 0.24 0.24 0.23 0.24 0.21 0.29 0.27
+ok       the move is told: the box and its cell: warehouse: column 2, row 2
+ok       the list, the dates and the weeks are out of reach, and the views are not there: flows-nav,flow-window,flow-weeks
+ok       the dots stand still
+ok       Cancel puts every box back and sends nothing
+ok       and the dots move again
+ok       a save that ends in 422 is said, and nothing is lost: made up: over another
+ok       a save that ends in 403 is said, and nothing is lost: made up: not yours
+ok       a save that ends in 409 is said, and nothing is lost: made up: certified anew
+ok       a save that ends in 429 is said, and nothing is lost: made up: busy
+ok       a save that ends in no answer is said, and nothing is lost: Failed to fetch
+ok       somebody else's box is there by now: the server's sentence: 'warehouse' would lie over 'vendor': a place takes a cell 240 wide and 120 high
+ok       another address or screen in between loses nothing
+ok       As certified asks, and Cancel there leaves the mode as it was
+ok       then draws it as it was certified: DELETE
+ok       a press picks the box, a drag only moves it
+ok       closing the page with something moved is asked about
+ok       a finger drags a box: vendor: column 1, row 2
+ok       and beside the boxes it moves the drawing: 0 to 279
+ok       no error on any page, and no content policy violation

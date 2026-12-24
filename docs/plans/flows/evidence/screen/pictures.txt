@@ -1,7 +1,10 @@
-# node docs/plans/flows/spike/screen/shots.mjs, 2026-12-24, with the flows' goals (the console and the servers as committed at 51745ae)
-# All were taken again; the four none-certified ones came out the same to the byte.
-# Servers: serve.py --port 8811; serve.py --port 8812 --least 3; serve.py --port 8813 --none. Headless Chrome 159,
+# node docs/plans/flows/spike/screen/shots.mjs docs/plans/flows/evidence/screen http://127.0.0.1:8851 http://127.0.0.1:8852 http://127.0.0.1:8853, 2026-12-24, on 9ca1f3e
+# All were taken again, with the window's dates and the units; the four none-certified ones came out the same to the byte.
+# Servers: serve.py --port 8851; serve.py --port 8852 --least 3; serve.py --port 8853 --none. Headless Chrome 159,
 # which asks for less motion, so the dots stand still. Each name: what, width, theme.
+# by-days, by-months: that unit chosen. own-window: 1 to 14 December, and the seventh of its eight weeks picked.
+# arranging: the administrator's sample key, Arrange pressed, `order` moved a row down with one key, not saved.
+# docs/docs/assets/flow-screen.png is supply-places-1336-light.png.
 supply-places-1336-light.png
 supply-places-1336-dark.png
 supply-places-412-light.png
@@ -14,6 +17,18 @@ supply-week-1336-light.png
 supply-week-1336-dark.png
 supply-week-412-light.png
 supply-week-412-dark.png
+by-months-1336-light.png
+by-months-1336-dark.png
+by-months-412-light.png
+by-months-412-dark.png
+by-days-1336-light.png
+by-days-1336-dark.png
+by-days-412-light.png
+by-days-412-dark.png
+own-window-1336-light.png
+own-window-1336-dark.png
+own-window-412-light.png
+own-window-412-dark.png
 customer-places-1336-light.png
 customer-places-1336-dark.png
 customer-places-412-light.png
@@ -26,10 +41,6 @@ none-certified-1336-light.png
 none-certified-1336-dark.png
 none-certified-412-light.png
 none-certified-412-dark.png
-
-# ONLY=arranging node docs/plans/flows/spike/screen/shots.mjs, 2026-12-24, on fa36c9c (serve.py --port 8841, the administrator's
-# sample key): Arrange pressed, `order` moved a row down with one key, not saved. The supply-places ones above, a reader's, were
-# taken again on the way to it and came out the same to the byte; the others were not taken again.
 arranging-1336-light.png
 arranging-1336-dark.png
 arranging-412-light.png
