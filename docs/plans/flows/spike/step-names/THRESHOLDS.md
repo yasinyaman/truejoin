@@ -24,3 +24,21 @@ Denemede paketin kodu değişmez: derleyicinin yazdığı ifadelerde adım adlar
 ## Denenmeyecek
 
 Gerçek MySQL, SQL Server, Oracle (yapımda CI'ın entegrasyon testleri PostgreSQL, MySQL ve Oracle'ı koşar); süre (yalnız adlar değişiyor).
+
+## Sonuç (2026-12-24; `evidence/step-names-trial.txt`)
+
+| | Sonuç |
+|---|---|
+| A1 | **tuttu**: 288 ifade (üç akış, aşama ve yer görünümü, sayılar ve denetimler, dört lehçe), satırlar bugünkülerle aynı |
+| A2 | **tuttu**: DuckDB'de 96'nın 96'sı (24 ad, dört lehçe), gerçek PostgreSQL 16'da 24'ün 24'ü doğru. Bugünkü adlarla aynı 24 tablonun 8'i PostgreSQL'de yanlış ya da veritabanınca reddediliyor |
+| A3 | **tuttu**: yazılan 1.936 adımın hepsi `tj_` ile başlıyor |
+| A4 | **tuttu**: 24 ad, en uzunu `tj_stage_entries` (16 karakter) |
+
+İlk koşunun kusuru: iki denetim (`small_groups`, `clock_shift`) sayı da alır; deneme vermediği için karşılaştırılmamıştı (268 ifade). Sayı verilince 288.
+
+## Yapım için
+
+- Adlar adımın yazıldığı yerde değişir; ret kuralı (`STEPS`, `_refuse_steps`, `_query`'deki denetim) yeni adlarla kalır.
+- Bayt bayt tutan testlerin özetleri (`before_places.json` ve benzerleri) yeni metinle yeniden alınır; eski metinle fark yalnız adlar olmalı (test bunu söylemeli).
+- `CHANGELOG`: #45'in reddettiği tablolar artık okunur; yeni reddedilenler `tj_…`. Kılavuzdaki paragraf buna göre.
+- Tanımların özeti değişmemeli (test).

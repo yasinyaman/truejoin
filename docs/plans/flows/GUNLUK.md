@@ -34,6 +34,12 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-24 — A2.0b: adımların adları; tek ifadenin onayı
+
+**Sahibinin kararı:** iki öneri de onaylandı: adımlara hiçbir tablonun taşımayacağı adlar; bir okumaya bir ifade. PR #42, #43, #44, #45 `main`'de.
+
+**Adımların adları, deneme** (`spike/step-names/`, eşikler `2f05e1b`, ölçümden önce): adımlar `tj_` ile başlayınca üç akışın 288 ifadesinin (aşama ve yer görünümü, sayılar ve denetimler, dört lehçe) satırları bugünkülerle aynı; adı eski bir adım adı olan 24 tablo dört lehçede ve gerçek PostgreSQL'de doğru okunuyor (bugünkü adlarla 8'i yanlış ya da hatalı). Dört eşik tuttu. Denenmedi: gerçek MySQL, SQL Server, Oracle.
+
 ## 2026-12-23 — A2.0: ekranın çizimi (`design/a2.0-flow-screen`)
 
 Düğüm, kenar, kart ve lejant, iki örnek dünyada rotaların verdiği gerçek sayılarla çizildi (ANALIZ §5.6, `spike/design/`, `evidence/design/`): tedarik akışı açık ve koyu temada, müşteri akışı yan şeridi ve geri dönüşüyle, bir de varsayılan en küçük grupla (her sayı eşiğin altında). Ekran kodu yazılmadı; onay bekliyor.
