@@ -1,0 +1,2 @@
+# routes.py > flows.json; node routes.mjs flows.json, 2026-12-24, on 47f5c49: the console's flowmap.js on 200 random flows laid out by the server's laid_out and placed
+{"flows":200,"moves":1375,"boxesOverBoxes":0,"ribbonsThroughBoxes":0,"wordsOverBoxes":0,"wordsOverWords":0}
