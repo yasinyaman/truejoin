@@ -1,13 +1,16 @@
 """A source that did not give a whole read in one statement is not asked for it again at once.
 
 What is remembered is of one database, one definition and one view of it, for ten minutes by
-the service's clock. Nothing but the way a read goes, and so how long it takes, depends on it.
+the service's clock, and only where it was waited for: the patience ran out, or the failure
+came after a second or longer. One that comes at once costs the next read nothing to try again.
+Nothing but the way a read goes, and so how long it takes, depends on it.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -24,6 +27,7 @@ from tests.flows.test_read_at_once import (
     broken,
     figures_asked,
     is_whole,
+    silent,
 )
 from tests.flows.test_routes import JUNE, Site
 from truejoin.application.flows import service
@@ -33,6 +37,8 @@ PLACED = gathered(SUPPLY, PLACES["tedarik"])
 WORK = load_world("tedarik").flows["work-orders"]
 WINDOW = moments_of(JUNE)
 MINUTES = 10
+#: From how many seconds a failure was waited for.
+WORTH = 1
 
 
 class Clock:
@@ -44,6 +50,16 @@ class Clock:
 
     def pass_(self, **time: float) -> None:
         self.now += timedelta(**time)
+
+    def fails_after(self, **time: float) -> Callable[[str], Awaitable[None]]:
+        """A source that fails the one statement when so much has passed by this clock."""
+
+        async def fails(statement: str) -> None:
+            if is_whole(statement):
+                self.pass_(**time)
+            await broken(statement)
+
+        return fails
 
 
 class Remembering:
@@ -58,8 +74,10 @@ class Remembering:
             await self.served.flows.certify(flow, "tedarik", by="ayse")
         return self
 
-    def fails(self, fails: bool = True) -> None:
-        self.served.factory.before = broken if fails else None
+    def fails(self, fails: bool = True, **after: float) -> None:
+        """Whether the one statement fails, and after how long: a wait that is remembered."""
+        waited = self.clock.fails_after(**(after or {"seconds": WORTH}))
+        self.served.factory.before = waited if fails else None
 
     async def tried(self, flow: Flow = PLACED, by="stage", database: str = "tedarik") -> bool:
         """Read once: whether the one statement was asked."""
@@ -95,6 +113,96 @@ async def test_the_next_read_after_a_fall_back_does_not_try(here: Remembering) -
     assert [await here.tried() for _ in range(3)] == [True, False, False]
 
 
+# -- which are remembered --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("after", [0, 0.3, 0.999])
+async def test_a_failure_that_came_at_once_is_not_remembered(here: Remembering, after) -> None:
+    await here.certified(PLACED)
+    here.fails(seconds=after)
+    assert [await here.tried() for _ in range(3)] == [True] * 3
+    assert not here.served.flows.fell_back
+    # The source is well again: the next read is one statement.
+    here.fails(False)
+    asked = len(here.served.database.asked)
+    assert await here.tried()
+    assert figures_asked(here.served, asked) == [True]
+
+
+@pytest.mark.parametrize("after", [1, 1.2, 40])
+async def test_a_failure_that_was_waited_for_is_remembered_whatever_it_was(
+    here: Remembering, after
+) -> None:
+    # As of a server that ends the statement by a limit of its own.
+    await here.certified(PLACED)
+    here.fails(seconds=after)
+    assert [await here.tried() for _ in range(3)] == [True, False, False]
+
+
+async def test_a_patience_that_ran_out_is_remembered_however_short(here: Remembering) -> None:
+    await here.certified(PLACED)
+    object.__setattr__(here.served.flows, "query_seconds", 2)
+
+    async def shortly(statement: str) -> None:
+        if is_whole(statement):
+            here.clock.pass_(seconds=0.5)  # by the service's clock, which is what is judged
+        await silent(statement)
+
+    here.served.factory.before = shortly
+    assert [await here.tried(), await here.tried()] == [True, False]
+
+
+async def test_a_clock_set_back_meanwhile_is_no_wait(here: Remembering) -> None:
+    await here.certified(PLACED)
+    here.fails(hours=-1)
+    assert [await here.tried(), await here.tried()] == [True, True]
+
+
+async def test_a_failure_at_once_takes_nothing_from_what_is_remembered(here: Remembering) -> None:
+    # Two reads try at the same time: the one waits, the other fails at once and after it.
+    await here.certified(PLACED)
+    both, first_done, waiting = asyncio.Event(), asyncio.Event(), []
+
+    async def two(statement: str) -> None:
+        if not is_whole(statement):
+            return
+        waiting.append(statement)
+        if len(waiting) == 1:
+            await both.wait()
+            here.clock.pass_(seconds=WORTH)
+        else:
+            both.set()
+            await first_done.wait()
+        await broken(statement)
+
+    async def read() -> None:
+        await here.served.flows.read(PLACED.name, "tedarik", WINDOW["from"], WINDOW["to"])
+
+    here.served.factory.before = two
+    first = asyncio.create_task(read())
+    while not waiting:
+        await asyncio.sleep(0)
+    second = asyncio.create_task(read())
+    await first
+    here.clock.pass_(minutes=-1)  # so that the second did not wait by the clock
+    first_done.set()
+    await second
+    here.clock.pass_(minutes=1)
+    assert len(waiting) == 2 and not await here.tried()
+
+
+async def test_one_that_is_over_is_not_begun_again_by_a_failure_at_once(here: Remembering) -> None:
+    await here.certified(PLACED)
+    here.fails()
+    assert [await here.tried(), await here.tried()] == [True, False]
+    here.clock.pass_(minutes=MINUTES)
+    here.fails(seconds=0)
+    assert [await here.tried(), await here.tried()] == [True, True]
+
+
+# -- for how long, and of what ---------------------------------------------------------
+
+
 async def test_it_is_tried_again_when_the_time_has_passed(here: Remembering) -> None:
     await here.certified(PLACED)
     here.fails()
@@ -122,13 +230,7 @@ async def test_a_read_that_is_given_whole_forgets(here: Remembering) -> None:
 
 async def test_the_time_is_from_when_it_failed(here: Remembering) -> None:
     await here.certified(PLACED)
-
-    async def slowly(statement: str) -> None:
-        if is_whole(statement):
-            here.clock.pass_(minutes=2)
-        await broken(statement)
-
-    here.served.factory.before = slowly
+    here.fails(minutes=2)
     assert await here.tried()
     here.clock.pass_(minutes=MINUTES, seconds=-1)
     assert not await here.tried()
@@ -232,10 +334,10 @@ async def test_a_failure_seen_before_the_caller_went_away_is_remembered(
 ) -> None:
     # It was the source's, whoever still waits for the figures that are asked after it.
     await here.certified(PLACED)
-    reached = asyncio.Event()
+    reached, waited = asyncio.Event(), here.clock.fails_after(seconds=WORTH)
 
     async def then_held(statement: str) -> None:
-        await broken(statement)
+        await waited(statement)
         if "tj_" in statement:
             reached.set()
             await asyncio.Event().wait()
@@ -252,8 +354,10 @@ async def test_a_failure_seen_before_the_caller_went_away_is_remembered(
 
 def test_the_answer_the_event_and_the_log(tmp_path: Path, caplog) -> None:
     site = Site(tmp_path, least=3)
+    clock = Clock()
+    object.__setattr__(site.served.flows, "clock", clock)
     whole = site.get(METRICS)
-    site.served.factory.before = broken
+    site.served.factory.before = clock.fails_after(seconds=WORTH)
     asked = len(site.served.database.asked)
     with caplog.at_level(logging.DEBUG, logger="truejoin"):
         fell = site.get(METRICS)
