@@ -673,6 +673,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-it-is-drawn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where it is drawn
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Where it is drawn">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pictograms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pictograms
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-figures" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1546,6 +1574,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-it-is-drawn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where it is drawn
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Where it is drawn">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pictograms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pictograms
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-figures" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1740,8 +1796,8 @@ here, so the rules printed are the ones certified.</p>
 certified until it is fixed or accepted by name; a check the database did not
 answer cannot be accepted and has to be asked again. The certified flow is
 kept in <code>settings.flows.storage_path</code> (<code>./data/flows</code> by default; back it up
-with the rest of <code>/app/data</code>), with a place for every stage and a fingerprint
-of the tables it reads. The file you gave is only read.</p>
+with the rest of <code>/app/data</code>), with <a href="#where-it-is-drawn">where every stage and place is drawn</a>
+and a fingerprint of the tables it reads. The file you gave is only read.</p>
 <p>What the certification passed by is kept beside the flow (<code>passed_by</code> in the kept
 file: the preset's name, the rules that are not the default and the two shares),
 outside the definition and its digest, and <code>flow show</code> prints it with the checks
@@ -2165,6 +2221,51 @@ flow may have.</p>
 <p>The figures by place were held to a case worked out by hand and to both worlds, whose
 stages they have to add up from, on PostgreSQL. The same tests are written for MySQL and
 Oracle.</p>
+<h2 id="where-it-is-drawn">Where it is drawn<a class="headerlink" href="#where-it-is-drawn" title="Permanent link">&para;</a></h2>
+<p>A definition may say where its stages and places are drawn, under <code>layout</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">layout</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">positions</span><span class="p">:</span><span class="w">                            </span><span class="c1"># of stages</span>
+<span class="w">    </span><span class="nt">requested</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">approved</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">240</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">place_positions</span><span class="p">:</span><span class="w">                      </span><span class="c1"># of places</span>
+<span class="w">    </span><span class="nt">vendor</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">warehouse</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">240</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">icons</span><span class="p">:</span><span class="w">                                </span><span class="c1"># of stages and places, one list for both</span>
+<span class="w">    </span><span class="nt">vendor</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delivery-truck</span>
+<span class="w">    </span><span class="nt">warehouse</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inventory-management</span>
+<span class="w">    </span><span class="nt">approved</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">checkmark--outline</span>
+</code></pre></div>
+<p>None of it has to be written. Certifying works out a position for every stage, from the
+definition's order and the moves the data has made, and in the same way for every place,
+from the moves between places (going between the stages of one is none). A flow that says
+no place has none for places. A position is the corner of a cell 240 wide and 120 high,
+and each is a finite number (<code>.nan</code> and <code>.inf</code> are refused).</p>
+<p><strong>What has a position is not moved.</strong> The one the file brings stands; where it brings
+none, the one the certified flow of the same name had; and only what has neither is
+given a free one among the others. A position of a stage or a place the flow does not
+have is left out of what is kept.</p>
+<p>This is <strong>display and not the definition</strong>, the <a href="#pictograms">pictograms</a> too: it is in no digest and changes no figure, and
+a flow whose layout changed stays certified.</p>
+<p><code>GET {api_prefix}/flows/{name}</code> gives <code>positions</code>, and <code>place_positions</code> for a flow that
+says places, and <code>icons</code> for one that gives any; <code>flow show</code> prints them in the file, under <code>layout</code>. For a flow certified
+before places had positions they are worked out from the order of the places alone, until
+it is certified again.</p>
+<h3 id="pictograms">Pictograms<a class="headerlink" href="#pictograms" title="Permanent link">&para;</a></h3>
+<p><code>icons</code> gives a stage, by its id, or a place, by its name, a pictogram. Nothing is
+guessed: what is given none has none. These are the names there are, of icons of
+<a href="https://carbondesignsystem.com/elements/icons/library/">Carbon</a>'s:</p>
+<p><code>anchor</code>, <code>box</code>, <code>building</code>, <code>calendar</code>,
+<code>chart--line</code>, <code>checkmark--outline</code>, <code>close--outline</code>, <code>customer</code>,
+<code>delivery-truck</code>, <code>document</code>, <code>email</code>, <code>enterprise</code>,
+<code>group</code>, <code>headset</code>, <code>industry</code>, <code>inventory-management</code>,
+<code>location</code>, <code>money</code>, <code>package</code>, <code>phone</code>,
+<code>plane</code>, <code>receipt</code>, <code>return</code>, <code>shopping--cart</code>,
+<code>store</code>, <code>task</code>, <code>time</code>, <code>tools</code>,
+<code>user</code>, <code>van</code>, <code>wallet</code>, <code>warning--alt</code>.</p>
+<p>A name that is not among them is refused when the definition is read, and so is a
+pictogram for what is neither a stage nor a place of the flow. As with a position, one
+the file leaves out is taken from the certified flow of the same name when that has it:
+to change it, write another; leaving it out does not take it off. No screen draws them yet.</p>
 <h2 id="read-the-figures">Read the figures<a class="headerlink" href="#read-the-figures" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>GET {api_prefix}/flows                          the certified flows that fit the database
 GET {api_prefix}/flows/{name}                   the definition, its evidence, its places, its rules and their sources
