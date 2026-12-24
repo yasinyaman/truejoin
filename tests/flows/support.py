@@ -37,7 +37,7 @@ from truejoin.bootstrap import build_container
 from truejoin.domain.flows.checks import CheckReport, Outcome
 from truejoin.domain.flows.figures import FlowFigures, LateGiven
 from truejoin.domain.flows.flow import Flow
-from truejoin.ports.flow_sql import FlowQuery
+from truejoin.ports.flow_sql import CompiledFlow, FlowQuery, WholeRead
 
 FIXTURES = Path(__file__).parent / "fixtures"
 WORLDS = ("tedarik", "musteri")
@@ -257,6 +257,79 @@ async def check_flow(world: FlowWorld, flow: Flow, database: Any) -> list[str]:
             assert got == _several(query.columns, row), f"{late.stage}.{name}: the reference query"
             held.append(f"late.{late.stage}.{name}")
     return held
+
+
+# -- a whole read in one statement -----------------------------------------------------
+
+
+def in_lower_case(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A source's rows. Oracle and others hand column names back in their own case."""
+    return [{str(name).lower(): value for name, value in row.items()} for row in rows]
+
+
+async def whole_as_apart(database: Any, compiled: CompiledFlow, **moments: str) -> int:
+    """Hold the one statement's rows to those of the statements apart.
+
+    Each value is compared as the driver hands it over, nothing rounded. Returns how many
+    rows there were.
+    """
+
+    def in_order(rows: Any) -> list[dict[str, Any]]:
+        return sorted((dict(row) for row in rows), key=str)
+
+    given, held, whole = moments_of(moments), 0, compiled.whole
+    assert whole is not None and whole.figures.keys() == compiled.queries.keys()
+    bound = whole.query.bind({name: given[name] for name in whole.query.takes})
+    asked = in_lower_case(await database.execute_query(whole.query.sql, bound))
+    assert all(tuple(row) == whole.query.columns for row in asked)
+    together = whole.apart(asked)
+    for figure, query in compiled.queries.items():
+        bound = query.bind({name: given[name] for name in query.takes})
+        apart = in_lower_case(await database.execute_query(query.sql, bound))
+        assert in_order(together[figure]) == in_order(apart), figure
+        held += len(apart)
+    assert held == len(asked)
+    return held
+
+
+class AtOnce:
+    """A database whose figures come out of the one statement, whoever asks for which.
+
+    What holds a flow to figures worked out by hand asks for one figure at a time. Behind
+    this it is handed that figure's rows of the whole read; anything else is asked as it is.
+    """
+
+    def __init__(self, database: Any, monkeypatch: Any) -> None:
+        self._database = database
+        self._known: dict[str, tuple[WholeRead, Any]] = {}
+        self._answers: dict[Any, Any] = {}
+        #: How many figures were handed out of a whole read.
+        self.handed = 0
+        written, known = SqlglotFlowCompiler.compile, self._known
+
+        def watched(*args: Any, **given: Any) -> CompiledFlow:
+            compiled = written(*args, **given)
+            assert compiled.whole is not None
+            for figure, query in compiled.queries.items():
+                known[query.sql] = compiled.whole, figure
+            return compiled
+
+        monkeypatch.setattr(SqlglotFlowCompiler, "compile", watched)
+
+    async def execute_query(self, query: str, params: dict[str, Any] | None = None) -> Any:
+        if query not in self._known:
+            return await self._database.execute_query(query, params)
+        whole, figure = self._known[query]
+        given, ever = params or {}, moments_of(EVER)
+        moments = {**ever, "at": given.get("to", ever["to"])}
+        moments |= {name: value for name, value in given.items() if name in moments}
+        bound = whole.query.bind({name: moments[name] for name in whole.query.takes})
+        asked = whole.query.sql, *bound.items()
+        if asked not in self._answers:
+            rows = in_lower_case(await self._database.execute_query(whole.query.sql, bound))
+            self._answers[asked] = whole.apart(rows)
+        self.handed += 1
+        return self._answers[asked][figure]
 
 
 # -- the checks ------------------------------------------------------------------------
