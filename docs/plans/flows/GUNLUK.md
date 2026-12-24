@@ -4,6 +4,9 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `docs/phase-a2-report` | A2 faz sonu raporu (kural 12): `evidence/phase-a2.md` | PR açık |
+| `fix/flows-screen-recertified` | A2 faz sonu incelemesi: açıkken yeniden onaylanan akış yeniden açılır (inceleme 1, 2, 5) | PR #60 açık |
+| `fix/flow-positions-judged` | A2 faz sonu incelemesi: konumlar yazıldıkları yerde yargılanır (inceleme 3, 4; D1–D3) | PR #59 açık |
 | `feat/a2.1a-history` | Geçmiş rotası: sekiz an tek ifadede | `main`'de (PR #48) |
 | `feat/a2.1a-one-statement` | Bir okumaya bir ifade (PostgreSQL) | `main`'de (PR #47) |
 | `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | `main`'de (PR #46) |
@@ -36,6 +39,10 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-24 — Faz A2 sonu: bütünün kontrolü (`docs/phase-a2-report`)
+
+Rapor `evidence/phase-a2.md`. Bir önemli bulgu (açık sayfada yeniden onaylanan akışın sayıları eski adla çiziliyordu), dört küçük, yüksek ya da orta güvenlik bulgusu yok; hepsi PR #59 ve #60'ta. Kendi sınamam #60'ta bir hata daha buldu (odak tarih kutusundayken). Karar bekleyenler raporun 6. bölümünde; güvenlik denetiminin dosyaları onarımlar birleşince girer.
 
 ## 2026-12-24 — A2.4: pencere ve kovalar
 

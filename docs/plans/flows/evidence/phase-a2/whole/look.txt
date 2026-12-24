@@ -1,0 +1,56 @@
+# 0. The least group is the console's to set (the file says none): 5 by default, 1 for these looks
+agrees     by default the least is 5; lowering it without the path typed back: 422 {"detail":"settings.flows.min_group can expose data or weaken a check: confirm it by its name"}
+agrees     with it typed back: 200 
+# 1. One figure, several ways (supply-chain; the window is the screen's: thirty days up to the end of today)
+agrees     orders that count: flow by stage 11, by place 11, my SQL at the database 11, /olap/query 11, REST gateway rows 11 of 12
+agrees     the same through the tool route /olap/tools/query_data: status 200, {"columns": ["n"], "rows": [{"n": 11}], "row_count": 1, "truncated": false, "execution_time_ms": 0.0, "from_cache": true
+agrees     what stands in a place is the sum of its stages: by stage {'vendor': 3, 'warehouse': 2, 'factory': 1, 'customer': 4, 'returned': 1}, by place {'vendor': 3, 'warehouse': 2, 'factory': 1, 'customer': 4, 'returned': 1}
+agrees     and no more stand in places (11) than count (11)
+agrees     the goal's reached is its stage's inflow: {'value': 4} and {'value': 4}
+agrees     the place view carries no goal: keys ['by', 'counted', 'database', 'digest', 'from', 'inflow', 'late', 'least', 'measures', 'name', 'outflow', 'stock', 'to', 'transitions', 'without']
+agrees     a history of one moment of thirty days is /metrics of that window, by stage: from 2026-11-25T00:00:00 to 2026-12-25T00:00:00
+agrees     a history of one moment of thirty days is /metrics of that window, by place: from 2026-11-25T00:00:00 to 2026-12-25T00:00:00
+agrees     the last of the eight weeks stands where the window ends: [('vendor', 3), ('warehouse', 2), ('factory', 1), ('customer', 4), ('returned', 1)]
+agrees     the analytics store holds nothing the flows read (6 tables at the source): loaded ['supply.purchase_order'] (purchase_order only by my own /olap/query above)
+# 2. The callers
+agrees     dpo: list, look, metrics, by place, history -> [200, 200, 200, 200, 200] (expected 200 each)
+agrees     chief: list, look, metrics, by place, history -> [200, 200, 200, 200, 200] (expected 200 each)
+agrees     analyst: list, look, metrics, by place, history -> [403, 403, 403, 403, 403] (expected 403 each)
+agrees     admin: list, look, metrics, by place, history -> [403, 403, 403, 403, 403] (expected 403 each)
+agrees     tenant_a: list, look, metrics, by place, history -> [403, 403, 403, 403, 403] (expected 403 each)
+agrees     asker: list, look, metrics, by place, history -> [403, 403, 403, 403, 403] (expected 403 each)
+agrees     no key: list, look, metrics, by place, history -> [401, 401, 401, 401, 401] (expected 401 each)
+agrees     no-such-key: list, look, metrics, by place, history -> [401, 401, 401, 401, 401] (expected 401 each)
+agrees     dpo saves a position: 403 (expected 403) {"detail":"Permission denied: 'admin' required"}
+agrees     analyst saves a position: 403 (expected 403) {"detail":"Permission denied: 'admin' required"}
+agrees     admin saves a position: 403 (expected 403) {"detail":"Column masking applies to this caller, and this database has no masking labels (they come from its 
+agrees     tenant_a saves a position: 403 (expected 403) {"detail":"Flows are not available to a caller with row rules"}
+agrees     no key saves a position: 401 (expected 401) {"detail":"API key required"}
+agrees     chief saves a position: 200 (expected 200) 
+agrees     the saved position is what the look gives: [0.0, 240.0] (was [0.0, 0.0])
+agrees     and the digest did not change
+agrees     and the figures are the same to the letter
+agrees     as certified again: 200, positions as they were
+# 3. What changes at run time
+agrees     min_group set to 3 from the console's route: 200 
+agrees     the next read holds back what is under three: least 3, held back ['approved', 'produced', 'requested', 'returned', 'stored'], under three before {'requested': 2, 'approved': 1, 'stored': 2, 'produced': 1, 'returned': 1}
+agrees     and so does the history: least 3
+agrees     put back: 200, and the figures are as before to the letter
+agrees     a database called 'flows' is refused: 422 {"detail":"'flows' is the name of one of the server's own routes"}
+agrees     a database added while running (the same tables under another name): 201 
+agrees     its flows are listed: 200 [('work-orders', 'exact'), ('supply-chain', 'exact')]
+agrees     and a read of one there: 200 counted {'value': 11}
+agrees     with several databases and none named: 422 {"detail":"Say which database the flow is read from: ?database="}
+agrees     removed: 200; its flows then: 404 {"detail":"No database called 'supply2'"}
+agrees     and the first database's figures are as before
+# 4. The trail
+           events that name a flow, by action, status and resource:
+               3  read 200 mrp_workorder,purchase_order,stock_picking,stock_mo
+              23  read 200 purchase_order,stock_picking,stock_move,mrp_product
+              12  read 403 
+               3  update 200 
+               2  update 200 purchase_order,stock_picking,stock_move,mrp_produ
+               2  update 403 
+agrees     no SQL, step name, position or key in the trail: found []
+agrees     no key, password or statement in the server's log: found []
+# 0 looks did not agree

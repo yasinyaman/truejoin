@@ -1,0 +1,84 @@
+# chief en-US
+  #query -> #query view-query: supply mrp_production mrp_workorder purchase_order 12 rowsLoaded res_partner stock_move stock_picking customer tabLead tabOpportun
+  #catalog -> #catalog view-catalog: No catalogs yet: `truejoin catalog analyze` writes one. Catalog What the tables, columns and business terms mean: drafted by a mod
+  #flows -> #flows/supply-chain view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Flows supply-chain supply – Certified by ayse on Dec 24
+  #flows/supply-chain -> #flows/supply-chain view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Flows supply-chain supply – Certified by ayse on Dec 24
+  #flows/lead-to-payment -> #flows/lead-to-payment view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Flows lead-to-payment customer – Certified by ayse on D
+  #flows/nosuch -> #flows/nosuch view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Flows There is no such flow. No certified flow is calle  [404 /api/v1/flows/nosuch]
+  #admin/databases -> #admin/databases view-admin: Databases Dashboards Keys Users Settings Databases The databases this server serves. One added here is served at once, without a r
+  #admin/keys -> #admin/keys view-admin: Databases Dashboards Keys Users Settings Keys The API keys handed out here, and the ones the configuration file holds. Hand out a 
+  #admin/users -> #admin/users view-admin: Databases Dashboards Keys Users Settings Users The people who sign in here with a name and a password. Local users Users cannot be
+  #admin/audit -> #admin/audit view-gate: This key cannot open Audit. It needs the audit permission: ask an administrator for a key that has it.
+  #admin/settings -> #admin/settings/api view-admin: Databases Dashboards Keys Users Settings API Export Catalog Flows Masking Audit Analysis Models Language Analytics engine Built-in
+  #docs/guide-flows -> #docs/guide-flows view-docs: GUIDE Getting started Asking questions Reviewing the catalog Following a flow Which flows are listed Reading the drawing Looking i
+  policy violations []; script errors []
+# chief tr-TR
+  #query -> #query view-query: supply mrp_production mrp_workorder purchase_order 12 satırYüklü res_partner stock_move stock_picking customer tabLead tabOpportun
+  #catalog -> #catalog view-catalog: Henüz katalog yok: `truejoin catalog analyze` bir tane yazar. Katalog Tabloların, sütunların ve iş terimlerinin ne anlama geldiği:
+  #flows -> #flows/supply-chain view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Akışlar supply-chain supply – ayse onayladı, 24 Ara 202
+  #flows/supply-chain -> #flows/supply-chain view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Akışlar supply-chain supply – ayse onayladı, 24 Ara 202
+  #flows/lead-to-payment -> #flows/lead-to-payment view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Akışlar lead-to-payment customer – ayse onayladı, 24 Ar
+  #flows/nosuch -> #flows/nosuch view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Akışlar Böyle bir akış yok. No certified flow is called  [404 /api/v1/flows/nosuch]
+  #admin/databases -> #admin/databases view-admin: Veritabanları Dashboard'lar Anahtarlar Kullanıcılar Ayarlar Veritabanları Bu sunucunun sunduğu veritabanları. Buradan eklenen, yen
+  #admin/keys -> #admin/keys view-admin: Veritabanları Dashboard'lar Anahtarlar Kullanıcılar Ayarlar Anahtarlar Buradan verilen API anahtarları ve ayar dosyasındakiler. An
+  #admin/users -> #admin/users view-admin: Veritabanları Dashboard'lar Anahtarlar Kullanıcılar Ayarlar Kullanıcılar Buraya ad ve şifreyle giriş yapan kişiler. Yerel kullanıc
+  #admin/audit -> #admin/audit view-gate: Bu anahtar Denetim ekranını açamaz. Bunun için audit izni gerekir: bir yöneticiden bu izni taşıyan bir anahtar isteyin.
+  #admin/settings -> #admin/settings/api view-admin: Veritabanları Dashboard'lar Anahtarlar Kullanıcılar Ayarlar API Dışa aktarma Katalog Akışlar Maskeleme Denetim Analiz Modeller Dil
+  #docs/guide-flows -> #docs/guide-flows view-docs: KILAVUZ Başlarken Soru sormak Kataloğu incelemek Bir akışı izlemek Hangi akışlar listelenir Çizimi okumak Bir yerin içine bakmak Ç
+  policy violations []; script errors []
+# dpo en-US
+  #query -> #query view-query: supply mrp_production mrp_workorder purchase_order 12 rowsLoaded res_partner stock_move stock_picking customer tabLead tabOpportun
+  #catalog -> #catalog view-catalog: No catalogs yet: `truejoin catalog analyze` writes one. Catalog What the tables, columns and business terms mean: drafted by a mod
+  #flows -> #flows/supply-chain view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Flows supply-chain supply – Certified by ayse on Dec 24
+  #flows/supply-chain -> #flows/supply-chain view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Flows supply-chain supply – Certified by ayse on Dec 24
+  #flows/lead-to-payment -> #flows/lead-to-payment view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Flows lead-to-payment customer – Certified by ayse on D
+  #flows/nosuch -> #flows/nosuch view-flows: supply supply-chain work-orders customer lead-to-payment fifty fifty-steps Flows There is no such flow. No certified flow is calle  [404 /api/v1/flows/nosuch]
+  #admin/databases -> #admin/databases view-gate: This key cannot open Databases. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/keys -> #admin/keys view-gate: This key cannot open Keys. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/users -> #admin/users view-gate: This key cannot open Users. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/audit -> #admin/audit view-gate: This key cannot open Audit. It needs the audit permission: ask an administrator for a key that has it.
+  #admin/settings -> #admin/settings view-gate: This key cannot open Settings. It needs the admin permission: ask an administrator for a key that has it.
+  #docs/guide-flows -> #docs/guide-flows view-docs: GUIDE Getting started Asking questions Reviewing the catalog Following a flow Which flows are listed Reading the drawing Looking i
+  policy violations []; script errors []
+# analyst en-US
+  #query -> #query view-query: supply mrp_production mrp_workorder purchase_order 12 rowsLoaded res_partner stock_move stock_picking customer tabLead tabOpportun
+  #catalog -> #catalog view-catalog: No catalogs yet: `truejoin catalog analyze` writes one. Catalog What the tables, columns and business terms mean: drafted by a mod
+  #flows -> #flows view-gate: You may not read the flows here. Column masking applies to this caller, and this database has no masking labels (they come from it  [403 /api/v1/flows]
+  #flows/supply-chain -> #flows/supply-chain view-flows: supply Column masking applies to this caller, and this database has no masking labels (they come from its approved catalog): which  [403 /api/v1/flows/supply-chain]
+  #flows/lead-to-payment -> #flows/lead-to-payment view-flows: supply Column masking applies to this caller, and this database has no masking labels (they come from its approved catalog): which  [403 /api/v1/flows/lead-to-payment]
+  #flows/nosuch -> #flows/nosuch view-flows: supply Column masking applies to this caller, and this database has no masking labels (they come from its approved catalog): which  [403 /api/v1/flows/nosuch]
+  #admin/databases -> #admin/databases view-gate: This key cannot open Databases. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/keys -> #admin/keys view-gate: This key cannot open Keys. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/users -> #admin/users view-gate: This key cannot open Users. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/audit -> #admin/audit view-gate: This key cannot open Audit. It needs the audit permission: ask an administrator for a key that has it.
+  #admin/settings -> #admin/settings view-gate: This key cannot open Settings. It needs the admin permission: ask an administrator for a key that has it.
+  #docs/guide-flows -> #docs/guide-flows view-docs: GUIDE Getting started Asking questions Reviewing the catalog Following a flow Which flows are listed Reading the drawing Looking i
+  policy violations []; script errors []
+# tenant_a en-US
+  #query -> #query view-query: supply mrp_production mrp_workorder purchase_order 12 rowsLoaded res_partner stock_move stock_picking customer tabLead tabOpportun
+  #catalog -> #catalog view-catalog: No catalogs yet: `truejoin catalog analyze` writes one. Catalog What the tables, columns and business terms mean: drafted by a mod
+  #flows -> #flows view-gate: You may not read the flows here. Flows are not available to a caller with row rules Flows are sums over every row. Ask an administ  [403 /api/v1/flows]
+  #flows/supply-chain -> #flows/supply-chain view-flows: supply Flows are not available to a caller with row rules customer Flows are not available to a caller with row rules fifty Flows   [403 /api/v1/flows/supply-chain]
+  #flows/lead-to-payment -> #flows/lead-to-payment view-flows: supply Flows are not available to a caller with row rules customer Flows are not available to a caller with row rules fifty Flows   [403 /api/v1/flows/lead-to-payment]
+  #flows/nosuch -> #flows/nosuch view-flows: supply Flows are not available to a caller with row rules customer Flows are not available to a caller with row rules fifty Flows   [403 /api/v1/flows/nosuch]
+  #admin/databases -> #admin/databases view-gate: This key cannot open Databases. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/keys -> #admin/keys view-gate: This key cannot open Keys. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/users -> #admin/users view-gate: This key cannot open Users. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/audit -> #admin/audit view-gate: This key cannot open Audit. It needs the audit permission: ask an administrator for a key that has it.
+  #admin/settings -> #admin/settings view-gate: This key cannot open Settings. It needs the admin permission: ask an administrator for a key that has it.
+  #docs/guide-flows -> #docs/guide-flows view-docs: GUIDE Getting started Asking questions Reviewing the catalog Following a flow Which flows are listed Reading the drawing Looking i
+  policy violations []; script errors []
+# asker en-US
+  #query -> #query view-query: supply mrp_production mrp_workorder purchase_order 12 rowsLoaded res_partner stock_move stock_picking customer tabLead tabOpportun
+  #catalog -> #catalog view-gate: This key cannot open Catalog. It needs the read permission: ask an administrator for a key that has it.
+  #flows -> #flows view-gate: This key cannot open Flows. It needs the read permission: ask an administrator for a key that has it.
+  #flows/supply-chain -> #flows/supply-chain view-gate: This key cannot open Flows. It needs the read permission: ask an administrator for a key that has it.
+  #flows/lead-to-payment -> #flows/lead-to-payment view-gate: This key cannot open Flows. It needs the read permission: ask an administrator for a key that has it.
+  #flows/nosuch -> #flows/nosuch view-gate: This key cannot open Flows. It needs the read permission: ask an administrator for a key that has it.
+  #admin/databases -> #admin/databases view-gate: This key cannot open Databases. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/keys -> #admin/keys view-gate: This key cannot open Keys. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/users -> #admin/users view-gate: This key cannot open Users. It needs the admin permission: ask an administrator for a key that has it.
+  #admin/audit -> #admin/audit view-gate: This key cannot open Audit. It needs the audit permission: ask an administrator for a key that has it.
+  #admin/settings -> #admin/settings view-gate: This key cannot open Settings. It needs the admin permission: ask an administrator for a key that has it.
+  #docs/guide-flows -> #docs/guide-start view-docs: GUIDE Getting started Signing in The screens What you may see Asking questions Connecting an agent MCP Connect Tools REST API Perm  [403 /openapi.json]
+  policy violations []; script errors []

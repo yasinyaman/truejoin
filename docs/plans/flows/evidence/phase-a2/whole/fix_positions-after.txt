@@ -1,0 +1,11 @@
+# 5b03914, 2026-12-24T19:05Z, serve.py --port 8852
+right  three places put on one cell at once, 12 times: boxes over one another 0 times, more than one 200 0 times; last answers [200, 422, 422]
+right  a database name of 64: 422, 422; 2 events, the name in them: False
+right  a caller gone in the middle of the body: 1 event [None], tracebacks 0, log lines 1
+right  flow check of a place at [240.0, 10000000000000.0]: exit 1: ['Error: layout.place_positions.warehouse: not a position, which is two finite numbers from -100000 to 100000']
+right  flow check of a place at [200000.0, 0.0]: exit 1: ['Error: layout.place_positions.warehouse: not a position, which is two finite numbers from -100000 to 100000']
+right  flow check of a place at [nan, 0.0]: exit 1: ['Error: layout.place_positions.warehouse: not a position, which is two finite numbers from -100000 to 100000']
+right  flow check of the place 'vendor' with a line break: exit 1
+right  flow check of another goal than the certified: ['its goal is the stage stored', 'note  its goal is not that of the certified supply-chain: certified with the stage delivered']
+right  flow check of the certified definition itself: exit 0, nothing said of its goal but ['its goal is the stage delivered']
+0 wrong

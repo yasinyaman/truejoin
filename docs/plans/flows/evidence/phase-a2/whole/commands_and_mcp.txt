@@ -1,0 +1,87 @@
+## flow check (supply-chain)
+  read at 2026-12-24 18:10 by this server's clock, with no offset to the database's (its time zone is not known here)
+  ok    has_objects: 11 objects count, and every stage was entered
+  ok    stages_cover: Every object that counts has a stage
+  ok    order_holds [requested]: No date goes backwards in 11 entries
+  info  order_holds [approved]: 1 of 8 entries came after a further stage and are not counted
+  ok    order_holds [received]: No date goes backwards in 7 entries
+  ok    order_holds [stored]: No date goes backwards in 7 entries
+  ok    order_holds [produced]: No date goes backwards in 5 entries
+  ok    order_holds [delivered]: No date goes backwards in 5 entries
+  ok    order_holds [returned]: No date goes backwards in 1 entries
+  ok    link_fans [receipt_of_order]: Each receipt leads to one record at most
+  ok    link_fans [move_of_receipt]: Each move leads to one record at most
+  info  link_fans [material_of_production]: One production leads to as many as 2 records
+  ok    link_fans [delivery_of_production]: Each delivery leads to one record at most
+  ok    link_fans [delivery_of_order]: Each delivery leads to one record at most
+  ok    link_fans [return_of_delivery]: Each return leads to one record at most
+  info  routes_reach [receipt]: 1 of 8 lead only to what does not count or is not there
+  info  routes_reach [move]: 1 of 9 lead only to what does not count or is not there
+  info  routes_reach [production]: 1 of 5 lead only to what does not count or is not there
+  info  routes_reach [delivery]: 1 of 7 lead only to what does not count or is not there
+  ok    routes_reach [return]: All 1 reach an object
+  ok    units [amount]: It is in one unit
+  ok    undated [late.received]: 0 of 7 have no date, and are left out
+  info  excluded [objects.order.counts[0]]: 'state <> 'cancel'' leaves out 1 of 12 rows
+  info  excluded [objects.receipt.counts[0]]: 'picking_type_code = 'incoming'' leaves out 7 of 17 rows
+  info  excluded [objects.receipt.counts[1]]: 'return_id IS NULL' leaves out 1 of 17 rows
+  info  excluded [objects.receipt.counts[2]]: 'state = 'done'' leaves out 1 of 17 rows
+  info  excluded [objects.move.counts[0]]: 'state = 'done'' leaves out 1 of 10 rows
+  info  excluded [objects.production.counts[0]]: 'state = 'done'' leaves out 2 of 7 rows
+  info  excluded [objects.delivery.counts[0]]: 'picking_type_code = 'outgoing'' leaves out 10 of 17 rows
+  info  excluded [objects.delivery.counts[1]]: 'state = 'done'' leaves out 1 of 17 rows
+  info  excluded [objects.return.counts[0]]: 'return_id IS NOT NULL' leaves out 16 of 17 rows
+  info  excluded [objects.return.counts[1]]: 'state = 'done'' leaves out 1 of 17 rows
+  info  unclaimed [purchase_order]: 1 of 12 rows are no object's
+  info  unclaimed [stock_picking]: 1 of 17 rows are no object's
+  info  unclaimed [stock_move]: 1 of 10 rows are no object's
+  info  unclaimed [mrp_production]: 2 of 7 rows are no object's
+  ok    small_groups: No stage holds fewer than 1 objects
+  ok    clock_shift: 0 of 43 entries fall on another day 0 minutes from the database's clock (one offset all year: no daylight saving)
+Nothing stops it (0 warning(s)).
+exit 0
+
+## flow show, and what it prints certified again
+exit 0
+# counted by these rules:
+#   entry: first (default)
+#   backdated: dropped (default)
+#   days: elapsed (default)
+#   due_day: start (default)
+#   grace_days: 0 (default)
+#   shared: by_line (default)
+# its stages are gathered into these places:
+#   vendor: requested, approved
+#   warehouse: received, stored
+#   factory: produced
+#   customer: delivered
+#   returned: a stage with no place, its own
+# its goal is the stage delivered
+# checked by the default shares: WARN from 0.2, STOP from 0.5
+format: truejoin-flow/0
+name: supply-chain
+dialect: postgres
+follows: order
+objects:
+  order:
+    table: purchase_order
+    key: id
+    counts:
+    - expr: state <> 'cancel'
+      evidence: human
+  receipt:
+    table: stock_picking
+    key: id
+    counts:
+  ok    small_groups: No stage holds fewer than 1 objects
+  ok    clock_shift: 0 of 43 entries fall on another day 0 minutes from the database's clock (one offset all year: no daylight saving)
+Nothing stops it (0 warning(s)).
+
+## config validate
+docs/plans/flows/evidence/phase-a2/whole/config.yaml: valid (4 database(s), APP_ENV=development)
+
+## MCP: tools, and one figure
+dpo 15 tools; one of them about flows: []
+  orders that count: {"columns": ["n"], "rows": [{"n": 11}], "row_count": 1, "truncated": false, "execution_time_ms": 0.9, "from_cache": false}
+analyst 15 tools; one of them about flows: []
+  orders that count: {"error": "Guardrail: Column masking applies to this caller, but 'supply' has no masking labels in this process, so its tables cannot be served masked."}

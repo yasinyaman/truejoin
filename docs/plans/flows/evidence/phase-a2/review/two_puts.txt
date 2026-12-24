@@ -1,0 +1,2 @@
+one after the other: 200 200 (422, {'detail': "'received' would lie over 'approved': a stage takes a cell 240 wide and 120 high"})
+at once: 20 of 20 times both were 200 and lie over each other ({'approved': 200, 'received': 200}, [0.0, 900.0], [0.0, 900.0])
