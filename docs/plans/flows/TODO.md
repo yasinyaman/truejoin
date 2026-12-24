@@ -222,7 +222,7 @@ Onaylanan pano, rotaların bugün vermediği üç şey ister. Her biri yapımdan
 - PR #45 adım adını taşıyan tabloyu reddediyor (`documents`, `visits`, `moves` gibi olağan adlar dahil; görünümden okuma yok). Öneri: adımlara hiçbir tablonun taşımayacağı adlar vermek. Her ifadenin metni değişir, hiçbir sayı değişmez; eşikleri önce yazılarak denenir (iki dünya ve elle durumlar, dört lehçe: sayılar aynı; bayt bayt tutan testlerin yeni özetleri).
 
 ### [ ] A2.1 Yerleşim gerçek akışlarda (K)
-- **Denendi (2026-12-24, `spike/layout-places/THRESHOLDS.md`).** Düz çizgi ölçüsünde dagre daha iyi (müşteri dünyasında 2'ye 0) ve eşik gereği **sahibine gidiyor 🛑**; Y1 için yazılan eşikler tutmadı. Panonun yönlendirilmiş çiziminde sunucunun yerleşimi kutuların üstünden geçmiyor (göz kararı, iki çizim `evidence/layout-places/`). Öneri: sunucunun yerleşimi ve Y1 kalsın, dagre alınmasın.
+- **Denendi (2026-12-24, `spike/layout-places/THRESHOLDS.md`).** Düz çizgi ölçüsünde dagre daha iyi (müşteri dünyasında 2'ye 0) ve eşik gereği sahibine gitti; **sahibi öneriyi onayladı (2026-12-24): sunucunun yerleşimi ve Y1 kalır, dagre alınmaz**; Y1 için yazılan eşikler tutmadı. Panonun yönlendirilmiş çiziminde sunucunun yerleşimi kutuların üstünden geçmiyor (göz kararı, iki çizim `evidence/layout-places/`). Öneri: sunucunun yerleşimi ve Y1 kalsın, dagre alınmasın.
 - A1.0'ın iki dünyasında `layout.py`'nin çıktısı ile dagre'ninki (MIT; `spike/` düzeniyle) yan yana: kesişme sayısı ve geri dönen kenarların okunurluğu. dagre belirgin iyiyse (kesişme ≥ 1,5 kat az) vendor kararı sahibine gelir; değilse sunucudaki yerleşim kalır. ELK aday değildir (kural 8).
 - Yer görünümünün yerleşimi: yerlerin konumu aşamalarınkinden mi türer, ayrı mı saklanır; yan şeritteki yerler (kayıp, iptal) ve geri dönen şerit, müşteri dünyasında çizilerek.
 
@@ -230,8 +230,11 @@ Onaylanan pano, rotaların bugün vermediği üç şey ister. Her biri yapımdan
 A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 - Tanımda `place` (özet, denetimler, `flow show`, kılavuz); derleyicide yer adımı (dört lehçe, `hand.yaml`); rotada yer görünümü. ✔ PR #44.
 - ✔ (PR açık, `feat/a2.1a-one-statement`) **Bir okumaya bir ifade** (`spike/single/`: PostgreSQL'de ilk görüntü 7,2 sn yerine 1,5 sn): derleyici bir okumanın sayılarını adımları paylaşan tek ifadede yazar. `CLAUDE.md`'deki "one aggregate a figure" kuralını değiştirir: **sahibi onayladı (2026-12-24)**. MySQL, Oracle ve SQL Server'da ölçülür; kazanç olmayan motorda bugünkü yol kalır.
-- **Açık karar:** tek ifadeyi hiç bitirmeyen kaynakta her okuma, bugünkü yola düşmeden önce bekleme süresi kadar (30 sn'ye kadar) fazla sürer ve servis bunu hatırlamaz. Öneri: bir kaynak için düşüşü bir süre hatırlamak; denenmedi.
+- **Sahibi denenmesini onayladı (2026-12-24; `spike/fallback-memory/THRESHOLDS.md`):** tek ifadeyi hiç bitirmeyen kaynakta her okuma, bugünkü yola düşmeden önce bekleme süresi kadar (30 sn'ye kadar) fazla sürer ve servis bunu hatırlamaz. Öneri: bir kaynak için düşüşü bir süre hatırlamak; denenmedi.
 - ✔ (PR açık, `feat/a2.1a-history`) Geçmiş: sekiz an bir ifadede (bekleyen, sayılan, giren), `GET …/flows/{ad}/history`; pano onu ilk görüntüden sonra doldurur. Tutar ve gecikmenin geçmişi ayrı iş.
+
+### [ ] A2.2a Yerlerin konumu ve simge adları (B)
+- `Layout`'a yerlerin konumu (aynı işlevlerle, aşamalarınki gibi saklanır) ve `icons` (aşama ya da yer adından Carbon simge adına; kapalı liste). Görünüştür, tanım değil. Dal `feat/a2.2a-place-layout`.
 
 ### [ ] A2.2 Çizim: genel durum panosu (B)
 - `console/flows.js`; görünüm `page("flows", …)` ile kaydolur, adresi `#flows/<ad>`. `ontology.js`'in `svg()` yardımcısı ve kenar sınıfları ortak dosyaya alınır.

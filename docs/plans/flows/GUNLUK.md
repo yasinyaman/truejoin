@@ -4,9 +4,9 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/a2.1a-history` | Geçmiş rotası: sekiz an tek ifadede | PR açık (PR #47'nin üstünde) |
-| `feat/a2.1a-one-statement` | Bir okumaya bir ifade (PostgreSQL) | PR açık (PR #46'nın üstünde) |
-| `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | PR açık |
+| `feat/a2.1a-history` | Geçmiş rotası: sekiz an tek ifadede | `main`'de (PR #48) |
+| `feat/a2.1a-one-statement` | Bir okumaya bir ifade (PostgreSQL) | `main`'de (PR #47) |
+| `feat/a2.0b-step-names` | A2.0b: adımlar `tj_` ile; `documents`, `visits` gibi tablolar okunur | `main`'de (PR #46) |
 | `fix/flow-table-named-as-step` | Adım adını taşıyan tablo reddedilir (yanlış tutar veriyordu) | `main`'de (PR #45) |
 | `feat/a2.1a-places` | A2.1a: yerler (aşamaya `place`, `by=place`) | `main`'de (PR #44) |
 | `fix/flow-transitions-order` | Geçişler tanımın sırasıyla | `main`'de (PR #43) |
@@ -36,6 +36,10 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-24 — Sahibinin kararları: yerleşim; düşüşü hatırlamak
+
+PR #46, #47, #48, #49 `main`'de. Sahibi iki öneriyi onayladı: sunucunun yerleşimi kalır, yerler aynı işlevle yerleşir, dagre alınmaz; tek ifadenin düşüşünü hatırlamak denenir. Ekran iki PR'da yapılacak: önce sunucuda yerlerin konumu ve simge adları (`feat/a2.2a-place-layout`), sonra konsoldaki pano. Düşüşü hatırlamanın eşikleri ölçümden önce yazıldı (`spike/fallback-memory/THRESHOLDS.md`).
 
 ## 2026-12-24 — A2.1: yerleşim denemesi
 
