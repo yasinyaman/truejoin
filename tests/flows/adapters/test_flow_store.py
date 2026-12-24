@@ -263,3 +263,18 @@ def test_a_position_that_cannot_be_drawn_is_no_position(
     assert again.flow.status == "certified" and again.flow.digest == kept.flow.digest
     (said,) = [record.getMessage() for record in caplog.records]
     assert path.name in said and str(tmp_path) not in said and "placed" not in said
+
+
+def test_a_flow_kept_with_a_line_break_in_a_name_is_skipped_and_said(
+    tmp_path: Path, caplog
+) -> None:
+    store = FileFlowStore(tmp_path)
+    kept = store.save(certified(), MARK, WHEN)
+    path = tmp_path / f"{kept.name}.yaml"
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    content["flow"]["stages"][1]["place"] = "road\n"
+    path.write_text(yaml.safe_dump(content), encoding="utf-8")
+    assert store.all() == store.altered() == []
+    assert "Stored flow skipped" in caplog.text and path.name in caplog.text
+    with pytest.raises(FlowStoreError, match="lower-case"):
+        store.get(kept.name)
