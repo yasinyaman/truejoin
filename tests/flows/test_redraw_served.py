@@ -12,6 +12,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from tests.flows.adapters.test_places import PLACES, gathered
@@ -188,6 +189,48 @@ async def test_what_lay_over_another_before_is_not_this_calls(tmp_path: Path) ->
     assert found.stored.flow.layout.positions["stored"] == (0, 960)
     with pytest.raises(FlowRefusedError, match="'stored' would lie over 'received'"):
         await redraw(served, {"stored": (0, 970)})
+
+
+class Gate(asyncio.Semaphore):
+    """The turn of a look, taken by nobody before ``count`` stand at it: each has judged what
+    it was asked by then, and none has saved. One at a time from there on."""
+
+    def __init__(self, count: int) -> None:
+        super().__init__(1)
+        self.count, self.all_here = count, asyncio.Event()
+
+    async def acquire(self) -> Any:
+        self.count -= 1
+        if self.count <= 0:
+            self.all_here.set()
+        await self.all_here.wait()
+        return await super().acquire()
+
+
+async def test_of_two_at_once_the_second_is_refused_the_cell_of_the_first(tmp_path: Path) -> None:
+    served = await certified(tmp_path)
+    object.__setattr__(served.flows, "looks", Gate(2))
+    stages = ("approved", "received")  # whichever of them comes first
+    said = await asyncio.gather(
+        *(redraw(served, {stage: FREE}) for stage in stages), return_exceptions=True
+    )
+    refused = [one for one in said if isinstance(one, made.FlowDrawingError)]
+    assert len(refused) == 1, said
+    second = said.index(refused[0])
+    first = said[1 - second]
+    assert first.stored.flow.layout.positions[stages[1 - second]] == FREE
+    with pytest.raises(made.FlowDrawingError) as later:
+        await redraw(served, {stages[second]: FREE})
+    assert str(refused[0]) == str(later.value)
+    assert (await served.flows.look(NAME, "tedarik")).stored == first.stored
+
+
+async def test_two_at_once_that_are_in_no_ones_way_are_both_saved(tmp_path: Path) -> None:
+    served = await certified(tmp_path)
+    object.__setattr__(served.flows, "looks", Gate(2))
+    await asyncio.gather(redraw(served, {"approved": FREE}), redraw(served, {}, {"vendor": FREE}))
+    layout = served.flows.kept_as(NAME).flow.layout
+    assert layout.positions["approved"] == layout.place_positions["vendor"] == FREE
 
 
 async def test_a_flow_that_says_no_place_takes_no_place_position(tmp_path: Path) -> None:
@@ -477,6 +520,32 @@ def test_a_name_that_is_no_address_is_answered_as_a_look_is_and_becomes_no_path(
     after = sorted(site.served.folder.parent.rglob("*"))
     assert [path for path in after if path != site.served.trail] == before
     assert all(event.get("flow", "") == "" for event in site.served.events())
+
+
+async def test_of_two_puts_at_once_the_second_is_refused_and_recorded(tmp_path: Path) -> None:
+    site = await asyncio.to_thread(admin_site, tmp_path)
+    object.__setattr__(site.served.flows, "looks", Gate(2))
+    through = httpx.ASGITransport(app=site.client.app)
+    async with httpx.AsyncClient(transport=through, base_url="http://site") as client:
+
+        async def ask(stage: str) -> httpx.Response:
+            body = {"positions": {stage: list(FREE)}}
+            return await client.put(LAYOUT, json=body, headers={"X-API-Key": "k-admin"})
+
+        stages = ("approved", "received")  # whichever of them comes first
+        said = await asyncio.gather(*map(ask, stages))
+        assert sorted(one.status_code for one in said) == [200, 422], [one.text for one in said]
+        last = [one.status_code for one in said].index(422)
+        second, later = said[last], await ask(stages[last])
+    assert (second.status_code, second.json()) == (later.status_code, later.json())
+    words = f"'{stages[last]}' would lie over '{stages[1 - last]}'"
+    assert words in second.json()["detail"]
+    assert "271.5" not in second.text and "9753" not in second.text
+    events = [(e["action"], e["status"], e["flow"], e["change"]) for e in site.served.events()]
+    drawn = ("update", 200, NAME, f"flow layout {GATHERED.digest}: 1 position")
+    assert events == [drawn, *[("update", 422, NAME, "")] * 2]
+    trail = site.served.trail.read_text()
+    assert "271.5" not in trail and "9753" not in trail and "received" not in trail
 
 
 # -- the trail -------------------------------------------------------------------------

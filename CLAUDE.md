@@ -577,7 +577,8 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `update` event each, those refused by the route's own code too (`drawing` in `routes/flows.py`;
   a missing permission is refused before it, as on every route, and leaves none): the digest and
   a count, never a position or the body, which is read by hand so that a refused one is recorded. Only a position
-  that is said is refused for lying over another. `save` removes the file, once `_placed` handed the
+  that is said is refused for lying over another: judged before the database is asked, and again under the
+  store's lock (`judge`, handed to `FlowStore.redraw`), by what others saved meanwhile. `save` removes the file, once `_placed` handed the
   positions on by name; `remove` takes the flow's file first and that one then, which is what
   lets a `redraw` beside another process's certification see that the flow is gone. Writing the
   certified file again was tried and brought a removed definition back (`spike/redraw/`).

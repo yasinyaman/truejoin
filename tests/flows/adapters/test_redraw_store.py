@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -305,3 +306,54 @@ def test_a_certified_flow_is_kept_though_the_file_beside_cannot_be_removed(
     keep(store)
     with pytest.raises(FlowStoreError, match="could not be removed"):
         store.as_certified(kept.name)
+
+
+# -- what is merged is judged ----------------------------------------------------------
+
+
+def test_what_is_judged_is_the_flow_as_it_is_drawn_by_then(
+    store: FileFlowStore, tmp_path: Path
+) -> None:
+    kept, seen = keep(store), []
+    store.redraw(kept.name, {"shipped": (0, 480)}, {}, LATER, seen.append)
+    store.redraw(kept.name, {"placed": (0, 240)}, {}, LATER, seen.append)
+    # With what was saved before, and not yet with what is said now.
+    assert [flow.layout.positions for flow in seen] == [DRAWN, {**DRAWN, "shipped": (0, 480)}]
+    before = beside(tmp_path, kept).read_bytes()
+
+    def refuse(flow: Flow) -> None:
+        raise LookupError("not there")
+
+    with pytest.raises(LookupError, match="not there"):
+        store.redraw(kept.name, {"placed": (0, 960)}, {}, LATER, refuse)
+    assert beside(tmp_path, kept).read_bytes() == before
+    store.redraw(kept.name, {"placed": (0, 960)}, {}, LATER)  # nothing is held any more
+
+
+def test_nobody_saves_between_judging_and_writing(store: FileFlowStore) -> None:
+    kept, seen = keep(store), []
+    judging, go_on, second = threading.Event(), threading.Event(), threading.Event()
+
+    def slowly(flow: Flow) -> None:
+        judging.set()
+        assert go_on.wait(10)
+
+    def after(flow: Flow) -> None:
+        seen.append(flow.layout.positions)
+        second.set()
+
+    moves = [({"shipped": (0, 480)}, slowly), ({"placed": (0, 960)}, after)]
+    saving = [
+        threading.Thread(target=store.redraw, args=(kept.name, move, {}, LATER, judge))
+        for move, judge in moves
+    ]
+    saving[0].start()
+    assert judging.wait(10)
+    saving[1].start()
+    try:
+        assert not second.wait(0.2)
+    finally:
+        go_on.set()
+        for one in saving:
+            one.join(10)
+    assert seen == [{**DRAWN, "shipped": (0, 480)}]

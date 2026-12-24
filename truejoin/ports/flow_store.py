@@ -10,7 +10,7 @@ beside the certified flow and never in it, and every flow read here comes with i
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -116,8 +116,13 @@ class FlowStore(Protocol):
         positions: Mapping[str, Position],
         place_positions: Mapping[str, Position],
         now: datetime,
+        judge: Callable[[Flow], None] | None = None,
     ) -> StoredFlow:
         """Save where stages and places of a kept flow are drawn, over what was saved before.
+
+        ``judge`` is given the flow as it is drawn by then, with what was saved before laid
+        over it, and nobody else of this process saves between that and the writing. What it
+        raises is raised, and nothing is saved: what may lie where is not the store's to say.
 
         ``name`` is the store's own. What was certified is not written again. A flow another
         process certifies under the name meanwhile, and so removes this one, is not brought

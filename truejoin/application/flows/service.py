@@ -666,7 +666,9 @@ class Flows:
         :meth:`look` then gives.
 
         Those not said stay where they are, which is judged as a look shows it: a position
-        that is said may lie over none, and what lay over another before is let be.
+        that is said may lie over none, and what lay over another before is let be. Judged
+        twice: before the database is asked, and again by the store while it holds what is
+        saved, since somebody else may have saved in between.
         The certification, the digest and every figure are what they were.
 
         Raises:
@@ -674,16 +676,14 @@ class Flows:
                 by, or it cannot be saved.
         """
 
-        def save(stored: StoredFlow) -> StoredFlow:
-            return self.store.redraw(stored.name, positions, place_positions, datetime.now(UTC))
+        def judge(flow: Flow) -> None:
+            _refuse_undrawable(_placed(flow, None, []), positions, place_positions)
 
-        return await self._drawn_anew(
-            name,
-            database,
-            may_read,
-            lambda flow: _refuse_undrawable(flow, positions, place_positions),
-            save,
-        )
+        def save(stored: StoredFlow) -> StoredFlow:
+            now = datetime.now(UTC)
+            return self.store.redraw(stored.name, positions, place_positions, now, judge)
+
+        return await self._drawn_anew(name, database, may_read, judge, save)
 
     async def drawn_as_certified(
         self, name: str, database: str, may_read: MayRead | None = None
@@ -712,7 +712,7 @@ class Flows:
         """The one door to where a flow is drawn: a look's own, then ``judge``, then ``change``."""
         stored = await self._kept_for(name, may_read)
         config = self._for(stored.flow, database)
-        judge(_placed(stored.flow, None, []))
+        judge(stored.flow)
         async with self._turn(self.looks):
             async with self._opened(config) as gateway:
                 match = (await self._fit(stored, config, gateway)).match

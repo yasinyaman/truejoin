@@ -268,6 +268,7 @@ class FileFlowStore:
         positions: Mapping[str, Position],
         place_positions: Mapping[str, Position],
         now: datetime,
+        judge: Callable[[Flow], None] | None = None,
     ) -> StoredFlow:
         path = self._path(name)
         with self._writing:
@@ -281,6 +282,8 @@ class FileFlowStore:
             if not whole:
                 raise FlowStoreError("a position is said that cannot be used")
             before = self._saved(stored)
+            if judge is not None:
+                judge(_over(stored.flow, before))
             drawn = {part: {**before.get(part, {}), **said[part]} for part in said}
             text = json.dumps(
                 {"format": LAYOUT_FORMAT, "saved_at": now.isoformat(), **drawn}, ensure_ascii=False

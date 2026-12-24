@@ -621,7 +621,8 @@ certified under the name can be lost.
 | 429, 502 | as a look: the server is busy, or the database did not answer |
 | 500 | the folder cannot be written |
 
-Only what is said is judged: two that already lay over each other are let be, and two that
+Of two saved at the same moment one comes first, and the other is judged by where that one
+put things. Only what is said is judged: two that already lay over each other are let be, and two that
 change cells are said together. `flow show` prints where things are drawn now.
 
 ### Pictograms
