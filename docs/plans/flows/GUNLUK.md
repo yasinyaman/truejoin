@@ -58,6 +58,18 @@ PR #46, #47, #48, #49 `main`'de. Sahibi iki öneriyi onayladı: sunucunun yerle�
 Kendi girdimle, yapılan kodda (`spike/fallback-memory/verify_build.py`, `evidence/fallback-memory-verified.txt`, 11 kontrolün 11'i): denemenin hiç bitmeyen ifadesi, ürünün kendi hatırlaması ve benim oynattığım saatle: ilk okuma düşüyor ve bekliyor, ikinci ve üçüncü denemiyor; başka akış ve öbür görünüm etkilenmiyor; 10 dakikadan bir saniye önce denenmiyor, sonra deneniyor; kaynak düzelince süre dolana kadar tek tek, sonra tek ifade ve hatırlanan siliniyor; yeni servis hatırlamıyor.
 
 Açık nokta: her hata hatırlanıyordu; aşağıdaki girişte değişti (yalnız beklenmiş olan). Koşulmadı: PostgreSQL dışındaki entegrasyon, smoke, demo: CI.
+## 2026-12-24 — A2.2: pano, konsolun beşinci ekranı
+
+Eşikler yapımdan önce depoya yazıldı (`bench/flows/thresholds.yaml`, `45679bc`). Ekran: `console/flows.js` ve `flowmap.js`, adres `#flows/<ad>/<yer ya da aşama>`; yerler ve aşamalar arasında geçiş; dört kutu, tuval (simgeler, şeritler, noktalar, son sekiz haftanın sütunları, ortalama yalnız bir şeyin çıktığı yerde), yer × hafta tablosu (zaman denetimi) ve seçili yer. Simgeler `@carbon/icons` 11.94.0'dan, `ICONS` listesiyle iki yönlü tutuluyor. Kılavuz bölümü iki dilde.
+
+Ölçüm (`spike/screen/measure.mjs`, `evidence/screen/measure.txt`; başsız Chrome, iki çekirdek, sahibin makinesi değil): CSP ihlali 0; ilk sayılar 50 aşamada en yavaş 1,25 sn (eşik 2); 1.000 hareketli noktada karelerin %95'i 16,8 ms (eşik 33); azaltılmış harekette oynayan öğe 0; klavyeyle ulaşılamayan kutu 0 (67 kutuda). Beşi de tuttu. Sayfadaki 510 sayı rotalarınkiyle aynı. Yönlendirme 200 rastgele akışta denendi: kutu kutunun, şerit kutunun, yazı yazının üstüne gelmiyor. Design Slop Cop: iki akışta 14'ün 0'ı.
+
+Kendi girdimle (`spike/screen/verify_build.mjs`, `evidence/screen/verified.txt`, 9 kontrolün 9'u): sunucuyu kaynaktan başlattım, ekranı tarayıcıda sürdüm; kutulardaki bekleyen, sayılan ve tutar kutusu rotaların ayrı okunan yanıtlarıyla aynı; klavyeyle seçilen yer adrese yazılıyor; sayfa hatası ve CSP ihlali yok; hiçbir öğede `style` yok. Görüntülere baktım.
+
+Onaylanan tasarımdan farklar: üstteki iki tedarike özel kutu yerine "yeni giren" ve akıştaki toplam tutar (tanımda hedef yok); yerin içindeki aşamalar küçük tablo; gecikme kutunun içinde; tuvalin nokta ızgarası yok. Rotaların eksiği: okunabilen veritabanlarını listeleyen rota yok (ekran `/health`'ten alıyor); pencere tarayıcının saatiyle bitiyor.
+
+Koşulmadı: bütün paket ve kapsam eşiği, entegrasyon, smoke, demo (CI); Firefox, Safari, ekran okuyucu; sahibin makinesi.
+
 ## 2026-12-24 — A2.2a: yerlerin konumu ve simge adları
 
 Sahibi yerleşim önerisini onayladı (sunucunun yerleşimi ve Y1; dagre alınmaz). Yapım `feat/a2.2a-place-layout`: `Layout.place_positions` ve `Layout.icons`; ikisi de görünüş (özette yok, onaylı akıştan adla devralınır, konumu olan yer oynatılmaz). Simgeler `domain/flows/icons.py`'deki 32 Carbon adından; listeden ad çıkarılmaz. Bakış (`GET …/flows/{ad}`) ikisini de söyler, yoksa anahtarı koymaz.

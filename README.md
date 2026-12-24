@@ -50,7 +50,7 @@ from 1:57, in two and a half minutes ([as a video to pause and seek](docs/docs/a
 | **Row-level security and masking** | Row rules per caller and masks by semantic type, applied through joins, subqueries and CTEs |
 | **Audit trail** | One append-only event per query: who, which table, how many rows, whether a rule or mask applied; never the SQL |
 | **Sign-in** | API keys, OpenID Connect (Keycloak, Entra ID, Okta), LDAP (Active Directory, OpenLDAP, FreeIPA, lldap) and local users |
-| **Web console** | Four screens (Query, Catalog, Administration, Docs) with a built-in user guide; in English and Turkish |
+| **Web console** | Five screens (Query, Catalog, Flows, Administration, Docs) with a built-in user guide; in English and Turkish |
 | **OpenAPI to MCP** | `truejoin mcp convert` turns an OpenAPI or Postman description into an MCP server definition |
 | **Dashboards in Apache Superset (experimental)** | `truejoin dashboard auto` looks at a database, drafts which table, date, amounts and breakdowns a dashboard reads, asks what the data cannot say, checks the figures at the source and, once a person certifies the profile, publishes a dataset, charts and a dashboard to Apache Superset. Superset then reads the database itself: Truejoin's row rules, masks and audit do not cover those reads. On schemas that declare no foreign keys it needs checking by hand ([docs](docs/docs/dashboards.md)) |
 
@@ -132,6 +132,7 @@ an address to send someone to.
 |---|---|
 | **Query** | SQL, or a question in words. The answer says how the question was understood, shows the SQL that ran, marks the columns masked for the caller and says when a join was corrected. |
 | **Catalog** | Reviewing what a model drafted: descriptions, semantic types, relationships, business terms and measures. A text says who wrote it and what the last analysis changed; nothing is used until it is approved. |
+| **Flows** | Where the objects of a certified flow stand and how they moved, for the last thirty days or one of the last eight weeks ([docs](docs/docs/flows.md)). Certifying a flow is done by command. |
 | **Administration** | Databases (added without a restart; a failed connection says what to check), keys (row rules can be checked against the data before a key is handed out), users, the audit trail and usage, and settings applied at run time. |
 | **Docs** | A user guide to all of the above, how to connect an MCP client, and this server's REST API with a form to try a route. |
 

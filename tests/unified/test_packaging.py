@@ -330,7 +330,7 @@ class TestSummariesForReaders:
         local = [t for t in targets if not t.startswith(("http://", "https://", "mailto:"))]
         assert len(local) > 15
         assert [t for t in local if not (ROOT / t).exists()] == []
-        for screen in ("Query", "Catalog", "Administration", "Docs"):
+        for screen in ("Query", "Catalog", "Flows", "Administration", "Docs"):
             assert f"| **{screen}** |" in readme, screen
         # The docs site's home page plays the same films from its own assets.
         home = (ROOT / "docs" / "docs" / "index.md").read_text()

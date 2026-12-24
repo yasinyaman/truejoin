@@ -98,6 +98,7 @@ def test_the_menu_offers_only_what_the_caller_may_open():
     for name in (
         "console",
         "catalog",
+        "flows",
         "docs",
         "audit",
         "keys",
@@ -112,6 +113,7 @@ def test_the_menu_offers_only_what_the_caller_may_open():
     assert needs == {
         "query": "query",
         "catalog": "read",
+        "flows": "read",
         "audit": "audit",
         "keys": "admin",
         "users": "admin",
@@ -138,7 +140,7 @@ def test_every_screen_has_a_head_and_no_form_in_its_side_panel():
     client = _client()
     page = client.get("/ui").text
     views = dict(re.findall(r'<div class="view" id="view-(\w+)"(.*?)\n</div>', page, flags=re.S))
-    assert set(views) == {"query", "catalog", "admin", "docs"}
+    assert set(views) == {"query", "catalog", "flows", "admin", "docs"}
     panes = dict(re.findall(r'<section id="pane-(\w+)"(.*?)</section>', views["admin"], flags=re.S))
     assert tuple(panes) == ADMIN_PAGES
     for name, body in {**views, **panes}.items():
@@ -199,6 +201,7 @@ def test_administration_is_one_screen_and_the_old_addresses_still_open():
     assert re.findall(r'<cds-header-nav-item id="tab-(\w+)"', header) == [
         "query",
         "catalog",
+        "flows",
         "admin",
         "docs",
     ]

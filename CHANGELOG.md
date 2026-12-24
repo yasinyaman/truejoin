@@ -8,7 +8,7 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
-- **Flows: a certified definition, and its figures served (no screen yet).**
+- **Flows: a certified definition, and its figures served.**
   A flow says where the objects of one database stand: the one object it
   follows, the others and how each reaches it, and the stages in their order,
   each read from a date, another object's date, a log of changes or today's
@@ -132,11 +132,24 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   certification from their order and the moves between them, never moved once there, and
   given by `GET /flows/{name}` as `place_positions`. A stage or a place may be given a
   **pictogram** (`layout.icons`), by name from a closed list of Carbon's
-  (`domain/flows/icons.py`), given as `icons`; no screen draws them yet. Both are display,
+  (`domain/flows/icons.py`), given as `icons`. Both are display,
   outside the digest. A flow that says no place and no pictogram keeps its file and its
   answers to the letter.
   The release smoke certifies a flow in the image, on its read-only root, and
   reads it ([docs/docs/flows.md](docs/docs/flows.md)).
+- **Flows on the console: its fifth screen** (`#flows/<name>`), for whoever may read. It
+  draws a certified flow by its places, or by its stages: what stands in each now and at
+  the end of each of the last eight weeks, ribbons as thick as what moved in the window
+  with the count and the median days beside them, and a dot for each object that moved
+  (above a number the screen says, for several). A table of places by weeks is the time
+  control: a week picked is shown everywhere, and the weeks can be played. A place picked
+  shows its figures and those of the stages in it. It reads the routes there were and
+  nothing else, and works out one figure itself, a place's mean over the eight weeks. A
+  number held back is `< n`, with a ribbon that says nothing of it. Nothing moves by itself
+  where the reader's system asks for less motion, and every place is reached and picked by
+  keyboard. The 32 pictograms a flow may name are vendored from `@carbon/icons` 11.94.0
+  (Apache-2.0) and brought again by `scripts/vendor_carbon.py --icons`. The user guide has a
+  chapter on the screen.
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**
   A pattern says what a dashboard over one kind of table is made of, before
   any table is known: roles, metrics over them, charts, filters and a layout,

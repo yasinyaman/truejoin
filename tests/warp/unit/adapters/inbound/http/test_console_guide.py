@@ -88,7 +88,15 @@ def test_a_label_in_bold_is_a_label_a_screen_shows_in_both_languages():
 
 def test_an_address_the_guide_links_to_is_a_place_and_the_same_in_both_languages():
     chapters = set(re.findall(r'id: "(guide-[\w-]+)"', GUIDE))
-    places = {"#query", "#catalog", "#admin", "#docs", "#docs/mcp-connect", "#docs/mcp-tools"}
+    places = {
+        "#query",
+        "#catalog",
+        "#flows",
+        "#admin",
+        "#docs",
+        "#docs/mcp-connect",
+        "#docs/mcp-tools",
+    }
     places |= {f"#admin/{name}" for name in ADMIN_PAGES} | {f"#docs/{c}" for c in chapters}
     linked = 0
     for text in TEXTS:
@@ -101,7 +109,7 @@ def test_an_address_the_guide_links_to_is_a_place_and_the_same_in_both_languages
 
 def test_every_screen_has_a_section_of_the_guide():
     covered = set(re.findall(r'covers: "(\w+)"', GUIDE))
-    assert covered == _pages() == {"query", "catalog", "docs", *ADMIN_PAGES}
+    assert covered == _pages() == {"query", "catalog", "flows", "docs", *ADMIN_PAGES}
 
 
 def test_chapters_and_sections_are_named_once_and_ask_for_a_known_permission():
@@ -116,6 +124,7 @@ def test_chapters_and_sections_are_named_once_and_ask_for_a_known_permission():
         "guide-start",
         "guide-query",
         "guide-catalog",
+        "guide-flows",
         "guide-admin",
         "guide-agents",
     ]
