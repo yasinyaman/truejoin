@@ -525,3 +525,34 @@ class TestPlaces:
             a_flow_of_today().definition
             == "sha256:fe877a57eacf4b2c50173734e5a774d3d48a633dea07de3fdd7c469a71be42d0"
         )
+
+
+class TestAGoal:
+    def test_it_is_a_stage_and_what_is_before_it_is_written_before_it(self):
+        assert a_flow().goal is None and a_flow().before_goal == ()
+        assert a_flow({"goal": "placed"}).before_goal == ()
+        assert a_flow({"goal": "shipped"}).before_goal == ("placed",)
+        # The order written and nothing else: what comes after it does not wait for it.
+        assert a_flow({"goal": "cancelled"}).before_goal == ("placed", "shipped")
+        turned = [RAW["stages"][number] for number in (2, 1, 0)]
+        assert a_flow({"goal": "shipped", "stages": turned}).before_goal == ("cancelled",)
+
+    @pytest.mark.parametrize("name", ["delivered", "", "Shipped", "zone", "orders"])
+    def test_one_that_is_no_stage_is_refused(self, name):
+        with pytest.raises(ValueError, match=f"goal: no stage '{name}'"):
+            a_flow({"goal": name, "stages.0.place": "zone"})
+
+    def test_a_flow_of_today_has_none(self):
+        with pytest.raises(ValueError, match="goal: snapshots .* nothing reaches 'packed'"):
+            a_flow_of_today({"goal": "packed"})
+        with pytest.raises(ValueError, match="goal: no stage 'gone'"):
+            a_flow_of_today({"goal": "gone"})
+
+    def test_it_is_in_the_definition_when_it_is_said(self):
+        said = certified().model_dump(by_alias=True)
+        assert Flow.model_validate({**said, "goal": None}).status == "certified"
+        aimed = Flow.model_validate({**said, "goal": "shipped"})
+        assert aimed.status == "draft"
+        assert aimed.certify(by="ayse", at=NOW).status == "certified"
+        goals = (None, "placed", "shipped", "cancelled")
+        assert len({a_flow({"goal": goal}).definition for goal in goals}) == 4
