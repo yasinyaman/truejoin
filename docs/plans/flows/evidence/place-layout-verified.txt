@@ -1,0 +1,16 @@
+# the planner's check of the places' layout and pictograms (feat/a2.2a-place-layout at 149e668), 2026-12-24
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/layout-places/verify_build.py
+# first run: two checks failed for the script's own reason (the look's key 'places' came with PR #44, after the dump it compares with was taken); corrected
+ok   tedarik: no place said, the look's keys and positions are what main gave []
+ok   tedarik: the places stand where the trial's Y1 put them {"vendor": [0.0, 0.0], "warehouse": [240.0, 0.0], "factory": [480.0, 0.0], "customer": [720.0, 0.0], "returned": [960.0, 0.0]}
+ok   tedarik: the stages stand where they stood
+ok   tedarik: the look says the pictograms {"returned": "return", "vendor": "delivery-truck"}
+ok   tedarik: a pictogram outside the list is refused FlowError: supply-chain.yaml: Value error, layout.icons.vendor: there is no pictogram 'truck'; the guide to flows lists t
+ok   tedarik: a place dragged elsewhere stays there, the digest and the others as they were
+ok   musteri: no place said, the look's keys and positions are what main gave []
+ok   musteri: the places stand where the trial's Y1 put them {"lead": [0.0, 0.0], "offer": [240.0, 0.0], "order": [480.0, 0.0], "cash": [720.0, 0.0], "gone": [720.0, 120.0]}
+ok   musteri: the stages stand where they stood
+ok   musteri: the look says the pictograms {"cancelled": "return", "lead": "delivery-truck"}
+ok   musteri: a pictogram outside the list is refused FlowError: lead-to-payment.yaml: Value error, layout.icons.lead: there is no pictogram 'truck'; the guide to flows lists 
+ok   musteri: a place dragged elsewhere stays there, the digest and the others as they were
+all held

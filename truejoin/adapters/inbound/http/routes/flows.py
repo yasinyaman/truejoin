@@ -158,6 +158,17 @@ def _definition(flow: Flow) -> dict[str, Any]:
     return {**written, "rules": asdict(flow.counted_by)}
 
 
+def _drawn(flow: Flow) -> dict[str, Any]:
+    """Where the stages are drawn, and the places and the pictograms where a flow has any."""
+    layout, said = flow.layout, dict[str, Any]()
+    said["positions"] = {stage: list(at) for stage, at in layout.positions.items()}
+    if layout.place_positions:
+        said["place_positions"] = {p: list(at) for p, at in layout.place_positions.items()}
+    if layout.icons:
+        said["icons"] = dict(layout.icons)
+    return said
+
+
 def _counted_by(stored: StoredFlow) -> dict[str, Any]:
     """The rules a flow is counted by, and where each came from when it was certified:
     ``default``, ``preset <name>`` or ``definition``; null where that was not kept."""
@@ -312,8 +323,10 @@ def create_flows_router(
     async def look(http: Request, name: str, database: Database = None) -> dict[str, Any]:
         """The definition with the evidence each part rests on, where every stage is drawn,
         the places its stages are gathered into, in their order (a stage that says none is
-        one of its own), the tables it reads, the rules it is counted by with where each came from, and how
-        the database fits it. No figures."""
+        one of its own), where each is drawn (``place_positions``, only when a stage says a
+        place), the pictograms (``icons``, only when a stage or a place is given one), the
+        tables it reads, the rules it is counted by with where each came from, and how the
+        database fits it. No figures."""
         async with asked(http, database) as about:
             found = await flows().look(name, about.name, about.may_read)
         record(http, about.name, [found.stored], 0)
@@ -322,7 +335,7 @@ def create_flows_router(
             "database": about.name,
             **_about(found),
             "tables": list(flow.tables),
-            "positions": {stage: list(at) for stage, at in flow.layout.positions.items()},
+            **_drawn(flow),
             "places": [
                 {"name": place, "stages": list(stages)} for place, stages in flow.places.items()
             ],

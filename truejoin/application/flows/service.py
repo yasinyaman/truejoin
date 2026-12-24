@@ -54,7 +54,7 @@ from truejoin.domain.flows.figures import (
     in_order,
 )
 from truejoin.domain.flows.flow import Flow, FlowError, Layout, View
-from truejoin.domain.flows.layout import Move, laid_out, placed
+from truejoin.domain.flows.layout import Move, Position, laid_out, placed
 from truejoin.domain.flows.passed import PassedBy
 from truejoin.domain.flows.presets import Presets, is_preset_name, no_name, sources_of
 from truejoin.domain.flows.rules import DEFAULTS, quoted
@@ -437,8 +437,10 @@ class Flows:
         Whoever told a person the rules first hands in what :meth:`resolved` gave: the presets
         are not read again, so what is certified is what was told.
 
-        Every stage gets a place: the one the file brings, else the one it had in the
-        kept flow of the same name, else a free one among those. Every other kept flow of
+        Every stage gets a position: the one the file brings, else the one it had in the
+        kept flow of the same name, else a free one among those. So does every place, when
+        the flow says any; and a pictogram the file does not bring is the kept flow's, if that
+        has one. Every other kept flow of
         the name is then removed: a name stands for one certified definition. What
         fails from there on is told (``unfinished``) and not raised, since the flow is
         kept by then and whoever asked has to record that.
@@ -605,7 +607,7 @@ class Flows:
     async def look(self, name: str, database: str, may_read: MayRead | None = None) -> Reusable:
         """The certified flow called ``name``, and how it fits ``database``.
 
-        A stage its file has no place for is given one among the others, by the
+        A stage or a place its file has no position for is given one among the others, by the
         definition's order alone: the data's moves are asked for when it is certified.
 
         Raises:
@@ -954,14 +956,42 @@ def _finite(flow: Flow) -> None:
     for stage, place in flow.layout.positions.items():
         if not all(math.isfinite(number) for number in place):
             raise FlowRefusedError(f"layout.positions.{stage}: not a place")
+    for name, position in flow.layout.place_positions.items():
+        if not all(math.isfinite(number) for number in position):
+            raise FlowRefusedError(f"layout.place_positions.{name}: not a position")
 
 
 def _placed(flow: Flow, before: Flow | None, moves: list[Move]) -> Flow:
-    """``flow`` with a place for every stage, moving none that has one."""
-    known = {**(before.layout.positions if before else {}), **flow.layout.positions}
-    stages = [stage.id for stage in flow.stages]
-    if any(stage in known for stage in stages):
-        positions = placed(known, stages, moves)
-    else:
-        positions = laid_out(stages, moves)
-    return flow.model_copy(update={"layout": Layout(positions=positions)})
+    """``flow`` with a position for every stage, and for every place when it says any,
+    moving none that has one; and with the pictograms it has, or had. What is said of a name
+    the flow does not have is left out."""
+    had, says = before.layout if before else Layout(), flow.layout
+    icons = {**had.icons, **says.icons}
+    layout = Layout(
+        positions=_positions({**had.positions, **says.positions}, flow.stands_in("stage"), moves),
+        place_positions=_positions(
+            {**had.place_positions, **says.place_positions},
+            flow.stands_in("place"),
+            _between_places(flow, moves),
+        )
+        if flow.says_places
+        else {},
+        icons={name: icons[name] for name in flow.drawn if name in icons},
+    )
+    return flow.model_copy(update={"layout": layout})
+
+
+def _positions(
+    known: Mapping[str, Position], names: Sequence[str], moves: list[Move]
+) -> dict[str, Position]:
+    """Afresh when none of ``names`` has a position, else a free one for each that has none."""
+    if any(name in known for name in names):
+        return placed(known, names, moves)
+    return laid_out(names, moves)
+
+
+def _between_places(flow: Flow, moves: list[Move]) -> list[Move]:
+    """The stages' ``moves`` as moves of the places they are in; one inside a place is none."""
+    place_of = {stage: place for place, stages in flow.places.items() for stage in stages}
+    made = [(place_of[start], place_of[end]) for start, end in moves]
+    return [(start, end) for start, end in made if start != end]

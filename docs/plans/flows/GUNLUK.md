@@ -37,6 +37,18 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
 
+## 2026-12-24 — Düşüşün neyi hatırlanır: yalnız beklenmiş olan
+
+Sahibi "yalnız zaman aşımı hatırlansın" önerisini onayladı; öneri denenmemişti. Eşikler ölçümden önce (`5a55584`): gerçek PostgreSQL'de kaynağın dört hâli (hiç bitmeyen ifade, hemen gelen hata, sunucunun kendisinin 1,2 sn sonra kestiği ifade, 0,3 sn sonra kopan bağlantı) ve üç kural (bugünkü; A: yalnız `TimeoutError`; B: ayrıca en az 1 sn beklendikten sonra gelen hata).
+
+Sonuç (`spike/fallback-kinds/THRESHOLDS.md`, `evidence/fallback-kinds-trial-1.txt`, `-2.txt`): hemen gelen hatayı her okumada yeniden denemenin ölçülebilir bedeli yok (0,55–0,59 sn; düz tek tek okuma 0,61 sn). A, sunucunun kestiği ifadeyi hatırlamıyor: her okuma yeniden deniyor ve 1,93 sn sürüyor. B onu da hatırlıyor (0,54 sn). Yazılan süre sınırı birinci koşuda B'de de tutmadı: sınır çok okuma yapmış bir servisin ortancasına dayanıyordu, karşılaştırılanlar yeni servislerin okumalarıydı. İkinci sayım (benzer benzerle, dörder servisin ortancası) birinci koşudan sonra eklendi ve öyle yazıldı.
+
+Ölçümden önce yazılan kurala göre **A'nın yerine B yapıldı** (`643e1be`; önce başarısız testler `6aa6156`): `FALL_BACK_WORTH` 1 sn; `TimeoutError` ya da servisin saatiyle en az 1 sn beklenmiş hata hatırlanır. Sahibin onayladığından ayrıldığı yer bu ektir; PR #51'de yazıyor.
+
+Kendi girdimle, yapılan kodda (`spike/fallback-kinds/verify_build.py`, `evidence/fallback-kinds-verified.txt`, 13 kontrolün 13'ü): hemen gelen hata sürerken her okuma dener ve hiçbir şey hatırlanmaz, kaynak düzelince ilk okuma tek ifadeyle; kopan bağlantıdan sonra sayılar gelir ve sonraki okuma tek ifadeyle; sunucunun kestiği ifade hatırlanır, on dakikaya 5 sn kala denenmez, geçince denenir; yarım saniyelik bekleme süresinin dolması da hatırlanır; sayılar her okumada aynı.
+
+Bırakılan: servisin saati duvar saati; deneme sırasında ileri alınan bir saat (yaz saati) hemen gelen bir hatayı beklenmiş sayar, o akış on dakika tek tek okunur (sayılar değişmez). Bir saniyeden kısa sürede gelen ama süren hata her okumada günlüğe bir satır yazar. 1 saniyenin değeri seçimdir. Koşulmadı: entegrasyon, smoke, demo: CI.
+
 ## 2026-12-24 — Sahibinin kararları: yerleşim; düşüşü hatırlamak
 
 PR #46, #47, #48, #49 `main`'de. Sahibi iki öneriyi onayladı: sunucunun yerleşimi kalır, yerler aynı işlevle yerleşir, dagre alınmaz; tek ifadenin düşüşünü hatırlamak denenir. Ekran iki PR'da yapılacak: önce sunucuda yerlerin konumu ve simge adları (`feat/a2.2a-place-layout`), sonra konsoldaki pano. Düşüşü hatırlamanın eşikleri ölçümden önce yazıldı (`spike/fallback-memory/THRESHOLDS.md`).
@@ -45,7 +57,14 @@ PR #46, #47, #48, #49 `main`'de. Sahibi iki öneriyi onayladı: sunucunun yerle�
 
 Kendi girdimle, yapılan kodda (`spike/fallback-memory/verify_build.py`, `evidence/fallback-memory-verified.txt`, 11 kontrolün 11'i): denemenin hiç bitmeyen ifadesi, ürünün kendi hatırlaması ve benim oynattığım saatle: ilk okuma düşüyor ve bekliyor, ikinci ve üçüncü denemiyor; başka akış ve öbür görünüm etkilenmiyor; 10 dakikadan bir saniye önce denenmiyor, sonra deneniyor; kaynak düzelince süre dolana kadar tek tek, sonra tek ifade ve hatırlanan siliniyor; yeni servis hatırlamıyor.
 
-Açık nokta: her hata hatırlanıyor (önerildiği gibi), yalnız süre aşımı değil. Koşulmadı: PostgreSQL dışındaki entegrasyon, smoke, demo: CI.
+Açık nokta: her hata hatırlanıyordu; aşağıdaki girişte değişti (yalnız beklenmiş olan). Koşulmadı: PostgreSQL dışındaki entegrasyon, smoke, demo: CI.
+## 2026-12-24 — A2.2a: yerlerin konumu ve simge adları
+
+Sahibi yerleşim önerisini onayladı (sunucunun yerleşimi ve Y1; dagre alınmaz). Yapım `feat/a2.2a-place-layout`: `Layout.place_positions` ve `Layout.icons`; ikisi de görünüş (özette yok, onaylı akıştan adla devralınır, konumu olan yer oynatılmaz). Simgeler `domain/flows/icons.py`'deki 32 Carbon adından; listeden ad çıkarılmaz. Bakış (`GET …/flows/{ad}`) ikisini de söyler, yoksa anahtarı koymaz.
+
+Kendi girdimle (`spike/layout-places/verify_build.py`, `evidence/place-layout-verified.txt`, 12 kontrolün 12'si): iki dünyada yerler denemenin Y1 konumlarında; aşamalar yerinde; yer söylemeyen akışın bakışı `main`'in verdiğiyle aynı; liste dışı simge reddediliyor; sürüklenen yer yerinde kalıyor, özet değişmiyor. İlk koşuda iki kontrol betiğin kendi kusuruyla düştü (karşılaştırdığı döküm `places` anahtarından önce alınmıştı).
+
+Bırakılan: dosyadan çıkarılan simge geri gelir; olmayan bir adın konumu sessizce atılır. Koşulmadı: entegrasyon, smoke, demo: CI.
 
 ## 2026-12-24 — A2.1: yerleşim denemesi
 
