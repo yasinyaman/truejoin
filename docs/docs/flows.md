@@ -19,7 +19,8 @@ design and its reasons are in
     out by hand, on PostgreSQL and MySQL; the SQL for SQL Server and Oracle is
     written and has not run on them. The [settings](#set-how-it-is-counted) ran
     on PostgreSQL only. What one read costs a source database has
-    not been measured: it is some ten aggregates over whole tables.
+    not been measured: it is some ten aggregates over whole tables
+    ([in one statement or in as many](#how-the-database-is-asked)).
 
 ## Check and certify
 
@@ -51,7 +52,8 @@ measures:
 
 A `table`, wherever a definition names one, may not have the name of a step in the
 statements Truejoin writes. Those names are Truejoin's own and all begin with `tj_`:
-`tj_visits`, `tj_entries`, `tj_documents` and some others. The step would be read in
+`tj_visits`, `tj_entries`, `tj_documents` and some others, each also with a number after
+it (`tj_documents_2`, a second measure's). The step would be read in
 the table's place, so the flow is refused, and the refusal names the table. How the
 name is capitalised is no matter. The data has to be in a **table** of another name: a
 view will not do, because a flow reads only what the database lists as a table. Any
@@ -543,8 +545,27 @@ Two reads of figures run at once in a server, and beside them four of the list
 or of one flow, which read the database's catalog only; one more of either
 waits five seconds for its turn and is then told 429. A database that does not
 answer is given up and answers 502 with the kind of the error: thirty seconds
-each for connecting, for its catalog, for one figure and for letting go. What a
-question that was given up goes on costing the database has not been measured.
+each for connecting, for its catalog, for one statement of figures and for letting go.
+What a question that was given up goes on costing the database has not been measured.
+
+### How the database is asked
+
+| The database | A read is |
+|---|---|
+| PostgreSQL | **one statement**, which gives every figure |
+| MySQL, SQL Server, Oracle | a statement for each figure, one after another: seven for a flow with one measure of its own object, and more with each further measure and each stage that has a due date |
+
+The figures are the same. They are read in steps they have in common, and PostgreSQL
+works a step out once however many figures of a statement read it. Asked for one by one,
+each figure works them out again. The other engines treat such steps in ways of their own
+and have not been measured, so they are asked as before. There is no setting for it.
+
+When the one statement fails or is not done in thirty seconds, the figures are asked for
+one by one, once, and the answer is what those give, an error too. Such a read takes
+longer, by as much as the one statement was waited for. The server's log says that it
+happened, with the database's name and the kind of the error, and holds no SQL and no value.
+The answer and the audit event say nothing of the way a read went, and it is one read of
+the two that may run at once.
 
 ### Who may read
 

@@ -657,6 +657,18 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **Flows: on PostgreSQL a read of the figures is one statement.** Each figure was asked
+  for by itself, and each worked the entries out from the start. One statement now gives
+  them all, its steps shared, and took about a fifth of the time on a made-up case of
+  50,000 records and 150,000 log rows: some two seconds, against eight to ten for the
+  seven statements (`docs/plans/flows/evidence/single-build.txt`). **No figure changes**, nor the answer,
+  its audit event, the checks, a definition's digest or who may read. Where the one
+  statement fails or runs out of time the figures are asked for one by one as before, once,
+  and the server's log says so; such a read takes longer by what the one was waited for.
+  MySQL, SQL Server and Oracle are asked a statement a figure as they were: the statement is
+  written for them too and has not been measured there. There is no setting for it. A table
+  called as a step with a number after it (`tj_documents_2`) is now refused in a flow, as
+  the steps' own names are ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Flows: tables called `visits`, `entries`, `documents`, `dates`, `totals`, `moves`,
   `limits` and the like are read, and read right.** They had the names of steps in a
   flow's own statements, and a flow over one was refused (see *Fixed*). The steps are now
