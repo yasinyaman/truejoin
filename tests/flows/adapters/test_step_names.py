@@ -77,7 +77,7 @@ def steps_in(query: FlowQuery, dialect: str) -> set[str]:
 @cache
 def written() -> frozenset[str]:
     """Every step in the statements of the worlds and a trial flow, in the four dialects, with
-    the rules at their default and with each set otherwise."""
+    the rules at their default and with each set otherwise, and in those of a history."""
     flows = [load_world(world).flows[name] for world, name in FLOWS]
     by_stage = frozenset(
         step
@@ -99,7 +99,15 @@ def written() -> frozenset[str]:
         .queries.values()
         for step in steps_in(query, dialect)
     )
-    return by_stage | by_place
+    by_moment = frozenset(
+        step
+        for flow in placed
+        for dialect in DIALECTS
+        for step in steps_in(
+            SqlglotFlowCompiler().history(ruled(flow, dialect), 2, "place").query, dialect
+        )
+    )
+    return by_stage | by_place | by_moment
 
 
 def as_tables_are() -> list[str]:
@@ -109,7 +117,7 @@ def as_tables_are() -> list[str]:
 
 def test_the_names_refused_are_those_of_the_statements_and_no_others() -> None:
     assert written() == sqlglot_flow.STEPS
-    assert len(written()) == 24
+    assert len(written()) == 25
     # A name every engine takes unquoted: Oracle's, before 12.2, has 30 characters at the most.
     assert all(re.fullmatch(r"tj_[a-z][a-z_]{0,26}", step) for step in written())
 
