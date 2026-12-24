@@ -1655,6 +1655,9 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   `constructor` no longer breaks it; an amount of which only empty places are given shows a
   dash beside "n held back", and no 0; and a box's lateness no longer runs out of its box (in
   Turkish, or with four digits).
+- **Console: crafted addresses.** `#flows/..` asked the server for the path above the flows and
+  `#flows/.` stayed at "Loading…"; both now say that there is no such flow, and ask nothing.
+  `#constructor/x` raised an error, and does what any address without a screen does.
 - **Flows: a table with the name of one of the statements' own steps gave wrong figures
   with no error. Such a flow is now refused.** A figure is read in named steps, and one of
   them stood in front of a table of its name in every step after it. With the followed

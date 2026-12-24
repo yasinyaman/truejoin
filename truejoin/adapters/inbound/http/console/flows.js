@@ -306,6 +306,8 @@ async function lookAt(key) {
   const named = /^([^:]+):(.+)$/.exec(key);
   const [name, databases] = listed ? [listed.name, [listed.database]] : named ? [named[2], [named[1]]] : [key, (board.listed || []).map((d) => d.database)];
   const refused = [];
+  // No flow is called so, and the browser would take them for a step in the path: nobody is asked.
+  if (name === "." || name === "..") return { refused };
   for (const database of databases) {
     try {
       return { look: await api("GET", `${API_PREFIX}/flows/${encodeURIComponent(name)}${database ? `?database=${encodeURIComponent(database)}` : ""}`) };
@@ -430,7 +432,7 @@ const FLOW_ELSEWHERE = "is not one the flow";
 function flowRefused(all) {
   const about = all.filter((r) => !r.error.message.includes(FLOW_ELSEWHERE));
   const refused = about.length ? about : all;
-  const status = Math.max(...refused.map((r) => r.error.status || 0));
+  const status = refused.length ? Math.max(...refused.map((r) => r.error.status || 0)) : 404;
   const what = {
     403: [tr("You may not read this flow."), tr("It reads a column that is masked for you. Ask an administrator, or pick another flow at the side.")],
     404: [tr("There is no such flow."), tr("Pick one at the side.")],

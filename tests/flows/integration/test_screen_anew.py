@@ -2,8 +2,8 @@
 
 The flow is certified anew through the product while its page is open: whatever is read next
 answers with another definition's digest, and is never drawn under the old one's name. Then a
-stage called as something every JavaScript object has, figures all held back, and a box's
-lateness in both languages.
+stage called as something every JavaScript object has, figures all held back, a box's
+lateness in both languages, and addresses that name nothing.
 """
 
 from __future__ import annotations
@@ -162,6 +162,7 @@ class Product:
 
     site: str
     prefix: str
+    database: str
     certify: Callable[[Flow], str]
 
     def get(self, path: str) -> dict[str, Any]:
@@ -198,7 +199,7 @@ async def product(
 
     def serve(test: Callable[[Product], None]) -> None:
         with served(folder, config) as site:
-            test(Product(site, settings.settings.api_prefix, certify))
+            test(Product(site, settings.settings.api_prefix, postgres.name, certify))
 
     database = Speaking(gateway)
     await database.hold(WORLD)
@@ -505,6 +506,42 @@ async def test_how_late_a_place_is_stands_inside_its_box(
                 assert (
                     page.browser.read("document.querySelectorAll('.flow-map [style]').length") == 0
                 )
+
+    async with product(postgres_config, pg_gateway, tmp_path) as run:
+        await run(test)
+
+
+async def test_a_crafted_address_opens_nothing_and_asks_for_nothing_else(
+    program: str, postgres_config: DatabaseConfig, pg_gateway: Any, tmp_path: Path
+) -> None:
+    def test(on: Product) -> None:
+        on.certify(PLAIN)
+        notice = f"({SEEN}).notice"
+        with on.page(program) as page:
+            page.open("#flows/nothing", f"{notice}?.includes('There is no such flow.')")
+            # A browser folds these two out of a path, written in full or not.
+            for name in ("..", ".", "%2e%2e", f"{on.database}:.."):
+                page.open(f"#flows/{name}", f"!!{notice} && !{notice}.includes('Loading')")
+                assert page.seen()["notice"].startswith("There is no such flow."), name
+                paths = page.browser.read(
+                    "window.asked.map((one) => new URL(one, location).pathname)"
+                )
+                assert {one for one in paths if one.startswith(on.prefix)} == {f"{on.prefix}/flows"}
+            # An address that names no screen, as one opens the console and from another screen.
+            where = (
+                "[document.title, ...[...document.querySelectorAll('main > *, [id^=view-]')]"
+                ".filter((one) => !one.hidden).map((one) => one.id)].join(' ')"
+            )
+            stood = []
+            for name in ("nothing", "constructor", "__proto__", "toString"):
+                page.open(f"#{name}/x", "document.readyState === 'complete'")
+                first = page.browser.read(where)
+                page.open(f"#flows/{NAME}")
+                page.browser.read(f"void (location.hash = '#{name}/x')")
+                page.settle()
+                stood.append((first, page.browser.read(where)))
+                assert page.seen()["boxes"], name
+            assert set(stood) == {stood[0]}
 
     async with product(postgres_config, pg_gateway, tmp_path) as run:
         await run(test)

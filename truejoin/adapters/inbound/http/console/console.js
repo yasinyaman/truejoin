@@ -672,7 +672,7 @@ function showRows(data) {
 // in Administration, one screen whose side panel lists its pages; `open` runs
 // whenever the address names the page (again, too: opening where you already are
 // refreshes it); `stale` when the caller changes, to forget what the last one saw.
-const PAGES = {};
+const PAGES = Object.create(null); // looked up by what an address says: `constructor` is no page
 let currentView = "query";
 
 function page(name, spec) {
