@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import math
 import re
 from collections.abc import (
     AsyncIterator,
@@ -65,6 +64,7 @@ from truejoin.domain.flows.layout import (
     Move,
     Position,
     laid_out,
+    over_another,
     overlap,
     placed,
     within_reach,
@@ -124,6 +124,8 @@ _MOST_APART: Mapping[Unit, int] = {"days": MOST_DAYS_APART, "months": MOST_MONTH
 #: How far apart they are where nobody says: a week, or a month.
 _APART: Mapping[Unit, int] = {"days": 7, "months": 1}
 
+#: What a position is, as a refusal says it.
+_REACH = f"two finite numbers from -{FARTHEST:.0f} to {FARTHEST:.0f}"
 #: From before any row to after any: every move a source has seen.
 _EVER = (datetime(1900, 1, 1), datetime(2100, 1, 1))
 #: A flow's name is the last part of its address.
@@ -388,6 +390,30 @@ class Flows:
             return None
         return kept
 
+    def aimed_otherwise(self, flow: Flow) -> Flow | None:
+        """The certified flow of ``flow``'s name, where the goals of the two are not the same.
+        None where they are, or nothing is certified."""
+        kept = self._certified_as(flow.name)
+        return None if kept is None or kept.goal == flow.goal else kept
+
+    def drawn_over(self, flow: Flow) -> list[tuple[str, str]]:
+        """Stages, and then places, that ``flow`` as a file brings it draws over another one:
+        over one it says too, or one that stands there in the certified flow of its name."""
+        kept = self._certified_as(flow.name)
+        had, says = kept.layout if kept else Layout(), flow.layout
+        found = []
+        for names, before, said in (
+            (flow.stands_in("stage"), had.positions, says.positions),
+            (
+                list(flow.places) if flow.says_places else [],
+                had.place_positions,
+                says.place_positions,
+            ),
+        ):
+            known = {**before, **said}
+            found += over_another({name: known[name] for name in names if name in known}, said)
+        return found
+
     def _certified_as(self, name: str) -> Flow | None:
         return next((one.flow for one in self.kept() if one.flow.name == name), None)
 
@@ -449,10 +475,12 @@ class Flows:
         """Ask ``database`` whether ``flow`` reads it right. Changes nothing.
 
         Raises:
-            FlowRefusedError: The flow is not for this database, or cannot be asked of it.
+            FlowRefusedError: The flow is not for this database, or cannot be asked of it; or
+                it says a position nothing can be drawn at.
             FlowSqlError: It names what the database does not have, or says more than it may.
             FlowError: As :meth:`resolved`.
         """
+        _refuse_out_of_reach(flow)
         flow = (await asyncio.to_thread(self.resolved, flow)).flow
         config = self._for(flow, database)
         async with self._opened(config) as gateway:
@@ -490,7 +518,7 @@ class Flows:
                 "A flow's name is part of its address: letters, digits, spaces, '_', '-' and "
                 "'.', starting with a letter or digit, at most 100"
             )
-        _finite(given)
+        _refuse_out_of_reach(given)
         found = flow if isinstance(flow, Resolved) else await asyncio.to_thread(self.resolved, flow)
         flow = found.flow
         config = self._for(flow, database)
@@ -1082,14 +1110,16 @@ def _said_places(flow: Flow) -> list[tuple[str, tuple[str, ...]]]:
     return list(flow.places.items()) if flow.says_places else []
 
 
-def _finite(flow: Flow) -> None:
-    """Refuse a place that is none: a file may say ``.nan``."""
-    for stage, place in flow.layout.positions.items():
-        if not all(math.isfinite(number) for number in place):
-            raise FlowRefusedError(f"layout.positions.{stage}: not a place")
-    for name, position in flow.layout.place_positions.items():
-        if not all(math.isfinite(number) for number in position):
-            raise FlowRefusedError(f"layout.place_positions.{name}: not a position")
+def _refuse_out_of_reach(flow: Flow) -> None:
+    """Refuse a position a definition says that nothing can be drawn at: it is held to what
+    one saved by hand is."""
+    layout = flow.layout
+    parts = {"positions": layout.positions, "place_positions": layout.place_positions}
+    for part, positions in parts.items():
+        for name, position in positions.items():
+            if not within_reach(position):
+                called = name if name in flow.drawn else quoted(name)
+                raise FlowRefusedError(f"layout.{part}.{called}: not a position, which is {_REACH}")
 
 
 def _refuse_undrawable(
@@ -1114,10 +1144,7 @@ def _refuse_over(
         if name not in there_are:
             raise FlowDrawingError(f"{quoted(name)} is no {kind} of the flow")
         if not within_reach(position):
-            raise FlowDrawingError(
-                f"The position of {quoted(name)} is not two finite numbers from "
-                f"-{FARTHEST:.0f} to {FARTHEST:.0f}"
-            )
+            raise FlowDrawingError(f"The position of {quoted(name)} is not {_REACH}")
     drawn = {**there_are, **said}
     for name in said:
         for other, at in drawn.items():

@@ -107,8 +107,8 @@ nothing is said.
 **Certify** first says what is about to be certified, before anything is kept: the
 six rules the flow is counted by with [where each came from](#where-a-rule-came-from),
 the [places](#places-stages-gathered-together) its stages are gathered into when it
-says any, its [goal](#a-goal-the-stage-it-is-there-to-reach) when it says one, and which of the rules and places differ from those of the certified flow of
-the same name. A
+says any, its [goal](#a-goal-the-stage-it-is-there-to-reach) when it says one, and what of the three
+is not as in the certified flow of the same name. A
 [preset](#presets) may have changed since `flow check`; the presets are read once
 here, so the rules printed are the ones certified.
 
@@ -545,7 +545,8 @@ A goal is part of the definition: name one, or another, and the flow has to be c
 again. A definition that names none has the digest it always had, and its answers are what
 they were. A goal that is no stage of the flow is refused when the definition is read, and
 so is any goal of a flow of today's states: nothing is known to enter a stage there. `flow
-check`, `flow certify` and `flow show` say the goal in one line.
+check`, `flow certify` and `flow show` say the goal in one line, and the first two that it is
+not that of the certified flow of the name where so.
 
 ## Where it is drawn
 
@@ -569,7 +570,18 @@ None of it has to be written. Certifying works out a position for every stage, f
 definition's order and the moves the data has made, and in the same way for every place,
 from the moves between places (going between the stages of one is none). A flow that says
 no place has none for places. A position is the corner of a cell 240 wide and 120 high,
-and each is a finite number (`.nan` and `.inf` are refused).
+and each is two finite numbers from -100,000 to 100,000, as one [saved by
+hand](#saving-where-it-is-drawn) is: `flow check` and `flow certify` refuse any other
+(`.nan`, `.inf`, `1.0e+13`), and name it.
+
+Two stages, or two places, that a definition draws over each other are told by both
+commands, in a line that starts `where it is drawn`, and not refused: the figures are right
+all the same, and it can be put right on the screen as well as in the file. So is one it
+draws over where another stands in the certified flow of the name.
+
+A flow certified before positions were held to that reach is served as it was. A position of
+it that cannot be used is left out, and the server's log names the file once: the stage or
+place is given a free position as if it had none, here and at the next certification.
 
 **What has a position is not moved.** The one the file brings stands; where it brings
 none, the one the certified flow of the same name had; and only what has neither is

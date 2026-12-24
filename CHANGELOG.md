@@ -1643,6 +1643,17 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Flows: where a flow is drawn is judged wherever it comes from.** Of two layouts saved at
+  the same moment both were taken, also where they put two boxes on one cell: the second is
+  now judged by what the first saved, and refused (422) as a later one is. A definition's
+  position could be any finite number, and the console could not draw one of `1e13`, nor save
+  from one beyond 100,000: `flow check` and `flow certify` now refuse what is not two finite
+  numbers from -100,000 to 100,000 (the check let `.nan` pass). They tell, and do not refuse, when a definition
+  draws one stage or place over another. **A flow certified before** is read and served as it
+  was, with its digest and its figures: a position of it that cannot be used is left out, the
+  stage or place is given a free one, and the next certification does not take the bad one on.
+- **Flows: `flow check` and `flow certify` say when the goal is not that of the certified flow
+  of the name**, as they do of the rules and the places.
 - **Flows: a table with the name of one of the statements' own steps gave wrong figures
   with no error. Such a flow is now refused.** A figure is read in named steps, and one of
   them stood in front of a table of its name in every step after it. With the followed

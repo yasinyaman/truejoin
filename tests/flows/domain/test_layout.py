@@ -15,7 +15,16 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from truejoin.domain.flows.layout import LANE, LAYER, laid_out, moves_back, overlap, placed
+from truejoin.domain.flows.layout import (
+    FARTHEST,
+    LANE,
+    LAYER,
+    laid_out,
+    moves_back,
+    overlap,
+    placed,
+    within_reach,
+)
 
 Places = dict[str, tuple[float, float]]
 Moves = list[tuple[str, str]]
@@ -166,6 +175,15 @@ def test_it_takes_the_free_lane_nearest_its_neighbours() -> None:
 def test_a_place_kept_for_a_stage_that_is_gone_takes_no_room() -> None:
     there = {"a": (0, 0), "gone": (240, 0)}
     assert placed(there, ["a", "b"], [("a", "b")]) == {"a": (0, 0), "b": (240, 0)}
+
+
+@pytest.mark.parametrize("across", [FARTHEST, -FARTHEST])
+@pytest.mark.parametrize("down", [FARTHEST, 0, -FARTHEST])
+def test_beside_one_at_the_edge_of_the_reach_it_stands_within_it(across, down) -> None:
+    stages, moves = ["a", "b", "c", "d"], [("a", "b"), ("b", "c"), ("b", "d")]
+    after = placed({"b": (across, down)}, stages, moves)
+    assert after["b"] == (across, down) and all(map(within_reach, after.values()))
+    assert overlapping(after) == []
 
 
 @st.composite

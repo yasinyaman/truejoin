@@ -80,7 +80,8 @@ class FlowStore(Protocol):
         """Every flow kept, newest first. One that cannot be read or ordered is skipped.
 
         Nor is anything a flow that the store did not name. A stage or place whose kept
-        position is none (not a finite number) comes back without one, and one whose
+        position is none (not a finite number, or too far to be drawn) comes back without one,
+        and one whose
         word of where its rules came from, or of what it passed by, is not that comes back
         without it. Of the positions saved since, those that can be used are laid over the
         certified ones, and the rest is left out: it takes nothing else down.

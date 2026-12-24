@@ -506,7 +506,7 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   only by name. A new check goes in `checks.CHECKS`, the port's list, the
   checker's `match` and the guide; `--accept` and `blocking` follow from `CHECKS`.
 - **Whoever certifies is told the rules first** (`cli/flows.py::certify`): the six with their sources
-  and how they differ from the certified flow of the name, before anything is kept. The presets are
+  and how they, the places and the goal differ from the certified flow of the name, before anything is kept. The presets are
   read once for it: the command hands `Flows.certify` the `Resolved` it printed, never the flow to be
   resolved again. What the certification passed by (`domain/flows/passed.py`: the preset's name, the
   rules that are not the default, the shares) is kept beside the flow (`StoredFlow.passed_by`), is in
@@ -562,7 +562,10 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   statement is the same, and the month is the database clock's. Only PostgreSQL
   was timed (`evidence/history-build.txt`, `evidence/time-trial.txt`).
 - **A layout is display** (`Layout`: `positions`, `place_positions`, `icons`): in no digest, handed
-  on by name from the certified flow of the name, and what has a position is never moved. Places
+  on by name from the certified flow of the name, and what has a position is never moved. A
+  definition's position is held to the reach of a saved one (`within_reach`, at check and certify);
+  one in a flow kept before that is left out by the store as it reads, never raised, since the figures
+  are right. Boxes a definition draws over each other are told (`Flows.drawn_over`), not refused. Places
   are laid out by the stages' own functions over the moves between places (`_between_places`),
   only for a flow that says any. A pictogram is a name from the closed `ICONS`
   (`domain/flows/icons.py`, Carbon's names, the same in the guide): add names, never remove one,
