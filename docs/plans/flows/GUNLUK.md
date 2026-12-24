@@ -56,7 +56,11 @@ Yapım (Opus): `tests/flows/browser.py` (tarayıcıyı bulan ve süren yardımc�
 
 Kendi girdimle: test olduğu gibi geçti (10,3 sn; 122 kare, p95 16,7 ms). Üç yerinden kör ettim, üçünde de düştü ve hepsini geri aldım: ürünün politikasına `'unsafe-inline'` eklenince "konan ihlal görülmedi"; ekrana başka bir adrese istek eklenince `connect-src` ihlali, satırıyla; ilk kutu bir fazlasını gösterince `'12' == '11'`. Geliştirici de üç yerinden kör etti (satır içi stil, yanlış sayı, betik hatası). Koşudan sonra Chrome ve sunucu süreci yok, profil klasörü yok, veritabanında dünyanın tablosu yok.
 
-Bırakılan, söylenerek: kare süresi CI kaydında görünmez (geçen testin çıktısı yazılmaz). Bulunan ama açılamayan bir Chrome testi atlatmaz, düşürür. Denenmedi: CI koşucusunda Chrome var mı ve korumalı alanıyla (burada kök kullanıcı, `--no-sandbox`) açılıyor mu; testcontainers yolu (burada Docker yok); Chromium, Firefox, Safari.
+**CI'da koştu (PR #57'nin ilk koşusu, `938acd8`, entegrasyon işi):** `test_screen_smoke.py` geçti, atlananlar arasında yok (99 geçti, 37 atlandı; atlananların hepsi SQL Server, Oracle ODBC ve Superset). Koşucuda Chrome var ve kök olmayan kullanıcıyla, korumalı alanı açıkken başlıyor. CI'ın entegrasyon işine `TRUEJOIN_REQUIRE_BROWSER=1` kondu: Chrome bir gün koşucudan kalkarsa test sessizce atlanmaz, iş düşer.
+
+**Vekil (kendi bulgum, PR açıldıktan sonra):** yardımcının Chrome'u ortamdaki vekili kullanıyordu; vekil varken `https://example.com/` isteği vekile gidiyordu (ad çözme kuralı vekilin çözdüğü ada işlemiyor), yani "127.0.0.1 dışına çıkamaz" cümlesi vekilli makinede doğru değildi. `--no-proxy-server` ile denedim: `http` ve `https` ikisi de `ERR_NAME_NOT_RESOLVED`, vekile istek yok, kendi sunucusu açılıyor. Geliştirici önce düşen testi yazdı (`test_browser_stays_here.py`: vekil yerine dinleyen bir soket, beş ortam değişkeni; bayraksız 7 bağlantı görüyor), sonra bayrağı ekledi. Bayrağı kaldırıp kendim koştum: düştü; geri koydum: geçti. Yalnız adlar sınandı; 127.0.0.1 dışında sayıyla yazılmış bir adres denenmedi.
+
+Bırakılan, söylenerek: kare süresi CI kaydında görünmez (geçen testin çıktısı yazılmaz). Bulunan ama açılamayan bir Chrome testi atlatmaz, düşürür. Burada denenmedi: testcontainers yolu (Docker yok; CI'da koştu); Chromium, Firefox, Safari.
 
 ## 2026-12-24 — A2.5: belgeler koda karşı yeniden okundu
 

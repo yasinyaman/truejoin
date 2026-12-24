@@ -32,6 +32,8 @@ FLAGS = (
     "--disable-sync",
     "--disable-default-apps",
     "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+    # A proxy of the environment would resolve the names that rule refuses.
+    "--no-proxy-server",
 )
 
 
