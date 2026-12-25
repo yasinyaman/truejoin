@@ -15,6 +15,10 @@ flow beside it stays what was certified. Without its flow nothing reads it.
 A definition is no secret, and the command that keeps one and the server that
 serves it may be two users of the system: a file is as readable as the
 process's umask makes any other.
+
+A file is read each time it is asked for, since another process may have certified, removed or
+changed it, and made sense of only when its bytes are not those of the last time: that is
+what takes long. What is given is shared by whoever asked, and is not to be changed.
 """
 
 from __future__ import annotations
@@ -132,6 +136,8 @@ class FileFlowStore:
         #: Files said to hold positions that cannot be used, a flow's own or those saved
         #: beside it, each once.
         self._unusable: set[str] = set()
+        #: What each file was read as, by its name, beside the bytes it was read from.
+        self._read_as: dict[str, tuple[bytes, StoredFlow]] = {}
         #: Held while anything is written: saving positions reads, merges and writes. Another
         #: process has its own.
         self._writing = threading.Lock()
@@ -211,8 +217,23 @@ class FileFlowStore:
             )
 
     def _read(self, path: Path) -> StoredFlow:
+        """What ``path`` says now; made sense of again only when its bytes changed."""
         try:
-            content: Any = read_no_key_twice(path.read_text(encoding="utf-8"))
+            raw = path.read_bytes()
+        except OSError as error:
+            self._read_as.pop(path.name, None)
+            raise FlowStoreError(f"{path.name} cannot be read: {error}") from None
+        before = self._read_as.get(path.name)
+        if before is not None and before[0] == raw:
+            return before[1]
+        self._read_as.pop(path.name, None)
+        stored = self._made_sense_of(path, raw)
+        self._read_as[path.name] = (raw, stored)
+        return stored
+
+    def _made_sense_of(self, path: Path, raw: bytes) -> StoredFlow:
+        try:
+            content: Any = read_no_key_twice(raw.decode("utf-8"))
             if not isinstance(content, dict) or content.get("format") != STORED_FORMAT:
                 raise ValueError(f"not a {STORED_FORMAT} file")
             flow = read_flow(
@@ -234,7 +255,7 @@ class FileFlowStore:
                 rules_from=rules_from if are_sources(rules_from) else None,
                 passed_by=passed_in(content.get("passed_by")),
             )
-        except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
+        except (ValueError, KeyError, TypeError, yaml.YAMLError) as error:
             raise FlowStoreError(f"{path.name} cannot be read: {error}") from None
         except Exception as error:  # whatever a file somebody wrote may bring about
             kind = type(error).__name__
@@ -342,10 +363,11 @@ class FileFlowStore:
 
     def _files(self) -> list[StoredFlow]:
         """Every file that reads as a kept flow, newest first."""
-        if not self._folder.is_dir():
-            return []
+        paths = sorted(self._folder.glob("*.yaml")) if self._folder.is_dir() else []
+        for gone in set(self._read_as) - {path.name for path in paths}:
+            self._read_as.pop(gone, None)
         found = []
-        for path in sorted(self._folder.glob("*.yaml")):
+        for path in paths:
             if path.name.startswith("."):
                 continue
             if not _NAME.fullmatch(path.stem):
