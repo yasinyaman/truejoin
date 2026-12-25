@@ -552,6 +552,14 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `tj_place_turns`), of entries that follow one another in a place the first. `late` stays a
   stage's. A place is in the digest only when one is said; a definition that says none is what it
   was to the letter. The cache is by view. Held to `spike/places/hand.yaml` and both worlds.
+- **A flow may say its `clock`** (`Flow.clock`, `domain/flows/clock.py`: `day`, whose days they are,
+  and `columns`, what columns with no time zone hold; in the digest only when said). Every moment
+  goes through `FlowWriter._moment`, which turns it there and nowhere else, by what the column is
+  to the database at that read (`PG_TYPEOF`): a `date` is never turned. A new place that reads a date
+  goes through `_moment` too. The zones are bound. PostgreSQL only (`SAYS_CLOCK`): another dialect
+  is refused until its figures are held on its engine. Turning only the window's ends was tried and
+  is wrong. "Now" for such a flow is `Flows._now`. Held to `spike/time-zone/hand.yaml`
+  (`test_clock.py`, `integration/test_clock_real.py`).
 - **A flow may name a `goal`** (`Flow.goal`, one of its stages; in the digest only when said).
   `reached` is that stage's inflow and `waiting`, for each measure, one figure over the stages
   written before it (`before_goal`: the definition's order and nothing else), judged by the
@@ -568,7 +576,7 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   Amounts, lateness, leavings and moves have none, nor has a flow of today's states (409). It is
   worked out from today's rows: a record corrected since changes past moments. `unit=months` counts
   calendar months back from `to` itself, in Python (`domain/flows/windows.py`), and binds them: the
-  statement is the same, and the month is the database clock's. Only PostgreSQL
+  statement is the same, and the month is that of the clock the flow says, or the database's. Only PostgreSQL
   was timed (`evidence/history-build.txt`, `evidence/time-trial.txt`).
 - **A layout is display** (`Layout`: `positions`, `place_positions`, `icons`): in no digest, handed
   on by name from the certified flow of the name, and what has a position is never moved. A

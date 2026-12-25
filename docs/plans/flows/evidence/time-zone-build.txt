@@ -1,0 +1,4 @@
+# T3 on the clock as built, 2026-12-25, PostgreSQL 16, two cores, three runs of measure_build.py (a sixth of each thrown away: the first)
+T3  held: 1.50 s with a clock, 1.43 s without, 1.05 times (1.25)
+T3  held: 1.74 s with a clock, 1.55 s without, 1.12 times (1.25)
+T3  held: 1.63 s with a clock, 1.64 s without, 0.99 times (1.25)

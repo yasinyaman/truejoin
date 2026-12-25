@@ -39,6 +39,7 @@ from truejoin.domain.dashboards.profile import (
     Status,
     even_spacing,
 )
+from truejoin.domain.flows.clock import SAYS_CLOCK, FlowClock
 from truejoin.domain.flows.icons import ICONS
 from truejoin.domain.flows.presets import is_preset_name, no_name
 from truejoin.domain.flows.rules import (
@@ -251,6 +252,8 @@ class Flow(_Strict):
     #: What it is counted by where that is not the default (``domain/flows/rules.py``). A
     #: certified flow that says any, or names a preset, says them all.
     rules: SaidRules = Field(default_factory=dict)
+    #: Whose days its days are, where that is not the clock its database keeps.
+    clock: FlowClock | None = None
     objects: dict[str, FlowObject]
     links: dict[str, Link] = Field(default_factory=dict)
     logs: dict[str, Log] = Field(default_factory=dict)
@@ -302,6 +305,7 @@ class Flow(_Strict):
                         "would be read as either"
                     )
         self._check_kinds()
+        self._check_clock()
         self._check_goal(ids)
         self._check_routes()
         for name, measure in self.measures.items():
@@ -319,6 +323,17 @@ class Flow(_Strict):
                 raise FlowError(f"late.{late.stage}: snapshots have no moment to be late at")
         self._check_icons()
         return self
+
+    def _check_clock(self) -> None:
+        if self.clock is None:
+            return
+        if self.dialect not in SAYS_CLOCK:
+            raise FlowError(
+                f"clock: a flow written for {self.dialect} cannot say one yet, only one for "
+                f"{', '.join(sorted(SAYS_CLOCK))}"
+            )
+        if all(stage.kind == "snapshots" for stage in self.stages):
+            raise FlowError("clock: a flow of today's states reads no date")
 
     def _object(self, name: str, place: str) -> None:
         if name not in self.objects:
@@ -514,7 +529,7 @@ class Flow(_Strict):
         evidence, layout and drill. Of its rules, those that are not the
         default are, so that a flow that sets none has the digest it had
         before there were any; and so are the places its stages say, and its goal
-        when it says one. The preset's name is not: it says where the
+        and its clock when it says one. The preset's name is not: it says where the
         rules came from, and stands in only while they were not looked up.
         """
         canonical: dict[str, Any] = {
@@ -561,8 +576,20 @@ class Flow(_Strict):
             canonical["places"] = {s.id: s.place for s in self.stages if s.place is not None}
         if self.goal is not None:
             canonical["goal"] = self.goal
+        if self.clock is not None:
+            canonical["clock"] = [self.clock.day, self.clock.columns]
         text = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    @property
+    def dates(self) -> tuple[tuple[str, str], ...]:
+        """Every column a moment is read from, with its table, each once."""
+        table = {name: one.table for name, one in self.objects.items()}
+        read = [(table[s.object], s.at) for s in self.stages if s.at is not None]
+        read += [(self.logs[s.log].table, self.logs[s.log].at) for s in self.stages if s.log]
+        said = [date for measure in self.measures.values() for date in measure.at]
+        said += [date for late in self.late for date in late.after]
+        return tuple(dict.fromkeys([*read, *((table[d.object], d.column) for d in said)]))
 
     @property
     def _unlooked(self) -> bool:

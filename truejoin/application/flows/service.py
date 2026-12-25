@@ -47,6 +47,7 @@ from truejoin.application.flows.statements import STATEMENTS_KEPT, Statements
 from truejoin.application.settings import DatabaseConfig, Settings
 from truejoin.domain.dashboards.fingerprint import Match
 from truejoin.domain.flows.checks import SHARES, CheckReport, CheckResult, Shares, blocking
+from truejoin.domain.flows.clock import FlowClock
 from truejoin.domain.flows.figures import (
     FlowFigures,
     Given,
@@ -211,10 +212,13 @@ class Checked:
 
     report: CheckReport
     at: datetime
-    #: No profile or flow says which zone a database's clock is in yet, so there is no other.
+    #: On the flow's own clock where it says one. Where it says none, which zone the
+    #: database's is in is not known, and there is no other than this server's.
     offset_minutes: int = 0
     #: The shares it was graded by.
     shares: Shares = SHARES
+    #: The clock ``at`` is on; None: this server's.
+    clock: FlowClock | None = None
 
 
 class FlowBlockedError(FlowRefusedError):
@@ -400,6 +404,16 @@ class Flows:
         kept = self._certified_as(flow.name)
         return None if kept is None or kept.goal == flow.goal else kept
 
+    def clocked_otherwise(self, flow: Flow) -> Flow | None:
+        """The certified flow of ``flow``'s name, where the clocks of the two are not the same.
+        None where they are, or nothing is certified."""
+        kept = self._certified_as(flow.name)
+        return None if kept is None or kept.clock == flow.clock else kept
+
+    def _now(self, flow: Flow) -> datetime:
+        """Now, on the clock ``flow`` is read by; on this server's where it says none."""
+        return self.clock() if flow.clock is None else flow.clock.on(self.clock())
+
     def drawn_over(self, flow: Flow) -> list[tuple[str, str]]:
         """Stages, and then places, that ``flow`` as a file brings it draws over another one:
         over one it says too, or one that stands there in the certified flow of its name."""
@@ -488,7 +502,7 @@ class Flows:
         flow = (await asyncio.to_thread(self.resolved, flow)).flow
         config = self._for(flow, database)
         async with self._opened(config) as gateway:
-            return await self._checked(flow, gateway)
+            return await self._checked(flow, gateway, config)
 
     async def certify(
         self,
@@ -527,7 +541,7 @@ class Flows:
         flow = found.flow
         config = self._for(flow, database)
         async with self._opened(config) as gateway:
-            checked = await self._checked(flow, gateway)
+            checked = await self._checked(flow, gateway, config)
             blocked_by = blocking(checked.report, accepted)
             if blocked_by:
                 raise FlowBlockedError(checked, blocked_by)
@@ -582,21 +596,25 @@ class Flows:
         self._refuse_withheld(flow, config)
         return config
 
-    async def _checked(self, flow: Flow, gateway: DatabaseGateway) -> Checked:
+    async def _checked(
+        self, flow: Flow, gateway: DatabaseGateway, config: DatabaseConfig
+    ) -> Checked:
         if flow.says_places:  # that it can be read by them is known before it is certified
             await self.statements.of(flow, "place")
-        at, config, shares = self.clock(), self.settings.settings.flows, self.shares
+        at, least, shares = self._now(flow), self.settings.settings.flows.min_group, self.shares
+        if flow.clock is not None:
+            await self._in_time(_keeps_dates(self.profiler_for(gateway, config), flow))
         schema = await self._in_time(facts_of(gateway, flow.tables))
         report = await FlowChecker(self.checks).check(
             flow,
             gateway,
             at=at,
             offset_minutes=0,
-            least=config.min_group,
+            least=least,
             shares=shares,
             schema=schema,
         )
-        return Checked(report, at, shares=shares)
+        return Checked(report, at, shares=shares, clock=flow.clock)
 
     async def reads(self, flow: Flow) -> Mapping[str, frozenset[str]]:
         """Every column ``flow`` names, by table: those of its conditions, dates, shares and
@@ -830,7 +848,8 @@ class Flows:
 
         Each is what :meth:`read` gives of that window. Asked in one statement on every
         engine: there is no other way to ask for it, so one that comes to nothing is told as
-        a source that did not answer. Without ``end`` the last is now, by this server's clock.
+        a source that did not answer. Without ``end`` the last is now: on the flow's clock, or
+        by this server's where it says none.
 
         Raises:
             FlowRefusedError: As :meth:`read`; or the flow is of today's states.
@@ -838,7 +857,7 @@ class Flows:
         stored = await self._kept_for(name, may_read)
         if every is None:
             every = _APART.get(unit, 1)
-        windows = _windows(self.clock() if end is None else end, count, every, unit)
+        windows = _windows(self._now(stored.flow) if end is None else end, count, every, unit)
         config = self._for(stored.flow, database)
         without = (await self._written(stored, by)).without
         if without:
@@ -987,10 +1006,26 @@ def _counts(names: Iterable[str], found: Mapping[str, int], least: int) -> dict[
     return {name: given_count(found.get(name, 0), least) for name in names}
 
 
+async def _keeps_dates(profiler: TableProfiler, flow: Flow) -> None:
+    """Refuse a flow that says a clock and reads a moment from a column that is no date to its
+    database: a day written as text cannot be told from a time, and would be turned like one."""
+    present = await profiler.tables()
+    for table, column in flow.dates:
+        if table not in present:
+            continue  # said by what holds the definition to the schema
+        kinds = {one.name: one.kind for one in (await profiler.outline(table)).columns}
+        if kinds.get(column, "date") not in ("date", "datetime"):
+            raise FlowMisfitError(
+                f"clock: {quoted(f'{table}.{column}')} is {kinds[column]} to the database, and "
+                "only a date's clock can be told"
+            )
+
+
 def _on_its_clock(*moments: datetime) -> None:
     if any(moment.tzinfo is not None for moment in moments):
         raise FlowWindowError(
-            "A window is on the database's own clock: write its moments without an offset"
+            "A window is on the clock the flow says, or the database's own where it says none: "
+            "write its moments without an offset"
         )
 
 

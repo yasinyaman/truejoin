@@ -2,8 +2,8 @@
 long, and the last up to a moment that is given.
 
 A month here is the calendar's, by the moment's own clock: a month before the first of July is
-the first of June, however many days that is. A flow's moments are on its database's clock, so
-where that is not the clock its business goes by, a month begins where the database's says.
+the first of June, however many days that is. A flow's moments are on the clock its definition
+says, or on its database's where it says none: a month begins where that clock says.
 """
 
 from __future__ import annotations

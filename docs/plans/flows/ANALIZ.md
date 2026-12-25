@@ -1046,7 +1046,9 @@ Bugün gün ve ay veritabanının saatinindir; saati UTC tutan bir veritabanınd
 - **M'nin tutmadığı yer:** saatli bir kolonda yalnız gün bilinen değerler çevrilmeden, gece yarısı olarak duruyorsa (U2) 4 satır farklı (Berlin). Veriden ayırt edilemez: UTC'nin gece yarısında gerçekten olmuş bir iş de aynı görünür. N bunu tersine çevirir, o da 4 satır.
 - **Etkisi mesaiye bağlı:** dünyaların kendi saatlerinde (çoğu 08.00–10.00) İstanbul'da iki dünyada hiç fark yok, üçüncüde 18 satır. Fark akşam ve gece işlenen kayıtlardadır.
 
-Öneri (yapılmadı): M, tanımda söylenen iki bilgiyle: işin günü (`Europe/Istanbul`) ve dilim taşımayan kolonların saati (`UTC`). Sayıları değiştirdiği için veritabanı ayarında değil **tanımdadır**: özete girer, onaylayana söylenir, söylenmeyince hiçbir şey değişmez.
+**Yapıldı (sahibin onayı 2026-12-25):** aşağıdaki öneri. Sayılar koddan önce elle çıkarıldı (`spike/time-zone/hand.yaml`) ve ilk koşuda tuttu; DuckDB'de ve PostgreSQL 16'da testle tutulur. T2 tuttu: saat söylemeyen tanımın SQL'i ve özeti aynı. T3 yapılmış kodda 1,05, 1,12 ve 0,99 kat (`evidence/time-zone-build.txt`). Kolonun türünü (`timestamp`, `timestamptz`, `date`) her okumada veritabanı söyler; metin tutan tarih kolonu reddedilir.
+
+Öneri: M, tanımda söylenen iki bilgiyle: işin günü (`Europe/Istanbul`) ve dilim taşımayan kolonların saati (`UTC`). Sayıları değiştirdiği için veritabanı ayarında değil **tanımdadır**: özete girer, onaylayana söylenir, söylenmeyince hiçbir şey değişmez.
 
 ```mermaid
 flowchart LR
@@ -1056,7 +1058,7 @@ flowchart LR
   D["DATE kolonu"] -->|çevrilmez| C
 ```
 
-Denenmedi: T2 (ayar yokken SQL'in harfi harfine aynı kalması; ayar henüz yok, yapılırken testle tutulur); MySQL, Oracle, SQL Server. Bunlarda dilim adları ve işlevleri farklıdır, Oracle'ın `DATE`'i saat de taşır. Bu yüzden ilk yapımda PostgreSQL dışındakiler ayarı reddeder. Yaz saati biterken iki kez yaşanan saat de denenmedi.
+Denenmedi: MySQL, Oracle, SQL Server. Bunlarda dilim adları ve işlevleri farklıdır, Oracle'ın `DATE`'i saat de taşır. Bu yüzden ilk yapımda PostgreSQL dışındakiler ayarı reddeder. Yaz saati biterken iki kez yaşanan saat de denenmedi.
 
 ## 6. Gereklilikler (varsayımların dışında)
 

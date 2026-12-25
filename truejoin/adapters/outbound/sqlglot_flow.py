@@ -126,6 +126,21 @@ _MOMENT = {
     "oracle": "TIMESTAMP",
 }
 
+#: A column's moment on the clock of a flow that says one, by what the column is: with a time
+#: zone it knows its moment, a day is nobody's to turn, and the rest was written by the clock
+#: the definition says. The database says what it is, at each read: the definition cannot be
+#: wrong about it, and a column that is changed is not read by what it was.
+_ON_ITS_CLOCK = {
+    "postgres": "CASE CAST(PG_TYPEOF({column}) AS TEXT) "
+    "WHEN 'timestamp with time zone' "
+    "THEN CAST({column} AS TIMESTAMPTZ) AT TIME ZONE CAST({day} AS TEXT) "
+    "WHEN 'date' THEN CAST({column} AS TIMESTAMP) "
+    "ELSE CAST({column} AS TIMESTAMP) AT TIME ZONE CAST({columns} AS TEXT) "
+    "AT TIME ZONE CAST({day} AS TEXT) END",
+}
+#: What the two zones are bound as.
+_CLOCK_DAY, _CLOCK_COLUMNS = "clock_day", "clock_columns"
+
 #: The day a moment is on, as a moment: its midnight. What is equal to it keeps only the day.
 #: A DATE of Oracle's keeps the time of day, and its TRUNC(d, 'DAY') is the first of the week.
 _DAY = {
@@ -467,6 +482,10 @@ class FlowWriter:
             for stage in flow.stages
             if stage.becomes is not None
         }
+        if flow.clock is not None:
+            if flow.dialect not in _ON_ITS_CLOCK:
+                raise FlowSqlError(f"clock: it cannot be written for {flow.dialect}")
+            self._values |= {_CLOCK_DAY: flow.clock.day, _CLOCK_COLUMNS: flow.clock.columns}
 
     # -- a flow with moments ----------------------------------------------
 
@@ -1104,8 +1123,18 @@ class FlowWriter:
         return tree
 
     def _moment(self, column: str, alias: str) -> exp.Expr:
-        kind = exp.DataType.build(_MOMENT[self._flow.dialect], dialect=self._flow.dialect)
-        return exp.Cast(this=column_of(column, alias), to=kind)
+        dialect = self._flow.dialect
+        if self._flow.clock is None:
+            kind = exp.DataType.build(_MOMENT[dialect], dialect=dialect)
+            return exp.Cast(this=column_of(column, alias), to=kind)
+        names: dict[str, exp.Expr] = {"tj_column": column_of(column, alias)}
+        names |= {name: value_of(name) for name in (_CLOCK_DAY, _CLOCK_COLUMNS)}
+        text = _ON_ITS_CLOCK[dialect].format(
+            column="tj_column", day=_CLOCK_DAY, columns=_CLOCK_COLUMNS
+        )
+        return sqlglot.parse_one(text, dialect=dialect).transform(
+            lambda node: names[node.name].copy() if isinstance(node, exp.Column) else node
+        )
 
 
 _FIRSTS = (

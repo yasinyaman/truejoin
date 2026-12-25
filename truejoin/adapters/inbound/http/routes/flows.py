@@ -518,7 +518,8 @@ def create_flows_router(
         ] = "stage",
     ) -> dict[str, Any]:
         """What stands in each stage at ``to``, and what entered, left and moved from
-        ``from`` up to ``to``, on the database's own clock.
+        ``from`` up to ``to``, on the clock the definition says (``clock.day``), or on the
+        database's own where it says none.
 
         With ``by=place`` the same of the definition's places, under the same names: a
         place is entered once, and going between its stages is no move. ``late`` is by
@@ -562,7 +563,8 @@ def create_flows_router(
             datetime | None,
             Query(
                 alias="to",
-                description="The last moment. No offset. Without it, now by this server's clock.",
+                description="The last moment. No offset. Without it, now: by the clock the "
+                "definition says, or by this server's.",
             ),
         ] = None,
         every: Annotated[
@@ -584,15 +586,14 @@ def create_flows_router(
     ) -> dict[str, Any]:
         """At each of ``count`` moments, ``every`` days or months apart and the last of them
         ``to``, how many objects count and how many stand in each stage; and how many entered
-        each since the moment before it. Oldest first, on the database's own clock.
+        each since the moment before it. Oldest first, on the clock ``/metrics`` goes by.
 
         With ``unit=months`` a month is a calendar month counted back from ``to``: the same day
         of the month at the same hour, or the month's last day where it has none. So it is
         ``to`` that decides whether the windows are whole calendar months: they are where it is
-        the first of a month at midnight. The month is the database clock's. In a database that
-        keeps another clock than the business's, UTC say, a month begins where that clock says,
-        which may be the business's day before; where its own months begin at another hour,
-        ask ``/metrics`` for each.
+        the first of a month at midnight. The month is that clock's. Where the definition says
+        none and the database keeps UTC, say, a month begins where UTC's does, which may be
+        the business's day before.
 
         Each moment is what ``/metrics`` gives of that window, in the same shapes: a figure is
         ``{"value": n}``, and one about fewer than ``least`` objects is ``{"value": null,

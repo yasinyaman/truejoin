@@ -1,0 +1,97 @@
+# Elle çıkarıldı, koddan önce (2026-12-25): tedarik'in ve müşteri'nin expected.yaml'ındaki gün
+# tablolarından, spike/tuning/hand.yaml'ın saat notlarından. Hiçbir koşudan kopyalanmadı.
+#
+# clock.day: işin günü hangi dilimin. clock.columns: dilim taşımayan kolonlar hangi saatle yazılmış.
+# Pencereler ve anlar artık işin saatiyledir. DATE kolonu gündür, çevrilmez.
+clock: {day: Europe/Istanbul, columns: UTC}
+
+# Aynı aylar, işin saatiyle. Tedarikin expected.yaml'ı onları UTC yazar (04-30 21:00 = 05-01 00:00).
+windows:
+  may:  {from: "2026-05-01 00:00:00", to: "2026-06-01 00:00:00"}
+  june: {from: "2026-06-01 00:00:00", to: "2026-07-01 00:00:00"}
+moments: {may_start: "2026-05-01 00:00:00", june_start: "2026-06-01 00:00:00", as_of: "2026-07-01 00:00:00"}
+
+# Her durum: dünya, (varsa) kurallar ve satır, ve o dünyanın saat söylenmeden, kendi pencereleriyle ve
+# AYNI kurallar ve satırla verdiği sayılardan FARKLI çıkması gerekenler. Yazılmayan her sayı aynı kalır.
+cases:
+  supply:
+    # Her an üç saat ileri, pencereler de: hiçbir şey değişmez.
+    world: tedarik
+    changes: {}
+  supply_with_zones:
+    # Kolonlar timestamptz: aynı anlar, aynı sayılar.
+    world: tedarik
+    kept: timestamptz
+    changes: {}
+  supply_calendar:
+    # P006'nın girişi UTC 05-31 22:30, İstanbul'da 06-01 01:30: 05-20'den 12 gün (UTC'nin günüyle 11).
+    # Yerleştirmesi 06-05 22:30 -> 06-06 01:30; girişten yine 5. Ötekiler 08:00 -> 11:00: aynı gün.
+    world: tedarik
+    rules: {days: calendar}
+    changes:
+      days.june: {"approved > received": 12}
+  supply_due_day:
+    # P002'nin vadesi İstanbul'un 05-07'si, gece yarısı: UTC 05-06 21:00. Girişi 05-07 08:00 UTC = 11:00.
+    # Saat söylenmezse 21:00 bir saattir ve geçmiştir (2/4 geç). Söylenince gündür ve gün sonuna dek
+    # vakti vardır: geç kalan yalnız P004.
+    world: tedarik
+    rules: {due_day: end}
+    with: "UPDATE purchase_order SET date_planned = '2026-05-06 21:00:00' WHERE id = 2"
+    changes:
+      late.received.may: {late_share: 0.25}
+  supply_due_time:
+    # Tersi: UTC 05-07 00:00 İstanbul'da 03:00'tür, gün değil. Saat söylenmezse gündür ve P002 vaktindedir
+    # (0,25); söylenince 03:00 < 11:00, P002 geç: P002 ve P004, dörtte iki.
+    world: tedarik
+    rules: {due_day: end}
+    with: "UPDATE purchase_order SET date_planned = '2026-05-07 00:00:00' WHERE id = 2"
+    changes:
+      late.received.may: {late_share: 0.5}
+  customer:
+    # Lead 09:00, günlük satırı 10:00, belgeler DATE. Saatliler üç saat ilerler (hep aynı günde), DATE'ler
+    # durur: saatliden güne geçen süre 0,125 gün kısalır, günden saatliye geçen o kadar uzar.
+    #   open > quoted      7 gün - 13/24 = 6,46 (6,58 idi), iki ayda da
+    #   quoted > lost      14 gün + 13/24 = 14,54 (14,42 idi)      L4 05-13 -> 05-27
+    #   ordered > cancelled 16 gün + 13/24 = 16,54 (16,42 idi)     L6 05-25 -> 06-10
+    world: musteri
+    changes:
+      days.may: {"open > quoted": 6.46, "quoted > lost": 14.54}
+      days.june: {"open > quoted": 6.46, "ordered > cancelled": 16.54}
+
+# Saatli ile günün aynı güne düştüğü ve saatin değiştiği yerler; kayıt başına (saatler UTC'dir).
+# a: timestamp, b: DATE, c: timestamp. Akış a -> b -> c.
+records:
+  # İstanbul. a 05-10 22:30 = 05-11 01:30; b 05-11 günü. Aynı gün ve gün saatlinin sonrakisi: ikisi de sayılır,
+  # b gün olduğu için a'dan önce değildir. c 05-12 09:00.
+  same_day:
+    zone: Europe/Istanbul
+    a: "2026-05-10 22:30:00"
+    b: "2026-05-11"
+    c: "2026-05-12 06:00:00"
+    entered: {a: "2026-05-11 01:30:00", c: "2026-05-12 09:00:00"}
+    # 05-11 penceresinde [05-11, 05-12) a ve b; UTC'nin gününde a bir gün önceydi.
+    inflow: {from: "2026-05-11 00:00:00", to: "2026-05-12 00:00:00", gives: {a: 1, b: 1}}
+  # b 05-10 günü, a İstanbul'da 05-11 01:30: a'nın gününden önce, b sonraki aşama; a sayılmaz.
+  # UTC'nin gününde ikisi 05-10'daydı ve a sayılıyordu.
+  day_before:
+    zone: Europe/Istanbul
+    a: "2026-05-10 22:30:00"
+    b: "2026-05-10"
+    c: "2026-05-12 06:00:00"
+    inflow: {from: "2026-05-01 00:00:00", to: "2026-06-01 00:00:00", gives: {b: 1, c: 1}}
+  # Berlin, saatler 29 Mart'ta ileri alınır. a 03-27 11:00 UTC = 12:00; c 03-30 10:00 UTC = 12:00. İşin
+  # saatiyle tam 3 gün (geçen süre 71 saattir). b yok.
+  clocks_forward:
+    zone: Europe/Berlin
+    a: "2026-03-27 11:00:00"
+    b: null
+    c: "2026-03-30 10:00:00"
+    days: {from: "2026-03-30 00:00:00", to: "2026-03-31 00:00:00", gives: {"a > c": 3.0}}
+    inflow: {from: "2026-03-30 00:00:00", to: "2026-03-31 00:00:00", gives: {c: 1}}
+  # Berlin yazın iki saat ileride: 03-31 22:30 UTC = 04-01 00:30, nisanın.
+  month_begins:
+    zone: Europe/Berlin
+    a: "2026-03-31 22:30:00"
+    b: null
+    c: null
+    inflow: {from: "2026-04-01 00:00:00", to: "2026-05-01 00:00:00", gives: {a: 1}}

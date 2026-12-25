@@ -345,7 +345,7 @@ const TR = {
  "Databases under **From the configuration** are changed in the configuration file, not in the console.": "**Ayar dosyasından** başlığı altındaki veritabanları konsolda değil, ayar dosyasında değiştirilir.",
  "Days": "Günler",
  "Days a backup is kept.": "Bir yedeğin saklandığı gün sayısı.",
- "Days and months begin by the database's clock: where that is not your own, UTC for example, they begin some hours apart from yours.": "Günler ve aylar veritabanının saatine göre başlar: o saat sizinki değilse, örneğin UTC ise, sizinkinden birkaç saat farklı başlarlar.",
+ "Days and months begin by the clock the flow's definition says, your business's for example. Where it says none they begin by the database's clock: where that is UTC, for example, some hours apart from yours.": "Günler ve aylar akışın tanımında yazan saate göre başlar, örneğin işinizin saatine. Tanım saat söylemiyorsa veritabanının saatine göre başlarlar: o saat örneğin UTC ise, sizinkinden birkaç saat farklı.",
  "DB comment": "Veritabanı yorumu",
  "Debug endpoints": "Hata ayıklama uçları",
  "declared key": "bildirilmiş anahtar",
