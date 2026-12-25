@@ -101,10 +101,12 @@ def _run(work: Callable[[], Coroutine[Any, Any, None]], database: str) -> None:
 
 
 def _show(checked: Checked, accepted: frozenset[str] = frozenset()) -> None:
-    click.echo(
-        f"  read at {checked.at:%Y-%m-%d %H:%M} by this server's clock, with no offset to the "
-        "database's (its time zone is not known here)"
+    by = (
+        f"by the clock of {checked.clock.day}"
+        if checked.clock
+        else "by this server's clock, with no offset to the database's (the definition says none)"
     )
+    click.echo(f"  read at {checked.at:%Y-%m-%d %H:%M} {by}")
     report: CheckReport = checked.report
     stopping = blocking(report, accepted)
     for result in report.results:
@@ -174,6 +176,16 @@ def _goal(flow: Flow) -> list[str]:
     return [] if flow.goal is None else [f"its goal is the stage {flow.goal}"]
 
 
+def _clock(flow: Flow) -> list[str]:
+    """Whose days ``flow`` is counted by; nothing when they are the database's."""
+    if flow.clock is None:
+        return []
+    return [
+        f"its days are those of {flow.clock.day}; a column with no time zone is read as "
+        f"{flow.clock.columns}"
+    ]
+
+
 def _by_shares(shares: Shares) -> str:
     """From which shares the checks speak, and whether they are the usual ones."""
     if shares == SHARES:
@@ -194,8 +206,10 @@ def _number(share: Decimal) -> str:
 
 def _say_ruled(flows: Flows, found: Resolved) -> None:
     """Say the rules of ``found`` with where each came from, its places when it says any, its
-    goal when it says one, and the shares when somebody set them: what a person goes by when they certify it."""
-    for line in [*_rules(found.flow, found.rules_from), *_places(found.flow), *_goal(found.flow)]:
+    goal and its clock when it says one, and the shares when somebody set them: what a person
+    goes by when they certify it."""
+    flow = found.flow
+    for line in [*_rules(flow, found.rules_from), *_places(flow), *_goal(flow), *_clock(flow)]:
         click.echo(f"  {line}")
     if flows.shares != SHARES:
         click.echo(f"  {_by_shares(flows.shares)}")
@@ -224,7 +238,7 @@ def _say_without(flow: Flow, without: str | None) -> None:
 
 def _say_ruled_otherwise(flows: Flows, flow: Flow) -> None:
     """Say when ``flow`` would be counted by other rules than the certified one of its name,
-    or its stages gathered into other places, or that its goal is another.
+    or its stages gathered into other places, or that its goal or its clock is another.
 
     Its file may read as it did: a preset it names may have changed since.
     """
@@ -246,6 +260,13 @@ def _say_ruled_otherwise(flows: Flows, flow: Flow) -> None:
         click.echo(
             f"  note  its goal is not that of the certified {_called(flow)}: "
             + (f"certified with the stage {kept.goal}" if kept.goal else "that one says none")
+        )
+    kept = flows.clocked_otherwise(flow)
+    if kept is not None:
+        click.echo(
+            f"  note  its clock is not that of the certified {_called(flow)}, and its figures may "
+            "be others: "
+            + (f"certified with days of {kept.clock}" if kept.clock else "that one says none")
         )
 
 
@@ -309,7 +330,7 @@ def certify(
 
     It takes the place of the kept flow of the same name. The file is not changed. First of
     all it says the rules the flow is counted by and the places its stages are gathered into,
-    and its goal when it says one, and how they differ from the kept one's.
+    and its goal and clock when it says one, and how they differ from the kept one's.
     """
 
     async def work() -> None:
@@ -392,6 +413,7 @@ def _record(container: Container, database: str, done: CertifiedFlow) -> None:
             change=f"flow certify {kept.digest}"
             + (f" replacing {old}" if old else "")
             + _passed(done.stored.passed_by)
+            + (f", clock {kept.clock.day} from {kept.clock.columns}" if kept.clock else "")
             + (f", accepted {' '.join(accepted)}" if accepted else "")
             + (f", not finished: {failed}" if failed else ""),
             flow=kept.name,
@@ -440,8 +462,8 @@ def show(ctx: click.Context, name: str) -> None:
     """Print a certified flow as the file it can be certified from again.
 
     Above it, as comments, the rules it is counted by and where each came from when it was
-    certified, the places its stages are gathered into when it says any, its goal when
-    it says one, the shares its checks went by and the checks that were accepted. The file
+    certified, the places its stages are gathered into when it says any, its goal and its
+    clock when it says one, the shares its checks went by and the checks that were accepted. The file
     says all six rules itself, so it can be certified again also when the preset it names
     has changed or is gone; each then came from the definition.
     """
@@ -450,7 +472,8 @@ def show(ctx: click.Context, name: str) -> None:
         stored = flows.kept_as(name)
     except FlowRefusedError as error:
         raise click.ClickException(str(error)) from None
-    for line in [*_rules(stored.flow, stored.sources), *_places(stored.flow), *_goal(stored.flow)]:
+    kept = stored.flow
+    for line in [*_rules(kept, stored.sources), *_places(kept), *_goal(kept), *_clock(kept)]:
         click.echo(f"# {line}")
     if None in stored.sources.values():
         click.echo("# It was certified before where a rule came from was kept.")

@@ -719,6 +719,13 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   now refused as one over the other steps' names is. No figure, statement or digest of
   before changes ([docs/docs/flows.md](docs/docs/flows.md)).
 
+- **Flows: a definition may say its clock** (`clock: {day: Europe/Istanbul, columns: UTC}`), for a
+  database that keeps another than the business goes by. Every moment is read on the business's:
+  windows, months, what falls on one day, calendar days and lateness. It is part of the
+  definition, told by `flow check`, `certify` and `show`, and named in the audit event. Only a flow
+  written for PostgreSQL can say one yet; one that says none has the figures, the statements and
+  the digest it had ([docs/docs/flows.md](docs/docs/flows.md)).
+
 ### Changed
 
 - **Flows: a source that was waited for and did not give a read in one statement is not asked

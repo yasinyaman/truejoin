@@ -81,8 +81,8 @@ The checks and the figures are asked with the database's read-only account
 has to see every row a figure is about: what a policy in the database hides from
 it is in no figure.
 
-The checks read the database's dates by this server's clock, with no offset:
-which time zone a database keeps cannot be said yet.
+The checks read the stages as they stand now: by [the clock the definition
+says](#a-clock-whose-days-they-are), or by this server's where it says none.
 
 ### From which share a check says more
 
@@ -193,7 +193,8 @@ What these rules cost:
   clock: an object lost at midnight sharp and opened again at ten that day ends
   as lost, where `lost` is the later stage. Its order among other days does not
   change. A job that stamps its rows with midnight meets this every time.
-- **Midnight is the source's.** A column that carries a time zone is read in the
+- **Midnight is the source's**, unless the definition says
+  [a clock](#a-clock-whose-days-they-are). A column that carries a time zone is then read in the
   time zone of the connection. A midnight written in another zone may be three in
   the morning there, and is then a time.
 - **A log row that changed nothing can still move an object back** when a dated
@@ -258,7 +259,8 @@ the wrong order, and `kept` may come from a preset somebody else wrote.
 
 **`days: calendar`.** Entered at 23:00 and left at 01:00 is 0.08 days by the
 clock and 1 by the calendar; 09:00 to 17:00 of one day is 0.33 and 0. It is the
-day of leaving less the day of entering, on the database's own clock.
+day of leaving less the day of entering, on the clock the definition says or else the
+database's own.
 
 **`due_day: end`.** Due on 3 June, with no hour, and paid on 3 June at 15:00:
 late with `start`, because the date reads as midnight, and in time with `end`.
@@ -558,6 +560,46 @@ so is any goal of a flow of today's states: nothing is known to enter a stage th
 check`, `flow certify` and `flow show` say the goal in one line, and the first two that it is
 not that of the certified flow of the name where so.
 
+## A clock: whose days they are
+
+A database often keeps UTC while the business goes by its own clock. What was done in Istanbul at
+half past one on 1 June is then written as 22:30 on 31 May, and is counted in May. A definition may
+say both clocks, at its top level:
+
+```yaml
+clock:
+  day: Europe/Istanbul   # whose midnight a day begins at
+  columns: UTC           # what the columns with no time zone were written by
+```
+
+Every moment is then read on the business's clock, as it is read: windows and months, the day two
+documents share, what keeps only the day, `days: calendar`, and lateness. `from` and `to` are given
+on that clock too.
+
+| Column (PostgreSQL) | Is read as |
+|---|---|
+| `timestamp` | written by `columns`, turned to `day` |
+| `timestamptz` | the moment it says, turned to `day`; `columns` has no say in it |
+| `date` | that day. A day is nobody's to turn |
+
+- Both are said, by their names in the time zone database (`Europe/Istanbul`, `UTC`). An offset
+  (`UTC+3`) is refused. Where clocks change in spring and autumn, each moment is turned by the
+  offset of its own date.
+- **Only a flow written for PostgreSQL can say a clock yet.** The others are refused: they name zones
+  and turn moments otherwise, and none of it was tried there. So is a flow of today's states, which
+  reads no date, and one that reads a moment from a column of text.
+- **It is part of the definition.** Saying one makes the flow a draft again and changes its figures
+  mostly by what was done in the evening and at night. `check` and `certify` say it, and say when it
+  is not that of the certified flow of the name. A definition that says none is read as it always was.
+- **A day written without its hour into a column that has one is a trap.** In a `timestamp` column kept
+  in UTC, `2026-05-07 00:00` may stand for the day, 7 May, or for three in the morning in Istanbul.
+  It is read as three in the morning: nothing in the data tells the two apart.
+- Elapsed days are by that clock as well: from noon to noon over the night clocks go forward is a
+  whole day, though 23 hours went by. In the hour that comes twice in autumn, a column with no time
+  zone kept on such a clock (`columns: Europe/Berlin`) does not say which of the two it means.
+
+One read of 50,000 made-up records took 0.99 to 1.12 times what it took without a clock.
+
 ## Where it is drawn
 
 A definition may say where its stages and places are drawn, under `layout`:
@@ -730,9 +772,10 @@ one more for its window. By place, a flow with a goal is read by stage as well e
 the goal's figures and their eight. Each is a read in the audit trail like any other, and none is
 asked twice while the flow stays open.
 
-Which day is today is the browser's to say; where a day begins is the database's, whose clock the
-dates are read on. In a database that keeps UTC for a business in Istanbul, a day on this screen,
-and a month, begins at three in the morning there.
+Which day is today is the browser's to say; where a day begins is said by
+[the flow's clock](#a-clock-whose-days-they-are). Where it says none it is the database's: in one
+that keeps UTC for a business in Istanbul, a day on this screen, and a month, begins at three in
+the morning there.
 
 ## Read the figures
 
@@ -746,8 +789,8 @@ GET {api_prefix}/flows/{name}/history?to=&unit=&every=&count=&by=place what stoo
 Beside these, [where a flow is drawn](#saving-where-it-is-drawn) can be saved, with `admin`.
 
 `?database=` names the database; with exactly one configured it may be left
-out. `from` is in the window and `to` is not, both on the database's own clock
-and without an offset; what stands where is read at `to`. A flow that keeps
+out. `from` is in the window and `to` is not, both without an offset, on the clock
+[the definition says](#a-clock-whose-days-they-are) or else the database's own; what stands where is read at `to`. A flow that keeps
 only today's state gives how many count and stand in each stage now, whatever
 the window, and says why it has no more.
 
@@ -787,7 +830,7 @@ and how many entered each stage in each of those weeks.
 
 | Parameter | Is | Left out |
 |---|---|---|
-| `to` | the last moment, on the database's own clock and without an offset | now, **by the server's clock**: say it where the database keeps another |
+| `to` | the last moment, without an offset, on the clock the definition says or else the database's own | now; where the definition says no clock, **by the server's**: say it where the database keeps another |
 | `unit` | what `every` counts: `days`, or `months` | `days` |
 | `every` | how many of them lie between two moments: 1 to 92 days, or 1 to 3 months | 7 days, or 1 month |
 | `count` | how many moments, 1 to 53 | 8 |
@@ -798,8 +841,8 @@ Anything else answers 422.
 **A month** is a calendar month counted back from `to`: the same day of the month at the same
 hour, or the month's last day where it has none (from 31 March one month back is 28 February, and
 two are 31 January). So `to` decides what the windows are: with the first of a month at midnight
-they are whole calendar months. The month is the database clock's. Where the database keeps
-another clock than the business does, a month begins where that clock says: a business in Istanbul
+they are whole calendar months. The month is the clock's that the definition says. Where it says
+none and the database keeps another clock than the business does, a month begins where that clock says: a business in Istanbul
 whose database keeps UTC has its months begin at 21:00 on the day before, and a month back from
 30 June 21:00 is 30 May 21:00, not 31 May 21:00. Ask `/metrics` for such a month by its own `from`
 and `to`.

@@ -289,7 +289,7 @@ const GUIDE = [
           tr("The table under the drawing has what stood in each place at the end of each of eight **Days**, **Weeks** or **Months**, darker as the number grows. The last of the eight ends where the window ends, and each of the others where the next one begins. Press one to see it everywhere: the boxes, the ribbons, the numbers above and the picked place."),
           tr("Above the table, **Last 30 days**, or the dates you set, goes back to the whole window. **Play the weeks** (or the days, or the months) steps through the eight and stops at the last; **Stop** ends it sooner."),
           tr("A week is seven days, whichever day it ends on. A month goes back to the same day of the month before, or to that month's last day where it has none; when the window's last day is the last of a month, the eight are whole calendar months and are called by their names."),
-          tr("Days and months begin by the database's clock: where that is not your own, UTC for example, they begin some hours apart from yours."),
+          tr("Days and months begin by the clock the flow's definition says, your business's for example. Where it says none they begin by the database's clock: where that is UTC, for example, some hours apart from yours."),
           tr("What stood before comes from the records as they are now: one corrected since is read as it is today. A flow that keeps only today's state has no past, and says so."),
         ],
       },
