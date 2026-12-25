@@ -1,0 +1,41 @@
+# spike/screen/owner.py beside spike/screen/measure.mjs, 0b13375, 2026-12-24T17:04Z
+# servers: serve.py --port 8811; serve.py --port 8812 --least 3; PostgreSQL 16. Nothing else running on the machine.
+# This workspace: 2 cores, no GPU; not the owner's machine.
+
+## measure.mjs (Node, Playwright), headless
+Chrome 159.0.8154.112, headless, 1336 x 960, no GPU; 2 cores (Intel(R) Xeon(R) Processor @ 2.30GHz); not the owner's machine
+held     first_figures_seconds: 1.47 (at most 2) the slowest of 7: 1.47 1.15 1.14 1.33 1.42 1.31 1.43
+held     frame_ms_p95: 16.7 (at most 33) 600 frames in 10 s, median 16.7, longest 16.8; 1000 dots drawn, 1000 of them moved
+
+## owner.py --headless, run 1
+Google Chrome for Testing 159.0.8154.112, headless, no GPU asked for, 1336 x 960; Linux x86_64, 2 cores
+held     first_figures_seconds: 1.68 (at most 2.0) the slowest of 7, each with an empty cache: 1.31 1.12 1.29 1.22 1.34 1.24 1.68
+held     frame_ms_p95: 16.8 (at most 33) 600 frames in 10 s, median 16.7, longest 16.8; 1000 dots drawn, 1000 of them moved
+left behind: 0 Chrome processes, profile folder gone
+
+## owner.py --headless, run 2
+Google Chrome for Testing 159.0.8154.112, headless, no GPU asked for, 1336 x 960; Linux x86_64, 2 cores
+held     first_figures_seconds: 1.67 (at most 2.0) the slowest of 7, each with an empty cache: 1.39 1.33 1.26 1.41 1.31 1.33 1.67
+held     frame_ms_p95: 16.7 (at most 33) 600 frames in 10 s, median 16.7, longest 16.8; 1000 dots drawn, 1000 of them moved
+left behind: 0 Chrome processes, profile folder gone
+
+## owner.py --headless, run 3
+Google Chrome for Testing 159.0.8154.112, headless, no GPU asked for, 1336 x 960; Linux x86_64, 2 cores
+held     first_figures_seconds: 1.4 (at most 2.0) the slowest of 7, each with an empty cache: 1.07 1.14 1.32 1.40 1.24 1.31 1.24
+held     frame_ms_p95: 16.8 (at most 33) 598 frames in 10 s, median 16.7, longest 33.3; 1000 dots drawn, 1000 of them moved
+left behind: 0 Chrome processes, profile folder gone
+
+## owner.py in a window (xvfb-run -a -s '-screen 0 1400x1200x24')
+Google Chrome for Testing 159.0.8154.112, in a window, 1336 x 960; Linux x86_64, 2 cores
+held     first_figures_seconds: 1.64 (at most 2.0) the slowest of 7, each with an empty cache: 1.26 1.18 1.64 1.56 1.28 1.25 1.46
+held     frame_ms_p95: 16.7 (at most 33) 601 frames in 10 s, median 16.7, longest 16.8; 1000 dots drawn, 1000 of them moved
+left behind: 0 Chrome processes, profile folder gone
+
+## no browser (TRUEJOIN_CHROME=/nowhere/chrome)
+no browser: no Chrome or Chromium was found (TRUEJOIN_CHROME names one)
+exit code: 3
+
+## no server (http://127.0.0.1:8899)
+the sample server does not answer at http://127.0.0.1:8899; start it in another terminal:
+  PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/screen/serve.py
+exit code: 2
