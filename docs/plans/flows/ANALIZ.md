@@ -995,6 +995,33 @@ Açık kalan (`spike/equal-match/not_unique.py`): `through.to` tekil olmayan bir
 
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
+#### SQL sunucu açılırken yazılsın mı (2026-12-25)
+
+Sunucu yeniden başlayınca (ya da konsoldan bir ayar değişince) akışların SQL'i ilk istekte yeniden yazılır ve ekran bir kez yavaş açılır. Denenen: bunu, kimse sormadan, arka planda yazmak. Eşikler: `spike/warm-start/THRESHOLDS.md`; çıktı: `evidence/warm-start-trial.txt`.
+
+| Yol | Tutmayan |
+|---|---|
+| Kurulum sürerken başla | S3: sunucu daha geç hazır oluyor (3,2 / 2,7 sn) |
+| Hazır olduktan sonra başla | S2: hemen gelen ilk liste iki kat bekliyor (2,4 / 1,2 sn) |
+| Önce bütün akışların aşama görünümü | S2, S4, S5: istekle yarışıyor |
+| **Ve akışlardan bir şey soran varken bekle** | S4, iki koşunun birinde |
+
+Son yolda:
+
+| | Bugün | Arka planda yazılınca |
+|---|---|---|
+| Yeniden başlatılmış sunucuda ekranın ilk açılışı (S9, üç koşu) | 2,04 1,67 1,43 sn | **0,72 0,55 0,64 sn** |
+| Isınınca ilk liste (S1) | 1,02–1,29 sn | 0,10–0,15 sn |
+| Sunucu hazır der demez sorulan ilk liste (S2, ortanca) | 1,07 ve 1,18 sn | 1,09 ve 1,43 sn |
+| Farklı cevap (S6) | | 8'de 0 |
+
+- **S4 tutmadı sayılır:** elli aşamalı elli akış varken (13–18 sn arka plan işi) `/health` en çok bir koşuda 0,23, ötekinde 0,37 sn bekledi; eşik 0,25. Bugün tek bir akışın ilk bakışı aynı kurulumda 0,22–0,23 sn bekletiyor. Dört akışta iş 1,4–1,6 sn sürer.
+- Bozuk bir akış dosyası ötekileri durdurmadı (S7); yazarken durdurulan sunucu 0,2 sn geç kapandı (S8).
+
+Öneri (yapılmadı): son yol. İş kuşağındır, onunla durur; kaynağa hiçbir şey sormaz.
+
+Denenmedi: konsoldan ayar değişince (yeni kuşak, eskisi sürerken); iş sürerken yeni bir akışın onaylanması; geçmişin (`/history`) ifadeleri, bunlar yine ilk soruda yazılır.
+
 ## 6. Gereklilikler (varsayımların dışında)
 
 İsteğin kendisinde olmayan ama onsuz çalışmayacak olanlar. "Kanıt" sütunu §2 ya da §3'e işaret eder.
