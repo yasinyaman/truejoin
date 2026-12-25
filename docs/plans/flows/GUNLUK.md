@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `feat/a2.6-screen-smoke` | A2.6: ekranın duman testi, gerçek Chrome'da, içerik politikası altında | PR açık (#56'nın üstünde) |
 | `docs/a2.5-flows` | A2.5: akış belgeleri koda karşı yeniden okundu; README ve `llms.txt` "deneysel" | PR açık |
 | `feat/a2.4-time` | A2.4: kendi penceresi; gün, hafta, ay kovaları | `main`'de (PR #55) |
 | `feat/a2.3-saved-positions` | A2.3: konumu saklamak, "Arrange" kipi | `main`'de (PR #54) |
@@ -44,6 +45,22 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-24 — A2.6: ekranın duman testi
+
+Eşikler ölçümden önce (`6aaab86`). Önerilen: tarayıcıyı Node ve Playwright'la değil (ikisi de bağımlılık değil, CI'da yok, test orada hep atlanırdı), Python'dan, kilitteki `websockets` ile Chrome'un kendi protokolü üstünden sürmek. Deneme (`spike/smoke/trial.py`, `evidence/smoke-trial.txt`) örnek sunucuya karşı üç koşuda sekiz eşiği tuttu: 5 kutu ve rotada 5 yer, ilk sayı 11 ve rotanın `counted`'ı 11, ihlal 0, konan ihlal görüldü, iki saniyede 121–122 kare (p95 16,7–16,8 ms), tarayıcının açılıp kapanması 4,5–4,8 sn, tarayıcı yokken tek cümle ve ayrı çıkış kodu, geride süreç ve klasör yok.
+
+İlk koşu iki şey gösterdi: betiğin kendi hatası (`/metrics`'i penceresiz sordu; şimdi ekranın sorduğu adresi soruyor) ve Chrome'un açılırken kendi güncelleme sunucusunu araması. Chrome artık bileşen güncellemesi kapalı ve 127.0.0.1 dışındaki her adı çözülemez sayarak başlıyor; dokuzuncu eşik (sayfanın sunucu dışına isteği: 0) ilk koşudan sonra eklendi ve öyle yazıldı.
+
+Yapım (Opus): `tests/flows/browser.py` (tarayıcıyı bulan ve süren yardımcı), `tests/flows/integration/test_screen_smoke.py`, beş birim testi (`test_browser_finder.py`; önce düştü). Test tedarik dünyasını PostgreSQL'e koyar, tarihlerini bugüne taşır, akışı yerleri ve hedefiyle onaylar, `truejoin serve`'ü kendi sürecinde kimlik doğrulama açıkken başlatır ve okuyucu anahtarıyla `#flows/<ad>`'ı açar. Ürün kodu değişmedi. CI'ın entegrasyon komutuna `-rs` eklendi: atlanan test nedeniyle birlikte görünür.
+
+Kendi girdimle: test olduğu gibi geçti (10,3 sn; 122 kare, p95 16,7 ms). Üç yerinden kör ettim, üçünde de düştü ve hepsini geri aldım: ürünün politikasına `'unsafe-inline'` eklenince "konan ihlal görülmedi"; ekrana başka bir adrese istek eklenince `connect-src` ihlali, satırıyla; ilk kutu bir fazlasını gösterince `'12' == '11'`. Geliştirici de üç yerinden kör etti (satır içi stil, yanlış sayı, betik hatası). Koşudan sonra Chrome ve sunucu süreci yok, profil klasörü yok, veritabanında dünyanın tablosu yok.
+
+**CI'da koştu (PR #57'nin ilk koşusu, `938acd8`, entegrasyon işi):** `test_screen_smoke.py` geçti, atlananlar arasında yok (99 geçti, 37 atlandı; atlananların hepsi SQL Server, Oracle ODBC ve Superset). Koşucuda Chrome var ve kök olmayan kullanıcıyla, korumalı alanı açıkken başlıyor. CI'ın entegrasyon işine `TRUEJOIN_REQUIRE_BROWSER=1` kondu: Chrome bir gün koşucudan kalkarsa test sessizce atlanmaz, iş düşer.
+
+**Vekil (kendi bulgum, PR açıldıktan sonra):** yardımcının Chrome'u ortamdaki vekili kullanıyordu; vekil varken `https://example.com/` isteği vekile gidiyordu (ad çözme kuralı vekilin çözdüğü ada işlemiyor), yani "127.0.0.1 dışına çıkamaz" cümlesi vekilli makinede doğru değildi. `--no-proxy-server` ile denedim: `http` ve `https` ikisi de `ERR_NAME_NOT_RESOLVED`, vekile istek yok, kendi sunucusu açılıyor. Geliştirici önce düşen testi yazdı (`test_browser_stays_here.py`: vekil yerine dinleyen bir soket, beş ortam değişkeni; bayraksız 7 bağlantı görüyor), sonra bayrağı ekledi. Bayrağı kaldırıp kendim koştum: düştü; geri koydum: geçti. Yalnız adlar sınandı; 127.0.0.1 dışında sayıyla yazılmış bir adres denenmedi.
+
+Bırakılan, söylenerek: kare süresi CI kaydında görünmez (geçen testin çıktısı yazılmaz). Bulunan ama açılamayan bir Chrome testi atlatmaz, düşürür. Burada denenmedi: testcontainers yolu (Docker yok; CI'da koştu); Chromium, Firefox, Safari.
 
 ## 2026-12-24 — A2.5: belgeler koda karşı yeniden okundu
 

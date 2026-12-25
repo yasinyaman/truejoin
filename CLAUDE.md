@@ -59,6 +59,12 @@ The phased plan and the Auto Ontology patterns being ported are recorded in
   `TRUEJOIN_SUPERSET_MYSQL` (names of Superset connections to those same databases; optionally
   `TRUEJOIN_SUPERSET_PG_NOREAD`, one whose account may not read the tables) turn on
   the tests that publish to a real Superset.
+- The Flows screen in a real browser: `tests/flows/integration/test_screen_smoke.py` (`-m integration`)
+  serves the product on a PostgreSQL, opens a flow in a headless Chrome or Chromium and holds the
+  content policy, the script errors and the drawn figures; the frame time is printed, not held. The
+  browser reaches 127.0.0.1 and no other name, whatever proxy is set. The test is
+  skipped where no browser is found: `TRUEJOIN_CHROME` names one, `TRUEJOIN_REQUIRE_BROWSER=1` makes
+  the skip a failure. With the `WARP_POSTGRES_*` above it runs alone against a server of your own.
 - Serve: `uv run truejoin serve -c config/database.yaml` — one process, one port (8000): the REST
   gateway under `settings.api_prefix`, OLAP at `/olap`, MCP (streamable HTTP) at `mcp.http_path`.
   `truejoin serve --transport stdio` runs the MCP tools alone. The ASGI target is `truejoin.main:app`.
@@ -452,7 +458,9 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `bench/flows/thresholds.yaml` by that script, and a change to the routing of moves to
   `spike/screen/routes.mjs`. Pictograms are drawn from `vendor/icons/pictograms.js`: a name added
   to `ICONS` is vendored again with `scripts/vendor_carbon.py --icons`, or a test fails. Nothing
-  the server sends goes into `innerHTML`, and no element carries a `style` attribute.
+  the server sends goes into `innerHTML`, and no element carries a `style` attribute. The smoke
+  test (`tests/flows/integration/test_screen_smoke.py`) holds the content policy and the drawing in
+  CI's integration job, where a browser is there.
 - **Every read takes the kept, certified flow and checks the fingerprint first** (`Flows.kept_as`,
   `_fit`): a draft, a file changed by hand or a schema that changed is refused, never read anyway.
   A database that lacks a table or a column the flow reads is another database, and is said to be.
