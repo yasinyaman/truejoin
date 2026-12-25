@@ -704,7 +704,14 @@ The picture is of a made-up world of eleven orders, from the source tree.
 - **A picked place** shows what stands there, what entered and left, its amounts, and the
   stages in it with their own figures.
 - **A figure held back** (see [small groups](#small-groups)) is `< n`. Its ribbon is the
-  thinnest, whatever the number is, and carries no dots and no days.
+  thinnest, whatever the number is, and carries no dots and no days. An amount over every place
+  says how many places are held back, beside the sum of the others; where those have none, a dash
+  stands in the sum's place, and no 0.
+- **Certified anew while it is open**, a flow is opened again by the first read that answers with
+  another `digest` than the one on the screen, which then says so. The window, the unit, the view
+  and the picked place stay, where the flow still has them; a picked bucket does not. Figures of
+  two definitions are never shown together. Where the two go on disagreeing it stops after three
+  times and says that. Boxes that are being moved are waited for.
 - A flow of today's states is drawn with what stands where, and has no dates to set and no table.
 - **Arrange**, for a caller with `admin`, lets the boxes of the view shown be moved: dragged, or
   with the arrow keys, a cell at a time. A box does not go where another stands, and goes no
