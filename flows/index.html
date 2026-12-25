@@ -1759,13 +1759,40 @@ design and its reasons are in
 <a href="../adr/0018-flows-from-a-certified-definition/">ADR 18</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">What is not there yet</p>
-<p>A definition is written by hand, and certifying is done by command: the
-<a href="#on-the-console">screen</a> reads and changes nothing. The figures were held to two worlds worked
-out by hand, on PostgreSQL and MySQL; the SQL for SQL Server and Oracle is
-written and has not run on them. The <a href="#set-how-it-is-counted">settings</a> ran
-on PostgreSQL only. What one read costs a source database has
+<p>A definition is written by hand, and certifying is done by command. The one
+thing the <a href="#on-the-console">screen</a> can change is where a flow is drawn, for
+an administrator. What load a read puts on a source database has
 not been measured: it is some ten aggregates over whole tables
 (<a href="#how-the-database-is-asked">in one statement or in as many</a>).</p>
+<p>The figures are held to two made-up worlds worked out by hand, and to no
+firm's own data. What the tests in the repository ask of each engine is not the same:</p>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>What is asked of it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL</td>
+<td>one of the two worlds: the figures, the checks, the service. Each of the <a href="#set-how-it-is-counted">settings</a>, by hand</td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td>the other world: the figures, the checks, the service. The settings only in that two ways of asking agree</td>
+</tr>
+<tr>
+<td>Oracle</td>
+<td>small cases by hand: what stands in each place, what entered and left, the moves and their days, and a history. No amount, no late share, not the checks and not the service</td>
+</tr>
+<tr>
+<td>SQL Server</td>
+<td>nothing: its SQL is written, and the tests run it only translated, on DuckDB</td>
+</tr>
+</tbody>
+</table>
+<p>The first three are asked in CI, on every pull request.</p>
 </div>
 <h2 id="check-and-certify">Check and certify<a class="headerlink" href="#check-and-certify" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>truejoin<span class="w"> </span>flow<span class="w"> </span>check<span class="w">   </span>-d<span class="w"> </span>erp<span class="w"> </span>-f<span class="w"> </span>orders.yaml<span class="w">                   </span><span class="c1"># asks the database; changes nothing</span>
@@ -2282,11 +2309,11 @@ another, and the flow has to be certified again. A definition that names none ha
 digest it always had, and stays certified. The checks are of stages. <code>flow check</code> and
 <code>flow certify</code> print the places, and that they are not those of the certified flow of
 the name where so; <code>flow show</code> prints them above the file. The steps that read a flow by
-place (<code>stage_entries</code>, <code>in_place</code>, <code>place_turns</code>) are among the names no table of a
+place (<code>tj_stage_entries</code>, <code>tj_in_place</code>, <code>tj_place_turns</code>) are among the names no table of a
 flow may have.</p>
-<p>The figures by place were held to a case worked out by hand and to both worlds, whose
-stages they have to add up from, on PostgreSQL. The same tests are written for MySQL and
-Oracle.</p>
+<p>The figures by place are held to a case worked out by hand, on PostgreSQL, MySQL and
+Oracle, and to the two worlds, whose stages they have to add up from, one on PostgreSQL and
+one on MySQL.</p>
 <h2 id="a-goal-the-stage-it-is-there-to-reach">A goal: the stage it is there to reach<a class="headerlink" href="#a-goal-the-stage-it-is-there-to-reach" title="Permanent link">&para;</a></h2>
 <p>A definition may name one of its stages as the goal, at its top level:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">goal</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delivered</span>
@@ -2419,7 +2446,8 @@ to change it, write another; leaving it out does not take it off.</p>
 <h2 id="on-the-console">On the console<a class="headerlink" href="#on-the-console" title="Permanent link">&para;</a></h2>
 <p><strong>Flows</strong> in the console's menu draws the certified flows, for whoever <a href="#who-may-read">may read</a>
 them. A flow's address is its name (<code>/ui#flows/orders</code>), and a place or a stage of it can be
-in it too (<code>/ui#flows/orders/warehouse</code>).</p>
+in it too (<code>/ui#flows/orders/warehouse</code>). Where two databases have a flow of one name, the
+database stands before it (<code>/ui#flows/erp:orders</code>).</p>
 <p><img alt="A supply flow by its places on the Flows screen: four figures above, the places with what stands in each and the ribbons between them, a table of places by the last eight weeks, and the picked place with its stages" src="../assets/flow-screen.png" /></p>
 <p>The picture is of a made-up world of eleven orders, from the source tree.</p>
 <ul>
@@ -2427,10 +2455,11 @@ in it too (<code>/ui#flows/orders/warehouse</code>).</p>
   window, the share that came late where the definition has a due date, and the first measure's
   amount over every place. Where it says a <a href="#a-goal-the-stage-it-is-there-to-reach">goal</a>, the
   second is what reached the goal and the last is what waits before it, the same by places and
-  by stages. The small lines are the eight weeks of the table below, or its days or months; an amount has no history, and so no line.</li>
+  by stages. The small lines are the eight weeks of the table below, or its days or months; a
+  late share and an amount have no history, and so no line.</li>
 <li><strong>The drawing</strong> is by place where the definition says places, with a switch to the stages.
   A box has what stands there at the end of the window and at the end of each of those eight; where
-  something leaves, a dashed line is the mean of those eight. A ribbon is as thick as the
+  something leaves, a dashed line is the mean of those eight, unless one of them is held back. A ribbon is as thick as the
   objects that moved in the window, with their number and the median days beside it, and each
   object is a dot. Where that would be more dots than can be told apart, or more than 1,000 in
   all, a dot stands for several, and the line under the drawing says how many. A dot's speed
@@ -2481,7 +2510,7 @@ and without an offset; what stands where is read at <code>to</code>. A flow that
 only today's state gives how many count and stand in each stage now, whatever
 the window, and says why it has no more.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"from"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-06-01T00:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-01T00:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stage"</span><span class="p">,</span><span class="w"> </span><span class="nt">"least"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"database"</span><span class="p">:</span><span class="w"> </span><span class="s2">"erp"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3f9a…"</span><span class="p">,</span><span class="w"> </span><span class="nt">"from"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-06-01T00:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"to"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-07-01T00:00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stage"</span><span class="p">,</span><span class="w"> </span><span class="nt">"least"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"counted"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">212</span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"stock"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"placed"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">31</span><span class="p">},</span><span class="w"> </span><span class="nt">"shipped"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"below"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">}},</span>
 <span class="w">  </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"inflow, outflow, transitions with their median days, measures, late; and goal where one is said"</span>
@@ -2563,7 +2592,8 @@ and <code>to</code>.</p>
 <span class="w">  </span><span class="p">]</span>
 <span class="p">}</span>
 </code></pre></div>
-<p><code>moments</code> has the oldest first. Each is what <code>/metrics</code> gives of the window from its <code>from</code>
+<p><code>every</code> is in the unit that was asked for, which the answer does not repeat. <code>moments</code> has
+the oldest first. Each is what <code>/metrics</code> gives of the window from its <code>from</code>
 to its <code>to</code>, in the same shapes: <code>counted</code> and <code>stock</code> at <code>to</code>, <code>inflow</code> in the window. The
 stages (or places) are in the definition's order, and a figure about too few is held back
 at each moment by itself.</p>
