@@ -56,6 +56,7 @@ Süreler tek kişi, tam zaman varsayımıyla tahmindir. A1 ve A1T bitmeden başk
 
 ### [ ] A0.4 Saat dilimi alanı (O)
 - dashboards F1.5b'nin açık işi: profilde saat dilimi yok. Kaynak başına saat dilimi (`databases[].options.timezone`) ve `date_shift` kontrolü. Akışın `clock_shift` kontrolü buna dayanır (G5).
+- **Denendi (2026-12-25):** her anı okurken çevirmek doğru sayıları veriyor, yalnız pencereyi çevirmek vermiyor (`ANALIZ.md`, "Akışın günü hangi saatte başlar"). Yapılması sahibin kararını bekliyor.
 
 ---
 

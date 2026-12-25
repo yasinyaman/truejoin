@@ -1,0 +1,34 @@
+$ PYTHONPATH=. .venv/bin/python docs/plans/flows/spike/time-zone/trial.py
+# 2026-12-25, commit e2fef5a + spike, PostgreSQL 16.x, two cores
+
+# first run: two worlds
+T1  rows that differ from the business's own clock, of 7164 (2 worlds, 2 zones, 4 hours):
+      today U1:   433   U2:   253   Z:   433    U1 {'-8h': 229, '-7h': 155, '+0h': 4, '+15h': 45}; U2 {'-7h': 155, '+0h': 4, '+15h': 37, '-8h': 57}; Z {'-8h': 229, '-7h': 155, '+0h': 4, '+15h': 45}
+      S     U1:   433   U2:   253   Z:     0    U1 {'-8h': 229, '-7h': 155, '+0h': 4, '+15h': 45}; U2 {'-7h': 155, '+0h': 4, '+15h': 37, '-8h': 57}
+      W     U1:    16   U2:    12   Z:    16    U1 {'+0h': 4, '-8h': 4, '-7h': 4, '+15h': 4}; U2 {'+0h': 4, '-7h': 4, '+15h': 4}; Z {'+0h': 4, '-8h': 4, '-7h': 4, '+15h': 4}
+      M     U1:     0   U2:     4   Z:     0    U2 {'-8h': 4}
+      N     U1:     4   U2:     4   Z:     4    U1 {'-7h': 4}; U2 {'-7h': 4}; Z {'-7h': 4}
+T3  M: 1.11 s against 1.05 s, 1.06 times (held: 1.25)
+T3  N: 1.12 s against 1.05 s, 1.07 times (held: 1.25)
+
+# second run: a third world where a time and a day meet
+T1  rows that differ from the business's own clock, of 2984 in tedarik (2 zones, 4 hours):
+      today U1:   304   U2:   132   Z:   304    U1 {'Istanbul -8h': 86, 'Istanbul -7h': 86, 'Berlin +0h': 4, 'Berlin -8h': 86, 'Berlin -7h': 38, 'Berlin +15h': 4}; U2 {'Istanbul -7h': 86, 'Berlin +0h': 4, 'Berlin -7h': 38, 'Berlin +15h': 4}; Z {'Istanbul -8h': 86, 'Istanbul -7h': 86, 'Berlin +0h': 4, 'Berlin -8h': 86, 'Berlin -7h': 38, 'Berlin +15h': 4}
+      S     U1:   304   U2:   132   Z:     0    U1 {'Istanbul -8h': 86, 'Istanbul -7h': 86, 'Berlin +0h': 4, 'Berlin -8h': 86, 'Berlin -7h': 38, 'Berlin +15h': 4}; U2 {'Istanbul -7h': 86, 'Berlin +0h': 4, 'Berlin -7h': 38, 'Berlin +15h': 4}
+      W     U1:    16   U2:    12   Z:    16    U1 {'Berlin +0h': 4, 'Berlin -8h': 4, 'Berlin -7h': 4, 'Berlin +15h': 4}; U2 {'Berlin +0h': 4, 'Berlin -7h': 4, 'Berlin +15h': 4}; Z {'Berlin +0h': 4, 'Berlin -8h': 4, 'Berlin -7h': 4, 'Berlin +15h': 4}
+      M     U1:     0   U2:     4   Z:     0    U2 {'Berlin -8h': 4}
+      N     U1:     4   U2:     4   Z:     4    U1 {'Berlin -7h': 4}; U2 {'Berlin -7h': 4}; Z {'Berlin -7h': 4}
+T1  rows that differ from the business's own clock, of 4180 in musteri (2 zones, 4 hours):
+      today U1:   129   U2:   121   Z:   129    U1 {'Istanbul -8h': 57, 'Istanbul -7h': 31, 'Istanbul +15h': 24, 'Berlin +15h': 17}; U2 {'Istanbul -8h': 57, 'Istanbul -7h': 31, 'Istanbul +15h': 20, 'Berlin +15h': 13}; Z {'Istanbul -8h': 57, 'Istanbul -7h': 31, 'Istanbul +15h': 24, 'Berlin +15h': 17}
+      S     U1:   129   U2:   121   Z:     0    U1 {'Istanbul -8h': 57, 'Istanbul -7h': 31, 'Istanbul +15h': 24, 'Berlin +15h': 17}; U2 {'Istanbul -8h': 57, 'Istanbul -7h': 31, 'Istanbul +15h': 20, 'Berlin +15h': 13}
+      W     U1:     0   U2:     0   Z:     0    
+      M     U1:     0   U2:     0   Z:     0    
+      N     U1:     0   U2:     0   Z:     0    
+T1  rows that differ from the business's own clock, of 2376 in mixed (2 zones, 4 hours):
+      today U1:  1957   U2:  1957   Z:  1957    U1 {'Istanbul +0h': 18, 'Istanbul -8h': 321, 'Istanbul -7h': 321, 'Istanbul +15h': 359, 'Berlin +0h': 18, 'Berlin -8h': 323, 'Berlin -7h': 212, 'Berlin +15h': 385}; U2 {'Istanbul +0h': 18, 'Istanbul -8h': 321, 'Istanbul -7h': 321, 'Istanbul +15h': 359, 'Berlin +0h': 18, 'Berlin -8h': 323, 'Berlin -7h': 212, 'Berlin +15h': 385}; Z {'Istanbul +0h': 18, 'Istanbul -8h': 321, 'Istanbul -7h': 321, 'Istanbul +15h': 359, 'Berlin +0h': 18, 'Berlin -8h': 323, 'Berlin -7h': 212, 'Berlin +15h': 385}
+      S     U1:  1957   U2:  1957   Z:     0    U1 {'Istanbul +0h': 18, 'Istanbul -8h': 321, 'Istanbul -7h': 321, 'Istanbul +15h': 359, 'Berlin +0h': 18, 'Berlin -8h': 323, 'Berlin -7h': 212, 'Berlin +15h': 385}; U2 {'Istanbul +0h': 18, 'Istanbul -8h': 321, 'Istanbul -7h': 321, 'Istanbul +15h': 359, 'Berlin +0h': 18, 'Berlin -8h': 323, 'Berlin -7h': 212, 'Berlin +15h': 385}
+      W     U1:  1741   U2:  1741   Z:  1741    U1 {'Istanbul +0h': 18, 'Istanbul -8h': 253, 'Istanbul -7h': 253, 'Istanbul +15h': 408, 'Berlin +0h': 18, 'Berlin -8h': 253, 'Berlin -7h': 159, 'Berlin +15h': 379}; U2 {'Istanbul +0h': 18, 'Istanbul -8h': 253, 'Istanbul -7h': 253, 'Istanbul +15h': 408, 'Berlin +0h': 18, 'Berlin -8h': 253, 'Berlin -7h': 159, 'Berlin +15h': 379}; Z {'Istanbul +0h': 18, 'Istanbul -8h': 253, 'Istanbul -7h': 253, 'Istanbul +15h': 408, 'Berlin +0h': 18, 'Berlin -8h': 253, 'Berlin -7h': 159, 'Berlin +15h': 379}
+      M     U1:     0   U2:     0   Z:     0    
+      N     U1:     0   U2:     0   Z:     0    
+T3  M: 1.45 s against 1.50 s, 0.96 times (held: 1.25)
+T3  N: 1.55 s against 1.50 s, 1.03 times (held: 1.25)

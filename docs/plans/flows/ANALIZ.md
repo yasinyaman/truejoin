@@ -995,6 +995,38 @@ Açık kalan (`spike/equal-match/not_unique.py`): `through.to` tekil olmayan bir
 
 İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
+#### Akışın günü hangi saatte başlar (A0.4 denemesi, 2026-12-25)
+
+Bugün gün ve ay veritabanının saatinindir; saati UTC tutan bir veritabanında İstanbul'un günü 03.00'te başlar. Aynı kayıtlar bir kez işin saatiyle, bir kez UTC ile yazıldı ve PostgreSQL 16'da okundu; doğru yol ikisinden aynı sayıları çıkarır. Eşikler: `spike/time-zone/THRESHOLDS.md`; çıktı: `evidence/time-zone-trial.txt`.
+
+| Farklı satır (iki dilim, dört saat kaydırması; eksik ve fazla satır ayrı sayılır) | tedarik (2.984) | müşteri (4.180) | saatle günün karıştığı dünya (2.376) |
+|---|---|---|---|
+| Bugün | 304 | 129 | 1.957 |
+| **S** bağlantının dilimi, `timestamp` | 304 | 129 | 1.957 |
+| **S** bağlantının dilimi, `timestamptz` | 0 | 0 | 0 |
+| **W** yalnız pencerenin uçları | 16 | 0 | 1.741 |
+| **M** her an okunurken çevrilir | **0** | **0** | **0** |
+| **N** M gibi, gece yarısı çevrilmez | 4 | 0 | 0 |
+
+(`timestamp` satırları her değeri çevrilmiş kaynağındır, U1. S iki tipte ayrı davrandığı için iki satırdır.)
+
+- **M eşiği tuttu:** U1 ve Z'de fark 0. Süre 50.000 kayıtta bugünkünün 1,06 ve 0,96 katı (eşik 1,25).
+- **W en ucuzu ve yanlışı:** ilk koşuda neredeyse doğru göründü, çünkü iki dünyada saatli bir an ile yalnız günü bilinen bir tarih aynı güne düşmüyordu. Üçüncü dünya ilk ölçümden sonra bunun için eklendi. Yaz saati geçişinde de süreyi bir saat eksik verir.
+- **M'nin tutmadığı yer:** saatli bir kolonda yalnız gün bilinen değerler çevrilmeden, gece yarısı olarak duruyorsa (U2) 4 satır farklı (Berlin). Veriden ayırt edilemez: UTC'nin gece yarısında gerçekten olmuş bir iş de aynı görünür. N bunu tersine çevirir, o da 4 satır.
+- **Etkisi mesaiye bağlı:** dünyaların kendi saatlerinde (çoğu 08.00–10.00) İstanbul'da iki dünyada hiç fark yok, üçüncüde 18 satır. Fark akşam ve gece işlenen kayıtlardadır.
+
+Öneri (yapılmadı): M, tanımda söylenen iki bilgiyle: işin günü (`Europe/Istanbul`) ve dilim taşımayan kolonların saati (`UTC`). Sayıları değiştirdiği için veritabanı ayarında değil **tanımdadır**: özete girer, onaylayana söylenir, söylenmeyince hiçbir şey değişmez.
+
+```mermaid
+flowchart LR
+  A["kolon: 21.30, UTC"] --> B["_moment: 00.30, İstanbul"]
+  B --> C["gün kuralları, süre, gecikme"]
+  P["pencere: işin saatiyle"] --> C
+  D["DATE kolonu"] -->|çevrilmez| C
+```
+
+Denenmedi: T2 (ayar yokken SQL'in harfi harfine aynı kalması; ayar henüz yok, yapılırken testle tutulur); MySQL, Oracle, SQL Server. Bunlarda dilim adları ve işlevleri farklıdır, Oracle'ın `DATE`'i saat de taşır. Bu yüzden ilk yapımda PostgreSQL dışındakiler ayarı reddeder. Yaz saati biterken iki kez yaşanan saat de denenmedi.
+
 ## 6. Gereklilikler (varsayımların dışında)
 
 İsteğin kendisinde olmayan ama onsuz çalışmayacak olanlar. "Kanıt" sütunu §2 ya da §3'e işaret eder.
