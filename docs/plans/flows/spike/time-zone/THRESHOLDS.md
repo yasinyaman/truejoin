@@ -48,3 +48,7 @@ Elle hesaplanmış iki dünyanın tarihleri işin saatiyle yazılmıştır ve sa
 
 - MySQL, Oracle, SQL Server (burada sunucuları yok): çevirme ifadeleri yalnız yazılabilir. MySQL'in `CONVERT_TZ`'si dilim tabloları yüklü değilse sessizce boş döner; bu bilinen bir tuzaktır, denenmedi.
 - Yaz saati bitişinde iki kez yaşanan saat: naif bir kolonda hangisi olduğu bilinemez.
+
+## Ek, ilk ölçümden sonra (2026-12-25)
+
+İlk koşuda W yalnız Berlin'in yaz saati geçişinde ayrıldı (16 / 7.164 satır). Bakınca denemenin kör olduğu görüldü: iki dünyada saatli bir an ile yalnız günü bilinen bir tarih aynı güne düşmüyor, yani gün kurallarının farkı görülemiyor. Üçüncü bir dünya eklenir: `spike/sameday/measure.py`'nin büyütülmüş akışı, 3.000 kayıtla (saatli oluşturma ve günlük, yanında üç `DATE` kolonu, çoğu aynı günde). Eşik aynıdır (0); ilk koşunun çıktısı da saklanır.
