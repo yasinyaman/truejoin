@@ -171,7 +171,7 @@ async def right_of(world_name: str) -> None:
                         differ[way, source] += n
                         rows[way, source] += of
                         if n:
-                            hit[way, source][f"{hours:+d}h"] += n
+                            hit[way, source][f"{zone[7:]} {hours:+d}h"] += n
         print(f"T1  rows that differ from the business's own clock, of {rows['M', 'U1']} in {world_name} (2 zones, 4 hours):")
         for way in WAYS:
             print(f"      {way:6s}" + "   ".join(f"{s}: {differ[way, s]:5d}" for s in SOURCES) + "    " + "; ".join(f"{s} {dict(hit[way, s])}" for s in SOURCES if hit[way, s]))
