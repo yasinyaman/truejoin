@@ -325,8 +325,16 @@ def create_flows_router(
                 status_code=403, detail="Flows are not available to a caller with row rules"
             )
 
+    async def asking() -> AsyncIterator[None]:
+        """Until the answer is given, nothing is written ahead of whoever may ask."""
+        if container.flows is None:
+            yield
+            return
+        with container.flows.ahead.asking():
+            yield
+
     deps = [Depends(auth_manager.require(Permission.READ))] if enabled and auth_manager else []
-    deps.append(Depends(without_row_rules))
+    deps += [Depends(without_row_rules), Depends(asking)]
     router = APIRouter(prefix="/flows", tags=["Flows"], dependencies=deps)
 
     def flows() -> Flows:

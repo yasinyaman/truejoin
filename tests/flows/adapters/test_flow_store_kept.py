@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import os
 import shutil
+import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
@@ -127,3 +129,21 @@ def test_saved_positions_are_laid_over_what_is_kept_and_not_into_it(tmp_path: Pa
     assert store.get(kept.name).flow.layout.positions["placed"] == (480.0, 0.0)
     store.as_certified(kept.name)
     assert store.get(kept.name) == kept
+
+
+def test_two_that_read_at_once_make_sense_of_a_file_once_between_them(
+    tmp_path: Path, monkeypatch, made_sense_of: list[str]
+) -> None:
+    """The writing ahead reads every file as the first request comes."""
+    kept = FileFlowStore(tmp_path).save(certified(), MARK, WHEN)
+    store, real = FileFlowStore(tmp_path), flow_store.read_no_key_twice
+    made_sense_of.clear()
+
+    def slowly(text: str):
+        time.sleep(0.2)
+        return real(text)
+
+    monkeypatch.setattr(flow_store, "read_no_key_twice", slowly)
+    with ThreadPoolExecutor(4) as readers:
+        assert list(readers.map(lambda _: store.all(), range(4))) == [[kept]] * 4
+    assert made_sense_of == [f"{kept.name}.yaml"]

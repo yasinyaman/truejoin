@@ -944,8 +944,20 @@ class Generation:
     routes: list[BaseRoute]
     stop: asyncio.Event
     task: asyncio.Task[None]
+    #: Writes the flows' statements before anybody asks, from when it serves until it no longer does.
+    ahead: asyncio.Task[None] | None = None
+
+    def serves(self) -> None:
+        container = self.runtime.container
+        if container is not None and container.flows is not None:
+            self.ahead = asyncio.create_task(container.flows.ahead.write())
+
+    def serves_no_more(self) -> None:
+        if self.ahead is not None:
+            self.ahead.cancel()
 
     async def close(self) -> None:
+        self.serves_no_more()
         self.stop.set()
         await self.task
 
@@ -988,10 +1000,14 @@ def swap(app: FastAPI, generation: Generation) -> None:
     base: list[BaseRoute] = app.state.base_routes
     admin = {id(r) for r in generation.runtime.admin_routes}
     rest = [r for r in generation.routes if id(r) not in admin]
+    old: Generation | None = getattr(app.state, "generation", None)
+    if old is not None:
+        old.serves_no_more()
     app.router.routes[:] = [*generation.runtime.admin_routes, *base, *rest]
     app.state.runtime = generation.runtime
     app.state.generation = generation
     generation.runtime.is_ready = True
+    generation.serves()
     app.openapi_schema = None
     runtime, container = generation.runtime, generation.runtime.container
     if container is not None and runtime.gateways:

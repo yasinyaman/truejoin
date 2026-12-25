@@ -29,7 +29,7 @@ class Statements:
 
     def __init__(self, compiler: FlowSqlCompiler, most: int = STATEMENTS_KEPT) -> None:
         self._compiler = compiler
-        self._most = most
+        self.most = most
         self._made: dict[Key, CompiledFlow] = {}
         #: By how many moments too. Apart, and as many at the most: whoever asks for a history
         #: of one length after another writes no other flow's figures again.
@@ -73,7 +73,7 @@ class Statements:
             found = made.get(key)  # by another read, while this one waited
             if found is None:
                 found = write()
-                while len(made) >= self._most:
+                while len(made) >= self.most:
                     del made[next(iter(made))]
                 made[key] = found
             return found

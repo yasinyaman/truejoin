@@ -1,0 +1,56 @@
+# The product as built (way "built"; "today" is the same code with the writing ahead left out), 2026-12-25
+
+# before two readers shared the making sense of a file
+## run 1
+           way built; WARM 6 in 1.57 s
+held     S1: first lists once warm 0.12 0.10 0.13 s (today 1.12 1.07 1.02)
+held     S2: first lists at once 0.96 0.92 1.25 s (today 1.12 1.07 1.02)
+held     S3: ready after 2.52 2.48 2.58 s (today 2.52 2.71 2.64)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 6 in 1.88 s, lists 0.13 s
+           fifty flows: WARM 55 in 19.76 s
+NOT HELD S4: /health waited at most 0.34 s, p95 0.06 (today, one look: 0.14)
+NOT HELD S5: a flow's first look 4.65 s (today 2.14)
+held     S8: stopped while writing: closed in 0.52 s (today 0.22)
+
+## run 2
+           way built; WARM 6 in 1.77 s
+held     S1: first lists once warm 0.12 0.17 0.14 s (today 1.45 1.08 1.32)
+held     S2: first lists at once 1.25 1.12 1.21 s (today 1.45 1.08 1.32)
+held     S3: ready after 3.22 2.60 2.86 s (today 3.12 2.95 2.90)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 6 in 1.55 s, lists 0.16 s
+           fifty flows: WARM 55 in 19.03 s
+NOT HELD S4: /health waited at most 0.27 s, p95 0.11 (today, one look: 0.16)
+NOT HELD S5: a flow's first look 4.44 s (today 2.34)
+held     S8: stopped while writing: closed in 0.47 s (today 0.27)
+
+# after
+## run 3
+           way built; WARM 6 in 1.40 s
+held     S1: first lists once warm 0.14 0.12 0.12 s (today 1.22 1.27 1.13)
+held     S2: first lists at once 1.17 1.13 1.09 s (today 1.22 1.27 1.13)
+held     S3: ready after 2.76 3.04 3.06 s (today 2.95 2.79 3.05)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 6 in 1.45 s, lists 0.13 s
+           fifty flows: WARM 55 in 17.40 s
+NOT HELD S4: /health waited at most 0.30 s, p95 0.04 (today, one look: 0.15)
+held     S5: a flow's first look 2.56 s (today 2.23)
+held     S8: stopped while writing: closed in 0.47 s (today 0.27)
+
+## run 4
+           way built; WARM 6 in 1.37 s
+held     S1: first lists once warm 0.11 0.11 0.13 s (today 1.05 1.17 1.07)
+held     S2: first lists at once 1.00 1.25 1.13 s (today 1.05 1.17 1.07)
+held     S3: ready after 2.63 3.19 2.60 s (today 2.56 2.65 2.50)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 6 in 1.76 s, lists 0.13 s
+           fifty flows: WARM 55 in 16.92 s
+NOT HELD S4: /health waited at most 0.26 s, p95 0.03 (today, one look: 0.12)
+held     S5: a flow's first look 2.33 s (today 2.32)
+held     S8: stopped while writing: closed in 0.42 s (today 0.27)
+
+## S9
+built held     first_figures_seconds: 0.74 (at most 2.0) the slowest of 7, each with an empty cache: 0.71 0.65 0.65 0.74 0.74 0.62 0.72
+built held     first_figures_seconds: 0.68 (at most 2.0) the slowest of 7, each with an empty cache: 0.65 0.68 0.61 0.56 0.64 0.57 0.61
+built held     first_figures_seconds: 0.68 (at most 2.0) the slowest of 7, each with an empty cache: 0.62 0.68 0.65 0.64 0.59 0.64 0.58
