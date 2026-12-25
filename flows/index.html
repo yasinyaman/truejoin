@@ -684,6 +684,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-clock-whose-days-they-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A clock: whose days they are
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-it-is-drawn" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1618,6 +1629,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-clock-whose-days-they-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A clock: whose days they are
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-it-is-drawn" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1835,8 +1857,8 @@ the conditions the report lists and ask what is missing from them.</p>
 (<code>readonly_username</code>) when it has one, and with the main account otherwise. It
 has to see every row a figure is about: what a policy in the database hides from
 it is in no figure.</p>
-<p>The checks read the database's dates by this server's clock, with no offset:
-which time zone a database keeps cannot be said yet.</p>
+<p>The checks read the stages as they stand now: by <a href="#a-clock-whose-days-they-are">the clock the definition
+says</a>, or by this server's where it says none.</p>
 <h3 id="from-which-share-a-check-says-more">From which share a check says more<a class="headerlink" href="#from-which-share-a-check-says-more" title="Permanent link">&para;</a></h3>
 <p>Four checks compare a part with a whole: entries that come after a further stage
 (<code>order_holds</code>), what is nobody's, what has no date, and entries that fall on another
@@ -1947,7 +1969,8 @@ are in no wrong order and do not stop a flow.</p>
   clock: an object lost at midnight sharp and opened again at ten that day ends
   as lost, where <code>lost</code> is the later stage. Its order among other days does not
   change. A job that stamps its rows with midnight meets this every time.</li>
-<li><strong>Midnight is the source's.</strong> A column that carries a time zone is read in the
+<li><strong>Midnight is the source's</strong>, unless the definition says
+  <a href="#a-clock-whose-days-they-are">a clock</a>. A column that carries a time zone is then read in the
   time zone of the connection. A midnight written in another zone may be three in
   the morning there, and is then a time.</li>
 <li><strong>A log row that changed nothing can still move an object back</strong> when a dated
@@ -2030,7 +2053,8 @@ only with <code>--accept order_holds</code>. That many mean, more often than not
 the wrong order, and <code>kept</code> may come from a preset somebody else wrote.</p>
 <p><strong><code>days: calendar</code>.</strong> Entered at 23:00 and left at 01:00 is 0.08 days by the
 clock and 1 by the calendar; 09:00 to 17:00 of one day is 0.33 and 0. It is the
-day of leaving less the day of entering, on the database's own clock.</p>
+day of leaving less the day of entering, on the clock the definition says or else the
+database's own.</p>
 <p><strong><code>due_day: end</code>.</strong> Due on 3 June, with no hour, and paid on 3 June at 15:00:
 late with <code>start</code>, because the date reads as midnight, and in time with <code>end</code>.
 A due date with a time in it is left as it is, and so is a payment that keeps
@@ -2343,6 +2367,57 @@ they were. A goal that is no stage of the flow is refused when the definition is
 so is any goal of a flow of today's states: nothing is known to enter a stage there. <code>flow
 check</code>, <code>flow certify</code> and <code>flow show</code> say the goal in one line, and the first two that it is
 not that of the certified flow of the name where so.</p>
+<h2 id="a-clock-whose-days-they-are">A clock: whose days they are<a class="headerlink" href="#a-clock-whose-days-they-are" title="Permanent link">&para;</a></h2>
+<p>A database often keeps UTC while the business goes by its own clock. What was done in Istanbul at
+half past one on 1 June is then written as 22:30 on 31 May, and is counted in May. A definition may
+say both clocks, at its top level:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">clock</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">day</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Europe/Istanbul</span><span class="w">   </span><span class="c1"># whose midnight a day begins at</span>
+<span class="w">  </span><span class="nt">columns</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UTC</span><span class="w">           </span><span class="c1"># what the columns with no time zone were written by</span>
+</code></pre></div>
+<p>Every moment is then read on the business's clock, as it is read: windows and months, the day two
+documents share, what keeps only the day, <code>days: calendar</code>, and lateness. <code>from</code> and <code>to</code> are given
+on that clock too.</p>
+<table>
+<thead>
+<tr>
+<th>Column (PostgreSQL)</th>
+<th>Is read as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timestamp</code></td>
+<td>written by <code>columns</code>, turned to <code>day</code></td>
+</tr>
+<tr>
+<td><code>timestamptz</code></td>
+<td>the moment it says, turned to <code>day</code>; <code>columns</code> has no say in it</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>that day. A day is nobody's to turn</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Both are said, by their names in the time zone database (<code>Europe/Istanbul</code>, <code>UTC</code>). An offset
+  (<code>UTC+3</code>) is refused. Where clocks change in spring and autumn, each moment is turned by the
+  offset of its own date.</li>
+<li><strong>Only a flow written for PostgreSQL can say a clock yet.</strong> The others are refused: they name zones
+  and turn moments otherwise, and none of it was tried there. So is a flow of today's states, which
+  reads no date, and one that reads a moment from a column of text.</li>
+<li><strong>It is part of the definition.</strong> Saying one makes the flow a draft again and changes its figures
+  mostly by what was done in the evening and at night. <code>check</code> and <code>certify</code> say it, and say when it
+  is not that of the certified flow of the name. A definition that says none is read as it always was.</li>
+<li><strong>A day written without its hour into a column that has one is a trap.</strong> In a <code>timestamp</code> column kept
+  in UTC, <code>2026-05-07 00:00</code> may stand for the day, 7 May, or for three in the morning in Istanbul.
+  It is read as three in the morning: nothing in the data tells the two apart.</li>
+<li>Elapsed days are by that clock as well: from noon to noon over the night clocks go forward is a
+  whole day, though 23 hours went by. In the hour that comes twice in autumn, a column with no time
+  zone kept on such a clock (<code>columns: Europe/Berlin</code>) does not say which of the two it means.</li>
+</ul>
+<p>One read of 50,000 made-up records took 0.99 to 1.12 times what it took without a clock.</p>
 <h2 id="where-it-is-drawn">Where it is drawn<a class="headerlink" href="#where-it-is-drawn" title="Permanent link">&para;</a></h2>
 <p>A definition may say where its stages and places are drawn, under <code>layout</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">layout</span><span class="p">:</span>
@@ -2516,9 +2591,10 @@ unit; and a place with several stages
 one more for its window. By place, a flow with a goal is read by stage as well each time, for
 the goal's figures and their eight. Each is a read in the audit trail like any other, and none is
 asked twice while the flow stays open.</p>
-<p>Which day is today is the browser's to say; where a day begins is the database's, whose clock the
-dates are read on. In a database that keeps UTC for a business in Istanbul, a day on this screen,
-and a month, begins at three in the morning there.</p>
+<p>Which day is today is the browser's to say; where a day begins is said by
+<a href="#a-clock-whose-days-they-are">the flow's clock</a>. Where it says none it is the database's: in one
+that keeps UTC for a business in Istanbul, a day on this screen, and a month, begins at three in
+the morning there.</p>
 <h2 id="read-the-figures">Read the figures<a class="headerlink" href="#read-the-figures" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>GET {api_prefix}/flows                          the certified flows that fit the database
 GET {api_prefix}/flows/{name}                   the definition, its evidence, its places, its rules and their sources
@@ -2527,8 +2603,8 @@ GET {api_prefix}/flows/{name}/history?to=&amp;unit=&amp;every=&amp;count=&amp;by
 </code></pre></div>
 <p>Beside these, <a href="#saving-where-it-is-drawn">where a flow is drawn</a> can be saved, with <code>admin</code>.</p>
 <p><code>?database=</code> names the database; with exactly one configured it may be left
-out. <code>from</code> is in the window and <code>to</code> is not, both on the database's own clock
-and without an offset; what stands where is read at <code>to</code>. A flow that keeps
+out. <code>from</code> is in the window and <code>to</code> is not, both without an offset, on the clock
+<a href="#a-clock-whose-days-they-are">the definition says</a> or else the database's own; what stands where is read at <code>to</code>. A flow that keeps
 only today's state gives how many count and stand in each stage now, whatever
 the window, and says why it has no more.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
@@ -2567,8 +2643,8 @@ and how many entered each stage in each of those weeks.</p>
 <tbody>
 <tr>
 <td><code>to</code></td>
-<td>the last moment, on the database's own clock and without an offset</td>
-<td>now, <strong>by the server's clock</strong>: say it where the database keeps another</td>
+<td>the last moment, without an offset, on the clock the definition says or else the database's own</td>
+<td>now; where the definition says no clock, <strong>by the server's</strong>: say it where the database keeps another</td>
 </tr>
 <tr>
 <td><code>unit</code></td>
@@ -2596,8 +2672,8 @@ and how many entered each stage in each of those weeks.</p>
 <p><strong>A month</strong> is a calendar month counted back from <code>to</code>: the same day of the month at the same
 hour, or the month's last day where it has none (from 31 March one month back is 28 February, and
 two are 31 January). So <code>to</code> decides what the windows are: with the first of a month at midnight
-they are whole calendar months. The month is the database clock's. Where the database keeps
-another clock than the business does, a month begins where that clock says: a business in Istanbul
+they are whole calendar months. The month is the clock's that the definition says. Where it says
+none and the database keeps another clock than the business does, a month begins where that clock says: a business in Istanbul
 whose database keeps UTC has its months begin at 21:00 on the day before, and a month back from
 30 June 21:00 is 30 May 21:00, not 31 May 21:00. Ask <code>/metrics</code> for such a month by its own <code>from</code>
 and <code>to</code>.</p>
