@@ -1672,6 +1672,18 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   names its file. Take the line break out and certify it again; the old file can then be deleted.
 - **Flows: `flow check` and `flow certify` say when the goal is not that of the certified flow
   of the name**, as they do of the rules and the places.
+- **Flows screen: a flow certified anew while it is open.** What was read next was drawn under
+  the old definition's name, digest and certifier, and with another stage the drawing failed.
+  An answer of another digest is now never drawn: the flow is opened again, the window, the
+  unit, the view and the picked place kept, and the screen says so; after three times without
+  agreeing it stops with a message. Positions saved after such a certification are drawn, and
+  the list and the dates are no longer left locked. Also on that screen: a stage called
+  `constructor` no longer breaks it; an amount of which only empty places are given shows a
+  dash beside "n held back", and no 0; and a box's lateness no longer runs out of its box (in
+  Turkish, or with four digits).
+- **Console: crafted addresses.** `#flows/..` asked the server for the path above the flows and
+  `#flows/.` stayed at "Loading…"; both now say that there is no such flow, and ask nothing.
+  `#constructor/x` raised an error, and does what any address without a screen does.
 - **Flows: a table with the name of one of the statements' own steps gave wrong figures
   with no error. Such a flow is now refused.** A figure is read in named steps, and one of
   them stood in front of a table of its name in every step after it. With the followed

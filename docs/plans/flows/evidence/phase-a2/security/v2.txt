@@ -1,0 +1,132 @@
+== a name, as a place, as a stage's id, as the goal
+quote                place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'a'b' must be lower-case letters, digits and _"
+quote                stage  refused   FlowError: "x.yaml: Value error, stages: 'a'b' must be lower-case letters, digits and _"
+quote                goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'a'b'"
+sql                  place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'x' OR '1'='1' must be lower-case letters, digits and _"
+sql                  stage  refused   FlowError: "x.yaml: Value error, stages: 'x' OR '1'='1' must be lower-case letters, digits and _"
+sql                  goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'x' OR '1'='1'"
+comment              place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'x--' must be lower-case letters, digits and _"
+comment              stage  refused   FlowError: "x.yaml: Value error, stages: 'x--' must be lower-case letters, digits and _"
+comment              goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'x--'"
+block                place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'x/*' must be lower-case letters, digits and _"
+block                stage  refused   FlowError: "x.yaml: Value error, stages: 'x/*' must be lower-case letters, digits and _"
+block                goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'x/*'"
+semicolon            place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'x;drop' must be lower-case letters, digits and _"
+semicolon            stage  refused   FlowError: "x.yaml: Value error, stages: 'x;drop' must be lower-case letters, digits and _"
+semicolon            goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'x;drop'"
+mark                 place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'x:at' must be lower-case letters, digits and _"
+mark                 stage  refused   FlowError: "x.yaml: Value error, stages: 'x:at' must be lower-case letters, digits and _"
+mark                 goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'x:at'"
+space                place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'a b' must be lower-case letters, digits and _"
+space                stage  refused   FlowError: "x.yaml: Value error, stages: 'a b' must be lower-case letters, digits and _"
+space                goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'a b'"
+newline inside       place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'a\nb' must be lower-case letters, digits and _"
+newline inside       stage  refused   FlowError: "x.yaml: Value error, stages: 'a\nb' must be lower-case letters, digits and _"
+newline inside       goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'a\\nb'"
+newline at the end   place  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as []
+                            by place: whole ACCEPTED, history ACCEPTED; written as []
+newline at the end   stage  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as []
+                            by place: whole ACCEPTED, history ACCEPTED; written as []
+newline at the end   goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'vendor\\n'"
+upper                place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'Vendor' must be lower-case letters, digits and _"
+upper                stage  refused   FlowError: "x.yaml: Value error, stages: 'Vendor' must be lower-case letters, digits and _"
+upper                goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'Vendor'"
+cyrillic             place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'vеndor' must be lower-case letters, digits and _"
+cyrillic             stage  refused   FlowError: "x.yaml: Value error, stages: 'vеndor' must be lower-case letters, digits and _"
+cyrillic             goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'vеndor'"
+full-width           place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'ｖendor' must be lower-case letters, digits and _"
+full-width           stage  refused   FlowError: "x.yaml: Value error, stages: 'ｖendor' must be lower-case letters, digits and _"
+full-width           goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'ｖendor'"
+dotless              place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'vındor' must be lower-case letters, digits and _"
+dotless              stage  refused   FlowError: "x.yaml: Value error, stages: 'vındor' must be lower-case letters, digits and _"
+dotless              goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'vındor'"
+html                 place  refused   FlowError: "x.yaml: Value error, stages.requested.place: '<img src=x onerror=alert(1)>' must be lower-case letters, digits and _"
+html                 stage  refused   FlowError: "x.yaml: Value error, stages: '<img src=x onerror=alert(1)>' must be lower-case letters, digits and _"
+html                 goal   refused   FlowError: "x.yaml: Value error, goal: no stage '<img src=x onerror=alert(1)>'"
+path                 place  refused   FlowError: "x.yaml: Value error, stages.requested.place: '../x' must be lower-case letters, digits and _"
+path                 stage  refused   FlowError: "x.yaml: Value error, stages: '../x' must be lower-case letters, digits and _"
+path                 goal   refused   FlowError: "x.yaml: Value error, goal: no stage '../x'"
+empty                place  refused   FlowError: "x.yaml: Value error, stages.requested.place: '' must be lower-case letters, digits and _"
+empty                stage  refused   FlowError: "x.yaml: Value error, stages: '' must be lower-case letters, digits and _"
+empty                goal   refused   FlowError: "x.yaml: Value error, goal: no stage ''"
+number               place  refused   FlowError: 'x.yaml: stages.0.place: Input should be a valid string'
+number               stage  refused   FlowError: 'x.yaml: stages.6.id: Input should be a valid string'
+number               goal   refused   FlowError: 'x.yaml: goal: Input should be a valid string'
+true                 place  refused   FlowError: 'x.yaml: stages.0.place: Input should be a valid string'
+true                 stage  refused   FlowError: 'x.yaml: stages.6.id: Input should be a valid string'
+true                 goal   refused   FlowError: 'x.yaml: goal: Input should be a valid string'
+null byte            place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'a\x00b' must be lower-case letters, digits and _"
+null byte            stage  refused   FlowError: "x.yaml: Value error, stages: 'a\x00b' must be lower-case letters, digits and _"
+null byte            goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'a\\x00b'"
+proto                place  refused   FlowError: "x.yaml: Value error, stages.requested.place: '__proto__' must be lower-case letters, digits and _"
+proto                stage  refused   FlowError: "x.yaml: Value error, stages: '__proto__' must be lower-case letters, digits and _"
+proto                goal   refused   FlowError: "x.yaml: Value error, goal: no stage '__proto__'"
+constructor          place  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as []
+                            by place: whole ACCEPTED, history ACCEPTED; written as ["THEN 'constructor'"]
+constructor          stage  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as ["'constructor' AS stage,", "'constructor' AS stage,"]
+                            by place: whole ACCEPTED, history ACCEPTED; written as ["'constructor' AS stage,", "'constructor' AS stage,"]
+constructor          goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'constructor'"
+as a step            place  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as ['), tj_entries AS (', 'FROM tj_entries']
+                            by place: whole ACCEPTED, history ACCEPTED; written as ["THEN 'tj_entries'", '), tj_entries AS (']
+as a step            stage  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as ["'tj_entries' AS stage,", "'tj_entries' AS stage,"]
+                            by place: whole ACCEPTED, history ACCEPTED; written as ["'tj_entries' AS stage,", "'tj_entries' AS stage,"]
+as a step            goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'tj_entries'"
+short step           place  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as ['), tj_entries AS (', 'FROM tj_entries']
+                            by place: whole ACCEPTED, history ACCEPTED; written as ['), tj_stage_entries AS (', "THEN 'entries'"]
+short step           stage  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as ["'entries' AS stage,", "'entries' AS stage,"]
+                            by place: whole ACCEPTED, history ACCEPTED; written as ["'entries' AS stage,", "'entries' AS stage,"]
+short step           goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'entries'"
+keyword              place  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as []
+                            by place: whole ACCEPTED, history ACCEPTED; written as ["THEN 'select'"]
+keyword              stage  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as ["'select' AS stage,", "'select' AS stage,"]
+                            by place: whole ACCEPTED, history ACCEPTED; written as ["'select' AS stage,", "'select' AS stage,"]
+keyword              goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'select'"
+a stage              place  refused   FlowError: "x.yaml: Value error, stages.requested.place: 'approved' is the id of a stage, and would be read as either"
+a stage              stage  refused   FlowError: "x.yaml: Value error, stages: 'approved' is used twice"
+a stage              goal   ACCEPTED  
+5000 letters         place  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as []
+                            by place: whole ACCEPTED, history ACCEPTED; written as ["THEN 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+5000 letters         stage  ACCEPTED  
+                            by stage: whole ACCEPTED, history ACCEPTED; written as ["'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+                            by place: whole ACCEPTED, history ACCEPTED; written as ["'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+5000 letters         goal   refused   FlowError: "x.yaml: Value error, goal: no stage 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…'"
+== icons and positions
+no such icon           refused   FlowError: 'x.yaml: Value error, layout.icons.requested: there is no pictogram \'x\'; the guide to flows lists them (docs/docs/flows.md, "Pictograms")'
+icon as path           refused   FlowError: 'x.yaml: Value error, layout.icons.requested: there is no pictogram \'../../user\'; the guide to flows lists them (docs/docs/flows.md, "Pictograms")'
+icon markup            refused   FlowError: 'x.yaml: Value error, layout.icons.requested: there is no pictogram \'<svg onload=alert(1)>\'; the guide to flows lists them (docs/docs/flows.md, "Pictog'
+icon of nothing        refused   FlowError: "x.yaml: Value error, layout.icons: 'nobody' is no stage and no place"
+icon proto             refused   FlowError: 'x.yaml: Value error, layout.icons.requested: there is no pictogram \'constructor\'; the guide to flows lists them (docs/docs/flows.md, "Pictograms")'
+nan                    ACCEPTED  {'positions': {'requested': (nan, 0.0)}, 'icons': {}, 'places': {}}
+words                  refused   FlowError: 'x.yaml: layout.positions.requested.0: Input should be a valid number, unable to parse string as a number'
+place without places   ACCEPTED  {'positions': {}, 'icons': {}, 'places': {'vendor': (0.0, 0.0)}}
+huge                   ACCEPTED  {'positions': {'requested': (1e+300, 0.0)}, 'icons': {}, 'places': {}}
+unknown key            refused   FlowError: 'x.yaml: layout.style: Extra inputs are not permitted'
+== tables called as a step
+'tj_entries'                     refused
+'TJ_ENTRIES'                     refused
+'tj_documents_2'                 refused
+'tj_documents_02'                refused
+'tj_documents_2_3'               ACCEPTED
+'tj_entries '                    refused
+'ｔj_entries'                     refused
+'tj_entrıes'                     refused
+'tj_entríes'                     refused
+'public.tj_entries'              ACCEPTED
+'tj_entries\u200b'               ACCEPTED
+'tj_entries\xad'                 ACCEPTED
+'tj_entries\x00'                 ACCEPTED
+'tj_entrіes (cyrillic i)'        ACCEPTED
+'tj_new'                         ACCEPTED
+'entries'                        ACCEPTED
+25 steps

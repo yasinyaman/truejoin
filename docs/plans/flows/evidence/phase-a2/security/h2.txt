@@ -1,0 +1,70 @@
+# authentication off, development: masks for a caller with no role hold for everybody
+8882 no key       GET     /api/v1/flows/supply-chain?database=supply                                     403 events:+1 {"detail":"The flow 'supply-chain' reads what is masked for this caller"}
+8882 no key       GET     /api/v1/flows/supply-chain/metrics?database=supply&from=2026-11-24T00:00:00&to=2026-12-25T00:00:00&by=place 403 events:+1 {"detail":"The flow 'supply-chain' reads what is masked for this caller"}
+8882 no key       GET     /api/v1/flows/supply-chain/history?database=supply&count=1                     403 events:+1 {"detail":"The flow 'supply-chain' reads what is masked for this caller"}
+8882 no key       PUT     /api/v1/flows/supply-chain/layout?database=supply                              403 events:+1 {"detail":"The flow 'supply-chain' reads what is masked for this caller"}
+8882 no key       DELETE  /api/v1/flows/supply-chain/layout?database=supply                              403 events:+1 {"detail":"The flow 'supply-chain' reads what is masked for this caller"}
+8882 no key       GET     /api/v1/flows/supply-plain?database=supply                                     200 events:+1 {"database":"supply","name":"supply-plain","title":{},"dialect":"postgres","digest":"2787bbfa5742","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:13:21.398372
+8882 no key       GET     /api/v1/flows/supply-plain/metrics?database=supply&from=2026-11-24T00:00:00&to=2026-12-25T00:00:00&by=place 200 events:+1 {"database":"supply","name":"supply-plain","digest":"2787bbfa5742","from":"2026-11-24T00:00:00","to":"2026-12-25T00:00:00","by":"place","least":3,"counted":{"value":11},"
+8882 no key       GET     /api/v1/flows/supply-plain/history?database=supply&count=1                     200 events:+1 {"database":"supply","name":"supply-plain","digest":"2787bbfa5742","by":"stage","every":7,"least":3,"moments":[{"from":"2026-12-17T18:15:06.337844","to":"2026-12-24T18:15
+8882 no key       PUT     /api/v1/flows/supply-plain/layout?database=supply                              200 events:+1 {"database":"supply","name":"supply-plain","title":{},"dialect":"postgres","digest":"2787bbfa5742","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:13:21.398372
+8882 no key       DELETE  /api/v1/flows/supply-plain/layout?database=supply                              200 events:+1 {"database":"supply","name":"supply-plain","title":{},"dialect":"postgres","digest":"2787bbfa5742","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:13:21.398372
+# authentication off, APP_ENV=staging
+8883 no key       GET     /api/v1/flows/supply-chain?database=supply                                     409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+8883 no key       GET     /api/v1/flows/supply-chain/metrics?database=supply&from=2026-11-24T00:00:00&to=2026-12-25T00:00:00&by=place 409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+8883 no key       GET     /api/v1/flows/supply-chain/history?database=supply&count=1                     409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+8883 no key       PUT     /api/v1/flows/supply-chain/layout?database=supply                              409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+8883 no key       DELETE  /api/v1/flows/supply-chain/layout?database=supply                              409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+8883 no key       GET     /api/v1/flows/supply-plain?database=supply                                     409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+8883 no key       GET     /api/v1/flows/supply-plain/metrics?database=supply&from=2026-11-24T00:00:00&to=2026-12-25T00:00:00&by=place 409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+8883 no key       GET     /api/v1/flows/supply-plain/history?database=supply&count=1                     409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+8883 no key       PUT     /api/v1/flows/supply-plain/layout?database=supply                              409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+8883 no key       DELETE  /api/v1/flows/supply-plain/layout?database=supply                              409 events:+0 {"detail":"Authentication is off, so anyone could read every flow: turn it on first"}
+# authentication off, APP_ENV=production: does not start
+truejoin.domain.gateway.errors.ConfigurationError: Refusing to start in production with unsafe configuration
+# /api/v1/flows public, authentication on
+8884 no key       GET     /api/v1/flows/supply-chain?database=supply                                     403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 no key       GET     /api/v1/flows/supply-chain/metrics?database=supply&from=2026-11-24T00:00:00&to=2026-12-25T00:00:00&by=place 403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 no key       GET     /api/v1/flows/supply-chain/history?database=supply&count=1                     403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 no key       PUT     /api/v1/flows/supply-chain/layout?database=supply                              403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 no key       DELETE  /api/v1/flows/supply-chain/layout?database=supply                              403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 no key       GET     /api/v1/flows/supply-plain?database=supply                                     403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 no key       GET     /api/v1/flows/supply-plain/metrics?database=supply&from=2026-11-24T00:00:00&to=2026-12-25T00:00:00&by=place 403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 no key       GET     /api/v1/flows/supply-plain/history?database=supply&count=1                     403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 no key       PUT     /api/v1/flows/supply-plain/layout?database=supply                              403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 no key       DELETE  /api/v1/flows/supply-plain/layout?database=supply                              403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    GET     /api/v1/flows/supply-chain?database=supply                                     403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    GET     /api/v1/flows/supply-chain/metrics?database=supply&from=2026-11-24T00:00:00&to=2026-12-25T00:00:00&by=place 403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    GET     /api/v1/flows/supply-chain/history?database=supply&count=1                     403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    PUT     /api/v1/flows/supply-chain/layout?database=supply                              403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    DELETE  /api/v1/flows/supply-chain/layout?database=supply                              403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    GET     /api/v1/flows/supply-plain?database=supply                                     403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    GET     /api/v1/flows/supply-plain/metrics?database=supply&from=2026-11-24T00:00:00&to=2026-12-25T00:00:00&by=place 403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    GET     /api/v1/flows/supply-plain/history?database=supply&count=1                     403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    PUT     /api/v1/flows/supply-plain/layout?database=supply                              403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 not-a-key    DELETE  /api/v1/flows/supply-plain/layout?database=supply                              403 events:+0 {"detail":"Flows are read by a known caller only"}
+8884 reader       GET     /api/v1/flows/supply-plain?database=supply                                     403 events:+0 {"detail":"Flows are read by a known caller only"}
+# refused by the framework before the route's own code: is there an event?
+8881 admin        PUT     /api/v1/flows/supply-chain/layout?database=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 422 events:+0 {"detail":[{"type":"string_too_long","loc":["query","database"],"msg":"String should have at most 63 characters","input":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+8881 admin        DELETE  /api/v1/flows/supply-chain/layout?database=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 422 events:+0 {"detail":[{"type":"string_too_long","loc":["query","database"],"msg":"String should have at most 63 characters","input":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+8881 admin        PUT     /api/v1/flows/supply-chain/layout?database=supply                              422 events:+1 {"detail":"The body is no drawing: Invalid JSON: expected ident at line 1 column 2"}
+8881 reader       GET     /api/v1/flows/supply-chain/metrics?database=supply&from=2026-11-24T00:00:00&to=2026-12-25T00:00:00&by=PLACE 422 events:+0 {"detail":[{"type":"literal_error","loc":["query","by"],"msg":"Input should be 'stage' or 'place'","input":"PLACE","ctx":{"expected":"'stage' or 'place'"}}]}
+8881 reader       GET     /api/v1/flows/supply-chain/history?database=supply&count=54                    422 events:+0 {"detail":[{"type":"less_than_equal","loc":["query","count"],"msg":"Input should be less than or equal to 53","input":"54","ctx":{"le":53}}]}
+8881 masked       GET     /api/v1/flows/supply-chain/history?database=supply&count=54                    422 events:+0 {"detail":[{"type":"less_than_equal","loc":["query","count"],"msg":"Input should be less than or equal to 53","input":"54","ctx":{"le":53}}]}
+8881 ruled        GET     /api/v1/flows/supply-chain/history?database=supply&count=54                    403 events:+1 {"detail":"Flows are not available to a caller with row rules"}
+# other methods, a trailing slash, a method said in a header
+8881 reader       POST    /api/v1/flows/supply-chain/layout?database=supply                              405 events:+0 {"detail":"Method Not Allowed"}
+8881 reader       PATCH   /api/v1/flows/supply-chain/layout?database=supply                              405 events:+0 {"detail":"Method Not Allowed"}
+8881 reader       OPTIONS /api/v1/flows/supply-chain/layout?database=supply                              405 events:+0 {"detail":"Method Not Allowed"}
+8881 reader       GET     /api/v1/flows/supply-chain/layout?database=supply                              405 events:+0 {"detail":"Method Not Allowed"}
+8881 reader       POST    /api/v1/flows/supply-chain/layout?database=supply                              405 events:+0 {"detail":"Method Not Allowed"}
+8881 reader       PUT     /api/v1/flows/supply-chain/layout/?database=supply                             307 events:+0 
+# a page of another origin: the preflight of a PUT
+HTTP/1.1 200 OK
+date: Thu, 24 Dec 2026 18:15:07 GMT
+server: uvicorn
+vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers, Access-Control-Request-Private-Network
+access-control-allow-origin: *
+access-control-allow-methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT, QUERY
+access-control-max-age: 600
+content-length: 2

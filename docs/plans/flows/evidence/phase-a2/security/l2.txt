@@ -1,0 +1,3 @@
+1 supply flows: 1 flows, 17 ms; with a file of 62231 bytes beside each: 1 flows, 19 ms; 1 fifty-stage flows: 1 flows, 37 ms
+10 supply flows: 10 flows, 184 ms; with a file of 62231 bytes beside each: 10 flows, 187 ms; 10 fifty-stage flows: 10 flows, 292 ms
+50 supply flows: 50 flows, 1198 ms; with a file of 62231 bytes beside each: 50 flows, 923 ms; 50 fifty-stage flows: 50 flows, 1628 ms

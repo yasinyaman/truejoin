@@ -1,0 +1,197 @@
+status (events left in the trail) by caller, flow and route
+
+caller        flow          list            look            metrics         metrics.place   history         history.place   history.months  put             put.place       delete          
+None          (list)        401 (0)         -               -               -               -               -               -               -               -               -               
+None          supply-chain  -               401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         
+None          supply-plain  -               401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         
+None          work-orders   -               401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         -               401 (0)         
+None          no-such-flow  -               401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         401 (0)         -               401 (0)         
+WRONG         (list)        401 (1)         -               -               -               -               -               -               -               -               -               
+WRONG         supply-chain  -               401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         
+WRONG         supply-plain  -               401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         
+WRONG         work-orders   -               401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         -               401 (1)         
+WRONG         no-such-flow  -               401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         401 (1)         -               401 (1)         
+noread        (list)        403 (0)         -               -               -               -               -               -               -               -               -               
+noread        supply-chain  -               403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         
+noread        supply-plain  -               403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         
+noread        work-orders   -               403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         -               403 (0)         
+noread        no-such-flow  -               403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         -               403 (0)         
+reader        (list)        200 (1)         -               -               -               -               -               -               -               -               -               
+reader        supply-chain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         403 (0)         403 (0)         403 (0)          look.new=31 goal.in.place=0
+reader        supply-plain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         403 (0)         403 (0)         403 (0)          look.new=31 goal.in.place=0
+reader        work-orders   -               200 (1)         200 (1)         200 (1)         409 (0)         409 (0)         409 (0)         403 (0)         -               403 (0)          look.new=10 goal.in.place=0
+reader        no-such-flow  -               404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         403 (0)         -               403 (0)         
+admin         (list)        200 (1)         -               -               -               -               -               -               -               -               -               
+admin         supply-chain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)          look.new=31 goal.in.place=0
+admin         supply-plain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)          look.new=31 goal.in.place=0
+admin         work-orders   -               200 (1)         200 (1)         200 (1)         409 (0)         409 (0)         409 (0)         200 (1)         -               200 (1)          look.new=10 goal.in.place=0
+admin         no-such-flow  -               404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (1)         -               404 (1)         
+adminonly     (list)        403 (0)         -               -               -               -               -               -               -               -               -               
+adminonly     supply-chain  -               403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         
+adminonly     supply-plain  -               403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         
+adminonly     work-orders   -               403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         -               403 (0)         
+adminonly     no-such-flow  -               403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         403 (0)         -               403 (0)         
+all           (list)        200 (1)         -               -               -               -               -               -               -               -               -               
+all           supply-chain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)          look.new=31 goal.in.place=0
+all           supply-plain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)          look.new=31 goal.in.place=0
+all           work-orders   -               200 (1)         200 (1)         200 (1)         409 (0)         409 (0)         409 (0)         200 (1)         -               200 (1)          look.new=10 goal.in.place=0
+all           no-such-flow  -               404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (1)         -               404 (1)         
+ruled         (list)        403 (1)         -               -               -               -               -               -               -               -               -               
+ruled         supply-chain  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         
+ruled         supply-plain  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         
+ruled         work-orders   -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         -               403 (1)         
+ruled         no-such-flow  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         -               403 (1)         
+ruled-admin   (list)        403 (1)         -               -               -               -               -               -               -               -               -               
+ruled-admin   supply-chain  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         
+ruled-admin   supply-plain  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         
+ruled-admin   work-orders   -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         -               403 (1)         
+ruled-admin   no-such-flow  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         -               403 (1)         
+masked        (list)        200 (1)         -               -               -               -               -               -               -               -               -               
+masked        supply-chain  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (0)         403 (0)         403 (0)         
+masked        supply-plain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         403 (0)         403 (0)         403 (0)          look.new=31 goal.in.place=0
+masked        work-orders   -               200 (1)         200 (1)         200 (1)         409 (0)         409 (0)         409 (0)         403 (0)         -               403 (0)          look.new=10 goal.in.place=0
+masked        no-such-flow  -               404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         403 (0)         -               403 (0)         
+masked-admin  (list)        200 (1)         -               -               -               -               -               -               -               -               -               
+masked-admin  supply-chain  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         
+masked-admin  supply-plain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)          look.new=31 goal.in.place=0
+masked-admin  work-orders   -               200 (1)         200 (1)         200 (1)         409 (0)         409 (0)         409 (0)         200 (1)         -               200 (1)          look.new=10 goal.in.place=0
+masked-admin  no-such-flow  -               404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (1)         -               404 (1)         
+finance       (list)        200 (1)         -               -               -               -               -               -               -               -               -               
+finance       supply-chain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         403 (0)         403 (0)         403 (0)          look.new=31 goal.in.place=0
+finance       supply-plain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         403 (0)         403 (0)         403 (0)          look.new=31 goal.in.place=0
+finance       work-orders   -               200 (1)         200 (1)         200 (1)         409 (0)         409 (0)         409 (0)         403 (0)         -               403 (0)          look.new=10 goal.in.place=0
+finance       no-such-flow  -               404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         403 (0)         -               403 (0)         
+finance-admin (list)        200 (1)         -               -               -               -               -               -               -               -               -               
+finance-admin supply-chain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)          look.new=31 goal.in.place=0
+finance-admin supply-plain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)          look.new=31 goal.in.place=0
+finance-admin work-orders   -               200 (1)         200 (1)         200 (1)         409 (0)         409 (0)         409 (0)         200 (1)         -               200 (1)          look.new=10 goal.in.place=0
+finance-admin no-such-flow  -               404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (1)         -               404 (1)         
+tenant        (list)        200 (1)         -               -               -               -               -               -               -               -               -               
+tenant        supply-chain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         403 (0)         403 (0)         403 (0)          look.new=31 goal.in.place=0
+tenant        supply-plain  -               200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         200 (1)         403 (0)         403 (0)         403 (0)          look.new=31 goal.in.place=0
+tenant        work-orders   -               200 (1)         200 (1)         200 (1)         409 (0)         409 (0)         409 (0)         403 (0)         -               403 (0)          look.new=10 goal.in.place=0
+tenant        no-such-flow  -               404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         404 (0)         403 (0)         -               403 (0)         
+tenant-ruled  (list)        403 (1)         -               -               -               -               -               -               -               -               -               
+tenant-ruled  supply-chain  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         
+tenant-ruled  supply-plain  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         
+tenant-ruled  work-orders   -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         -               403 (1)         
+tenant-ruled  no-such-flow  -               403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         403 (1)         -               403 (1)         
+
+R1: the new reads follow /metrics by stage
+  0 differ
+
+R2: the layout routes answer 200 only to admin who is given the look
+  0 differ
+
+R3: what the refusals say (each text once), and whether any holds what it must not
+  401 {"detail":"API key required"}
+      x35, first None//list
+  401 {"detail":"Invalid API key"}
+      x35, first WRONG//list
+  403 {"detail":"Permission denied: 'read' required"}
+      x70, first noread//list
+  403 {"detail":"Permission denied: 'admin' required"}
+      x40, first reader/supply-chain/put
+  409 {"detail":"The flow 'work-orders' has no history: the flow is read from snapshots, which keep only today's state: how many objects count and stand in each stage now, and no moment one entered or left a stage"}
+      x24, first reader/work-orders/history
+  404 {"detail":"No certified flow is called 'no-such-flow'"}
+      x56, first reader/no-such-flow/look
+  403 {"detail":"Flows are not available to a caller with row rules"}
+      x105, first ruled//list
+  403 {"detail":"The flow 'supply-chain' reads what is masked for this caller"}
+      x15, first masked/supply-chain/look
+  0 hold a word of ('amount_total', 'money', 'person_name', 'SELECT', 'tj_', 'purchase_order.name', '/tmp/')
+
+the trail's events of this run, by status, action and what they name
+  x1 {"action": "create", "actor": "cli:root", "change": "flow certify 2787bbfa5742", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "create", "actor": "cli:root", "change": "flow certify 4fce05cb6ca5", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "create", "actor": "cli:root", "change": "flow certify 562437c8085e", "flow": "lead-to-payment", "status": 200, "table": "tabLead,tabOpportunity,tabQuotation,tabSales Order,tabSales Invoice,tabPayment Entry,tabSales Order Item,tabSales Invoice Item,tabPayment Entry Reference,tabVersion"}
+  x1 {"action": "create", "actor": "cli:root", "change": "flow certify 64de9a69d264", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x1 {"action": "create", "actor": "cli:root", "change": "flow certify b316ccc55863", "flow": "fifty-steps", "status": 200, "table": "record"}
+  x6 {"action": "read", "actor": "admin", "change": "", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x6 {"action": "read", "actor": "admin", "change": "", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "read", "actor": "admin", "change": "", "flow": "supply-plain,work-orders,supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production,mrp_workorder"}
+  x3 {"action": "read", "actor": "admin", "change": "", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x6 {"action": "read", "actor": "all", "change": "", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x6 {"action": "read", "actor": "all", "change": "", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "read", "actor": "all", "change": "", "flow": "supply-plain,work-orders,supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production,mrp_workorder"}
+  x3 {"action": "read", "actor": "all", "change": "", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x6 {"action": "read", "actor": "finance", "change": "", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x6 {"action": "read", "actor": "finance", "change": "", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x2 {"action": "read", "actor": "finance", "change": "", "flow": "supply-plain,work-orders,supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production,mrp_workorder"}
+  x3 {"action": "read", "actor": "finance", "change": "", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x6 {"action": "read", "actor": "finance-admin", "change": "", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x6 {"action": "read", "actor": "finance-admin", "change": "", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "read", "actor": "finance-admin", "change": "", "flow": "supply-plain,work-orders,supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production,mrp_workorder"}
+  x3 {"action": "read", "actor": "finance-admin", "change": "", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x6 {"action": "read", "actor": "masked", "change": "", "flow": "supply-chain", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "masked", "change": "", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x2 {"action": "read", "actor": "masked", "change": "", "flow": "supply-plain,work-orders", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production,mrp_workorder"}
+  x3 {"action": "read", "actor": "masked", "change": "", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x6 {"action": "read", "actor": "masked-admin", "change": "", "flow": "supply-chain", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "masked-admin", "change": "", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "read", "actor": "masked-admin", "change": "", "flow": "supply-plain,work-orders", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production,mrp_workorder"}
+  x3 {"action": "read", "actor": "masked-admin", "change": "", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x7 {"action": "read", "actor": "reader", "change": "", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x6 {"action": "read", "actor": "reader", "change": "", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x2 {"action": "read", "actor": "reader", "change": "", "flow": "supply-plain,work-orders,supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production,mrp_workorder"}
+  x3 {"action": "read", "actor": "reader", "change": "", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x6 {"action": "read", "actor": "ruled", "change": "", "flow": "no-such-flow", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "ruled", "change": "", "flow": "supply-chain", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "ruled", "change": "", "flow": "supply-plain", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "ruled", "change": "", "flow": "work-orders", "status": 403, "table": ""}
+  x2 {"action": "read", "actor": "ruled", "change": "", "flow": null, "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "ruled-admin", "change": "", "flow": "no-such-flow", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "ruled-admin", "change": "", "flow": "supply-chain", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "ruled-admin", "change": "", "flow": "supply-plain", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "ruled-admin", "change": "", "flow": "work-orders", "status": 403, "table": ""}
+  x1 {"action": "read", "actor": "ruled-admin", "change": "", "flow": null, "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "tenant", "change": "", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x6 {"action": "read", "actor": "tenant", "change": "", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "read", "actor": "tenant", "change": "", "flow": "supply-plain,work-orders,supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production,mrp_workorder"}
+  x3 {"action": "read", "actor": "tenant", "change": "", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x6 {"action": "read", "actor": "tenant-ruled", "change": "", "flow": "no-such-flow", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "tenant-ruled", "change": "", "flow": "supply-chain", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "tenant-ruled", "change": "", "flow": "supply-plain", "status": 403, "table": ""}
+  x6 {"action": "read", "actor": "tenant-ruled", "change": "", "flow": "work-orders", "status": 403, "table": ""}
+  x1 {"action": "read", "actor": "tenant-ruled", "change": "", "flow": null, "status": 403, "table": ""}
+  x35 {"action": "sign_in", "actor": null, "change": null, "flow": null, "status": null, "table": null}
+  x2 {"action": "update", "actor": "admin", "change": "", "flow": "no-such-flow", "status": 404, "table": ""}
+  x2 {"action": "update", "actor": "admin", "change": "flow layout 2787bbfa5742: 1 position", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "admin", "change": "flow layout 2787bbfa5742: as certified", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x2 {"action": "update", "actor": "admin", "change": "flow layout 4fce05cb6ca5: 1 position", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "admin", "change": "flow layout 4fce05cb6ca5: as certified", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "admin", "change": "flow layout 64de9a69d264: 1 position", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x1 {"action": "update", "actor": "admin", "change": "flow layout 64de9a69d264: as certified", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x2 {"action": "update", "actor": "all", "change": "", "flow": "no-such-flow", "status": 404, "table": ""}
+  x2 {"action": "update", "actor": "all", "change": "flow layout 2787bbfa5742: 1 position", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "all", "change": "flow layout 2787bbfa5742: as certified", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x2 {"action": "update", "actor": "all", "change": "flow layout 4fce05cb6ca5: 1 position", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "all", "change": "flow layout 4fce05cb6ca5: as certified", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "all", "change": "flow layout 64de9a69d264: 1 position", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x1 {"action": "update", "actor": "all", "change": "flow layout 64de9a69d264: as certified", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x2 {"action": "update", "actor": "finance-admin", "change": "", "flow": "no-such-flow", "status": 404, "table": ""}
+  x2 {"action": "update", "actor": "finance-admin", "change": "flow layout 2787bbfa5742: 1 position", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "finance-admin", "change": "flow layout 2787bbfa5742: as certified", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x2 {"action": "update", "actor": "finance-admin", "change": "flow layout 4fce05cb6ca5: 1 position", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "finance-admin", "change": "flow layout 4fce05cb6ca5: as certified", "flow": "supply-chain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "finance-admin", "change": "flow layout 64de9a69d264: 1 position", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x1 {"action": "update", "actor": "finance-admin", "change": "flow layout 64de9a69d264: as certified", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x2 {"action": "update", "actor": "masked-admin", "change": "", "flow": "no-such-flow", "status": 404, "table": ""}
+  x3 {"action": "update", "actor": "masked-admin", "change": "", "flow": "supply-chain", "status": 403, "table": ""}
+  x2 {"action": "update", "actor": "masked-admin", "change": "flow layout 2787bbfa5742: 1 position", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "masked-admin", "change": "flow layout 2787bbfa5742: as certified", "flow": "supply-plain", "status": 200, "table": "purchase_order,stock_picking,stock_move,mrp_production"}
+  x1 {"action": "update", "actor": "masked-admin", "change": "flow layout 64de9a69d264: 1 position", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x1 {"action": "update", "actor": "masked-admin", "change": "flow layout 64de9a69d264: as certified", "flow": "work-orders", "status": 200, "table": "mrp_workorder"}
+  x2 {"action": "update", "actor": "ruled", "change": "", "flow": "no-such-flow", "status": 403, "table": ""}
+  x3 {"action": "update", "actor": "ruled", "change": "", "flow": "supply-chain", "status": 403, "table": ""}
+  x3 {"action": "update", "actor": "ruled", "change": "", "flow": "supply-plain", "status": 403, "table": ""}
+  x2 {"action": "update", "actor": "ruled", "change": "", "flow": "work-orders", "status": 403, "table": ""}
+  x2 {"action": "update", "actor": "ruled-admin", "change": "", "flow": "no-such-flow", "status": 403, "table": ""}
+  x3 {"action": "update", "actor": "ruled-admin", "change": "", "flow": "supply-chain", "status": 403, "table": ""}
+  x3 {"action": "update", "actor": "ruled-admin", "change": "", "flow": "supply-plain", "status": 403, "table": ""}
+  x2 {"action": "update", "actor": "ruled-admin", "change": "", "flow": "work-orders", "status": 403, "table": ""}
+  x2 {"action": "update", "actor": "tenant-ruled", "change": "", "flow": "no-such-flow", "status": 403, "table": ""}
+  x3 {"action": "update", "actor": "tenant-ruled", "change": "", "flow": "supply-chain", "status": 403, "table": ""}
+  x3 {"action": "update", "actor": "tenant-ruled", "change": "", "flow": "supply-plain", "status": 403, "table": ""}
+  x2 {"action": "update", "actor": "tenant-ruled", "change": "", "flow": "work-orders", "status": 403, "table": ""}

@@ -58,7 +58,7 @@ Kodu yazmamış bir inceleyici (Opus 5.6) `truejoin/` altındaki farkı okudu; r
 
 ## 4. Güvenlik
 
-Ayrı bir denetçi (Opus 5.6), aynı fark ve açtığı girişler. **Yüksek ya da orta bulgu yok.** Dosyaları onarımlar birleşince `phase-a2/security/` altına girer; depo herkese açık.
+Ayrı bir denetçi (Opus 5.6), aynı fark ve açtığı girişler. **Yüksek ya da orta bulgu yok.** Dosyaları `phase-a2/security/` altında (onarımlar birleştikten sonra girdi; depo herkese açık).
 
 | # | Bulgu | Ne kapattı |
 |---|---|---|
@@ -82,15 +82,17 @@ Onarımdan sonra on üç ekran eşiği sessiz makinede yeniden ölçüldü, heps
 
 #56–#60 bir arada, atılacak bir birleştirmede denendi: tek çakışma `CHANGELOG.md` (#59 ile #60; iki madde de kalır); tarayıcı testleri 14, seçilmiş testler 96 geçti.
 
+`main`, onarımlardan sonra (`61ad7b6`, 2026-12-25; onarımların yanında PR #62 de içinde): Actions koşusu `51701263871`, altı işin altısı başarılı: 8.300 test geçti (3.12 ve 3.13), kapsam %95,50; `bench/tests` 277; entegrasyon 112 geçti, 37 atlandı; duman testi 34 kontrol; demo 12/12. `7efd776`'nın koşusu, #62 birleşince yarıda kaldı (iki test işi iptal). #60 birleştirilirken iki CHANGELOG maddesi düştü; bu raporu kapatan PR'da geri kondu. Kod, benim ayrıca yaptığım birleştirmeyle birebir aynı; orada tarayıcı testleri 13, seçilmiş testler 95 geçti.
+
 Kendi betiklerimin hataları (ürünün değil): `look.py` konumu yanlış biçimde gönderdi, sıfırı gizli sandı ve yeri olmayan aşamayı saymadı; `fix_screen.mjs` zaten en alttaki kutuyu aşağı itti ve iki görünümün de önceden okunduğunu unuttu. Düzeltilip yeniden koştular.
 
 ## 6. Bırakılanlar
 
-**Sahibinin kararını bekleyenler:**
+**Sahibinin kararını bekleyenler** (ilk üçünü ve aşağıdaki "nedeniyle bırakılanlar"ı 2026-12-25'te öneriler gibi onayladı; Faz A1T'den kalanlar açık):
 
 | Ne | Öneri |
 |---|---|
-| Kontrol noktası 2: kare süresi eşiği sahibin makinesi içindir, orada okunmadı. Okuyacak betiğin (`owner.py`) bir deneme eşiği tutmadı (`checkpoint-2.md`) | Betik kullanılsın |
+| Kontrol noktası 2, sahibin makinesinde 2026-12-25'te okundu: kare süresi 16,9 ms, **tuttu**; ilk sayılar 2,19 sn (eşik 2), **tutmadı**: yalnız sunucu yeni başladıktan sonraki ilk açılış, sonrakiler 0,26–0,35 sn (`checkpoint-2.md`) | Nedeni ayırmak için iki koşu daha; sonra SQL'i sunucu açılırken yazmak denensin |
 | Her istek saklanan bütün akış dosyalarını yeniden okuyor: bir akışta 17 ms, onda 184 ms, ellide 1,2 sn. 100 bakış birden 12,5 sn sürdü, `/health` 4,7 sn bekledi (paylaşılan iki çekirdek) | Dosya değişmedikçe okunanı tutmak; A3'ten önce denensin |
 | Gün ve ay veritabanı saatinindir: saati UTC tutan bir veritabanında gün İstanbul'da 03.00'te başlar | Saat dilimi ayarı; ayrı iş |
 | Faz A1T'den açık kalanlar: kaybolan depo dosyası; `kept` iken `order_holds`; maskeleme altında dashboards | `phase-a1t.md`, 6. bölüm |
@@ -109,7 +111,7 @@ Kendi betiklerimin hataları (ürünün değil): `look.py` konumu yanlış biçi
 | Akış klasörüne konan bir FIFO okumaları bekletir | Klasöre yazma hakkı ister; fazdan eski |
 | `domain/dashboards/`'ta satır sonunu kabul eden aynı desen; `/ui/access` ve `/ui/sign-in` `nosniff`'siz | Fazın dışında; ayrı küçük iş |
 | Dokunulmayan sayfa eski tanımı göstermeye devam eder | Eski özetiyle ve bütün olarak |
-| Sunucu yeni başladığında ilk açılış yaklaşık 1,95 sn (eşik 2 sn) | Eşiğin içinde |
+| Sunucu yeni başladığında ilk açılış burada yaklaşık 1,95 sn (eşik 2 sn) | Yazıldığında eşiğin içindeydi; sahibin makinesinde değil, yukarıya taşındı |
 
 Gösterilemeyen şüpheler: görünmez harf taşıyan `tj_…` adlı bir tablo SQL Server'da adımla karışabilir; tek ifadeyi süre sınırına iten bir okuyucu o görünümü on dakika herkes için yavaş yola düşürür; sunucu saatinin ileri alınması hemen gelen bir hatayı "beklenmiş" sayabilir.
 

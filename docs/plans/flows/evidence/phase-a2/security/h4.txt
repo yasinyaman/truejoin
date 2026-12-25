@@ -1,0 +1,6 @@
+the layout route: 5 went away; 10 tracebacks, 760 log lines, 0 events
+    ERROR - truejoin.adapters.inbound.http.app - Unhandled error: 
+    entDisconnect
+    nect()
+POST /olap/sql, read by the framework: 5 went away; 0 tracebacks, 0 log lines, 0 events
+    
