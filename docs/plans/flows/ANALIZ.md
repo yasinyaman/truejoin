@@ -1008,9 +1008,13 @@ Son yolda:
 - **S4 tutmadı sayılır:** elli aşamalı elli akış varken (13–18 sn arka plan işi) `/health` en çok bir koşuda 0,23, ötekinde 0,37 sn bekledi; eşik 0,25. Bugün tek bir akışın ilk bakışı aynı kurulumda 0,22–0,23 sn bekletiyor. Dört akışta iş 1,4–1,6 sn sürer.
 - Bozuk bir akış dosyası ötekileri durdurmadı (S7); yazarken durdurulan sunucu 0,2 sn geç kapandı (S8).
 
-Öneri (yapılmadı): son yol. İş kuşağındır, onunla durur; kaynağa hiçbir şey sormaz.
+**Yapıldı (sahibin onayı 2026-12-25):** son yol. İş kuşağındır, onunla durur; kaynağa hiçbir şey sormaz. Çıktı: `evidence/warm-start-build.txt`.
 
-Denenmedi: konsoldan ayar değişince (yeni kuşak, eskisi sürerken); iş sürerken yeni bir akışın onaylanması; geçmişin (`/history`) ifadeleri, bunlar yine ilk soruda yazılır.
+- İlk iki koşuda S5 **tutmadı** (4,65 / 2,14 ve 4,44 / 2,34 sn): yapılan iş denemedekinden biraz erken başlıyor, kayıtlı dosyaları istekle aynı anda ikinci kez çözümlüyordu. Bir dosyayı aynı anda okuyan iki iş artık onu bir kez çözümlüyor; sonraki iki koşuda S5 tuttu (2,56 / 2,23 ve 2,33 / 2,32).
+- S4 dört koşuda da tutmadı (0,26–0,34 sn; eşik 0,25). Yalnız "çok"ta ölçülür; sahibi bunu bilerek onayladı.
+- Konsoldan ayar değişince yeni kuşak kendininkini yazar, eskisininki durur; iş sürerken onaylanan akış okunur. İkisi testle tutulur (`tests/flows/test_written_ahead.py`).
+
+Yine ilk soruda yazılır: geçmişin (`/history`) ifadeleri.
 
 #### Bir satırın iki kaydı adlandırması (A1T faz sonu, 2026-12-23)
 

@@ -1646,6 +1646,11 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Flows: the screen is no longer slow the first time after a start.** The SQL of the
+  certified flows was written at the first request after the server started or a setting
+  changed. It is written in the background now, once the server answers, and nothing of it
+  is begun while somebody asks the flows for something. Here the first opening after a
+  start went from 1.4-2.0 s to 0.6-0.7 s; no figure changes.
 - **Flows: a request no longer makes sense of every certified flow's file again.** Each list,
   look, read and history did, which took 29 ms for one flow of fifty stages and 1.5 s for fifty,
   and held up everything else the server was asked: with 100 looks at once `/health` waited up

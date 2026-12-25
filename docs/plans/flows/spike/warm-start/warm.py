@@ -1,6 +1,6 @@
 """The product's app as it is, or with the flows' statements written as a generation starts.
 
-python warm.py <today|warm|late|stages|aside> <port>     (in a folder of serve.py's, with its environment)
+python warm.py <today|warm|late|stages|aside|built> <port>     (in a folder of serve.py's, with its environment)
 """
 
 from __future__ import annotations
@@ -64,11 +64,26 @@ async def write_all(flows) -> None:
 
 
 def with_writing(container, *args, **kwargs):
-    if way != "today":
+    if way not in ("today", "built"):
         task = asyncio.get_running_loop().create_task(write_all(container.flows))
         running.add(task)
     return as_it_is(container, *args, **kwargs)
 
+
+try:  # the product as built: said to be done; or left out, for every other way
+    from truejoin.application.flows.ahead import Ahead
+except ImportError:
+    assert way != "built"
+else:
+    write = Ahead.write
+
+    async def told(self) -> None:
+        if way == "built":
+            start = time.perf_counter()
+            await write(self)
+            print(f"WARM {len(self._statements)} in {time.perf_counter() - start:.2f}", flush=True)
+
+    Ahead.write = told
 
 served.create_flows_router = with_writing
 app = served.create_app(

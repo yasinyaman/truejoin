@@ -141,6 +141,8 @@ class FileFlowStore:
         #: Held while anything is written: saving positions reads, merges and writes. Another
         #: process has its own.
         self._writing = threading.Lock()
+        #: Held while one file is made sense of, inside ``_writing`` where both are.
+        self._making = threading.Lock()
 
     def _path(self, name: str) -> Path:
         if not _NAME.fullmatch(name):
@@ -223,13 +225,14 @@ class FileFlowStore:
         except OSError as error:
             self._read_as.pop(path.name, None)
             raise FlowStoreError(f"{path.name} cannot be read: {error}") from None
-        before = self._read_as.get(path.name)
-        if before is not None and before[0] == raw:
-            return before[1]
-        self._read_as.pop(path.name, None)
-        stored = self._made_sense_of(path, raw)
-        self._read_as[path.name] = (raw, stored)
-        return stored
+        with self._making:  # another that reads it now has made it by the time this one looks
+            before = self._read_as.get(path.name)
+            if before is not None and before[0] == raw:
+                return before[1]
+            self._read_as.pop(path.name, None)
+            stored = self._made_sense_of(path, raw)
+            self._read_as[path.name] = (raw, stored)
+            return stored
 
     def _made_sense_of(self, path: Path, raw: bytes) -> StoredFlow:
         try:

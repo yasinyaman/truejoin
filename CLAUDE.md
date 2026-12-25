@@ -603,7 +603,11 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `model_copy`. A file's stamp is not trusted. Tried in `spike/kept-files/`.
   `Statements` keeps what was compiled, by the full definition and dialect (never the twelve
   characters shown, which two can share: the store refuses such a file's place too), in the service and so for one
-  generation of the settings.
+  generation of the settings. They are written ahead once a generation serves (`Ahead`,
+  `application/flows/ahead.py`; `Generation.serves`), and stopped when it no longer does. Nothing is
+  begun while a request to `/flows` is in hand (the router's `asking`), no source is asked, and a flow
+  that cannot be written is left for whoever asks for it. A file two read at once is made sense of
+  once (`_making`): without it the first request waited twice as long. Held to `spike/warm-start/`.
 - **Small groups are display, not protection** (`domain/flows/figures.py::given`, the one place):
   most of what is held back can be worked out from what is shown. Say so wherever it is described.
   Every new figure says what it is about; an amount's is the `objects` column beside it.

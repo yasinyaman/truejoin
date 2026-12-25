@@ -39,6 +39,7 @@ from decimal import Decimal
 from typing import Any, Literal
 
 from truejoin.application.dashboards.service import DIALECT_OF, facts_of
+from truejoin.application.flows.ahead import Ahead
 from truejoin.application.flows.checker import FlowChecker
 from truejoin.application.flows.patience import in_time
 from truejoin.application.flows.reuse import Reusable, fingerprint_here, reusable_here
@@ -298,6 +299,8 @@ class Flows:
     query_seconds: float = QUERY_SECONDS
     #: What the compiler made of the kept flows: this service's own, and gone with it.
     statements: Statements = field(init=False, repr=False, compare=False)
+    #: Writes them before anybody asks, once the server answers.
+    ahead: Ahead = field(init=False, repr=False, compare=False)
     #: When a whole read in one statement last came to nothing after a wait, by
     #: :func:`_one_statement`, the oldest first. As the statements, gone with the service. Touched on the server's
     #: loop alone, and never across a wait.
@@ -307,6 +310,7 @@ class Flows:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "statements", Statements(self.compiler))
+        object.__setattr__(self, "ahead", Ahead(self.kept, self.statements))
 
     # -- what is kept --------------------------------------------------------------
 
