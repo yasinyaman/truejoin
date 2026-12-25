@@ -29,11 +29,13 @@ dashboard publish` in a container. The first asks what the data cannot say:
 1. **Which orders count.** The status column's values, each with how many rows
    and how much money it comes to: pick `onaylandi` (confirmed).
 2. **Which date is the sale's.** The order date or when the record was made.
-3. **What to break the amounts down by.** Everything it found, three tables
-   away at most, with how many values each has; the four it ranked first are
-   ticked. For the demo, `5,7,8,2` (product group, customer segment, city,
-   sales rep) reads well.
-4. **Whether to certify the profile.** Say `y`: only a certified profile is
+3. **Which currency the amounts are in.** No column says it: pick `TRY`.
+4. **What the dashboard should answer.** A menu by subject: totals, over time,
+   and one group for each breakdown it found (three tables away at most), with
+   how many values it has. Each line is a chart; the ticked ones make the usual
+   dashboard. For the demo, the amount by product group, customer segment, city
+   and sales rep in place of the ticked breakdowns reads well.
+5. **Whether to certify the profile.** Say `y`: only a certified profile is
    published.
 
 What it found without asking: the lines are the rows, not the orders; the

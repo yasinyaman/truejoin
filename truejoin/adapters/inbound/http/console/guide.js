@@ -52,7 +52,7 @@ const GUIDE = [
           },
           tr("The menu shows only what your sign-in may open. An address you may not open says which permission it needs."),
           tr("Every place has an address: a table in the catalog, a section of the settings, a chapter of this guide. Copy it from the browser's address bar to send someone there. Back and Forward work as on any site."),
-          tr("The language is chosen at the header's end. Light or dark follows your system's setting."),
+          tr("The language is chosen at the header's end. Figures and dates are written in its way. Light or dark follows your system's setting."),
         ],
       },
       {
@@ -148,7 +148,7 @@ const GUIDE = [
     id: "guide-catalog",
     title: tr("Reviewing the catalog"),
     needs: "read",
-    intro: tr("The [Catalog](#catalog) says what the data means: a description for every table and column, the business terms people use for them, and measures. A model writes the first draft, and nothing reads it until a reviewer approves it."),
+    intro: tr("The [Catalog](#catalog) says what the data means: a description for every table and column, the business terms people use for them, and measures. A model writes the first draft, and nothing reads it until a reviewer approves it. It opens in the console's language when it was written in it; the list beside its name shows another."),
     sections: [
       {
         id: "states",
@@ -262,14 +262,19 @@ const GUIDE = [
           {
             steps: [
               tr("On [Dashboards](#admin/dashboards), press **Find a dashboard**, pick the **Database** and press **Start**."),
-              tr("Its catalog is read and it is asked for counts and sums; no rows are copied. What the data cannot say is asked one question at a time: which rows count, which date is the sale's, what to break the amounts down by. Each choice says what it comes to. Pick and press **Next**."),
-              tr("The answers so far are listed above the question. **Change** goes back to one of them, **Back** to the last."),
+              tr("Its catalog is read and it is asked for counts and sums; no rows are copied. What the data cannot say is asked one question at a time: which rows count, which date is the sale's. Each choice says what it comes to. Pick and press **Next**."),
+              tr("A dashboard certified earlier on the same tables is listed first: **Publish** beside it takes you straight to publishing, with no question asked."),
+              tr("The last question is what the dashboard should answer: totals, figures over time, and for each breakdown who is highest, what part each has, or all figures side by side. Where the rows reach back far enough, last month can be held against an earlier one, to see what went up or down: whole months only, the largest change first. Each line ticked is a chart, twelve at most, over four breakdowns at most. The ticked ones make the usual dashboard. A breakdown's lines open under its name, and how much of the limits is used stays in sight above **Next**. The last line of a breakdown only adds a filter: it draws nothing, and lets a reader narrow the dashboard to one value. What the data does not bear out is not offered, and the reason is under the list."),
+              tr("Where the server has a model for it, you can write what the dashboard should tell in your own words above the menu and press **Tick what answers it**. The model ticks lines and you change them as you like. What no line says is listed with the reason, and shown again before you certify; a word it cannot settle, such as \"active customer\", it asks you to define. The text and the names of tables and columns go to the model named there, never a row."),
+              tr("The answers so far are listed above the question. **Change** goes back to one of them, **Back** to the last. Closing the panel loses nothing: **Find a dashboard** opens it where you left it, and **Start over** begins again."),
               tr("When the database has an approved catalog here, it is read too: a relationship it verified links tables the database declares no key between (checked against the data first, and marked `catalog`), and its tables' names title the breakdowns. A draft catalog is not read."),
-              tr("At the end the profile is shown with what each part rests on, and its checks. **Certify and keep** certifies it in your name and keeps it here. A check that says stop leaves it uncertified."),
-              tr("Under **Certified profiles**, press **Publish**, pick the database to **Publish from**, give it a **Title** if you like, and press **Publish**. The dashboard is tried first and its totals compared with the source's; then **Open in Superset** opens it."),
+              tr("At the end the dashboard is previewed with its real figures, and a check that asks for a look is shown under it. What it reads, with what each part rests on, and every check open below. **Certify and keep** certifies it in your name, keeps it here and goes on to publishing it. Give it a **Name of the dashboard** to have a second one over the same table. A check that says stop leaves it uncertified."),
+              tr("Pick the database to **Publish from**, give it a **Title** if you like, and press **Publish**. The dashboard is tried first and its totals compared with the source's; then **Open in Superset** opens it. Amounts are shown in their currency: the one the rows hold, or the one you picked when asked. Published again, it keeps the title it has unless you change it. To publish later, press **Publish** under **Certified profiles**."),
             ],
           },
           tr("A dashboard changed in Superset since it was published is not written over: the changes are listed, and **Write over it** publishes all the same."),
+          tr("The list says where each profile is published, with a link to its dashboard; press **Publish again** to bring a published one up to date."),
+          tr("To change what a dashboard shows, press **Change charts** beside its profile: the answers it was made with are given again and the menu opens with today's charts ticked. Tick others, press **Certify and keep**, then **Publish**. Any answer can be changed the same way, with **Change**. Where the database is no longer as it was, only what does not fit is asked again. With another name it is kept beside the first."),
           tr("**Remove from Superset** takes the dashboard, its charts and its dataset away and keeps the profile; where several databases could have published it, pick the one it was **Published from**. **Forget** stops keeping the profile and leaves a published dashboard as it is."),
           tr("Before publishing, the panel says what Superset holds now and the `GRANT` statements its own database account needs to read what the dashboard reads."),
           tr("A key with row rules or masked columns cannot open this page, even with the admin permission: finding a dashboard reads every row."),

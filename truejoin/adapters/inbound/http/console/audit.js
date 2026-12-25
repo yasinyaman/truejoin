@@ -120,12 +120,12 @@ function callRow(e) {
   return el(
     "tr",
     {},
-    el("td", { class: "nowrap", title: e.at }, new Date(e.at).toLocaleString()),
+    el("td", { class: "nowrap", title: e.at }, moment(e.at)),
     who(e),
     el("td", {}, el("span", { class: "badge" }, tr("Tool")), ` ${e.tool}`, e.question ? el("div", { class: "muted" }, `“${e.question}”`) : null, read ? el("div", { class: "muted" }, read) : null),
     el("td", {}, e.table),
     el("td", { class: OUTCOME_CLASS[e.outcome] || "num" }, e.outcome),
-    el("td", { class: "num" }, e.row_count ?? ""),
+    el("td", { class: "num" }, typeof e.row_count === "number" ? figure(e.row_count) : ""),
     withheld(e),
     el("td", { class: "muted", title: e.request_id }, (e.request_id || "").slice(0, 8)),
   );
@@ -137,7 +137,7 @@ function assistantRow(e) {
   return el(
     "tr",
     {},
-    el("td", { class: "nowrap", title: e.at }, new Date(e.at).toLocaleString()),
+    el("td", { class: "nowrap", title: e.at }, moment(e.at)),
     who(e),
     el(
       "td",
@@ -162,9 +162,9 @@ function signInRow(e) {
   return el(
     "tr",
     {},
-    el("td", { class: "nowrap", title: e.at }, new Date(e.at).toLocaleString()),
+    el("td", { class: "nowrap", title: e.at }, moment(e.at)),
     el("td", {}, e.actor || "anonymous", e.client ? el("div", { class: "muted" }, tr`from ${e.client}`) : null),
-    el("td", {}, el("span", { class: "badge" }, tr("Sign-in")), ` ${e.method}`, e.reason ? el("div", { class: "muted" }, e.reason) : null),
+    el("td", {}, el("span", { class: "badge" }, tr("Sign-in")), ` ${e.method}`, e.reason ? el("div", { class: "muted" }, said(e.reason, "refusal")) : null),
     el("td", {}, ""),
     el("td", { class: refused ? "num warn" : "num" }, e.outcome),
     el("td", { class: "num" }, ""),
@@ -197,12 +197,12 @@ function auditRow(e) {
   return el(
     "tr",
     {},
-    el("td", { class: "nowrap", title: e.at }, new Date(e.at).toLocaleString()),
+    el("td", { class: "nowrap", title: e.at }, moment(e.at)),
     who(e),
     el("td", {}, e.event === "catalog_change" || e.event === "access_change" ? el("span", { class: "badge" }, e.event === "catalog_change" ? tr("Catalog") : tr("Access")) : null, " ", e.change || e.action, sameQuery(e)),
     el("td", {}, e.table ? `${e.database}.${e.table}` : e.database),
     el("td", { class: failed ? "num error" : "num" }, String(e.status)),
-    el("td", { class: "num" }, e.row_count ?? ""),
+    el("td", { class: "num" }, typeof e.row_count === "number" ? figure(e.row_count) : ""),
     withheld(e),
     el("td", { class: "muted", title: e.request_id }, e.request_id.slice(0, 8)),
   );
@@ -214,7 +214,7 @@ async function loadAudit() {
   try {
     const data = await api("GET", `${API_PREFIX}/audit?${auditQuery()}`);
     if (!data.available) {
-      $("audit-status").textContent = data.detail;
+      $("audit-status").textContent = said(data.detail, "refusal");
       $("audit-body").replaceChildren();
       return;
     }
@@ -378,12 +378,12 @@ async function loadUsage() {
     const days = $("audit-filters").querySelector('select[name="days"]').value;
     const data = await api("GET", `${API_PREFIX}/audit/usage${days ? `?days=${days}` : ""}`);
     if (!data.available) {
-      $("audit-status").textContent = data.detail;
+      $("audit-status").textContent = said(data.detail, "refusal");
       return $("audit-body").replaceChildren();
     }
     const o = data.outcomes;
     const catalogs = data.vocabulary?.gaps?.length ? await glossaries() : [];
-    const span = data.from ? tr` from ${new Date(data.from).toLocaleString()} to ${new Date(data.to).toLocaleString()}` : "";
+    const span = data.from ? tr` from ${moment(data.from)} to ${moment(data.to)}` : "";
     $("audit-status").textContent =
       tr`${data.calls} call(s)${days ? tr` in the last ${days} days` : ""}${span}: ${o.answered} answered, ${o.empty} with no rows, ${o.refused} refused, ${o.failed + o.error} failed.`;
     const unanswered = data.unanswered;

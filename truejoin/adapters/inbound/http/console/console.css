@@ -286,6 +286,15 @@ td.null { color: var(--muted); font-style: italic; }
   #admin-nav a.item.current { border-bottom-color: var(--cds-border-interactive, #0f62fe); }
   section { padding: 16px; }
   .who { display: none; }
+  /* A list with buttons in its rows: a card a row, each value beside its heading. */
+  table.list, table.list tbody, table.list tr { display: block; }
+  table.list thead { display: none; }
+  table.list tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.list td, table.list td.nowrap { display: block; padding: 4px 16px; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  table.list td[data-label]:not(:first-child) { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 8px; }
+  table.list td[data-label]:not(:first-child):empty { display: none; }
+  table.list td[data-label]:not(:first-child)::before { content: attr(data-label); grid-row: 1 / span 9; color: var(--muted); font-size: 12px; line-height: 20px; }
+  table.list td[data-label]:not(:first-child) > * { grid-column: 2; justify-self: start; }
   .header-auth > input { flex-basis: 110px; width: 110px; }
 }
 @media (max-width: 480px) {
@@ -398,7 +407,7 @@ form.filters { display: grid; gap: 10px; }
 form.filters label.check, form.analyze label.check { display: block; font-size: 13px; color: inherit; }
 form.filters cds-button { justify-self: start; }
 .modes.wrap { flex-wrap: wrap; gap: 4px 12px; }
-td.nowrap { white-space: nowrap; }
+table td.nowrap { white-space: nowrap; }
 /* A warning is said by the rule beside it, not by the text: yellow text is unreadable on g10. */
 td.num.warn { color: var(--text); box-shadow: inset 3px 0 0 var(--warn); }
 .usage { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
@@ -569,6 +578,25 @@ dialog.side-panel::backdrop { background: transparent; }
 .walk fieldset { margin: 0 0 12px; padding: 0; border: 0; }
 .walk legend { margin-bottom: 8px; font-weight: 600; }
 .walk label.choice { display: flex; align-items: baseline; margin: 6px 0; }
+/* The menu is longer than the panel: its count and Next stay in sight, over the padding at its foot. */
+.walk .bar.counted { position: sticky; bottom: -32px; margin: 0 -24px; padding: 12px 24px; background: var(--panel); border-top: 1px solid var(--line); }
+.walk .bar.counted .count { flex-basis: 100%; margin: 0; }
 .walk ol.asked { margin: 0 0 16px; padding-left: 20px; }
 .walk ol.asked li { margin: 4px 0; }
 .published table { max-width: 420px; }
+.walk .need { margin: 0 0 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.walk .need textarea { width: 100%; resize: vertical; }
+.walk .open-parts { margin: 12px 0; padding: 8px 12px; border-left: 3px solid var(--line); overflow-wrap: anywhere; }
+.preview { margin: 12px 0 16px; }
+.preview .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.preview figure { margin: 0 0 8px; padding: 12px; border: 1px solid var(--line); }
+.preview figcaption { margin-bottom: 6px; font-weight: 600; }
+.preview .tiles figcaption { font-weight: 400; }
+.preview .tiles figure { margin: 0; }
+.preview .tiles { margin-bottom: 8px; }
+.preview table.review { width: 100%; }
+.preview table.review th, .preview table.review td { padding: 6px; font-size: 12px; white-space: normal; }
+.preview .figure { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.preview svg { display: block; max-width: 100%; height: auto; }
+.preview .chart-dot { r: 2px; stroke: none; } /* a hundred weeks: the line, not its points */
+.walk details.try { margin: 12px 0; }

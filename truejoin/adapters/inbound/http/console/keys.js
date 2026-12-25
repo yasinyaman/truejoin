@@ -149,9 +149,9 @@ async function previewKey(form) {
       el("h3", {}, tr("What these rules leave")),
       ...problems.map((p) => el("p", { class: "warn" }, p)),
       tables.length
-        ? keysTable(
+        ? listTable(
             [tr("Table"), tr("Rows this key would see"), tr("Rows you see")],
-            tables.map((t) => el("tr", {}, el("td", {}, t.table), el("td", { class: "num" }, t.error ? "" : t.visible.toLocaleString()), el("td", { class: "num" }, t.error ? el("span", { class: "error" }, t.error) : t.total.toLocaleString()))),
+            tables.map((t) => el("tr", {}, el("td", {}, t.table), el("td", { class: "num" }, t.error ? "" : figure(t.visible)), el("td", { class: "num" }, t.error ? el("span", { class: "error" }, t.error) : figure(t.total)))),
           )
         : el("p", { class: "muted" }, tr("No connected table matches these rules.")),
       el("p", { class: "muted" }, tr("Counted as you, and recorded in the audit trail under your name. No value is shown.")),
@@ -232,14 +232,6 @@ function keyRow(k) {
   );
 }
 
-function keysTable(head, rows) {
-  return el(
-    "div",
-    { class: "scroll" },
-    el("table", { class: "review" }, el("thead", {}, el("tr", {}, ...head.map((h) => el("th", {}, h)))), el("tbody", {}, ...rows)),
-  );
-}
-
 // The tables a rule can name, offered as the table field is typed.
 async function loadRuleTables() {
   try {
@@ -255,11 +247,11 @@ async function loadKeys(clearStatus = true) {
     const data = await api("GET", `${API_PREFIX}/keys`);
     $("keys-actions").hidden = !data.available;
     const handed = data.keys.length
-      ? keysTable([tr("Name"), tr("State"), tr("Permissions"), tr("Tenant · roles"), tr("Row rules on"), tr("Made"), tr("Expires"), ""], data.keys.map(keyRow))
+      ? listTable([tr("Name"), tr("State"), tr("Permissions"), tr("Tenant · roles"), tr("Row rules on"), tr("Made"), tr("Expires"), ""], data.keys.map(keyRow))
       : el("p", { class: "muted" }, tr("No key handed out yet."));
     const configured = !data.configured.length
       ? el("p", { class: "muted" }, tr("No key in the configuration."))
-      : keysTable(
+      : listTable(
       [tr("Name"), tr("Permissions"), tr("Tenant · roles"), tr("Row rules")],
       data.configured.map((k) =>
         el(
@@ -274,7 +266,7 @@ async function loadKeys(clearStatus = true) {
     );
     $("keys-body").replaceChildren(
       el("h3", {}, tr("Handed out here")),
-      data.available ? handed : el("p", { class: "muted" }, data.detail),
+      data.available ? handed : el("p", { class: "muted" }, said(data.detail, "refusal")),
       el("h3", {}, tr("From the configuration")),
       el("p", { class: "muted" }, tr("Changed in the configuration file, not here.")),
       configured,

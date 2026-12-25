@@ -1,6 +1,6 @@
 # Günlük
 
-Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. Dallar üst üste biner (her dal bir öncekinin üstünde); `feat/f5.5-model-chooser`'a kadar olanlar PR #10 ile, `feat/f5.6-model-results` PR #11 ile main'e girdi. PR durumu 2026-12-20 itibarıyla.
+Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. Dallar üst üste biner (her dal bir öncekinin üstünde); `feat/f5.5-model-chooser`'a kadar olanlar PR #10 ile, `feat/f5.6-model-results` PR #11 ile main'e girdi. PR durumu 2026-12-21 itibarıyla.
 
 | Dal | Görev | Durum |
 |---|---|---|
@@ -35,8 +35,62 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. Dallar �
 | `feat/f5.4-deeper-links` | Bir adım ötedeki bağlar aynı listede | main'de (PR #10) |
 | `feat/f5.5-model-chooser` | Model ölçüm kodu; PR'ın başı | main'de (PR #10) |
 | `feat/f5.6-model-results` | Sonnet ve Qwen sonuçları, cevap bütçesi, üç görülmemiş dünya | main'de (PR #11) |
-| `feat/f5.7-unseen-result` | Görülmemiş dünyalarda tek çalıştırma, sabit noktalı anahtarlar, demo | PR #12 açık |
-| `claude/nice-brown-ona86s` | Konsoldan dashboard, film, katalog okuma, inceleme düzeltmeleri, lint | PR #13 açık (#12 üstüne) |
+| `feat/f5.7-unseen-result` | Görülmemiş dünyalarda tek çalıştırma, sabit noktalı anahtarlar, demo | main'de (PR #12) |
+| `claude/nice-brown-ona86s` | Konsoldan dashboard, film, katalog okuma, inceleme düzeltmeleri, lint | **main'de değil**: PR #13, #12 main'e girdikten sonra `feat/f5.7-unseen-result` dalına birleşti |
+| `docs/adr-18-needs` | F6.0: ADR 18 ve istek ölçüm seti; F6.1: plan ve menü | PR yok |
+
+## 2026-12-21 — F6.2: dönem karşılaştırması ve metnin yeniden ölçümü
+
+**Eklenen:** `change` türü (`plan.py`, `pattern.py`), `domain/dashboards/months.py` (dört lehçede tam ay), menü satırları, önizleme, Superset dosyaları. Tarih süzgeci karşılaştırma grafiklerini etkilemez (süzgecin kapsamından çıkarılıyorlar); öteki süzgeçler etkiler.
+
+**Superset 6.1.0'da görülen:** `time_offsets` tam aylarla doğru rakam veriyor, ama `pop_kpi` kartı `CHART_PLUGINS_EXPERIMENTAL` olmadan "not registered" hatası veriyor. Sorgular geçtiği için bunu yayımlama denetimi görmedi, tarayıcı gördü. İki ay `SUM(CASE WHEN ...)` metriği oldu; böylece yayımlarken kaynakla da karşılaştırılıyorlar.
+
+**Denenen:** örnek Superset'e altı grafikle yayımlandı, elle yazılan SQL ile aynı rakamlar, kendinden fark yok, sonra kaldırıldı. Dört lehçenin ay koşulu DuckDB'ye çevrilip takvimle karşılaştırıldı; önizleme PostgreSQL ve MySQL'in kendisinde de koştu, SQL Server ve Oracle'da koşulmadı.
+
+**Ölçüm:** `bench/needs/README.md`. Görülen %100, ayrılmış %90. a06 yeni kural yüzünden kaçtı; istem değiştirilmedi.
+
+## 2026-12-21 — F6.3: ihtiyacı cümleyle yazma (varsayılan kapalı)
+
+**Eklenen:** `application/dashboards/matching.py` (istem, okuma, süre sınırı), menüde kırılım başına "yalnız süzgeç" satırı, `POST /dashboards/match`, `dashboard auto --need`, konsolda menünün üstünde metin kutusu, `settings.dashboards.match_text`, `bench/needs/run.py`. Yazılan metin ve cevapsız kalanlar profille saklanıyor.
+
+**Ölçüm:** Sonnet, `--replay`, her tur ayrı ajan. İhtiyaçların %82 / %86 / %86'sı bulundu (gereken %85), yanlış cevap 0, fazladan işaret 0, cevapsızların tamamı söylendi. Eşik tutmadı: bir turda %82 ve s15 turlar arasında farklı. Tavan %86, çünkü üç ihtiyaç dönem karşılaştırması (F6.2).
+
+**Karar:** varsayılan kapalı. Ayrılmış istekler koşulmadı; istem F6.2 ile yeniden değişecek.
+
+**Denenen:** ayrı bir deneme konsolunda, yerine konmuş bir modelle uçtan uca. Gerçek bir modelle ürünün içinden denenmedi.
+
+## 2026-12-21 — UX incelemesi: ilk altı düzeltme
+
+- **Grafik:** yatay çubukta en yüksek değer üstte ve her çubuğun adı yazıyor; kırılım grafiğinin başlığı sınırını söylüyor ("en çok 15"); pastada yüzde var. Daha önce yayımlananlar yeniden yayımlanınca düzelir.
+- **Başlık:** başlık verilmeden yeniden yayımlanan dashboard adını koruyor.
+- **Panel:** Esc ya da × cevapları, işaretleri ve yazılan adı silmiyor; odak × yerine sorunun başlığında.
+- **Tanıma konsolda da var:** aynı tablolara sahip veritabanında onaylı profil en üstte, soru sorulmadan yayımlanıyor. Yayımlarken plan o veritabanında yeniden deneniyor, düşen satır söyleniyor.
+- **Sorular Türkçe:** sunucunun cümleleri İngilizce kalıyor (cevaplar seçenekleri onlarla adlandırıyor); konsol onları kalıbından tanıyıp Türkçe gösteriyor. Komut satırı İngilizce.
+- **Aynı adlı kırılımlar ayrılıyor:** "Bölge (İl)", "Bölge (Satış temsilcisi)"; geldiği tablonun adıyla, o yetmezse sütunuyla.
+- **Adlar:** pano başlığı ve belge adı katalogdaki tablo adından; sayımlar "Sipariş sayısı".
+- **Para birimi:** satırlarda ISO kodu varsa ve sayılan satırların hepsi aynıysa tutarlar onunla. Yoksa menüden önce bir kez soruluyor (on seçenek, varsayılan "belirtme"); cevap profile sabit birim olarak (`unit: "'TRY'"`) giriyor ve onayın parçası.
+- **Onaydan önce önizleme:** onay ekranı ifadelerle değil, dashboard'un gerçek rakamlı önizlemesiyle açılıyor (`application/dashboards/preview.py`; başlıklar ve metrikler yayımlamanın kendi yazıcısından). Teknik ayrıntı ve geçen kontroller katlı. Toplam 20 sn sınırı; yetişmeyen grafik rakamsız. Dönem ifadeleri lehçe başına yazılı: SQL Server ve Oracle'da çalıştırılmadı.
+- **Grafikler sonradan değişiyor:** sihirbazın cevapları profille birlikte saklanıyor (soru + seçilenlerin yazısı); "Grafikleri değiştir" ya da `auto --change AD` onları yeniden verip menüyü bugünkü grafiklerle açıyor. Uymayan ilk sorudan sonrası yeniden soruluyor; cevapsız saklanmış profilde hepsi.
+- **Menü katlı geliyor:** kırılımların satırları kapalı, adının yanında kaç işaretli; sınır (12 grafik, 4 kırılım) işaretlerken sayılıyor, aşınca İleri kapalı.
+- **Onaydan sonra yayımlama aynı panelde açılıyor;** Superset ayarlı değilse yalnız "saklandı" diyor. Film betiği buna uyarlandı, yeniden kaydedilmedi.
+- **Liste yayın durumunu söylüyor:** Superset'e iki istekle soruluyor; "kaldır" yalnız yayında olanda çıkıyor. `--copy` ile yapılan kopyalar listede yok.
+- **Sınır:** başlıktaki sınır, değer sayısı ondan az olsa da yazıyor; yayımlarken sayılmıyor.
+
+## 2026-12-21 — F6.1: plan ve menü (modelsiz)
+
+- **Kod:** `domain/dashboards/plan.py` (plan, kalıba uygulanması), `application/dashboards/menu.py` (menü). Kırılım sorusu kalktı; soru sayısı aynı.
+- **Hiçbir şey değiştirilmezse** profil aynen kalıyor ve plan yazılmıyor: yayımlanmış dashboard'ların kimliği değişmiyor.
+- **Değer sayısı sayılan satırlardan:** yalnız onaylı siparişler sayılınca "durum" tek değere iniyor ve sunulmuyor. Bunun için menüden önce kaynağa en çok dört toplam sorgusu gidiyor.
+- **Gerçek Superset 6.1:** `make dashboard-demo-check` 12 kontrolle geçti. İkinci plan (9 grafik; aylık çizgi, pay pastaları, yan yana tablo) birincinin yanına yayımlandı, toplamı kaynağınkiyle aynı. Grafiklere gözle bakılmadı.
+- **Sınır:** iadeler eksi sayılıyorsa bir dilimin payı eksi çıkabilir; pasta bunu göstermez.
+
+## 2026-12-21 — F6.0: ihtiyaçtan dashboard, tasarım (kod yok)
+
+- Sahibin sorusu: dashboard hazırlanırken kullanıcının ihtiyacı neden sorulmuyor? Doğru: hep aynı kalıp çiziliyor.
+- **ADR 18 (öneri):** profil ile onay arasına bir plan girer. Altı soru türü var; menü veriden çıkar; metin yazılırsa model yalnız menüden satır seçer. İsteğin her parçası "cevaplanıyor", "tanım gerekiyor" ya da "cevaplanamıyor (nedeni)" diye döner.
+- **Ölçüm seti:** 30 istek ve eşikler koddan önce yazıldı. Sınırı: hepsini tasarımı yazan yazdı, gerçek kullanıcı isteği değil.
+- **Tasarımda görülen sınır:** iptal ya da iade oranı bugünkü profille hesaplanamıyor, çünkü profil o satırları dışarıda bırakıyor. Ayrı bir karar ister.
+- **Denenmedi:** Superset 6.1'in dönem karşılaştırması (F6.2'nin ilk işi).
 
 ## 2026-12-20 — Dal incelemesi: 11 bulgu düzeltildi
 

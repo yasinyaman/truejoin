@@ -219,6 +219,8 @@ function sidePanel(body = null) {
   const dialog = document.createElement("dialog");
   dialog.className = "side-panel";
   const heading = document.createElement("h2");
+  heading.tabIndex = -1;
+  heading.autofocus = true; // or the browser focuses ×, and Enter closes the panel
   const close = document.createElement("button");
   close.type = "button";
   close.className = "link";
@@ -244,6 +246,7 @@ function sidePanel(body = null) {
       if (next) content.replaceChildren(next);
       panel.say("");
       if (!dialog.open) dialog.showModal();
+      else if (!dialog.contains(document.activeElement)) heading.focus(); // what had it was replaced
     },
     close() {
       if (dialog.open) dialog.close();

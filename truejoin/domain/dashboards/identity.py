@@ -14,6 +14,8 @@ import uuid
 from dataclasses import dataclass
 
 _ROOT = uuid.uuid5(uuid.NAMESPACE_URL, "https://truejoin.dev/dashboards/0")
+#: How the address of every published dashboard begins.
+SLUG_PREFIX = "tj-"
 _NOT_SLUG = re.compile(r"[^a-z0-9]+")
 
 
@@ -63,7 +65,7 @@ class Identity:
     def slug(self) -> str:
         """The dashboard's address: readable, and unique through ``short``."""
         table = _NOT_SLUG.sub("-", self.fact_table.lower()).strip("-")[:40] or "table"
-        return f"tj-{self.pattern}-{table}-{self.short}"
+        return f"{SLUG_PREFIX}{self.pattern}-{table}-{self.short}"
 
     @property
     def dataset_name(self) -> str:

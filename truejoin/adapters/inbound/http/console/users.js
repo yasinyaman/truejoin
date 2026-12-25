@@ -210,19 +210,6 @@ async function changeOwnPassword() {
 }
 $("change-password").addEventListener("click", changeOwnPassword);
 
-function usersTable(rows) {
-  return el(
-    "div",
-    { class: "scroll" },
-    el(
-      "table",
-      { class: "review" },
-      el("thead", {}, el("tr", {}, ...[tr("Name"), tr("State"), tr("Permissions"), tr("Tenant · roles"), tr("Last sign-in"), tr("Made"), ""].map((h) => el("th", {}, h)))),
-      el("tbody", {}, ...rows),
-    ),
-  );
-}
-
 async function loadUsers(clearStatus = true) {
   if (clearStatus) usersSay(tr("Loading…"));
   try {
@@ -234,9 +221,9 @@ async function loadUsers(clearStatus = true) {
     $("users-body").replaceChildren(
       el("h3", {}, tr("Local users")),
       !data.available
-        ? el("p", { class: "muted" }, data.detail)
+        ? el("p", { class: "muted" }, said(data.detail, "refusal"))
         : data.users.length
-          ? usersTable(data.users.map(userRow))
+          ? listTable([tr("Name"), tr("State"), tr("Permissions"), tr("Tenant · roles"), tr("Last sign-in"), tr("Made"), ""], data.users.map(userRow))
           : el("p", { class: "muted" }, tr("No local user yet.")),
     );
     if (clearStatus) usersSay(data.auth_enabled === false ? tr("Authentication is off: no user is checked until it is turned on.") : "");

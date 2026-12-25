@@ -2,19 +2,26 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import io
 import zipfile
 from datetime import UTC, datetime
 
+import duckdb
 import pytest
+import sqlglot
 import yaml
 
 from tests.dashboards.support import load_world
 from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
-from truejoin.adapters.outbound.superset.bundle import BACKENDS, build_publication, zipped
+from truejoin.adapters.outbound.superset.bundle import BACKENDS, _params, build_publication, zipped
 from truejoin.domain.dashboards.identity import Identity, output_column
+from truejoin.domain.dashboards.months import in_month
+from truejoin.domain.dashboards.pattern import Chart
+from truejoin.domain.dashboards.plan import Need, Plan, planned
 from truejoin.domain.dashboards.profile import Profile, ProfileError
+from truejoin.ports.dashboard_host import Publication
 
 DB = "5640a2ad-9eea-51ff-83e4-4f49ec65a138"
 OTHER_DB = "9f81ca59-a741-57be-849b-c6acc506b489"
@@ -72,10 +79,23 @@ def test_titles_come_from_the_profile_in_the_language_asked() -> None:
 
     assert turkish.files["charts/trend.yaml"]["slice_name"] == "Zaman içinde Ciro"
     assert english.files["charts/trend.yaml"]["slice_name"] == "Revenue over time"
-    assert turkish.files["charts/kpi_documents.yaml"]["slice_name"] == "Sipariş"
-    assert turkish.files["charts/kpi_rows.yaml"]["slice_name"] == "Satır"
+    assert turkish.files["charts/kpi_documents.yaml"]["slice_name"] == "Sipariş sayısı"
+    assert turkish.files["charts/kpi_rows.yaml"]["slice_name"] == "Satır sayısı"
     assert turkish.title == "İşlemler · sale_order_line"
     assert publication(title="Satış").title == "Satış"
+
+
+def test_an_amount_says_its_currency_and_a_count_does_not() -> None:
+    def money(**options) -> dict[str, dict[str, str]]:
+        files = publication(**options).files
+        (dataset,) = [c for n, c in files.items() if n.startswith("datasets/")]
+        return {m["metric_name"]: m["currency"] for m in dataset["metrics"] if "currency" in m}
+
+    lira = {"symbol": "TRY", "symbolPosition": "prefix"}
+    assert money(units={"measure_1": "TRY"}) == {"total_1": lira, "per_document": lira}
+    # Superset asks the browser for the sign: a word that is no ISO code breaks the chart.
+    assert money(units={"measure_1": "TL"}) == {}
+    assert money() == {}
 
 
 def test_charts_the_profile_cannot_draw_are_left_out_and_said() -> None:
@@ -90,6 +110,20 @@ def test_charts_the_profile_cannot_draw_are_left_out_and_said() -> None:
     assert by["by_dimension_1"].columns == ("dimension_1",)
     assert by["trend"].columns == ()
     assert by["top_dimension_3"].metrics == ("total_1", "rows")
+
+
+def test_a_breakdown_reads_highest_first_and_says_where_it_is_cut() -> None:
+    files = publication().files
+    bar = next(c for c in files.values() if c.get("viz_type") == "echarts_timeseries_bar")
+    # Superset draws horizontal bars from the bottom up: ascending is highest on top.
+    assert bar["params"]["orientation"] == "horizontal"
+    assert bar["params"]["x_axis_sort_asc"] is True
+    assert bar["params"]["xAxisLabelInterval"] == "0"
+    assert bar["slice_name"].endswith(f"(up to {bar['params']['row_limit']})")
+    turkish = publication(lang="tr").files["charts/top_dimension_3.yaml"]["slice_name"]
+    assert turkish.endswith("(en çok 10)")
+    share = Chart(type="pie", metrics=("total_1",), by="dimension_1")
+    assert _params(share, ",d")["label_template"] == "{name}\n{percent}"
 
 
 def test_every_chart_on_the_page_is_a_chart_that_is_sent() -> None:
@@ -191,3 +225,73 @@ def test_backends_and_quoting() -> None:
         "oracle": "oracle",
     }
     assert output_column("oracle", "date") == '"date"'
+
+
+def _compared(against: str = "year") -> Publication:
+    needs = (
+        Need(kind="total", metrics=("total_1",)),
+        Need(kind="change", metrics=("total_1",), against=against),
+        Need(kind="change", metrics=("per_document",), against=against),
+        Need(kind="change", metrics=("total_1",), by="dimension_1", against=against),
+    )
+    profile = load_world("odoo").profile.model_copy(update={"plan": Plan(needs=needs)})
+    titles = {name: role.title for name, role in profile.roles.items()}
+    pattern = planned(PATTERN, profile.plan, titles)
+    dataset = SqlglotDatasetCompiler().compile(profile)
+    return build_publication(pattern, profile, dataset, database_uuid=DB)
+
+
+def test_a_comparison_is_of_whole_months_whatever_the_page_is_filtered_to() -> None:
+    sent = _compared()
+    card = sent.files["charts/change_total_1_year.yaml"]
+    # Not Superset's own comparison card: it is drawn only where a feature flag is on.
+    assert card["viz_type"] == "table" and card["params"]["groupby"] == []
+    assert card["params"]["metrics"] == [
+        "total_1_last_year", "total_1_before_year", "total_1_difference_year",
+    ]  # fmt: skip
+    assert "last month against the same month a year before" in card["slice_name"]
+    table = sent.files["charts/change_total_1_dimension_1_year.yaml"]
+    assert table["viz_type"] == "table"
+    assert table["params"]["timeseries_limit_metric"]["sqlExpression"].startswith("COALESCE(ABS(")
+    # A ratio is worked out within its month: the sum of one over the count of the other.
+    ratio = sent.metric_sql["per_document_last_year"]
+    assert ratio.count("CASE WHEN") == 2 and "NULLIF(COUNT(DISTINCT CASE" in ratio
+    assert "COALESCE" not in sent.metric_sql["per_document_difference_year"]
+
+    (page,) = [c for n, c in sent.files.items() if n.startswith("dashboards/")]
+    ids = {
+        node["meta"]["sliceName"]: node["meta"]["chartId"]
+        for key, node in page["position"].items()
+        if key.startswith("CHART-")
+    }
+    fixed = {number for title, number in ids.items() if "last month against" in title}
+    by_kind = {f["filterType"]: f for f in page["metadata"]["native_filter_configuration"]}
+    assert len(fixed) == 3 and set(by_kind["filter_time"]["scope"]["excluded"]) == fixed
+    assert by_kind["filter_select"]["scope"]["excluded"] == []
+
+
+@pytest.mark.parametrize("dialect", ["postgres", "mysql", "tsql", "oracle"])
+@pytest.mark.parametrize("against", ["month", "year"])
+def test_a_month_is_the_whole_calendar_month(dialect: str, against: str) -> None:
+    """Every day of three years is asked, and the ones a month holds are the calendar's."""
+    this = dt.date.today().replace(day=1)
+    back = {"last": 1, "before": 2 if against == "month" else 13}
+    with duckdb.connect() as db:
+        for part, months in back.items():
+            where = in_month(dialect, "d", part, against)
+            assert ":" not in where and "%" not in where  # what a driver takes for a parameter
+            asked = sqlglot.transpile(
+                f"SELECT MIN(d) AS a, MAX(d) AS b, COUNT(*) AS n FROM days WHERE {where}",
+                read=dialect, write="duckdb",
+            )[0]  # fmt: skip
+            db.execute(
+                "CREATE OR REPLACE TABLE days AS SELECT CAST(d AS DATE) AS d FROM "
+                "range(CURRENT_DATE - INTERVAL 3 YEAR, CURRENT_DATE + INTERVAL 1 DAY, "
+                "INTERVAL 1 DAY) t(d)"
+            )
+            first, last, days = db.execute(asked).fetchone()
+            whole = this.year * 12 + this.month - 1 - months
+            start = dt.date(whole // 12, whole % 12 + 1, 1)
+            after = dt.date((whole + 1) // 12, (whole + 1) % 12 + 1, 1)
+            assert (first, last) == (start, after - dt.timedelta(days=1)), (part, asked)
+            assert days == (after - start).days

@@ -1,0 +1,30 @@
+# What a menu calls the measures and breakdowns of the requests' vocabulary: a
+# measure by its label, a breakdown by the expression it reads.
+odoo:
+  revenue: Price subtotal
+  quantity: Product uom qty
+  orders: Number of Sale order
+  per_order: Average per document
+  category: t4.complete_name
+  team: t6.name->>'en_US'
+  product: t2.name->>'en_US'
+demo:
+  revenue: Tutar
+  quantity: Miktar
+  orders: Number of Sipariş
+  per_order: Average per document
+  product: t1.ad
+  group: t2.ad
+  customer: t3.unvan
+  segment: t3.segment
+  city: t4.ad
+  rep: t6.ad_soyad
+# Written before the set-aside requests were read, from their vocabulary alone.
+erpnext:
+  revenue: Base net amount
+  quantity: Stock qty
+  orders: Number of TabSales Order
+  per_order: Average per document
+  group: f.item_group
+  territory: d.territory
+  item: f.item_name

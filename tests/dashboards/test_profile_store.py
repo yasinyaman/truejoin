@@ -152,7 +152,7 @@ class Installation(AutoStage):
 @pytest.fixture
 def first(tmp_path: Path) -> Installation:
     one = Installation(tmp_path, tmp_path / "kept", "first")
-    result = one.auto("--by", "ayse", input="1\n2\n\ny\n")
+    result = one.auto("--by", "ayse", input="1\n2\n\n\ny\n")
     assert result.exit_code == 0 and "Kept as postgres-sale-order-line-" in result.output
     return one
 

@@ -15,8 +15,9 @@ import datetime as dt
 import math
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
+from itertools import zip_longest
 from typing import Any
 
 from truejoin.application.dashboards.discovery import (
@@ -198,6 +199,46 @@ def _titled(reference: Reference, names: Mapping[str, str] | None = None) -> str
     return _title(" ".join(said))
 
 
+def _told_apart(
+    found: Sequence[Breakdown], tables: Mapping[str, str], names: Mapping[str, str]
+) -> list[Breakdown]:
+    """``found``, those of one title told apart by the way to each: the region of a
+    customer's city and the region of a sales rep are "Region (City)" and "Region
+    (Sales rep)", not two charts and two filters called "Region".
+
+    ``tables`` names the table of the fact's and the document's aliases.
+    """
+    alike: dict[str, list[int]] = {}
+    for place, one in enumerate(found):
+        if one.same_as is None:  # a twin is not offered: it needs no name of its own
+            alike.setdefault(one.title, []).append(place)
+    told = list(found)
+    for title, places in alike.items():
+        if len(places) == 1:
+            continue
+        ways = [_ways(found[place], tables, names) for place in places]
+        for said in zip_longest(*ways, fillvalue=""):
+            if len(set(said)) == len(said):
+                break
+        else:
+            said = tuple(found[place].expr for place in places)
+        for place, way in zip(places, said, strict=True):
+            if way:
+                told[place] = replace(found[place], title=f"{title} ({way})")
+    return told
+
+
+def _ways(one: Breakdown, tables: Mapping[str, str], names: Mapping[str, str]) -> list[str]:
+    """What the way to ``one`` may be called, best first: the tables it comes from, the
+    nearest first, then the columns that lead to it."""
+    held = {**tables, **{join["alias"]: join["table"] for join in one.joins}}
+    links = [next(iter(join["match"].values())).partition(".") for join in reversed(one.joins)]
+    return [
+        *(names.get(held[alias]) or _title(held[alias]) for alias, _, _ in links),
+        *(_title(column.strip('"`[]')) for _, _, column in links),
+    ]
+
+
 def _in_order(short: str, long: str) -> bool:
     rest = iter(long)
     return all(letter in rest for letter in short)
@@ -282,7 +323,7 @@ async def draft(
         )
         roles["document_id"] = {
             "expr": build.column("d", link.to_column),
-            "title": {"en": link.to_table},
+            "title": {"en": build.names.get(link.to_table) or _title(link.to_table)},
             "evidence": {"source": link.evidence},
         }
 
@@ -363,6 +404,8 @@ async def draft(
         )  # fmt: skip
         if not weighed:
             notes.append("breakdowns were ranked without looking at how they split the rows")
+    tables = {"f": fact.table} | ({"d": document.table} if document else {})
+    found_dimensions = _told_apart(found_dimensions, tables, build.names)
     chosen = _choose(found_dimensions)
     for number, dimension in enumerate(chosen, start=1):
         roles[f"dimension_{number}"] = {
@@ -391,7 +434,11 @@ async def draft(
             "format": PROFILE_FORMAT,
             "pattern": pattern.ref,
             "dialect": dialect,
-            "fact": {"alias": "f", "table": fact.table},
+            "fact": {
+                "alias": "f",
+                "table": fact.table,
+                "title": {"en": build.names.get(fact.table) or _title(fact.table)},
+            },
             "joins": joins,
             "filters": settled.filters,
             "roles": {name: role for name, role in roles.items() if name in pattern.roles},

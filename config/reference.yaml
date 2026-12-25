@@ -428,6 +428,9 @@ mcp:
 # settings:
 #   dashboards:
 #     storage_path: "./profiles"
+#     match_text: false      # what a dashboard should tell, in a person's own words: the reasoning
+#                            # model (settings.llm) ticks the menu. It is sent the text and the names
+#                            # of tables and columns, never a row. Measure your model first: bench/needs
 
 # Apache Superset, to publish dashboards to (see docs: Dashboards in Superset).
 # File only: none of this can be changed from the console. Superset must

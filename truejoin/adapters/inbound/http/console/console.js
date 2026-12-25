@@ -29,6 +29,13 @@ function el(tag, attrs = {}, ...children) {
   return e;
 }
 
+// A list whose rows carry their own buttons. On a narrow screen each row is a card with
+// its headings beside the values (console.css), so a button is never off the side.
+function listTable(head, rows) {
+  for (const row of rows) [...row.children].forEach((cell, i) => head[i] && cell.setAttribute("data-label", head[i]));
+  return el("div", { class: "scroll" }, el("table", { class: "review list" }, el("thead", {}, el("tr", {}, ...head.map((h) => el("th", {}, h)))), el("tbody", {}, ...rows)));
+}
+
 function remember(key) {
   // Tab-scoped, and the page works without it (private windows, blocked storage).
   try {
@@ -144,7 +151,7 @@ async function api(method, path, body) {
     const detail = data.detail ?? data.error;
     const text = typeof detail === "string" ? detail : detail ? JSON.stringify(detail) : "";
     // The detail is what a person reads; the status is kept for the code that asks.
-    const error = new Error(text || response.statusText || tr("The request failed"));
+    const error = new Error(said(text, "refusal") || response.statusText || tr("The request failed"));
     error.status = response.status;
     error.detail = detail; // as sent: a route may say more than a sentence
     // A connection that failed says why as a reason, with the driver's own words.
@@ -159,7 +166,7 @@ async function api(method, path, body) {
 function rowsLabel(table) {
   const n = table.row_count ?? table.row_estimate;
   // A source that cannot estimate reports -1.
-  return n === null || n === undefined || n < 0 ? "" :tr`${table.row_count == null ? "~" : ""}${n.toLocaleString()} rows`;
+  return n === null || n === undefined || n < 0 ? "" :tr`${table.row_count == null ? "~" : ""}${figure(n)} rows`;
 }
 
 async function loadSources() {
@@ -615,7 +622,7 @@ function showResult(data) {
   // Only a reading can be followed up: not SQL, nor SQL a model wrote.
   lastRequest = data.request || null;
   followable();
-  const parts = [tr`${data.row_count} row${data.row_count === 1 ? "" : "s"}`];
+  const parts = [tr`${figure(data.row_count)} row${data.row_count === 1 ? "" : "s"}`];
   if (data.truncated) parts.push(tr`first ${data.rows.length} shown`);
   parts.push(tr`${data.execution_time_ms} ms`);
   if (data.from_cache) parts.push(tr("from cache"));
@@ -1023,7 +1030,7 @@ async function finishSignIn() {
       body: JSON.stringify({ code: back.get("code"), code_verifier: started.verifier }),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) return say(tr`Sign-in failed: ${data.detail || response.statusText}`);
+    if (!response.ok) return say(tr`Sign-in failed: ${said(data.detail || "", "refusal") || response.statusText}`);
     $("key").value = data.access_token;
     remember(data.access_token);
     keepSession(data);
@@ -1048,7 +1055,7 @@ async function passwordSignIn() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        note = data.detail || response.statusText;
+        note = said(data.detail || "", "refusal") || response.statusText;
         continue; // ask again, saying why
       }
       $("key").value = data.access_token;

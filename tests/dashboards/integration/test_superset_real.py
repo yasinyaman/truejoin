@@ -129,7 +129,7 @@ async def test_publishing_safely_on_a_real_superset(pg_gateway) -> None:
                 pattern, world.profile, connection=connection, allow_draft=True, copy="safety"
             )
             state = await host.state(plan.publication)
-            chart = next(c for c in state.charts if c.title == "Rows")
+            chart = next(c for c in state.charts if c.title == "Number of Rows")
             await host._call("PUT", f"/api/v1/chart/{chart.id}", json={"slice_name": "By hand"})
             with pytest.raises(DriftError) as stopped:
                 await publish()
@@ -142,7 +142,7 @@ async def test_publishing_safely_on_a_real_superset(pg_gateway) -> None:
                     "roles": {k: v for k, v in world.profile.roles.items() if k != "dimension_3"}
                 }
             )
-            assert (await publish(profile)).removed == ("Top Product",)
+            assert (await publish(profile)).removed == ("Top Product (up to 10)",)
             assert len((await host.state(plan.publication)).charts) == 8
 
             assert await publisher.unpublish(pattern, profile, connection=connection, copy="safety")

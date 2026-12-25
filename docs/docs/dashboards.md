@@ -75,7 +75,9 @@ console's Catalog screen), that is read too: a relationship it verified
 links two tables the database declares no key between, once the data here
 bears it out (every value of the column is a key of the other table), and the
 profile says that part rests on `catalog`; the reviewed tables' human names
-title the breakdowns ("Satış temsilcisi" for `personel`). A draft catalog is
+title the dashboard and its breakdowns ("Satış temsilcisi" for `personel`). Two
+breakdowns of one title say which way they come ("Bölge (İl)" is the region of
+the customer's city, "Bölge (Satış temsilcisi)" the rep's). A draft catalog is
 not read. Then:
 
 1. lists the tables a dashboard could be made from, with why: a table with
@@ -100,13 +102,17 @@ not read. Then:
     Besides which states count: which of two currencies is the company's, or
     which way a rate goes, when amounts are in several; which date, when
     there are several.
-4. asks what to break the amounts down by: every breakdown it found, with
-   how many values each has, the four it ranked first ticked. Those with few
-   values become the bar charts; the others the "top" tables. Enter keeps the
-   ticked ones; a join only a dropped breakdown needed is dropped with it.
-5. shows the profile on one screen, each part with what it rests on
+4. asks which currency the amount is in, where no column says it. Enter leaves
+   it unsaid: the amounts are then bare numbers. For one that is not listed,
+   write `unit: "'SEK'"` under `measure_1` in the file. What you say is part of
+   what is certified, and holds for every database the profile is published
+   from: where one keeps its books in another currency, find its own.
+5. asks what the dashboard should answer, from a menu worked out from the
+   data ([below](#what-the-dashboard-answers)). Enter keeps the ticked lines,
+   which make the usual dashboard.
+6. shows the profile on one screen, each part with what it rests on
    (`[schema]`, `[data]`, `[reconciliation]`, `[human]`), and runs the checks.
-6. writes the profile to a file, certified if you say so and no check says
+7. writes the profile to a file, certified if you say so and no check says
    stop.
 
 Nothing is published by this command. It knows no product by name: it works
@@ -114,7 +120,7 @@ from the shape of the tables and from the figures.
 
 What it does not get right by itself, and what to do: the breakdowns are the
 ones that split the data best, which may not be the ones you want: pick others
-when it asks (with `--no-input` the ticked ones stay; edit the file). And it
+from the menu (with `--no-input` the ticked ones stay; edit the file). And it
 cannot tell which way a currency rate goes: it asks.
 
 Where no column keeps a line's amount, it offers what the amount may be made
@@ -198,6 +204,78 @@ the draft is to be read with that in mind.
 `--table` names the fact table; `--no-input` asks nothing and writes a draft
 with the questions left open.
 
+### What the dashboard answers
+
+The menu holds one line for every question the settled rows, amounts and date
+can answer, by subject. A line is a chart:
+
+| Line | Drawn as | Offered when |
+|---|---|---|
+| `Amount, in total` | a big number | always |
+| `Amount per month` (week, quarter, year) | a line | the rows span three such periods |
+| `Amount by Region` | a bar; a table beyond 30 values | the breakdown has two values among the rows that count |
+| `Share of Amount by Region` | a pie | two to six values, and an amount that adds up: no average, no count of documents |
+| `All figures side by side by Region` | a table | the breakdown has two values |
+| `Amount, last month against the same month a year before` (or `the month before`) | a table of one row: that month, the earlier one, the difference | the rows hold the whole of both months |
+| `Amount by Region, last month against …` | a table, what moved most first, up or down | the same, and the breakdown has two values |
+| `Filter by Region (no chart)` | nothing: a filter for the reader | the breakdown has two values |
+
+What is measured is the profile's amounts, the number of rows, the number of
+documents and the average per document. What is not offered is said, with the
+reason. At most twelve charts and four breakdowns are taken. A join that only a
+dropped breakdown needed is dropped with it.
+
+What you pick is the profile's **plan**
+([ADR 18](adr/0018-dashboards-from-a-need.md)). It holds names, never an
+expression, so choosing other charts over the same breakdowns does not reopen
+the certification; taking another breakdown does. `--name "Monthly"` names the
+dashboard: a second plan over the same table is then kept and published beside
+the first. Without a name it takes the place of the dashboard that has none.
+
+**A comparison is of whole months.** Last month is the last one that is over;
+the month still running is in no comparison. It is held against the same month
+a year before when the rows reach that far back, otherwise against the month
+before it. Which of the two is settled when the line is picked, and the title
+says it. The months move on by themselves: the database works them out from
+its own date each time the dashboard is opened. A period picked on the page
+does not move them; its other filters do narrow them. A month counts as whole
+when the rows come within a week of its ends. The difference is an amount: no
+percentage is shown, since there is none where the earlier month is empty.
+
+#### In your own words
+
+With `settings.dashboards.match_text: true` you may write what the dashboard
+should tell instead of reading the menu: above it in the console, or with
+`dashboard auto -d <database> --need "How do sales run month by month, and
+which customers buy most?"`. The reasoning model (`settings.llm`) ticks the
+lines that say it. The menu then stands as before, for you to change.
+
+Every part of the text gets one of three answers: the lines that say it; a
+question, where a word rests on you ("active customer"), to be answered by
+writing what it means and matching again; or the reason nothing says it: the
+database does not hold it, it counts rows the dashboard leaves out (a
+cancellation rate), it is in a table the dashboard does not read, or no line
+works it out (a forecast). What stays open is shown again before you certify
+and is kept with the profile.
+
+The model is sent your text, the menu, and the names of the tables and columns
+behind it; never a row, nor the values a condition compares with. It answers
+with line numbers: it writes no SQL, no title and no chart. The console names
+the model, and says when it is outside your own servers.
+
+**It is off by default: measure your own model first.** The thresholds
+(`bench/needs/thresholds.yaml`) were written before the code. On 2026-12-21
+Claude Sonnet met them, answering through agents rather than over its API: all
+of 22 needs over the twenty requests used while developing, and 9 of 10 over
+the ten set aside, the same in three runs, with nothing answered that has no
+answer. The one missed, "are sales to Europe rising from month to month", got
+last month against a year before instead of the line per month. Thirty requests
+written by one person are few, and a small local model may do much worse:
+
+```bash
+uv run --frozen --extra llm python -m bench.needs.run --provider ollama --model NAME --base-url http://HOST:11434
+```
+
 ### The second time
 
 A certified profile is kept (`settings.dashboards.storage_path`, `./profiles`
@@ -217,6 +295,9 @@ database's own data, and only then are you asked, once, whether to certify
 it. If a check says stop (an installation that was changed, or data that does
 not behave the same), the kept profile is set aside and the database is
 looked at afresh.
+
+The plan is reused with its profile. A line the new database does not bear out
+(too few periods, a breakdown with one value) is dropped, and said.
 
 `--yes` certifies without asking, and only when the tables the profile reads
 are the same in every column. Where they merely have every column the profile
@@ -241,15 +322,41 @@ The same walk is on the console's **Administration** screen, under
 permission:
 
 1. **Find a dashboard**, pick the database, **Start**. The same questions are
-   asked, one at a time, each choice with what it comes to; **Change** goes
-   back to an answer.
-2. The profile is shown with what each part rests on, and its checks.
+   asked, one at a time, each choice with what it comes to, the menu last; **Change** goes
+   back to an answer. Closing the panel keeps the walk: it opens again where
+   it was left. A dashboard certified on the same tables is listed first and
+   can be published with no question asked.
+2. The dashboard is previewed: every chart it will have, laid out as in Superset,
+   with figures worked out at the source now (long lists cut to five; a chart the
+   database does not answer within twenty seconds in all is left without). Under
+   it are the checks that ask for a look; what the profile reads, with what each
+   part rests on, and every check open below.
+   Give it a **Name of the dashboard** to keep a second one over the same table.
    **Certify and keep** certifies it in the signed-in name and keeps it in
    `settings.dashboards.storage_path`, where `dashboard auto` finds it too.
 3. Under **Certified profiles**, **Publish** says what Superset holds now,
    publishes with the same trial and comparison as the command, and shows the
    totals at the source and a link to the dashboard. A dashboard changed in
-   Superset is listed and written over only with **Write over it**.
+   Superset is listed and written over only with **Write over it**. Published
+   again without a title, by either way, a dashboard keeps the one it has.
+   Amounts are shown in their currency: the one all the rows that count hold
+   as an ISO code (`TRY`), or the one you said when asked.
+   Certifying goes on to publishing in the same panel; close it to publish
+   later. The list says where each profile is published, as Superset answers, with a
+   link to it; a copy made with `--copy` is not listed.
+
+**Change charts**, beside a certified profile, changes what its dashboard
+shows without the walk: the answers it was made with are kept with it and given
+again, and the menu opens with today's charts ticked. Certifying takes the place
+of the profile it was changed from (under another name, both are kept), and
+publishing updates the same dashboard. The command is `dashboard auto -d
+<database> --change <name>`, by the name `profile list` gives. Where the
+database no longer asks the same (a new order state, a choice that is gone), the
+rest is asked again. A profile kept from a file, or before answers were kept, is
+asked everything once more.
+
+In a Turkish console the questions, notes and checks are in Turkish too; the
+names and values in them stay as the database has them.
 
 The server keeps no conversation: each step sends every answer so far, and
 each answer names its question, how many choices it had and what the picked

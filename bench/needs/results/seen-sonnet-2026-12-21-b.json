@@ -1,0 +1,1846 @@
+{
+ "run_on": "2026-12-21T18:11:18+00:00",
+ "model": "claude-sonnet, by agents (--replay)",
+ "provider": "replay",
+ "requests": "seen",
+ "thresholds": {
+  "needs_found_min": 0.85,
+  "needs_right_min": 0.8,
+  "open_found_min": 0.9,
+  "answered_wrongly_max": 0,
+  "unreadable_max": 0,
+  "same_in_runs": 3
+ },
+ "summaries": [
+  {
+   "needs_found": 1.0,
+   "needs_offered": 1.0,
+   "needs_right": 1.0,
+   "filters_found": 1.0,
+   "open_found": 1.0,
+   "answered_wrongly": 0,
+   "unreadable": 0
+  },
+  {
+   "needs_found": 1.0,
+   "needs_offered": 1.0,
+   "needs_right": 1.0,
+   "filters_found": 1.0,
+   "open_found": 1.0,
+   "answered_wrongly": 0,
+   "unreadable": 0
+  },
+  {
+   "needs_found": 1.0,
+   "needs_offered": 1.0,
+   "needs_right": 1.0,
+   "filters_found": 1.0,
+   "open_found": 1.0,
+   "answered_wrongly": 0,
+   "unreadable": 0
+  }
+ ],
+ "not_met": [],
+ "runs": [
+  [
+   {
+    "id": "s01",
+    "ticked": [
+     "Price subtotal, in total",
+     "Number of Sale order, in total",
+     "Average per document, in total"
+    ],
+    "needs": 3,
+    "offered": 3,
+    "found": 3,
+    "lines": 3,
+    "right": 3,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Toplam ciro",
+      "lines": [
+       0
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "sipariş sayısı",
+      "lines": [
+       3
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "sipariş başına ortalama tutar",
+      "lines": [
+       4
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s02",
+    "ticked": [
+     "Price subtotal per month",
+     "Price subtotal by Team"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "How is revenue doing month by month",
+      "lines": [
+       6
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "which team brings in the most",
+      "lines": [
+       21
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s03",
+    "ticked": [
+     "Share of Price subtotal by Category"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Kategorilerin ciro içindeki payını görmek istiyorum",
+      "lines": [
+       39
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s04",
+    "ticked": [
+     "Number of Sale order per week"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Haftada kaç sipariş alıyoruz?",
+      "lines": [
+       11
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s05",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Tekliflerin yüzde kaçı siparişe dönüyor?",
+      "lines": [],
+      "why": "excluded_rows",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s06",
+    "ticked": [
+     "Price subtotal by Team, last month against the same month a year before"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Satış ekipleri geçen yıla göre büyüdü mü?",
+      "lines": [
+       25
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s07",
+    "ticked": [
+     "Price subtotal by Product",
+     "Product uom qty by Product"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "hangi urunler cok satiyo",
+      "lines": [
+       44
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "hangi urunlerin cirosu yuksek",
+      "lines": [
+       43
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s08",
+    "ticked": [
+     "All figures side by side by Category"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Show me the figures per category side by side, revenue and units",
+      "lines": [
+       41
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s09",
+    "ticked": [
+     "Tutar per month"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Aylık ciroyu görmek istiyorum",
+      "lines": [
+       6
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s10",
+    "ticked": [
+     "Tutar by Müşteri, last month against the same month a year before"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Hangi müşterilerde satış düşüyor",
+      "lines": [
+       43
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "iptal oranı artıyor mu",
+      "lines": [],
+      "why": "excluded_rows",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s11",
+    "ticked": [
+     "Miktar by Ürün"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Adet olarak en çok satan 10 ürün",
+      "lines": [
+       22
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s12",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Hangi ürün grubu daha kârlı?",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s13",
+    "ticked": [
+     "Tutar by Satış temsilcisi",
+     "Tutar by Satış temsilcisi, last month against the same month a year before"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Satış temsilcilerini cirolarına göre sırala",
+      "lines": [
+       30
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "geçen yılla da karşılaştır",
+      "lines": [
+       34
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s14",
+    "ticked": [
+     "Average per document, in total",
+     "Average per document by Müşteri segment"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Ortalama sepet kaç lira",
+      "lines": [
+       4
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "müşteri tipine göre değişiyor mu",
+      "lines": [
+       84
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s15",
+    "ticked": [
+     "Share of Tutar by Müşteri segment"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Zincir marketlerin toplam cirodaki payı ne?",
+      "lines": [
+       88
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s16",
+    "ticked": [
+     "Tutar per month",
+     "Filter by İl (no chart)"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 1,
+    "filters_found": 1,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "İzmir'de satışlar aydan aya nasıl gidiyor?",
+      "lines": [
+       6,
+       100
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s17",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Stoku bitmek üzere olan ürünleri göster",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s18",
+    "ticked": [
+     "Tutar by İl"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Kaç aktif müşterimiz var",
+      "lines": [],
+      "why": "",
+      "define": "Aktif müşteri sizin için ne demek?"
+     },
+     {
+      "part": "en çok ciro hangi şehirden geliyor",
+      "lines": [
+       92
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s19",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Gelecek ay ne kadar satarız?",
+      "lines": [],
+      "why": "calculation",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s20",
+    "ticked": [
+     "Tutar by Ürün grubu"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Müşterilerin kredi limiti",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     },
+     {
+      "part": "son bir yıldaki ürün grubu kırılımı",
+      "lines": [
+       59
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "id": "s01",
+    "ticked": [
+     "Price subtotal, in total",
+     "Number of Sale order, in total",
+     "Average per document, in total"
+    ],
+    "needs": 3,
+    "offered": 3,
+    "found": 3,
+    "lines": 3,
+    "right": 3,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Toplam ciro",
+      "lines": [
+       0
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "sipariş sayısı",
+      "lines": [
+       3
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "sipariş başına ortalama tutar",
+      "lines": [
+       4
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s02",
+    "ticked": [
+     "Price subtotal per month",
+     "Price subtotal by Team"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "How is revenue doing month by month",
+      "lines": [
+       6
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "which team brings in the most",
+      "lines": [
+       21
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s03",
+    "ticked": [
+     "Share of Price subtotal by Category"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Kategorilerin ciro içindeki payını görmek istiyorum",
+      "lines": [
+       39
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s04",
+    "ticked": [
+     "Number of Sale order per week"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Haftada kaç sipariş alıyoruz?",
+      "lines": [
+       11
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s05",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Tekliflerin yüzde kaçı siparişe dönüyor?",
+      "lines": [],
+      "why": "excluded_rows",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s06",
+    "ticked": [
+     "Price subtotal by Team, last month against the same month a year before"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Satış ekipleri geçen yıla göre büyüdü mü?",
+      "lines": [
+       25
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s07",
+    "ticked": [
+     "Price subtotal by Product",
+     "Product uom qty by Product"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "hangi urunler cok satiyo",
+      "lines": [
+       44
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "hangi urunlerin cirosu yuksek",
+      "lines": [
+       43
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s08",
+    "ticked": [
+     "All figures side by side by Category"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Show me the figures per category side by side, revenue and units",
+      "lines": [
+       41
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s09",
+    "ticked": [
+     "Tutar per month"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Aylık ciroyu görmek istiyorum",
+      "lines": [
+       6
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s10",
+    "ticked": [
+     "Tutar by Müşteri, last month against the same month a year before"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Hangi müşterilerde satış düşüyor",
+      "lines": [
+       43
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "iptal oranı artıyor mu?",
+      "lines": [],
+      "why": "excluded_rows",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s11",
+    "ticked": [
+     "Miktar by Ürün"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Adet olarak en çok satan 10 ürün",
+      "lines": [
+       22
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s12",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Hangi ürün grubu daha kârlı?",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s13",
+    "ticked": [
+     "Tutar by Satış temsilcisi",
+     "Tutar by Satış temsilcisi, last month against the same month a year before"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Satış temsilcilerini cirolarına göre sırala",
+      "lines": [
+       30
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "geçen yılla da karşılaştır",
+      "lines": [
+       34
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s14",
+    "ticked": [
+     "Average per document, in total",
+     "Average per document by Müşteri segment"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Ortalama sepet kaç lira",
+      "lines": [
+       4
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "müşteri tipine göre değişiyor mu",
+      "lines": [
+       84
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s15",
+    "ticked": [
+     "Share of Tutar by Müşteri segment"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Zincir marketlerin toplam cirodaki payı ne?",
+      "lines": [
+       88
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s16",
+    "ticked": [
+     "Tutar per month",
+     "Filter by İl (no chart)"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 1,
+    "filters_found": 1,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "İzmir'de satışlar aydan aya nasıl gidiyor?",
+      "lines": [
+       6,
+       100
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s17",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Stoku bitmek üzere olan ürünleri göster",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s18",
+    "ticked": [
+     "Tutar by İl"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Kaç aktif müşterimiz var",
+      "lines": [],
+      "why": "",
+      "define": "Aktif müşteri sizin için ne demek (örneğin son kaç ayda sipariş vermiş olmak)?"
+     },
+     {
+      "part": "en çok ciro hangi şehirden geliyor?",
+      "lines": [
+       92
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s19",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Gelecek ay ne kadar satarız?",
+      "lines": [],
+      "why": "calculation",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s20",
+    "ticked": [
+     "Tutar by Ürün grubu"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Müşterilerin kredi limitini",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     },
+     {
+      "part": "son bir yıldaki ürün grubu kırılımını",
+      "lines": [
+       59
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "id": "s01",
+    "ticked": [
+     "Price subtotal, in total",
+     "Number of Sale order, in total",
+     "Average per document, in total"
+    ],
+    "needs": 3,
+    "offered": 3,
+    "found": 3,
+    "lines": 3,
+    "right": 3,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Toplam ciro",
+      "lines": [
+       0
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "sipariş sayısı",
+      "lines": [
+       3
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "sipariş başına ortalama tutar",
+      "lines": [
+       4
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s02",
+    "ticked": [
+     "Price subtotal per month",
+     "Price subtotal by Team"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "How is revenue doing month by month",
+      "lines": [
+       6
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "which team brings in the most",
+      "lines": [
+       21
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s03",
+    "ticked": [
+     "Share of Price subtotal by Category"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Kategorilerin ciro içindeki payını görmek istiyorum",
+      "lines": [
+       39
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s04",
+    "ticked": [
+     "Number of Sale order per week"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Haftada kaç sipariş alıyoruz?",
+      "lines": [
+       11
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s05",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Tekliflerin yüzde kaçı siparişe dönüyor?",
+      "lines": [],
+      "why": "excluded_rows",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s06",
+    "ticked": [
+     "Price subtotal by Team, last month against the same month a year before"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Satış ekipleri geçen yıla göre büyüdü mü?",
+      "lines": [
+       25
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s07",
+    "ticked": [
+     "Price subtotal by Product",
+     "Product uom qty by Product"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "hangi urunler cok satiyo",
+      "lines": [
+       44
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "hangi urunlerin cirosu yuksek",
+      "lines": [
+       43
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s08",
+    "ticked": [
+     "All figures side by side by Category"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "the figures per category side by side, revenue and units",
+      "lines": [
+       41
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s09",
+    "ticked": [
+     "Tutar per month"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Aylık ciroyu görmek istiyorum",
+      "lines": [
+       6
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s10",
+    "ticked": [
+     "Tutar by Müşteri, last month against the same month a year before"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Hangi müşterilerde satış düşüyor",
+      "lines": [
+       43
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "iptal oranı artıyor mu?",
+      "lines": [],
+      "why": "excluded_rows",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s11",
+    "ticked": [
+     "Miktar by Ürün"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Adet olarak en çok satan 10 ürün",
+      "lines": [
+       22
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s12",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Hangi ürün grubu daha kârlı?",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s13",
+    "ticked": [
+     "Tutar by Satış temsilcisi",
+     "Tutar by Satış temsilcisi, last month against the same month a year before"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Satış temsilcilerini cirolarına göre sırala",
+      "lines": [
+       30
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "geçen yılla da karşılaştır",
+      "lines": [
+       34
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s14",
+    "ticked": [
+     "Average per document, in total",
+     "Average per document by Müşteri segment"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Ortalama sepet kaç lira",
+      "lines": [
+       4
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "müşteri tipine göre değişiyor mu?",
+      "lines": [
+       84
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s15",
+    "ticked": [
+     "Share of Tutar by Müşteri segment"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Zincir marketlerin toplam cirodaki payı ne?",
+      "lines": [
+       88
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s16",
+    "ticked": [
+     "Tutar per month",
+     "Filter by İl (no chart)"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 1,
+    "filters_found": 1,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "İzmir'de satışlar aydan aya nasıl gidiyor?",
+      "lines": [
+       6,
+       100
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s17",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Stoku bitmek üzere olan ürünleri göster",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s18",
+    "ticked": [
+     "Tutar by İl"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Kaç aktif müşterimiz var",
+      "lines": [],
+      "why": "",
+      "define": "Aktif müşteri sizin için ne demek (örneğin son 3 ayda sipariş vermiş olmak)?"
+     },
+     {
+      "part": "en çok ciro hangi şehirden geliyor?",
+      "lines": [
+       92
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s19",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Gelecek ay ne kadar satarız?",
+      "lines": [],
+      "why": "calculation",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "s20",
+    "ticked": [
+     "Tutar by Ürün grubu"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Müşterilerin kredi limiti",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     },
+     {
+      "part": "son bir yıldaki ürün grubu kırılımı",
+      "lines": [
+       59
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   }
+  ]
+ ]
+}

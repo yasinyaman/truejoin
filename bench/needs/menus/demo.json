@@ -1,0 +1,565 @@
+{
+ "told": "The dashboard reads these tables:\n- siparis_kalemi: id, siparis_id, sira, urun_id, miktar, birim_fiyat, iskonto_orani, tutar\n- siparis: id, siparis_no, siparis_tarihi, musteri_id, personel_id, durum, toplam_tutar, olusturma_zamani\n- personel: id, ad_soyad, bolge_id\n- urun: id, kod, ad, grup_id, birim, liste_fiyati\n- musteri: id, kod, unvan, segment, il_id, kayit_tarihi\n- urun_grubu: id, ad\n- bolge: id, ad\n- il: id, ad, bolge_id\nIt leaves out the rows that do not meet: d.durum = ?",
+ "choices": [
+  {
+   "label": "Tutar, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Miktar, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Number of Rows, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Number of Sipariş, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Average per document, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Tutar per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Tutar per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Tutar per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Miktar per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Miktar per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Miktar per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of Sipariş per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of Sipariş per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of Sipariş per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Tutar, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Miktar, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of Sipariş, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Tutar by Ürün",
+   "group": "By Ürün: t1.ad (132 values)",
+   "of": "t1.ad"
+  },
+  {
+   "label": "Miktar by Ürün",
+   "group": "By Ürün: t1.ad (132 values)",
+   "of": "t1.ad"
+  },
+  {
+   "label": "Number of Sipariş by Ürün",
+   "group": "By Ürün: t1.ad (132 values)",
+   "of": "t1.ad"
+  },
+  {
+   "label": "Average per document by Ürün",
+   "group": "By Ürün: t1.ad (132 values)",
+   "of": "t1.ad"
+  },
+  {
+   "label": "Tutar by Ürün, last month against the same month a year before",
+   "group": "By Ürün: t1.ad (132 values)",
+   "of": "t1.ad"
+  },
+  {
+   "label": "Miktar by Ürün, last month against the same month a year before",
+   "group": "By Ürün: t1.ad (132 values)",
+   "of": "t1.ad"
+  },
+  {
+   "label": "Number of Sipariş by Ürün, last month against the same month a year before",
+   "group": "By Ürün: t1.ad (132 values)",
+   "of": "t1.ad"
+  },
+  {
+   "label": "All figures side by side by Ürün",
+   "group": "By Ürün: t1.ad (132 values)",
+   "of": "t1.ad"
+  },
+  {
+   "label": "Filter by Ürün (no chart)",
+   "group": "By Ürün: t1.ad (132 values)",
+   "of": "t1.ad"
+  },
+  {
+   "label": "Tutar by Satış temsilcisi",
+   "group": "By Satış temsilcisi: t6.ad_soyad (10 values)",
+   "of": "t6.ad_soyad"
+  },
+  {
+   "label": "Miktar by Satış temsilcisi",
+   "group": "By Satış temsilcisi: t6.ad_soyad (10 values)",
+   "of": "t6.ad_soyad"
+  },
+  {
+   "label": "Number of Sipariş by Satış temsilcisi",
+   "group": "By Satış temsilcisi: t6.ad_soyad (10 values)",
+   "of": "t6.ad_soyad"
+  },
+  {
+   "label": "Average per document by Satış temsilcisi",
+   "group": "By Satış temsilcisi: t6.ad_soyad (10 values)",
+   "of": "t6.ad_soyad"
+  },
+  {
+   "label": "Tutar by Satış temsilcisi, last month against the same month a year before",
+   "group": "By Satış temsilcisi: t6.ad_soyad (10 values)",
+   "of": "t6.ad_soyad"
+  },
+  {
+   "label": "Miktar by Satış temsilcisi, last month against the same month a year before",
+   "group": "By Satış temsilcisi: t6.ad_soyad (10 values)",
+   "of": "t6.ad_soyad"
+  },
+  {
+   "label": "Number of Sipariş by Satış temsilcisi, last month against the same month a year before",
+   "group": "By Satış temsilcisi: t6.ad_soyad (10 values)",
+   "of": "t6.ad_soyad"
+  },
+  {
+   "label": "All figures side by side by Satış temsilcisi",
+   "group": "By Satış temsilcisi: t6.ad_soyad (10 values)",
+   "of": "t6.ad_soyad"
+  },
+  {
+   "label": "Filter by Satış temsilcisi (no chart)",
+   "group": "By Satış temsilcisi: t6.ad_soyad (10 values)",
+   "of": "t6.ad_soyad"
+  },
+  {
+   "label": "Tutar by Müşteri",
+   "group": "By Müşteri: t3.unvan (400 values)",
+   "of": "t3.unvan"
+  },
+  {
+   "label": "Miktar by Müşteri",
+   "group": "By Müşteri: t3.unvan (400 values)",
+   "of": "t3.unvan"
+  },
+  {
+   "label": "Number of Sipariş by Müşteri",
+   "group": "By Müşteri: t3.unvan (400 values)",
+   "of": "t3.unvan"
+  },
+  {
+   "label": "Average per document by Müşteri",
+   "group": "By Müşteri: t3.unvan (400 values)",
+   "of": "t3.unvan"
+  },
+  {
+   "label": "Tutar by Müşteri, last month against the same month a year before",
+   "group": "By Müşteri: t3.unvan (400 values)",
+   "of": "t3.unvan"
+  },
+  {
+   "label": "Miktar by Müşteri, last month against the same month a year before",
+   "group": "By Müşteri: t3.unvan (400 values)",
+   "of": "t3.unvan"
+  },
+  {
+   "label": "Number of Sipariş by Müşteri, last month against the same month a year before",
+   "group": "By Müşteri: t3.unvan (400 values)",
+   "of": "t3.unvan"
+  },
+  {
+   "label": "All figures side by side by Müşteri",
+   "group": "By Müşteri: t3.unvan (400 values)",
+   "of": "t3.unvan"
+  },
+  {
+   "label": "Filter by Müşteri (no chart)",
+   "group": "By Müşteri: t3.unvan (400 values)",
+   "of": "t3.unvan"
+  },
+  {
+   "label": "Tutar by Ürün birim",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Miktar by Ürün birim",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Number of Sipariş by Ürün birim",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Average per document by Ürün birim",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Tutar by Ürün birim, last month against the same month a year before",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Miktar by Ürün birim, last month against the same month a year before",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Number of Sipariş by Ürün birim, last month against the same month a year before",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Share of Tutar by Ürün birim",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Share of Miktar by Ürün birim",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "All figures side by side by Ürün birim",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Filter by Ürün birim (no chart)",
+   "group": "By Ürün birim: t1.birim (3 values)",
+   "of": "t1.birim"
+  },
+  {
+   "label": "Tutar by Ürün grubu",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Miktar by Ürün grubu",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Number of Sipariş by Ürün grubu",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Average per document by Ürün grubu",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Tutar by Ürün grubu, last month against the same month a year before",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Miktar by Ürün grubu, last month against the same month a year before",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Number of Sipariş by Ürün grubu, last month against the same month a year before",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Share of Tutar by Ürün grubu",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Share of Miktar by Ürün grubu",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "All figures side by side by Ürün grubu",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Filter by Ürün grubu (no chart)",
+   "group": "By Ürün grubu: t2.ad (6 values)",
+   "of": "t2.ad"
+  },
+  {
+   "label": "Tutar by Bölge (Satış temsilcisi)",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Miktar by Bölge (Satış temsilcisi)",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Number of Sipariş by Bölge (Satış temsilcisi)",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Average per document by Bölge (Satış temsilcisi)",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Tutar by Bölge (Satış temsilcisi), last month against the same month a year before",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Miktar by Bölge (Satış temsilcisi), last month against the same month a year before",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Number of Sipariş by Bölge (Satış temsilcisi), last month against the same month a year before",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Share of Tutar by Bölge (Satış temsilcisi)",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Share of Miktar by Bölge (Satış temsilcisi)",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "All figures side by side by Bölge (Satış temsilcisi)",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Filter by Bölge (Satış temsilcisi) (no chart)",
+   "group": "By Bölge (Satış temsilcisi): t7.ad (5 values)",
+   "of": "t7.ad"
+  },
+  {
+   "label": "Tutar by Müşteri segment",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Miktar by Müşteri segment",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Number of Sipariş by Müşteri segment",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Average per document by Müşteri segment",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Tutar by Müşteri segment, last month against the same month a year before",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Miktar by Müşteri segment, last month against the same month a year before",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Number of Sipariş by Müşteri segment, last month against the same month a year before",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Share of Tutar by Müşteri segment",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Share of Miktar by Müşteri segment",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "All figures side by side by Müşteri segment",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Filter by Müşteri segment (no chart)",
+   "group": "By Müşteri segment: t3.segment (4 values)",
+   "of": "t3.segment"
+  },
+  {
+   "label": "Tutar by İl",
+   "group": "By İl: t4.ad (18 values)",
+   "of": "t4.ad"
+  },
+  {
+   "label": "Miktar by İl",
+   "group": "By İl: t4.ad (18 values)",
+   "of": "t4.ad"
+  },
+  {
+   "label": "Number of Sipariş by İl",
+   "group": "By İl: t4.ad (18 values)",
+   "of": "t4.ad"
+  },
+  {
+   "label": "Average per document by İl",
+   "group": "By İl: t4.ad (18 values)",
+   "of": "t4.ad"
+  },
+  {
+   "label": "Tutar by İl, last month against the same month a year before",
+   "group": "By İl: t4.ad (18 values)",
+   "of": "t4.ad"
+  },
+  {
+   "label": "Miktar by İl, last month against the same month a year before",
+   "group": "By İl: t4.ad (18 values)",
+   "of": "t4.ad"
+  },
+  {
+   "label": "Number of Sipariş by İl, last month against the same month a year before",
+   "group": "By İl: t4.ad (18 values)",
+   "of": "t4.ad"
+  },
+  {
+   "label": "All figures side by side by İl",
+   "group": "By İl: t4.ad (18 values)",
+   "of": "t4.ad"
+  },
+  {
+   "label": "Filter by İl (no chart)",
+   "group": "By İl: t4.ad (18 values)",
+   "of": "t4.ad"
+  },
+  {
+   "label": "Tutar by Bölge (İl)",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "Miktar by Bölge (İl)",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "Number of Sipariş by Bölge (İl)",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "Average per document by Bölge (İl)",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "Tutar by Bölge (İl), last month against the same month a year before",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "Miktar by Bölge (İl), last month against the same month a year before",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "Number of Sipariş by Bölge (İl), last month against the same month a year before",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "Share of Tutar by Bölge (İl)",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "Share of Miktar by Bölge (İl)",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "All figures side by side by Bölge (İl)",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  },
+  {
+   "label": "Filter by Bölge (İl) (no chart)",
+   "group": "By Bölge (İl): t5.ad (5 values)",
+   "of": "t5.ad"
+  }
+ ]
+}

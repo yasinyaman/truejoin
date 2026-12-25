@@ -61,4 +61,4 @@ Anahtar bildirmeyen şemada, sırayla: satırlar hangi belgenin; kolonlar neye i
 
 ## Dallar
 
-29 dal gönderildi; `feat/f5.5-model-chooser`'a kadar hepsi PR #10, `feat/f5.6-model-results` PR #11 ile main'de. Açık olanlar: PR #12 (`feat/f5.7-unseen-result`) ve onun üstünde PR #13 (`claude/nice-brown-ona86s`). Sıra ve içerik `GUNLUK.md` başındaki tabloda (durum 2026-12-20).
+29 dal gönderildi; `feat/f5.5-model-chooser`'a kadar hepsi PR #10, `feat/f5.6-model-results` PR #11 ile main'de. PR #12 (`feat/f5.7-unseen-result`) de main'de. PR #13 (`claude/nice-brown-ona86s`) main'e değil `feat/f5.7-unseen-result` dalına birleşti; main'e girmesi için o daldan yeni bir PR gerekiyor. Sıra ve içerik `GUNLUK.md` başındaki tabloda (durum 2026-12-21).

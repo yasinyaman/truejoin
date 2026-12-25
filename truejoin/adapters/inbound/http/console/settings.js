@@ -280,7 +280,7 @@ async function loadSettings() {
     const data = await api("GET", `${API_PREFIX}/settings`);
     if (!data.available) {
       $("settings-nav").replaceChildren();
-      $("settings-body").replaceChildren(el("p", { class: "muted empty" }, data.detail));
+      $("settings-body").replaceChildren(el("p", { class: "muted empty" }, said(data.detail, "refusal")));
       return setSay("");
     }
     settingsRows = data.settings;

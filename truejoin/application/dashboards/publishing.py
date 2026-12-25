@@ -10,21 +10,23 @@ source's own.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
+from functools import partial
 from typing import Any
 
 from truejoin.application.dashboards.checker import ProfileChecker
 from truejoin.domain.dashboards.checks import CheckReport, within_tolerance
 from truejoin.domain.dashboards.grants import grants
-from truejoin.domain.dashboards.identity import output_column
+from truejoin.domain.dashboards.identity import Identity, output_column
 from truejoin.domain.dashboards.pattern import Pattern
 from truejoin.domain.dashboards.profile import Profile
 from truejoin.domain.dashboards.seal import drift
 from truejoin.ports.dashboard_host import (
     DashboardHost,
     DashboardHostError,
+    HostDashboard,
     HostDatabase,
     HostState,
     Publication,
@@ -120,8 +122,12 @@ class Publisher:
         copy: str = "",
         allow_draft: bool = False,
         accept: frozenset[str] = frozenset(),
+        check: bool = True,
     ) -> PublishPlan:
         """Everything short of writing. Raises what ``publish`` would, but for drift.
+
+        ``check`` False only looks: ``source`` is asked what the amounts are counted in,
+        without which an unchanged dashboard would read as one to rewrite.
 
         Raises:
             PublishError: A draft, a failed check, an unknown or unfit connection.
@@ -138,7 +144,10 @@ class Publisher:
             accept = accept | frozenset(profile.certification.accepted)
 
         checks = None
-        if source is not None:
+        units: dict[str, str] = {}
+        if source is not None and not check:
+            units = await self._checker.units(profile, source, schema)
+        elif source is not None:
             checks = await self._checker.check(profile, source, schema)
             blocking = checks.blocking(accept)
             if blocking:
@@ -146,14 +155,20 @@ class Publisher:
                     "The profile does not pass its checks: "
                     + "; ".join(f"{r.name}: {r.message}" for r in blocking)
                 )
+            units = checks.units
 
         database = await self._database(connection, profile)
-        publication = self._writer.write(
-            pattern, profile, dataset, database_uuid=database.uuid,
-            lang=lang, title=title, variant=copy,
+        write = partial(
+            self._writer.write, pattern, profile, dataset, database_uuid=database.uuid,
+            lang=lang, variant=_variant(profile, copy), units=units,
         )  # fmt: skip
+        publication = write(title=title)
         account = await self._host.account(database)
         state = await self._host.state(publication)
+        if title is None and state is not None and state.titles.get("dashboard"):
+            publication = write(
+                title=state.titles["dashboard"]
+            )  # not named again: it keeps its name
         return PublishPlan(
             publication=publication,
             database=database,
@@ -213,7 +228,8 @@ class Publisher:
         trial = self._writer.write(
             pattern, profile, self._compiler.compile(profile, schema),
             database_uuid=plan.database.uuid, lang=lang,
-            title=f"{publication.title} (trial)", variant=f"{copy}#trial",
+            title=f"{publication.title} (trial)", variant=f"{_variant(profile, copy)}#trial",
+            units=plan.checks.units if plan.checks else None,
         )  # fmt: skip
         left = await self._host.state(trial)
         if left is not None:  # a trial an earlier run could not take away
@@ -251,6 +267,25 @@ class Publisher:
             warnings=tuple(warnings),
         )
 
+    async def published(self, asked: Sequence[tuple[Profile, str]]) -> list[HostDashboard | None]:
+        """For each profile and connection: its dashboard on the host, if any.
+
+        Two questions to the host, however many are asked about.
+        """
+        databases = {d.name: d.uuid for d in await self._host.databases()}
+        there = {d.uuid: d for d in await self._host.dashboards()}
+        return [
+            there.get(
+                Identity(
+                    databases.get(connection, ""),
+                    profile.pattern.split("@")[0],
+                    profile.fact.table,
+                    _variant(profile, ""),
+                ).dashboard
+            )
+            for profile, connection in asked
+        ]
+
     async def unpublish(
         self, pattern: Pattern, profile: Profile, *, connection: str, copy: str = ""
     ) -> bool:
@@ -258,7 +293,7 @@ class Publisher:
         database = await self._database(connection, profile)
         publication = self._writer.write(
             pattern, profile, self._compiler.compile(profile), database_uuid=database.uuid,
-            variant=copy,
+            variant=_variant(profile, copy),
         )  # fmt: skip
         state = await self._host.state(publication)
         if state is None:
@@ -316,6 +351,13 @@ class Publisher:
                 + "; ".join(apart)
                 + "). The BI tool's connection may point at another database than the one checked."
             )
+
+
+def _variant(profile: Profile, copy: str) -> str:
+    """Which of a table's dashboards it is: its plan's name, and a copy's beside it."""
+    return "/".join(
+        part for part in (profile.plan_name and f"plan:{profile.plan_name}", copy) if part
+    )
 
 
 def _orphans(state: HostState, publication: Publication) -> tuple[Any, ...]:

@@ -89,6 +89,14 @@ class FakeSuperset:
             return _json({"result": {"sqlalchemy_uri": uri, "parameters": {}}})
         if path == "/api/v1/assets/import/":
             return self._import(request)
+        if path == "/api/v1/dashboard/":
+            query = request.url.params["q"]
+            prefix = re.search(r"value:'([^']+)'", query)[1]  # type: ignore[index]
+            page = int(re.search(r"page:(\d+)", query)[1])  # type: ignore[index]
+            listed = [b for b in self.dashboards.values() if b["slug"].startswith(prefix)]
+            keys = ("uuid", "slug", "dashboard_title")
+            shown = listed[page * 100 : (page + 1) * 100]
+            return _json({"result": [{k: b[k] for k in keys} for b in shown]})
         if found := re.fullmatch(r"/api/v1/dashboard/([^/]+)", path):
             return self._dashboard(method, found[1])
         if found := re.fullmatch(r"/api/v1/dashboard/([^/]+)/datasets", path):

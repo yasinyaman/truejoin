@@ -12,6 +12,7 @@ Three things Superset 6.1 does that this client is written around:
 
 from __future__ import annotations
 
+import itertools
 import json
 from datetime import UTC, datetime
 from typing import Any, Literal, overload
@@ -26,10 +27,12 @@ from truejoin.adapters.outbound.superset.bundle import (
     normal_dataset,
     zipped,
 )
+from truejoin.domain.dashboards.identity import SLUG_PREFIX
 from truejoin.domain.dashboards.seal import seal_of
 from truejoin.ports.dashboard_host import (
     DashboardHostError,
     HostChart,
+    HostDashboard,
     HostDatabase,
     HostState,
     Publication,
@@ -110,6 +113,27 @@ class SupersetHost:
             name = urlsplit(result.get("sqlalchemy_uri") or "").username
         return unquote(name) if name else ""
 
+    async def dashboards(self) -> list[HostDashboard]:
+        found: list[HostDashboard] = []
+        for page in itertools.count():
+            # Superset gives a hundred at most, whatever is asked for.
+            query = (
+                f"(filters:!((col:slug,opr:sw,value:'{SLUG_PREFIX}')),"
+                f"columns:!(uuid,slug,dashboard_title),order_column:dashboard_title,"
+                f"order_direction:asc,page:{page},page_size:100)"
+            )
+            rows = (await self._call("GET", "/api/v1/dashboard/", params={"q": query}))["result"]
+            found += [
+                HostDashboard(str(d["uuid"]), d["dashboard_title"], self._address(d["slug"]))
+                for d in rows
+            ]
+            if len(rows) < 100:
+                break
+        return found
+
+    def _address(self, slug: str) -> str:
+        return f"{self._base}/superset/dashboard/{slug}/"
+
     async def state(self, publication: Publication) -> HostState | None:
         slug = publication.slug
         found = await self._call("GET", f"/api/v1/dashboard/{slug}", missing_is_none=True)
@@ -167,7 +191,7 @@ class SupersetHost:
             dashboard_id=int(dashboard["id"]),
             dataset_id=dataset_id,
             database_id=database_id,
-            url=f"{self._base}/superset/dashboard/{slug}/",
+            url=self._address(slug),
             charts=tuple(charts),
             sealed=sealed,
             held=seal_of(objects),

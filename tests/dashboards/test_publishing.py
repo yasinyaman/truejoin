@@ -66,6 +66,24 @@ async def test_a_first_publication(setup: Setup) -> None:
     assert board["certified_by"] == "Truejoin"
 
 
+async def test_the_currency_is_read_from_the_rows_and_held() -> None:
+    setup = Setup("erpnext", backend="mysql")
+    profile = changed(setup.world.profile, roles__measure_1__unit="'TRY'").certify(
+        by="ayse", at=WHEN
+    )
+    await setup.publish(profile)
+    (dataset,) = setup.server.datasets.values()
+    lira = {"symbol": "TRY", "symbolPosition": "prefix"}
+    held = {m["metric_name"]: m.get("currency") for m in dataset["metrics"]}
+    assert held["total_1"] == lira and held["documents"] is None
+
+    # Only looking asks for it too: an unchanged dashboard is not one to rewrite.
+    ask = {"connection": "main", "source": setup.source, "check": False}
+    assert (await setup.publisher.plan(PATTERN, profile, **ask)).changes == ()
+    next(m for m in dataset["metrics"] if m["metric_name"] == "total_1")["currency"] = None
+    assert (await setup.publisher.plan(PATTERN, profile, **ask)).differences
+
+
 async def test_publishing_again_changes_nothing_and_finds_no_drift(setup: Setup) -> None:
     first = await setup.publish()
     ids = {u: c["id"] for u, c in setup.server.charts.items()}
@@ -74,6 +92,16 @@ async def test_publishing_again_changes_nothing_and_finds_no_drift(setup: Setup)
     assert not second.created and second.url == first.url and second.removed == ()
     assert {u: c["id"] for u, c in setup.server.charts.items()} == ids
     assert len(setup.server.dashboards) == 1 and len(setup.server.datasets) == 1
+
+
+async def test_a_dashboard_not_named_again_keeps_the_title_it_has(setup: Setup) -> None:
+    await setup.publish(title="Sales, weekly")
+    await setup.publish()
+    (board,) = setup.server.dashboards.values()
+    assert board["dashboard_title"] == "Sales, weekly"
+    await setup.publish(title="Sales")
+    (board,) = setup.server.dashboards.values()
+    assert board["dashboard_title"] == "Sales"
 
 
 async def test_the_source_is_asked_in_aggregates_only(setup: Setup) -> None:
@@ -131,7 +159,7 @@ async def test_every_kind_of_edit_is_named(setup: Setup) -> None:
         "dataset_uuid": dataset["uuid"],
     }  # fmt: skip
     board["charts"].add("theirs")
-    gone = server.chart_titled("Rows")
+    gone = server.chart_titled("Number of Rows")
     del server.charts[gone["uuid"]]
     board["charts"].discard(gone["uuid"])
 
@@ -156,7 +184,7 @@ async def test_a_dashboard_whose_seal_is_gone_is_not_written_over(setup: Setup) 
 
 async def test_a_copy_stands_beside_the_edited_one(setup: Setup) -> None:
     first = await setup.publish()
-    setup.server.chart_titled("Rows")["slice_name"] = "Line count"
+    setup.server.chart_titled("Number of Rows")["slice_name"] = "Line count"
 
     copy = await setup.publish(copy="second")
 
@@ -174,9 +202,9 @@ async def test_a_chart_the_profile_no_longer_draws_is_removed(setup: Setup) -> N
 
     report = await setup.publish(without)
 
-    assert report.removed == ("Top Product",)
+    assert report.removed == ("Top Product (up to 10)",)
     assert len(setup.server.charts) == 8
-    assert "Top Product" not in [c["slice_name"] for c in setup.server.charts.values()]
+    assert not [c for c in setup.server.charts.values() if "Top Product" in c["slice_name"]]
     await setup.publish(without)  # no drift from the removal
 
 
@@ -319,12 +347,12 @@ async def test_a_plan_says_what_would_happen(setup: Setup) -> None:
     assert setup.server.imports == 0
 
     await setup.publish()
-    setup.server.chart_titled("Rows")["slice_name"] = "Line count"
+    setup.server.chart_titled("Number of Rows")["slice_name"] = "Line count"
     without = changed(setup.profile, roles__dimension_3=None).certify(by="ayse", at=WHEN)
     plan = await setup.publisher.plan(PATTERN, without, connection="main")
     assert not plan.creates
     assert plan.differences == ("chart 'Line count' was changed",)
-    assert plan.removes == ("Top Product",)
+    assert plan.removes == ("Top Product (up to 10)",)
     assert setup.server.imports == 2  # the one publication: its trial and itself
 
 

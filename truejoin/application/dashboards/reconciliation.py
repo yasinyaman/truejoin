@@ -825,7 +825,7 @@ async def _states(
         choices=tuple(
             Choice(
                 label=name,
-                effect="values: " + ", ".join(c.label for c in question.choices[:6]),
+                effect=f"values: {', '.join(c.label for c in question.choices[:6])}",
                 then=question,
             )
             for name, question in about

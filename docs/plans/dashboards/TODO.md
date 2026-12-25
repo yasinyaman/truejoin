@@ -37,7 +37,8 @@ Boyut: **K** yarım gün, **O** 1–2 gün, **B** 3–5 gün. Tahmindir.
 | 2 | Otomatik keşif taslak profil üretir | ~3 hafta | Müdahale hedefi tutuyor mu |
 | 3 | Profil saklanır ve yeniden kullanılır | ~1,5 hafta | **İlk sürüm** |
 | 4 | SQL Server, Oracle, hacim | ~2 hafta | Ayrılmış şemalarda ölçüm |
-| 5 | Model yardımı, istekten dashboard, alan kalıpları | açık | – |
+| 6 | İhtiyaçtan dashboard: menü, dönem karşılaştırması, serbest metin | ölçülmedi | Metin eşikleri tutuyor mu |
+| 5 | Model yardımı, alan kalıpları | açık | – |
 
 Süreler tek kişi, tam zaman varsayımıyla tahmindir. Faz 1 bitmeden Faz 2'ye geçilmez: hat çalışmadan keşfin çıktısı sınanamaz.
 
@@ -347,10 +348,22 @@ truejoin dashboard auto -d <db> [--table T] [-o dosya] [--lang] [--by] [--no-inp
 
 ---
 
+## Faz 6: İhtiyaçtan dashboard (ADR 18)
+
+Bugün dashboard veriden başlıyor ve herkese aynı kalıbı çiziyor. Bu fazda kullanıcı neyi bilmek istediğini söylüyor; Truejoin neyin hesaplanabildiğini, neyin tanım istediğini, neyin bu veriden çıkmadığını söylüyor. Faz 5'ten önce yapılır.
+
+- [x] F6.0 Tasarım ve ölçüm seti — 2026-12-21. `docs/docs/adr/0018-dashboards-from-a-need.md`, `bench/needs/` (20 geliştirme, 10 ayrılmış istek; eşikler koddan önce).
+- [x] ADR 18 onaylandı — 2026-12-21.
+- [x] F6.1 Plan modeli ve menü, modelsiz: `total`, `trend`, `ranking`, `share`, `detail`. Kırılım sorusunun yerini alır; hiçbir şey değiştirilmezse bugünkü dashboard çıkar. Komut, konsol, kılavuz. (B) — 2026-12-21. Altıdan çok değerli kırılımda pay sunulmuyor (yüzdeli çubuk Superset'te denenmedi).
+- [x] F6.2 `change` (2026-12-21): geçen ay, geçen yılın aynı ayına ya da önceki aya karşı; yalnız tam aylar. Superset'in kendi karşılaştırma kartı deneysel ayar istediği için iki ay metrik olarak yazılıyor, sade tabloyla çiziliyor. Eski madde: önce gerçek Superset 6.1'de denenir, kendi dönem karşılaştırması tam dönemlerle sınırlanabiliyor mu; sonra kod. (O)
+- [x] F6.3 Serbest metin: model menüden satır numarası seçer. Yazıldı (2026-12-21), **varsayılan kapalı** (`settings.dashboards.match_text`): F6.2'den sonra yeniden ölçüldü: görülen 20 istekte %100, ayrılmış 10 istekte %90 (gereken %85), yanlış cevap 0. Yalnız Sonnet ile, ajanlar üzerinden. Ayrılmış istekler harcandı; istem bir daha değişirse yeni istek gerekir (a06). (O)
+- [ ] Kapsam dışı, ayrı karar: profilin dışarıda bıraktığı satırlar üzerinden oran (iptal, iade); birden çok işlem tablosu.
+
+---
+
 ## Faz 5: Sonrası (sırasız)
 
 - [ ] Model yardımı: yalnız `unsure` rollerde, adaydan numara seçer; kazanç ölçülür, yoksa kapalı kalır
-- [ ] Türkçe istekten dashboard: plan yalnız profil içi adlara işaret eder; 30 istekli ölçüm seti koddan önce
 - [ ] Alan kalıpları (`satis`, `alacak`): `islem` üzerine özelleşme
 - [ ] View modu ve Superset satır yetkisi (şirket kolonu)
 - [ ] Superset 7.x

@@ -89,7 +89,7 @@ function seriesOf(rows, spec, measures) {
 }
 
 function fmt(n) {
-  return typeof n === "number" ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "–";
+  return typeof n === "number" ? figure(n) : "–";
 }
 
 // The axis: from zero (or below it), out to a round value, with a tick step of

@@ -1,0 +1,9 @@
+# What matching a request to the menu is held to (ADR 18). Written on
+# 2026-12-21, before any code; tests/dashboards/test_needs_bench.py pins them.
+# Counted over all needs of a file, not request by request.
+needs_found_min: 0.85       # of the expected needs, ticked
+needs_right_min: 0.80       # of the ticked needs, expected
+open_found_min: 0.90        # of the parts that need a definition or have no answer, said to be so
+answered_wrongly_max: 0     # a part the data cannot answer for which a line was ticked instead
+unreadable_max: 0           # model answers that could not be read
+same_in_runs: 3             # runs at temperature 0 that must tick the same lines

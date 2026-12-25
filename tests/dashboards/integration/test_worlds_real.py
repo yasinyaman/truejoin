@@ -53,6 +53,50 @@ async def test_the_checks_ask_postgresql_itself(pg_gateway):
     assert report.of("excluded_share", "filters[0]").detail["share_of_amount"] == "0.7508"
 
 
+async def test_the_preview_asks_postgresql_itself(pg_gateway):
+    await _previewed(load_world("odoo"), Speaking(pg_gateway))
+
+
+async def test_the_preview_asks_mysql_itself(mysql_gateway):
+    await _previewed(load_world("erpnext"), Speaking(mysql_gateway))
+
+
+async def _previewed(world, database):
+    from tests.dashboards.support import DuckDbSpeaking
+    from tests.dashboards.test_preview import NEEDS, shown
+    from truejoin.domain.dashboards.plan import Need, Plan
+
+    plan = Plan(
+        needs=(
+            *NEEDS,
+            Need(kind="change", metrics=("per_document",), against="year"),
+            Need(kind="change", metrics=("total_1",), by="dimension_1", against="month"),
+        )
+    )
+
+    def said(found):
+        return [
+            (
+                c.name,
+                c.read,
+                [
+                    (str(of)[:10], [None if v is None else float(v) for v in values])
+                    for of, values in c.points
+                ],
+            )
+            for row in found.rows
+            for c in row
+        ]
+
+    await database.hold(world)
+    try:
+        real = said(await shown(world, database, plan=plan))
+    finally:
+        await database.forget(world)
+    assert all(read for _, read, _ in real)
+    assert real == said(await shown(world, DuckDbSpeaking.holding(world), plan=plan))
+
+
 async def test_the_checks_ask_mysql_itself(mysql_gateway):
     world = load_world("erpnext")
     report = await _checked(world, Speaking(mysql_gateway))
