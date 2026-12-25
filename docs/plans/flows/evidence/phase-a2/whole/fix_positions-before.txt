@@ -1,0 +1,11 @@
+# f2afba9, 2026-12-24T19:04Z, serve.py --port 8851
+WRONG  three places put on one cell at once, 12 times: boxes over one another 12 times, more than one 200 12 times; last answers [200, 200, 200]
+WRONG  a database name of 64: 422, 422; 0 events, the name in them: False
+WRONG  a caller gone in the middle of the body: 0 event [], tracebacks 2, log lines 152
+WRONG  flow check of a place at [240.0, 10000000000000.0]: exit 0: []
+WRONG  flow check of a place at [200000.0, 0.0]: exit 0: []
+WRONG  flow check of a place at [nan, 0.0]: exit 0: []
+WRONG  flow check of the place 'vendor' with a line break: exit 0
+WRONG  flow check of another goal than the certified: ['its goal is the stage stored']
+right  flow check of the certified definition itself: exit 0, nothing said of its goal but ['its goal is the stage delivered']
+8 wrong

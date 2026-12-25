@@ -4,6 +4,9 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `docs/phase-a2-report` | A2 faz sonu raporu (kural 12): `evidence/phase-a2.md` | PR açık |
+| `fix/flows-screen-recertified` | A2 faz sonu incelemesi: açıkken yeniden onaylanan akış yeniden açılır (inceleme 1, 2, 5) | PR #60 açık |
+| `fix/flow-positions-judged` | A2 faz sonu incelemesi: konumlar yazıldıkları yerde yargılanır (inceleme 3, 4; D1–D3) | PR #59 açık |
 | `feat/a2-checkpoint-2` | Kontrol noktası 2: eşiklerin raporu; sahibin makinesinde okunacak iki sayı için betik (denemede O1 tutmadı) | PR açık (#57'nin üstünde) |
 | `feat/a2.6-screen-smoke` | A2.6: ekranın duman testi, gerçek Chrome'da, içerik politikası altında | PR açık (#56'nın üstünde) |
 | `docs/a2.5-flows` | A2.5: akış belgeleri koda karşı yeniden okundu; README ve `llms.txt` "deneysel" | PR açık |
@@ -46,6 +49,10 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-24 — Faz A2 sonu: bütünün kontrolü (`docs/phase-a2-report`)
+
+Rapor `evidence/phase-a2.md`. Bir önemli bulgu (açık sayfada yeniden onaylanan akışın sayıları eski adla çiziliyordu), dört küçük, yüksek ya da orta güvenlik bulgusu yok; hepsi PR #59 ve #60'ta. Kendi sınamam #60'ta bir hata daha buldu (odak tarih kutusundayken). Karar bekleyenler raporun 6. bölümünde; güvenlik denetiminin dosyaları onarımlar birleşince girer.
 
 ## 2026-12-24 — Kontrol noktası 2: rapor; sahibin makinesinde okunacak iki sayı
 
@@ -220,7 +227,6 @@ Koşulmadı: MySQL ve Oracle entegrasyon testleri (Docker yok; Oracle testi bir 
 **Yolda bulunan, `main`'de bugün de olan hata:** derleyicinin kendi adımlarından birinin adını taşıyan tablo (`visits`, `entries`, `dated`, `firsts`, `kept`, `still_in`, `stands_at`, `in_turn`) hata vermeden yanlış tutar veriyor (elle 1, okunan 2). Yeniden ürettim: `spike/places/step_name.py`, `evidence/table-named-as-step.txt`. Düzeltmesi kendi PR'ında, önce başarısız olan testle: `fix/flow-table-named-as-step`.
 
 **Düzeltme (PR #45):** böyle bir tablo artık reddediliyor (21 adım adı; liste yazılan ifadelere iki yoldan bağlı); hiçbir ifade değişmedi. Yeniden üretme betiğim on bir adın on birini reddediyor. **Bedeli ve sahibin kararı:** `documents`, `visits`, `entries`, `moves`, `dates`, `totals`, `limits` olağan tablo adlarıdır ve çıkış yolu yok (akış görünümden okuyamıyor). Kimseyi reddetmeyen çare, adımlara hiçbir tablonun taşımayacağı adlar vermektir: her ifadenin metni değişir, hiçbir sayı değişmez; önce denenir. PR #44 ile ilişkisi: yerlerin üç adımı listeye eklenmeli (ikinci birleşende).
-
 
 ## 2026-12-23 — Faz A1T sonu: bütünün kontrolü (`docs/phase-a1t-report`)
 

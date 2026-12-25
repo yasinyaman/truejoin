@@ -1,0 +1,40 @@
+# The whole-system check of phase A2. Every key and password here is a made-up sample; the
+# server listens on 127.0.0.1 only.
+databases:
+  - {name: supply, type: postgresql, host: 127.0.0.1, port: 5544, database: screen_supply_8891, username: flows, password: flows, options: {pool_size: 4, ssl: false}}
+  - {name: customer, type: postgresql, host: 127.0.0.1, port: 5544, database: screen_customer_8891, username: flows, password: flows, options: {pool_size: 4, ssl: false}}
+  - {name: fifty, type: postgresql, host: 127.0.0.1, port: 5544, database: screen_fifty_8891, username: flows, password: flows, options: {pool_size: 4, ssl: false}}
+  - {name: smoke, type: postgresql, host: 127.0.0.1, port: 5544, database: a2smoke, username: flows, password: flows, options: {pool_size: 4, ssl: false}}
+settings:
+  auto_discover_tables: true
+  enable_raw_query: false
+  auth:
+    enabled: true
+    public_paths: ["/health"]
+    api_keys:
+      - key: sys-tenant-a-key-0000000001
+        name: tenant_a
+        tenant: a
+        permissions: [read, query]
+        row_filters:
+          musteriler: [{column: kiraci, value: a}]
+          islemler: [{column: kiraci, value: a}]
+      - {key: sys-dpo-key-000000000000002, name: dpo, roles: [dpo], permissions: [read, query]}
+      - {key: sys-analyst-key-00000000003, name: analyst, permissions: [read, query]}
+      - {key: sys-admin-key-0000000000004, name: admin, permissions: [read, query, admin]}
+      - {key: sys-query-only-key-00000005, name: asker, permissions: [query]}
+      - {key: sys-chief-key-0000000000006, name: chief, roles: [dpo], permissions: [read, query, admin]}
+    key_store: /tmp/phase-a2/sys/data/keys.json
+  masking:
+    enabled: true
+    rules: {tc_no: last4}
+    exempt_roles: [dpo]
+  audit: {enabled: true, file: /tmp/phase-a2/sys/logs/audit.jsonl}
+  catalog: {storage_path: /tmp/phase-a2/sys/catalogs, auto_cross_reference: false}
+  flows: {storage_path: /tmp/phase-a2/sys/data/flows, presets_path: /tmp/phase-a2/sys/presets}
+  database_store: {path: /tmp/phase-a2/sys/data/databases.json, key_env: TRUEJOIN_SECRET_KEY}
+  settings_store: {path: /tmp/phase-a2/sys/data/settings.json, key_env: TRUEJOIN_SECRET_KEY}
+olap:
+  temp_directory: /tmp/phase-a2/sys/data/tmp
+  grounding: repair
+  terms: "on"
