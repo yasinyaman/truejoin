@@ -598,6 +598,9 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `asyncio.wait_for` waits for what it cancelled, and a driver on a silent connection does not end.
   The read-only account is used when there is one.
 - **Nothing blocks the server's loop**: the kept files are read, and a flow compiled, in a thread.
+  A kept file is read at every request, since a command may have written it, and made sense of only
+  when its bytes changed (`FileFlowStore._read`): what the store gives is shared, so never change it;
+  `model_copy`. A file's stamp is not trusted. Tried in `spike/kept-files/`.
   `Statements` keeps what was compiled, by the full definition and dialect (never the twelve
   characters shown, which two can share: the store refuses such a file's place too), in the service and so for one
   generation of the settings.

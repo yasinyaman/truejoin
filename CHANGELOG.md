@@ -1646,6 +1646,13 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **Flows: a request no longer makes sense of every certified flow's file again.** Each list,
+  look, read and history did, which took 29 ms for one flow of fifty stages and 1.5 s for fifty,
+  and held up everything else the server was asked: with 100 looks at once `/health` waited up
+  to 4.7 s and some 25 of them were told that the server is busy. The files are still read each time, so
+  what a command or a person writes is seen at the next request; one whose bytes did not change
+  is taken as it was. The same 100 looks take 1.7 s instead of 9.5, `/health` waits about 0.5 s
+  at most, and none is refused (two shared cores).
 - **Flows: where a flow is drawn is judged wherever it comes from.** Of two layouts saved at
   the same moment both were taken, also where they put two boxes on one cell: the second is
   now judged by what the first saved, and refused (422) as a later one is. A definition's

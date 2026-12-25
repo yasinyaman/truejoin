@@ -4,6 +4,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
+| `feat/flow-files-kept` | Saklanan akış dosyası yalnız baytları değişince çözümlenir (A3'ten önce) | PR açık |
 | `docs/phase-a2-report` | A2 faz sonu raporu (kural 12): `evidence/phase-a2.md` | PR açık |
 | `fix/flows-screen-recertified` | A2 faz sonu incelemesi: açıkken yeniden onaylanan akış yeniden açılır (inceleme 1, 2, 5) | PR #60 açık |
 | `fix/flow-positions-judged` | A2 faz sonu incelemesi: konumlar yazıldıkları yerde yargılanır (inceleme 3, 4; D1–D3) | PR #59 açık |
@@ -49,6 +50,12 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 | `feat/a1.1-flow-model` | A1.1: akış tanımı modeli; biçim denemesi | `main`'de (PR #18) |
 | `feat/a1.0-flow-worlds` | A1.0: zincirli iki dünya, yasak kelime testi | `main`'de (PR #15, sonra PR #16) |
 | `feat/a0.3-flows-plan` | A0.3: plan, ADR 18 taslağı, denemeler, A3.0 | `main`'de (PR #14) |
+
+## 2026-12-25 — Akış dosyaları her istekte yeniden çözümlenmiyor; dört karar
+
+Sahibi dört öneriyi onayladı: kare süresi kendi makinesinde `owner.py` ile okunacak; dosya okuma A3'ten önce denenecek; saat dilimi ayarı ayrı iş; faz A2 raporunun 6. bölümündeki "nedeniyle bırakılanlar" kabul edildi.
+
+Deneme `spike/kept-files/` (eşikler `fdeabed`, ölçümden önce). İki yol da bütün eşikleri tuttu; dosyanın baytlarına bakan yapıldı, çünkü eski bir içeriği gösteremez. 100 bakış 9,2–9,7 sn'den 1,5–1,7 sn'ye indi, `/health` 4,7 yerine en çok 0,5 sn bekliyor. İlk koşu "kazanç yok" dedi ve yanlıştı: istenen yol sunucuya ulaşmamıştı. Testler önce düştü (2), karşılaştırma kör edilince 4'ü düşüyor.
 
 ## 2026-12-24 — Faz A2 sonu: bütünün kontrolü (`docs/phase-a2-report`)
 

@@ -39,3 +39,23 @@ Bugünkü davranışın sözü şu ve **bozulamaz**: başka bir süreç (komut) 
 ## Denenmeyecek
 
 - Ağ dosya sistemleri; Windows; gerçek yükte birden çok anahtar.
+
+## Sonuç (2026-12-25; `evidence/kept-files-trial.txt`, iki tam koşu)
+
+| | Bugün | A (damga) | B (baytlar) |
+|---|---|---|---|
+| K1 fark | – | 0 / 213 | 0 / 213 |
+| K2 elli akış (≤ 50 ms) | 1.500–1.521 ms | 2,3 ms | 2,5–4,4 ms |
+| K3 bir akış (≤ 2 ms) | 29 ms | 0,07 ms | 0,08 ms |
+| K4 `/health` en çok (≤ 1 sn) | 4,2–4,7 sn | 0,51–0,58 sn | 0,38–0,65 sn |
+| K5 100 bakış | 9,2–9,7 sn | 1,7–1,9 sn | 1,7–1,8 sn |
+| K6 değişen paylaşılan nesne | – | 0 / 4 | 0 / 4 |
+| K7 bellek (≤ 20 MB) | – | 6,4 MB | 6,7 MB |
+
+İkisi de hepsini tuttu; önceden yazılan kurala göre **B yapıldı**. Bugün 100 bakışın 22–32'si "meşgul" (429) alıyordu; ikisinde de 100'ü yanıtlandı.
+
+- **Denemenin kendi hataları.** İlk koşuda istenen yol sunucu sürecine hiç ulaşmamıştı: üç sunucu da bugünkü depoyla koştu, K4 ve K5 "tutmadı" göründü. İkincisinde istemci, sunucunun kapattığı bağlantıyı yeniden kullandı. Şimdi sunucu hangi depoyla koştuğunu söylüyor, betik başkasını kabul etmiyor.
+- K6'da istenen 24 yanıtın bir kısmı 422'dir (boş gövdeyle konum saklamak, yeri olmayan akışı yerlerle okumak); konum saklamanın kendisi K1'dedir.
+- **Yapımdan sonra** (`evidence/kept-files-build.txt`): elli akış 2,3 ms, 100 bakış 1,5–1,7 sn, `/health` en çok 0,51 sn, fark 0 / 213.
+
+Kalan: okunamayan bir dosya tutulmaz, her istekte yeniden çözümlenip günlüğe yazılır (bugünkü gibi). Sunucunun ilk isteği yine bir kez hepsini çözümler. İlk kez, aynı anda gelen istekler dosyayı ayrı ayrı çözümler.

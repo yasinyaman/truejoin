@@ -1,0 +1,5 @@
+# As built (2026-12-25T00:53Z): the same script; its rows "today" are the store of the package as it now is
+held     K1 today: 0 of 213 answers differ from a store opened anew, after 14 kinds of change
+           all(), 1 flows of fifty stages: 0.103 ms, 0.1 MB kept
+           all(), 50 flows of fifty stages: 2.309 ms, 6.7 MB kept
+           100 looks at once, today: 1.5 s in all, /health at most 0.24 s, 100 answered 200; 1.7 s in all, /health at most 0.50 s, 100 answered 200; 1.6 s in all, /health at most 0.51 s, 100 answered 200
