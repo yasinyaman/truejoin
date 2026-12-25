@@ -18,6 +18,8 @@ Elle hesaplanmış iki dünyanın tarihleri işin saatiyle yazılmıştır ve sa
 
 `DATE` kolonları üçünde de olduğu gibidir. İki saat dilimi: `Europe/Istanbul` (yaz saati yok), `Europe/Berlin` (dünyalar yaz saati geçişi içlerinde kalacak biçimde kaydırılır; özgünü de).
 
+**Ek (ölçümden önce):** dünyaların saatleri çoğunlukla 08.00 ve 10.00'dur; üç saat onlarda günü değiştirmez ve deneme bir şey görmezdi. Bu yüzden her dünya dört kez koşulur: bütün saatli değerler 0, −8, −7 ve +15 saat kaydırılmış (gece yarısı; 01.00; 23.00). Kaydırılmış özgünün sayılarını elle değil ürünün kendisi verir (işin saatiyle duran kayıtlardan; kuralları elle hesaplanmış sayılara bağlıdır).
+
 ## Yollar
 
 | | Yol |
