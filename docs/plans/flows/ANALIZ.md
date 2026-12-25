@@ -985,16 +985,6 @@ Eşikler denemeden önce işlendi (`a51ddcc`, `spike/certify-rules/THRESHOLDS.md
 
 Açık kalan (`spike/equal-match/not_unique.py`): `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor, iki ayarda da, ve hiçbir denetim söylemiyor. Bir sonraki başlıkta kapandı.
 
-#### Bir satırın iki kaydı adlandırması (A1T faz sonu, 2026-12-23)
-
-**Deneme** (`spike/line-names-several/THRESHOLDS.md`, çıktı `evidence/line-names-several-trial.txt`). İki aday vardı: U1, sayılara dokunmadan böyle bir tanımı durduran bir kontrol; U2, satırın payını adlandırdığı kayıtlara bölmek. **U1 seçildi**: U2 `by_line` akışlarının cümlelerini değiştirir ve kılavuzda olmayan bir bölme kuralı getirirdi; koşulmadı.
-
-**Yapım** (`48c1df8`, kanıt `evidence/line-names-several-build.txt`). Kontrolün adı `lines_name_one`: `link_fans`'tan ayrı, çünkü durdurma adıyla kabul edilir ve ikisi başka şey sorar. Önceki 7.608 cümlenin hiçbiri ve hiçbir özet değişmedi; iki dünyanın kontrol sonuçları aynı (hiçbir bağları kaydı anahtarı dışında bir şeyle adlandırmıyor, kontrol orada sorulmuyor). 150.000 sipariş ve satırda DuckDB'de 0,1, PostgreSQL'de 0,6 saniyenin altında.
-
-**Yapımdan sonra düzeltildi** (`e1167a2`; el durumları `spike/line-names-several/hand.yaml`). Kontrol önce bağın iki ucunu da soruyor ve sayılmayan kayıtları da sayıyordu. Ölçülünce ikisi de doğru sayıları durduruyor çıktı: yolun **ayrıldığı** uçta (iki ödemenin paylaştığı numara) her ödeme kendi tutarıyla gidiyor, 300'ün 300'ü veriliyor; iptal edilip aynı numarayla yeniden açılan siparişte de 900'ün 900'ü. Artık yalnız yolun **vardığı** uç soruluyor ve yalnız sayılan kayıtlar sayılıyor.
-
-İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
-
 #### SQL sunucu açılırken yazılsın mı (2026-12-25)
 
 Sunucu yeniden başlayınca (ya da konsoldan bir ayar değişince) akışların SQL'i ilk istekte yeniden yazılır ve ekran bir kez yavaş açılır. Denenen: bunu, kimse sormadan, arka planda yazmak. Eşikler: `spike/warm-start/THRESHOLDS.md`; çıktı: `evidence/warm-start-trial.txt`.
@@ -1021,6 +1011,16 @@ Son yolda:
 Öneri (yapılmadı): son yol. İş kuşağındır, onunla durur; kaynağa hiçbir şey sormaz.
 
 Denenmedi: konsoldan ayar değişince (yeni kuşak, eskisi sürerken); iş sürerken yeni bir akışın onaylanması; geçmişin (`/history`) ifadeleri, bunlar yine ilk soruda yazılır.
+
+#### Bir satırın iki kaydı adlandırması (A1T faz sonu, 2026-12-23)
+
+**Deneme** (`spike/line-names-several/THRESHOLDS.md`, çıktı `evidence/line-names-several-trial.txt`). İki aday vardı: U1, sayılara dokunmadan böyle bir tanımı durduran bir kontrol; U2, satırın payını adlandırdığı kayıtlara bölmek. **U1 seçildi**: U2 `by_line` akışlarının cümlelerini değiştirir ve kılavuzda olmayan bir bölme kuralı getirirdi; koşulmadı.
+
+**Yapım** (`48c1df8`, kanıt `evidence/line-names-several-build.txt`). Kontrolün adı `lines_name_one`: `link_fans`'tan ayrı, çünkü durdurma adıyla kabul edilir ve ikisi başka şey sorar. Önceki 7.608 cümlenin hiçbiri ve hiçbir özet değişmedi; iki dünyanın kontrol sonuçları aynı (hiçbir bağları kaydı anahtarı dışında bir şeyle adlandırmıyor, kontrol orada sorulmuyor). 150.000 sipariş ve satırda DuckDB'de 0,1, PostgreSQL'de 0,6 saniyenin altında.
+
+**Yapımdan sonra düzeltildi** (`e1167a2`; el durumları `spike/line-names-several/hand.yaml`). Kontrol önce bağın iki ucunu da soruyor ve sayılmayan kayıtları da sayıyordu. Ölçülünce ikisi de doğru sayıları durduruyor çıktı: yolun **ayrıldığı** uçta (iki ödemenin paylaştığı numara) her ödeme kendi tutarıyla gidiyor, 300'ün 300'ü veriliyor; iptal edilip aynı numarayla yeniden açılan siparişte de 900'ün 900'ü. Artık yalnız yolun **vardığı** uç soruluyor ve yalnız sayılan kayıtlar sayılıyor.
+
+İlk öneri metni (denemeden önce): bu bir öneriydi ve o gün hiçbiri denenmemişti: ne `rules` bloğunun biçimi, ne ön ayarın çözülmesi, ne de değerlerin sayıları. Kural 11 gereği önce denenir (TODO A1T): her ayarın her değeri için iki dünyada elle çıkarılmış sayılar, tanımdan kurulan sorguyla karşılaştırılır; ancak tutanlar yapılır. Hangi ayarların ilk sürüme gireceği denemenin sonucuyla sahibine gelir.
 
 ## 6. Gereklilikler (varsayımların dışında)
 
