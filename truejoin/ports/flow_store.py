@@ -10,7 +10,7 @@ beside the certified flow and never in it, and every flow read here comes with i
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -80,7 +80,8 @@ class FlowStore(Protocol):
         """Every flow kept, newest first. One that cannot be read or ordered is skipped.
 
         Nor is anything a flow that the store did not name. A stage or place whose kept
-        position is none (not a finite number) comes back without one, and one whose
+        position is none (not a finite number, or too far to be drawn) comes back without one,
+        and one whose
         word of where its rules came from, or of what it passed by, is not that comes back
         without it. Of the positions saved since, those that can be used are laid over the
         certified ones, and the rest is left out: it takes nothing else down.
@@ -116,8 +117,13 @@ class FlowStore(Protocol):
         positions: Mapping[str, Position],
         place_positions: Mapping[str, Position],
         now: datetime,
+        judge: Callable[[Flow], None] | None = None,
     ) -> StoredFlow:
         """Save where stages and places of a kept flow are drawn, over what was saved before.
+
+        ``judge`` is given the flow as it is drawn by then, with what was saved before laid
+        over it, and nobody else of this process saves between that and the writing. What it
+        raises is raised, and nothing is saved: what may lie where is not the store's to say.
 
         ``name`` is the store's own. What was certified is not written again. A flow another
         process certifies under the name meanwhile, and so removes this one, is not brought

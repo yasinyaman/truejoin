@@ -68,7 +68,7 @@ _FIELDS: dict[StageKind, tuple[str, ...]] = {
     "history": ("log", "becomes"),
     "snapshots": ("where",),
 }
-_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+_NAME = re.compile(r"[a-z][a-z0-9_]*")
 
 
 class FlowError(ValueError):
@@ -642,8 +642,9 @@ class Flow(_Strict):
 
 
 def _named(place: str, name: str) -> None:
-    if not _NAME.match(name):
-        raise FlowError(f"{place}: '{name}' must be lower-case letters, digits and _")
+    # The whole of it: a `$` lets a line break follow.
+    if not _NAME.fullmatch(name):
+        raise FlowError(f"{place}: {quoted(name)} must be lower-case letters, digits and _")
 
 
 def _written(place: str, *expressions: str | None) -> None:

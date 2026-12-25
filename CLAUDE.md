@@ -515,7 +515,7 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   only by name. A new check goes in `checks.CHECKS`, the port's list, the
   checker's `match` and the guide; `--accept` and `blocking` follow from `CHECKS`.
 - **Whoever certifies is told the rules first** (`cli/flows.py::certify`): the six with their sources
-  and how they differ from the certified flow of the name, before anything is kept. The presets are
+  and how they, the places and the goal differ from the certified flow of the name, before anything is kept. The presets are
   read once for it: the command hands `Flows.certify` the `Resolved` it printed, never the flow to be
   resolved again. What the certification passed by (`domain/flows/passed.py`: the preset's name, the
   rules that are not the default, the shares) is kept beside the flow (`StoredFlow.passed_by`), is in
@@ -571,7 +571,10 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   statement is the same, and the month is the database clock's. Only PostgreSQL
   was timed (`evidence/history-build.txt`, `evidence/time-trial.txt`).
 - **A layout is display** (`Layout`: `positions`, `place_positions`, `icons`): in no digest, handed
-  on by name from the certified flow of the name, and what has a position is never moved. Places
+  on by name from the certified flow of the name, and what has a position is never moved. A
+  definition's position is held to the reach of a saved one (`within_reach`, at check and certify);
+  one in a flow kept before that is left out by the store as it reads, never raised, since the figures
+  are right. Boxes a definition draws over each other are told (`Flows.drawn_over`), not refused. Places
   are laid out by the stages' own functions over the moves between places (`_between_places`),
   only for a flow that says any. A pictogram is a name from the closed `ICONS`
   (`domain/flows/icons.py`, Carbon's names, the same in the guide): add names, never remove one,
@@ -586,7 +589,8 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   `update` event each, those refused by the route's own code too (`drawing` in `routes/flows.py`;
   a missing permission is refused before it, as on every route, and leaves none): the digest and
   a count, never a position or the body, which is read by hand so that a refused one is recorded. Only a position
-  that is said is refused for lying over another. `save` removes the file, once `_placed` handed the
+  that is said is refused for lying over another: judged before the database is asked, and again under the
+  store's lock (`judge`, handed to `FlowStore.redraw`), by what others saved meanwhile. `save` removes the file, once `_placed` handed the
   positions on by name; `remove` takes the flow's file first and that one then, which is what
   lets a `redraw` beside another process's certification see that the flow is gone. Writing the
   certified file again was tried and brought a removed definition back (`spike/redraw/`).

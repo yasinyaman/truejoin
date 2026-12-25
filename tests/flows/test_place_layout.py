@@ -24,7 +24,7 @@ from tests.flows.test_routes import Site
 from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
 from truejoin.application.flows.service import FlowRefusedError
 from truejoin.domain.flows.flow import Flow
-from truejoin.domain.flows.layout import overlap
+from truejoin.domain.flows.layout import overlap, within_reach
 
 TRIAL: dict[str, Any] = json.loads(
     (
@@ -135,13 +135,83 @@ async def test_a_flow_that_says_no_place_any_more_has_no_place_drawn(tmp_path: P
 # -- positions that are none -----------------------------------------------------------
 
 
-@pytest.mark.parametrize("position", ["[.nan, 0]", "[0, .inf]", "[-.inf, 0]"])
+UNDRAWABLE = ["[.nan, 0]", "[0, .inf]", "[-.inf, 0]", "[240, 1.0e+13]", "[-100000.5, 0]"]
+
+
+@pytest.mark.parametrize("position", UNDRAWABLE)
 async def test_a_place_drawn_nowhere_is_refused_by_its_key(tmp_path: Path, position: str) -> None:
     served = Served(tmp_path, "tedarik")
     flow = drawn(GATHERED, place_positions={"vendor": yaml.safe_load(position)})
     with pytest.raises(FlowRefusedError, match=r"^layout\.place_positions\.vendor: not a posi"):
         await certify(served, flow)
     assert served.flows.kept() == []
+
+
+@pytest.mark.parametrize("position", UNDRAWABLE)
+@pytest.mark.parametrize(
+    ("part", "name"),
+    [("positions", "stored"), ("place_positions", "vendor"), ("positions", "nobody")],
+)
+def test_the_check_refuses_what_certifying_would(tmp_path: Path, position, part, name) -> None:
+    desk = Desk(tmp_path)
+    layout = {part: {name: yaml.safe_load(position)}}
+    desk.file.write_text(write_flow(drawn(GATHERED, **layout)), encoding="utf-8")
+    checked, certified = desk.on("check"), desk.on("certify", "--by", "ayse")
+    for said in (checked, certified):
+        assert said.exit_code == 1 and isinstance(said.exception, SystemExit)
+        assert f"layout.{part}." in said.output and name in said.output
+        assert "two finite numbers from -100000 to 100000" in said.output
+    assert desk.served.flows.kept() == []
+
+
+def test_the_farthest_there_is_can_be_certified(tmp_path: Path) -> None:
+    desk, corner = Desk(tmp_path), [100_000, -100_000]
+    flow = drawn(GATHERED, positions={"stored": corner}, place_positions={"vendor": corner})
+    desk.file.write_text(write_flow(flow), encoding="utf-8")
+    assert desk.on("check").exit_code == desk.on("certify").exit_code == 0
+    layout = desk.served.flows.kept_as("supply-chain").flow.layout
+    assert layout.positions["stored"] == layout.place_positions["vendor"] == tuple(corner)
+    assert set(layout.positions) == set(GATHERED.stands_in("stage"))  # each is within reach
+
+
+# -- two on one cell -------------------------------------------------------------------
+
+
+def test_two_a_definition_draws_on_one_cell_are_told_and_not_refused(tmp_path: Path) -> None:
+    desk, note = Desk(tmp_path), "where it is drawn"
+    apart = drawn(GATHERED, positions={"stored": [0, 0], "received": [240, 0]})
+    desk.file.write_text(write_flow(apart), encoding="utf-8")
+    assert note not in desk.on("check").output and note not in desk.on("certify").output
+    over = drawn(
+        GATHERED,
+        positions={"stored": [0, 960], "received": [0, 960], "approved": [10, 960]},
+        place_positions={"vendor": [0, 0], "factory": [0, 0]},
+    )
+    desk.file.write_text(write_flow(over), encoding="utf-8")
+    for said in (desk.on("check"), desk.on("certify", "--by", "ayse")):
+        assert said.exit_code == 0, said.output
+        (line,) = [line for line in said.output.splitlines() if note in line]
+        assert line.startswith("  note  ")
+        # Each once, with the first it lies over.
+        assert line.endswith(": received over approved, stored over approved, factory over vendor")
+    layout = desk.served.flows.kept_as("supply-chain").flow.layout
+    assert layout.positions["stored"] == layout.positions["received"] == (0, 960)
+    # What `show` prints of it is certified again.
+    desk.file.write_text(desk.run("show", "supply-chain").output, encoding="utf-8")
+    assert desk.on("certify", "--by", "ayse").exit_code == 0
+
+
+def test_one_drawn_over_where_a_kept_one_stands_is_told_too(tmp_path: Path) -> None:
+    desk = Desk(tmp_path)
+    assert desk.on("certify").exit_code == 0
+    at = desk.served.flows.kept_as("supply-chain").flow.layout.positions
+    moved = drawn(SUPPLY.flow, positions={"stored": list(at["approved"])})
+    desk.file.write_text(write_flow(moved), encoding="utf-8")
+    assert "stored over approved" in desk.on("check").output
+    # Both given one: none is in the other's way.
+    both = {"stored": list(at["approved"]), "approved": list(at["stored"])}
+    desk.file.write_text(write_flow(drawn(SUPPLY.flow, positions=both)), encoding="utf-8")
+    assert "where it is drawn" not in desk.on("check").output
 
 
 async def test_a_position_of_no_place_is_left_out_as_one_of_no_stage_is(tmp_path: Path) -> None:
@@ -170,6 +240,60 @@ async def test_a_kept_place_drawn_nowhere_is_told_another(tmp_path: Path) -> Non
     assert list(told) == ORDER and look.stored.flow.status == "certified"
     assert all(told[place] == before[place] for place in ORDER if place != "factory")
     assert not any(overlap(a, b) for a, b in combinations(told.values(), 2))
+
+
+def test_a_flow_kept_with_a_position_too_far_is_served_and_drawn_within_reach(
+    tmp_path: Path,
+) -> None:
+    site = Site(tmp_path, auth=None, env="development", least=1)
+    asyncio.run(certify(site.served))
+    look, metrics = "/flows/supply-chain", "/flows/supply-chain/metrics"
+    before, figures = site.get(look).json(), site.get(metrics).text
+    kept = site.served.flows.kept_as("supply-chain")
+    file = site.served.folder / f"{kept.name}.yaml"
+    content = yaml.safe_load(file.read_text(encoding="utf-8"))
+    content["flow"]["layout"]["positions"]["stored"] = [0, 1e13]
+    shifted = {place: [200_000 + 240 * n, 0] for n, place in enumerate(ORDER)}
+    content["flow"]["layout"]["place_positions"] = shifted
+    file.write_text(yaml.safe_dump(content), encoding="utf-8")
+
+    said = site.get(look)
+    assert said.status_code == 200 and site.get(metrics).text == figures
+    now = said.json()
+    parts = ("positions", "place_positions")
+    assert {k: v for k, v in now.items() if k not in parts} == {
+        k: v for k, v in before.items() if k not in parts
+    }
+    assert now["digest"] == GATHERED.digest
+    for part in parts:
+        assert list(now[part]) == list(before[part])
+        assert all(within_reach(tuple(at)) for at in now[part].values())
+        assert not any(overlap(a, b) for a, b in combinations(now[part].values(), 2))
+    # None of the places has one that can be used: afresh, as if none had one.
+    assert now["place_positions"] == {place: [240 * n, 0] for n, place in enumerate(ORDER)}
+    assert {s: at for s, at in now["positions"].items() if s != "stored"} == {
+        s: at for s, at in before["positions"].items() if s != "stored"
+    }
+    # A person can save from it, one row down.
+    x, y = now["place_positions"]["customer"]
+    body = {"place_positions": {"customer": [x, y + 120]}}
+    assert site.client.put(f"{look}/layout", json=body).status_code == 200
+
+
+async def test_a_position_too_far_is_not_handed_on(tmp_path: Path) -> None:
+    served = Served(tmp_path, "tedarik")
+    await certify(served)
+    (file,) = served.folder.iterdir()
+    content = yaml.safe_load(file.read_text(encoding="utf-8"))
+    content["flow"]["layout"]["positions"]["stored"] = [0, 1e13]
+    content["flow"]["layout"]["place_positions"]["factory"] = [-200_000, 0]
+    file.write_text(yaml.safe_dump(content), encoding="utf-8")
+    await certify(served)
+    (file,) = served.folder.iterdir()
+    layout = yaml.safe_load(file.read_text(encoding="utf-8"))["flow"]["layout"]
+    for positions in (layout["positions"], layout["place_positions"]):
+        assert all(within_reach(tuple(at)) for at in positions.values())
+    assert list(layout["place_positions"]) == ORDER
 
 
 # -- display, not definition -----------------------------------------------------------

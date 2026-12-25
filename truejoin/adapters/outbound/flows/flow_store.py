@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import os
 import re
 import secrets
@@ -66,17 +65,17 @@ def name_of(flow: Flow) -> str:
 
 
 def _with_places(flow: Flow) -> Flow:
-    """``flow`` without the positions that are none, a stage's or a place's: a file may say
-    ``.nan``."""
+    """``flow`` without the positions it cannot be drawn by, a stage's or a place's: a file may
+    say ``.nan``, and one certified before they were held to a reach may say ``1e13``."""
     layout = flow.layout
-    finite = {
-        part: {name: at for name, at in positions.items() if all(map(math.isfinite, at))}
+    usable = {
+        part: {name: at for name, at in positions.items() if within_reach(at)}
         for part, positions in (
             ("positions", layout.positions),
             ("place_positions", layout.place_positions),
         )
     }
-    return flow.model_copy(update={"layout": layout.model_copy(update=finite)})
+    return flow.model_copy(update={"layout": layout.model_copy(update=usable)})
 
 
 #: Positions of stages, and of places, by their names; under the names a layout has for them.
@@ -130,7 +129,8 @@ class FileFlowStore:
         self._folder = Path(folder)
         #: Files said to be none of the store's, so that each is said once.
         self._strays: set[str] = set()
-        #: Files of saved positions said to hold what cannot be used, each once.
+        #: Files said to hold positions that cannot be used, a flow's own or those saved
+        #: beside it, each once.
         self._unusable: set[str] = set()
         #: Held while anything is written: saving positions reads, merges and writes. Another
         #: process has its own.
@@ -223,9 +223,12 @@ class FileFlowStore:
             saved_at = datetime.fromisoformat(str(content["saved_at"]))
             if saved_at.utcoffset() is None:
                 raise ValueError("saved_at has no offset")
+            drawable = _with_places(flow)
+            if drawable.layout != flow.layout:
+                self._say_unusable(path)
             return StoredFlow(
                 name=path.stem,
-                flow=_with_places(flow),
+                flow=drawable,
                 fingerprint=Fingerprint(str(marks["needed"]), str(marks["whole"])),
                 saved_at=saved_at,
                 rules_from=rules_from if are_sources(rules_from) else None,
@@ -257,10 +260,14 @@ class FileFlowStore:
         if isinstance(content, dict) and content.get("format") != LAYOUT_FORMAT:
             content = None
         saved, whole = _usable(stored.flow, content)
-        if not whole and path.name not in self._unusable:
-            self._unusable.add(path.name)
-            logger.warning("Saved positions that cannot be used are left out: %r", path.name)
+        if not whole:
+            self._say_unusable(path)
         return saved
+
+    def _say_unusable(self, path: Path) -> None:
+        if path.name not in self._unusable:
+            self._unusable.add(path.name)
+            logger.warning("Positions that cannot be used are left out: %r", path.name)
 
     def redraw(
         self,
@@ -268,6 +275,7 @@ class FileFlowStore:
         positions: Mapping[str, Position],
         place_positions: Mapping[str, Position],
         now: datetime,
+        judge: Callable[[Flow], None] | None = None,
     ) -> StoredFlow:
         path = self._path(name)
         with self._writing:
@@ -281,6 +289,8 @@ class FileFlowStore:
             if not whole:
                 raise FlowStoreError("a position is said that cannot be used")
             before = self._saved(stored)
+            if judge is not None:
+                judge(_over(stored.flow, before))
             drawn = {part: {**before.get(part, {}), **said[part]} for part in said}
             text = json.dumps(
                 {"format": LAYOUT_FORMAT, "saved_at": now.isoformat(), **drawn}, ensure_ascii=False

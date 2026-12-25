@@ -1,0 +1,20 @@
+A. the same stages, another condition: which figures and which digest are shown
+  before   {"digest":"377d74b30f9c","boxes":"vendor=2 warehouse=3 delivered=1","arranging":false,"actions":"Last 30 days|Arrange","inert":false,"status":"","busy":null}
+  after    {"digest":"377d74b30f9c","boxes":"vendor=1 warehouse=2 delivered=0","arranging":false,"actions":"Last 30 days|Arrange","inert":false,"status":"","busy":null} []
+  answers  GET 200 377d74b30f9c; GET 200 377d74b30f9c; GET 200 377d74b30f9c; GET 200 377d74b30f9c; GET 200 377d74b30f9c; GET 200 377d74b30f9c; GET 200 377d74b30f9c; GET 200 377d74b30f9c; GET 200 ab293b7d0cba; GET 200 ab293b7d0cba; GET 200 ab293b7d0cba; GET 200 ab293b7d0cba
+B. another stage: the screen after a turn
+  1st turn {"digest":"377d74b30f9c","boxes":"vendor=3 warehouse=3 delivered=1","arranging":false,"actions":"Last 30 days|Arrange","inert":false,"status":"","busy":null} [ "TypeError: Cannot read properties of undefined (reading 'row')" ]
+   {"digest":"377d74b30f9c","boxes":"vendor=3 warehouse=3 delivered=1","arranging":false,"actions":"Last 30 days|Arrange","inert":false,"status":"","busy":null} [
+  "TypeError: Cannot read properties of undefined (reading 'row')",
+  "TypeError: Cannot read properties of undefined (reading 'row')"
+]
+C. another stage, certified while the boxes are being moved, then saved
+   {"digest":"377d74b30f9c","boxes":"vendor=3 warehouse=3 delivered=1","arranging":false,"actions":"Arrange","inert":false,"status":"","busy":null} [ "TypeError: Cannot read properties of undefined (reading 'value')" ] PUT 200 41cc734f7e15
+   pressing Arrange next: TypeError: Cannot read properties of undefined (reading 'value') {"digest":"377d74b30f9c","boxes":"vendor=3 warehouse=3 delivered=1","arranging":true,"actions":"Save positions|Cancel|As certified","inert":true,"status":"","busy":null}
+D. a stage taken away meanwhile
+  moved    requested: column 1, row 2
+   {"digest":"377d74b30f9c","boxes":"requested=1 approved=1 received=1 stored=1 delivered=1 returned=1 sent_back=1","arranging":false,"actions":"Arrange","inert":false,"status":"","busy":null} [] GET 200 377d74b30f9c
+E. a stage called constructor
+   {"digest":"308205115f49","boxes":"","arranging":false,"actions":"Arrange","inert":false,"status":"","busy":null} [ "TypeError: Cannot read properties of undefined (reading 'below')" ]
+F. a position the certification accepts: 1e13
+   {"digest":"377d74b30f9c","boxes":"","arranging":false,"actions":"Arrange","inert":false,"status":"","busy":null} [ 'RangeError: Invalid array length' ]

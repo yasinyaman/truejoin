@@ -1646,18 +1646,25 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
-- **Flows screen: a flow certified anew while it is open.** What was read next was drawn under
-  the old definition's name, digest and certifier, and with another stage the drawing failed.
-  An answer of another digest is now never drawn: the flow is opened again, the window, the
-  unit, the view and the picked place kept, and the screen says so; after three times without
-  agreeing it stops with a message. Positions saved after such a certification are drawn, and
-  the list and the dates are no longer left locked. Also on that screen: a stage called
-  `constructor` no longer breaks it; an amount of which only empty places are given shows a
-  dash beside "n held back", and no 0; and a box's lateness no longer runs out of its box (in
-  Turkish, or with four digits).
-- **Console: crafted addresses.** `#flows/..` asked the server for the path above the flows and
-  `#flows/.` stayed at "Loading…"; both now say that there is no such flow, and ask nothing.
-  `#constructor/x` raised an error, and does what any address without a screen does.
+- **Flows: where a flow is drawn is judged wherever it comes from.** Of two layouts saved at
+  the same moment both were taken, also where they put two boxes on one cell: the second is
+  now judged by what the first saved, and refused (422) as a later one is. A definition's
+  position could be any finite number, and the console could not draw one of `1e13`, nor save
+  from one beyond 100,000: `flow check` and `flow certify` now refuse what is not two finite
+  numbers from -100,000 to 100,000 (the check let `.nan` pass). They tell, and do not refuse, when a definition
+  draws one stage or place over another. **A flow certified before** is read and served as it
+  was, with its digest and its figures: a position of it that cannot be used is left out, the
+  stage or place is given a free one, and the next certification does not take the bad one on.
+- **Flows: a layout whose caller goes away in the middle of it is one audit event** (`update`,
+  400). It left two tracebacks in the server's log and nothing in the trail. Nothing was or is saved.
+  So is one for a database whose name is over 63 characters (422): it was refused before the
+  route could record it. The detail of that refusal is now a sentence, as the route's others are.
+- **Flows: a name with a line break at its end is no name.** `"vendor\n"` was accepted for an
+  object, a link, a log, a stage, a place or a measure, and is refused as any other that is not lower-case
+  letters, digits and `_`. A flow certified with such a name is no longer served (404): the server's log
+  names its file. Take the line break out and certify it again; the old file can then be deleted.
+- **Flows: `flow check` and `flow certify` say when the goal is not that of the certified flow
+  of the name**, as they do of the rules and the places.
 - **Flows: a table with the name of one of the statements' own steps gave wrong figures
   with no error. Such a flow is now refused.** A figure is read in named steps, and one of
   them stood in front of a table of its name in every step after it. With the followed

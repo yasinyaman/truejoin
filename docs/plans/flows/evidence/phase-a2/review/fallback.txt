@@ -1,0 +1,15 @@
+whole, by stage                                              0.3s one statement tried 1, others 0, remembered 0
+whole, by place                                              0.4s one statement tried 1, others 0, remembered 0
+the one statement sleeps                                     2.1s one statement tried 1, others 10, remembered 1
+next read, the database well again                           0.2s one statement tried 0, others 10, remembered 1
+the other view is tried                                      0.1s one statement tried 1, others 0, remembered 1
+the clock an hour back (end of summer time): tried           0.1s one statement tried 1, others 0, remembered 0
+two at once, sleeping                                        2.2s one statement tried 2, others 20, remembered 1
+then                                                         0.2s one statement tried 0, others 10, remembered 1
+ten minutes on                                               0.1s one statement tried 1, others 0, remembered 0
+then                                                         0.1s one statement tried 1, others 0, remembered 0
+fails at once                                                0.2s one statement tried 1, others 10, remembered 0
+fails at once again                                          0.2s one statement tried 1, others 10, remembered 0
+ended by the server after 1.2 s                              1.3s one statement tried 1, others 10, remembered 1
+then                                                         0.1s one statement tried 0, others 10, remembered 1
+figures the same in every way
