@@ -210,37 +210,37 @@ Sahibinin gerekliliği (2026-12-22). Öneri `ANALIZ.md` §5.11'de; denenmedi. A1
 
 - İzometrik görünüm kapsam dışı (varsayılan).
 
-### [ ] A2.0a Panonun sunucudan istedikleri: denemeler (K)
+### [x] A2.0a Panonun sunucudan istedikleri: denemeler (K)
 Onaylanan pano, rotaların bugün vermediği üç şey ister. Her biri yapımdan önce denenir (kural 11); eşikler ölçümden önce yazıldı.
 - **Geçişlerin sırası.** `/metrics` geçişleri her çağrıda aynı sırayla vermiyor (tasarım denemesinin bulgusu). Düzeltme kendi PR'ında, önce başarısız olan testle: `fix/flow-transitions-order` (PR #43). ✔
 - **Yerler (B yolu).** `spike/places/THRESHOLDS.md`, `hand.yaml`: girişler yere çevrilir, art arda aynı yere düşenlerin ilki kalır; eklenen bir adımdır. ✔ Tuttu (dört lehçe eşiği Oracle'ın gün sayısında yazıldığı gibi tutmadı; gerçek Oracle'da yapımda denenir).
 - **Geçmiş.** `spike/history/THRESHOLDS.md`: sekiz haftanın sayıları kaç çağrıyla ve ne sürede. ✔ Ölçüldü, **eşikler tutmadı**: süreyi ifade sayısı belirliyor.
 - **Tek ifade.** `spike/single/THRESHOLDS.md`: bütün sayılar adımları paylaşan tek ifadede. ✔ Dört eşik tuttu (PostgreSQL).
 
-### [ ] A2.0b Adımların adları (K, B)
-- **Sahibi onayladı (2026-12-24).** Deneme tuttu (`spike/step-names/THRESHOLDS.md`, `evidence/step-names-trial.txt`): adımlar `tj_` ile başlar; 288 ifadenin satırları aynı; adı eski bir adım adı olan 24 tablonun 24'ü doğru okunuyor. Yapım bu dalda.
+### [x] A2.0b Adımların adları (K, B)
+- **Sahibi onayladı (2026-12-24).** Deneme tuttu (`spike/step-names/THRESHOLDS.md`, `evidence/step-names-trial.txt`): adımlar `tj_` ile başlar; 288 ifadenin satırları aynı; adı eski bir adım adı olan 24 tablonun 24'ü doğru okunuyor. Yapıldı (PR #46).
 - PR #45 adım adını taşıyan tabloyu reddediyor (`documents`, `visits`, `moves` gibi olağan adlar dahil; görünümden okuma yok). Öneri: adımlara hiçbir tablonun taşımayacağı adlar vermek. Her ifadenin metni değişir, hiçbir sayı değişmez; eşikleri önce yazılarak denenir (iki dünya ve elle durumlar, dört lehçe: sayılar aynı; bayt bayt tutan testlerin yeni özetleri).
 
-### [ ] A2.2a Yerlerin konumu ve simge adları (B)
-- ✔ (PR açık, `feat/a2.2a-place-layout`) `Layout.place_positions` (aşamalarınkiyle aynı işlevlerle, aynı biçimde saklanır) ve `Layout.icons` (aşama ya da yer adından Carbon simge adına; `domain/flows/icons.py`'deki 32 adlık kapalı liste). Görünüştür: özete girmez, yeniden onay istemez.
+### [x] A2.2a Yerlerin konumu ve simge adları (B)
+- ✔ (PR #50, `feat/a2.2a-place-layout`) `Layout.place_positions` (aşamalarınkiyle aynı işlevlerle, aynı biçimde saklanır) ve `Layout.icons` (aşama ya da yer adından Carbon simge adına; `domain/flows/icons.py`'deki 32 adlık kapalı liste). Görünüştür: özete girmez, yeniden onay istemez.
 - Bırakılan: dosyadan çıkarılan simge, onaylı akış durdukça geri gelir (başka bir adla değiştirilebilir, kaldırılamaz); olmayan bir aşamanın ya da yerin konumu reddedilmez, sessizce atılır (aşamalar için bugün de böyle).
 
-### [ ] A2.1 Yerleşim gerçek akışlarda (K)
+### [x] A2.1 Yerleşim gerçek akışlarda (K)
 - **Denendi (2026-12-24, `spike/layout-places/THRESHOLDS.md`).** Düz çizgi ölçüsünde dagre daha iyi (müşteri dünyasında 2'ye 0) ve eşik gereği sahibine gitti; **sahibi öneriyi onayladı (2026-12-24): sunucunun yerleşimi ve Y1 kalır, dagre alınmaz**; Y1 için yazılan eşikler tutmadı. Panonun yönlendirilmiş çiziminde sunucunun yerleşimi kutuların üstünden geçmiyor (göz kararı, iki çizim `evidence/layout-places/`). Öneri: sunucunun yerleşimi ve Y1 kalsın, dagre alınmasın.
 - A1.0'ın iki dünyasında `layout.py`'nin çıktısı ile dagre'ninki (MIT; `spike/` düzeniyle) yan yana: kesişme sayısı ve geri dönen kenarların okunurluğu. dagre belirgin iyiyse (kesişme ≥ 1,5 kat az) vendor kararı sahibine gelir; değilse sunucudaki yerleşim kalır. ELK aday değildir (kural 8).
 - Yer görünümünün yerleşimi: yerlerin konumu aşamalarınkinden mi türer, ayrı mı saklanır; yan şeritteki yerler (kayıp, iptal) ve geri dönen şerit, müşteri dünyasında çizilerek.
 
-### [ ] A2.1a Yerler ve geçmiş: yapım (B)
+### [x] A2.1a Yerler ve geçmiş: yapım (B)
 A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 - Tanımda `place` (özet, denetimler, `flow show`, kılavuz); derleyicide yer adımı (dört lehçe, `hand.yaml`); rotada yer görünümü. ✔ PR #44.
-- ✔ (PR açık, `feat/a2.1a-one-statement`) **Bir okumaya bir ifade** (`spike/single/`: PostgreSQL'de ilk görüntü 7,2 sn yerine 1,5 sn): derleyici bir okumanın sayılarını adımları paylaşan tek ifadede yazar. `CLAUDE.md`'deki "one aggregate a figure" kuralını değiştirir: **sahibi onayladı (2026-12-24)**. MySQL, Oracle ve SQL Server'da ölçülür; kazanç olmayan motorda bugünkü yol kalır.
-- ✔ (PR açık, `feat/a2.1a-fallback-memory`) Düşüş, veritabanı, tanım ve görünüm için 10 dakika hatırlanıyor; deneme dört eşiği de tuttu. **Sahibi onayladı (2026-12-24), denendi ve yapıldı:** yalnız beklenmiş düşüş hatırlanır: bekleme süresinin dolması, ya da en az 1 sn beklendikten sonra gelen hata (sunucunun kendi sınırı gibi). Hemen gelen hata hatırlanmaz. Onaylanan "yalnız zaman aşımı"ndan ayrıldığı yer ikinci kısımdır; deneme onsuz kuralın sunucunun kestiği ifadeyi her okumada 2 sn beklediğini gösterdi (`spike/fallback-kinds/THRESHOLDS.md`).
+- ✔ (PR #47, `feat/a2.1a-one-statement`) **Bir okumaya bir ifade** (`spike/single/`: PostgreSQL'de ilk görüntü 7,2 sn yerine 1,5 sn): derleyici bir okumanın sayılarını adımları paylaşan tek ifadede yazar. `CLAUDE.md`'deki "one aggregate a figure" kuralını değiştirir: **sahibi onayladı (2026-12-24)**. MySQL, Oracle ve SQL Server'da ölçülür; kazanç olmayan motorda bugünkü yol kalır.
+- ✔ (PR #51, `feat/a2.1a-fallback-memory`) Düşüş, veritabanı, tanım ve görünüm için 10 dakika hatırlanıyor; deneme dört eşiği de tuttu. **Sahibi onayladı (2026-12-24), denendi ve yapıldı:** yalnız beklenmiş düşüş hatırlanır: bekleme süresinin dolması, ya da en az 1 sn beklendikten sonra gelen hata (sunucunun kendi sınırı gibi). Hemen gelen hata hatırlanmaz. Onaylanan "yalnız zaman aşımı"ndan ayrıldığı yer ikinci kısımdır; deneme onsuz kuralın sunucunun kestiği ifadeyi her okumada 2 sn beklediğini gösterdi (`spike/fallback-kinds/THRESHOLDS.md`).
 - (Eski madde) **Sahibi denenmesini onayladı (2026-12-24; `spike/fallback-memory/THRESHOLDS.md`):** tek ifadeyi hiç bitirmeyen kaynakta her okuma, bugünkü yola düşmeden önce bekleme süresi kadar (30 sn'ye kadar) fazla sürer ve servis bunu hatırlamaz. Öneri: bir kaynak için düşüşü bir süre hatırlamak; denenmedi.
-- ✔ (PR açık, `feat/a2.1a-history`) Geçmiş: sekiz an bir ifadede (bekleyen, sayılan, giren), `GET …/flows/{ad}/history`; pano onu ilk görüntüden sonra doldurur. Tutar ve gecikmenin geçmişi ayrı iş.
+- ✔ (PR #48, `feat/a2.1a-history`) Geçmiş: sekiz an bir ifadede (bekleyen, sayılan, giren), `GET …/flows/{ad}/history`; pano onu ilk görüntüden sonra doldurur. Tutar ve gecikmenin geçmişi ayrı iş.
 
 ### [x] A2.2 Çizim: genel durum panosu (B)
-- **Yapıldı (2026-12-24, `feat/a2.2-flow-dashboard`, PR açık):** konsolun beşinci ekranı `#flows/<ad>`. Beş eşik tuttu (`evidence/screen/measure.txt`); 510 sayı rotalarla karşılaştırıldı, farklı yok. Onaylanan tasarımdan farklar ve rotaların eksikleri PR'da ve günlükte.
-- **Hedef (A2.2b; sahibi onayladı 2026-12-24, denendi, yapıldı; `feat/a2.2b-goal`, PR açık):** tanım bir aşamayı `goal` olarak söyler. Varan = o aşamanın girişi; bekleyen = tanımın sırasında hedeften önce yazılmış aşamalarda duranların tutarı, tek sayı. İkisi de yalnız aşama görünümünün yanıtında; yeni SQL ifadesi yok. Ekranda onaylanan tasarımın iki kutusu geri geldi ("Reached delivered", "Before delivered: amount"). Deneme altı eşiği de tuttu (`spike/goal/THRESHOLDS.md`).
+- **Yapıldı (2026-12-24, `feat/a2.2-flow-dashboard`, PR #52):** konsolun beşinci ekranı `#flows/<ad>`. Beş eşik tuttu (`evidence/screen/measure.txt`); 510 sayı rotalarla karşılaştırıldı, farklı yok. Onaylanan tasarımdan farklar ve rotaların eksikleri PR'da ve günlükte.
+- **Hedef (A2.2b; sahibi onayladı 2026-12-24, denendi, yapıldı; `feat/a2.2b-goal`, PR #53):** tanım bir aşamayı `goal` olarak söyler. Varan = o aşamanın girişi; bekleyen = tanımın sırasında hedeften önce yazılmış aşamalarda duranların tutarı, tek sayı. İkisi de yalnız aşama görünümünün yanıtında; yeni SQL ifadesi yok. Ekranda onaylanan tasarımın iki kutusu geri geldi ("Reached delivered", "Before delivered: amount"). Deneme altı eşiği de tuttu (`spike/goal/THRESHOLDS.md`).
 - `console/flows.js`; görünüm `page("flows", …)` ile kaydolur, adresi `#flows/<ad>`. `ontology.js`'in `svg()` yardımcısı ve kenar sınıfları ortak dosyaya alınır.
 - Onaylanan tasarım (`evidence/design/dashboard.html`) konsolun diliyle: üst sıra (dört sayı ve çizgileri), tuval (simgeli yerler, kalınlığı geçen nesne olan şeritler, her nesne bir nokta ya da lejantta söylenen kadar nesne), her yerde son sekiz haftanın bekleyeni ve, bir şeyin çıktığı yerde, ortalaması; yer × hafta tablosu (zaman denetimi); seçili yerin sayıları ve içindeki adımlar. Yeri olmayan akışta aşamalar yer gibi çizilir.
 - Eşiğin altındaki sayı `< n` diye yazılır; şeridin kalınlığı ve noktalar ondan çıkarılamaz biçimde çizilir (en ince şerit, nokta yok).
@@ -251,14 +251,15 @@ A2.0a'nın denemeleri neyi doğruladıysa o yapılır; her biri kendi PR'ında.
 
 ### [x] A2.3 Konumu saklama (O)
 - Sürükle ve "konumu sakla": `PUT {api_prefix}/flows/{ad}/layout` (`admin`). Onayı düşürmez; denetim kaydına yazılır.
-- **Yapıldı (2026-12-24, `feat/a2.3-saved-positions`, PR açık):** saklanan konum onaylı dosyanın yanında ayrı dosyada durur (`<ad>.layout.json`), onaylı dosyaya dokunulmaz; sahibi denemeden sonra bu yolu ve `DELETE`'i (onaylandığı gibi çiz) onayladı (`spike/redraw/THRESHOLDS.md`). `PUT`/`DELETE …/layout`, `admin` ve akışın okunabilirliği gerekir; her biri denetim kaydına ad ve sayıyla yazılır. Ekranda yöneticiye "Arrange" kipi: işaretçiyle ve ok tuşlarıyla taşıma, sakla, vazgeç, onaylandığı gibi. Düzenlemenin dört eşiği ve ekranın beş eşiği tuttu (`evidence/screen/measure-arranging-quiet.txt`).
+- **Yapıldı (2026-12-24, `feat/a2.3-saved-positions`, PR #54):** saklanan konum onaylı dosyanın yanında ayrı dosyada durur (`<ad>.layout.json`), onaylı dosyaya dokunulmaz; sahibi denemeden sonra bu yolu ve `DELETE`'i (onaylandığı gibi çiz) onayladı (`spike/redraw/THRESHOLDS.md`). `PUT`/`DELETE …/layout`, `admin` ve akışın okunabilirliği gerekir; her biri denetim kaydına ad ve sayıyla yazılır. Ekranda yöneticiye "Arrange" kipi: işaretçiyle ve ok tuşlarıyla taşıma, sakla, vazgeç, onaylandığı gibi. Düzenlemenin dört eşiği ve ekranın beş eşiği tuttu (`evidence/screen/measure-arranging-quiet.txt`).
 
 ### [x] A2.4 Zaman (O)
 - Pencere seçimi (son 30 gün dışında bir aralık) ve hafta dışındaki kovalar (gün, ay). Haftaların oynatılması A2.2'nin tablosundadır; oynatma tarayıcıda yalnız kovalar arasında geçiştir.
-- **Yapıldı (2026-12-24, `feat/a2.4-time`, PR açık):** pencere iki tarihle seçilir ve sonu bir gündür (varsayılan: bugünle biten 30 gün); sekiz kova gün, hafta ya da takvim ayıdır ve pencerenin sonunda biter; rotada `/history?unit=days|months` (ifade değişmedi). Deneme: `spike/time/THRESHOLDS.md` (T4'ün 53 anlık kısmı tutmadı: 7,30 sn, sekiz haftanın 3,33 katı; ekran sekiz an ister). Ekranın dört zaman eşiği ve önceki dokuz eşik tuttu (`evidence/screen/measure-time-quiet.txt`). Sınırlama: gün ve ay veritabanı saatinin günü ve ayıdır.
+- **Yapıldı (2026-12-24, `feat/a2.4-time`, PR #55):** pencere iki tarihle seçilir ve sonu bir gündür (varsayılan: bugünle biten 30 gün); sekiz kova gün, hafta ya da takvim ayıdır ve pencerenin sonunda biter; rotada `/history?unit=days|months` (ifade değişmedi). Deneme: `spike/time/THRESHOLDS.md` (T4'ün 53 anlık kısmı tutmadı: 7,30 sn, sekiz haftanın 3,33 katı; ekran sekiz an ister). Ekranın dört zaman eşiği ve önceki dokuz eşik tuttu (`evidence/screen/measure-time-quiet.txt`). Sınırlama: gün ve ay veritabanı saatinin günü ve ayıdır.
 
-### [ ] A2.5 Belgeler (O)
+### [x] A2.5 Belgeler (O)
 - `docs/docs/flows.md`, README yetenek satırı ("deneysel"), iki `llms.txt`, CHANGELOG. `mkdocs build --strict`. Kılavuz bölümü ekranı değiştiren her PR'da güncellenir (A2.2–A2.4).
+- **Sonuç (2026-12-24, `docs/a2.5-flows`):** `docs/docs/flows.md` baştan sona koda karşı okundu; eskiyen cümleler düzeltildi (ekranın yazdığı tek şey, hangi motorda neyin sınandığı, yer görünümünün adım adları, çizgisi olmayan kutular). README'de akışlar yetenek satırı ve konsol satırı "deneysel", Türkçe özet beş ekranı söylüyor; iki `llms.txt`'e akışlar eklendi; CHANGELOG ve `CLAUDE.md`'de eskiyen yerler düzeltildi. Konsol kılavuzunun akış bölümü koda uyuyordu, değişmedi. SQL Server'da akışları soran bir test yok; Oracle'da yalnız küçük örnekler var.
 
 ### [ ] A2.6 Duman testi (O)
 - `spike/run.py` düzeniyle: konsol gerçek CSP'siyle açılır, akış çizilir, ihlal sayısı ve kare süresi okunur. `-m integration` altında; CI'da tarayıcı yoksa atlanır.
