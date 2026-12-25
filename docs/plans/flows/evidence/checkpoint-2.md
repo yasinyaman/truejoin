@@ -75,3 +75,17 @@ Node ve Playwright kurularak `measure.mjs` ile okunur.
 - Sahibin makinesi, macOS, ekran kartıyla çizim; Firefox, Safari; gerçek ekran okuyucu.
 - SQL Server'da hiçbir akış testi yok; Oracle'da yalnız küçük durumlar (`docs/docs/flows.md`'nin başı).
 - Gerçek bir firmanın verisi: sayılar elle hesaplanmış iki uydurma dünyaya tutuluyor.
+
+## Sahibin makinesinde okunanlar (2026-12-25)
+
+`owner.py`, pencerede, Chrome 159, macOS (arm64, 8 çekirdek); PostgreSQL 16 Docker'da. Sahibi 2026-12-25'te betiğin kullanılmasını onayladı. Çıktısı olduğu gibi:
+
+```
+NOT HELD first_figures_seconds: 2.19 (at most 2.0) the slowest of 7, each with an empty cache: 2.19 0.35 0.30 0.28 0.31 0.27 0.26
+held     frame_ms_p95: 16.9 (at most 33) 600 frames in 10 s, median 16.7, longest 17.8; 1000 dots drawn, 1000 of them moved
+```
+
+- Kare süresi eşiği **tuttu**: 16,9 ms.
+- İlk sayılar eşiği **tutmadı**: yedi açılışın ilki 2,19 sn, öteki altısı 0,26–0,35 sn.
+
+Neden, bu çalışma alanında arandı (`61ad7b6`, sunucu iki kez yeniden başlatılarak): ilk açılış 1,62–1,73 sn, ikincisi 0,47–0,51 sn. Fark, açılışta sorulan üç liste isteğinde (0,1 yerine 1,1–1,2 sn); ilk listenin 0,8–0,85 sn'si onaylı dört akışın SQL'inin ilk kez yazılması, 0,08–0,1 sn'si dosyalarının ilk çözümlenmesi. Bu, sunucu süreci başına bir kezdir. Sahibin makinesindeki 1,9 sn'lik farkın ne kadarının bundan olduğu **okunmadı**.

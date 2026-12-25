@@ -4,13 +4,14 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte.
 
 | Dal | Görev | Durum |
 |---|---|---|
-| `feat/flow-files-kept` | Saklanan akış dosyası yalnız baytları değişince çözümlenir (A3'ten önce) | PR açık |
-| `docs/phase-a2-report` | A2 faz sonu raporu (kural 12): `evidence/phase-a2.md` | PR açık |
-| `fix/flows-screen-recertified` | A2 faz sonu incelemesi: açıkken yeniden onaylanan akış yeniden açılır (inceleme 1, 2, 5) | PR #60 açık |
-| `fix/flow-positions-judged` | A2 faz sonu incelemesi: konumlar yazıldıkları yerde yargılanır (inceleme 3, 4; D1–D3) | PR #59 açık |
-| `feat/a2-checkpoint-2` | Kontrol noktası 2: eşiklerin raporu; sahibin makinesinde okunacak iki sayı için betik (denemede O1 tutmadı) | PR açık (#57'nin üstünde) |
-| `feat/a2.6-screen-smoke` | A2.6: ekranın duman testi, gerçek Chrome'da, içerik politikası altında | PR açık (#56'nın üstünde) |
-| `docs/a2.5-flows` | A2.5: akış belgeleri koda karşı yeniden okundu; README ve `llms.txt` "deneysel" | PR açık |
+| `docs/phase-a2-close` | A2 faz sonu: güvenlik denetiminin dosyaları, düşen iki CHANGELOG maddesi, `main`'in CI'ı | PR açık |
+| `feat/flow-files-kept` | Saklanan akış dosyası yalnız baytları değişince çözümlenir (A3'ten önce) | `main`'de (PR #62) |
+| `docs/phase-a2-report` | A2 faz sonu raporu (kural 12): `evidence/phase-a2.md` | `main`'de (PR #61) |
+| `fix/flows-screen-recertified` | A2 faz sonu incelemesi: açıkken yeniden onaylanan akış yeniden açılır (inceleme 1, 2, 5) | `main`'de (PR #60) |
+| `fix/flow-positions-judged` | A2 faz sonu incelemesi: konumlar yazıldıkları yerde yargılanır (inceleme 3, 4; D1–D3) | `main`'de (PR #59) |
+| `feat/a2-checkpoint-2` | Kontrol noktası 2: eşiklerin raporu; sahibin makinesinde okunacak iki sayı için betik (denemede O1 tutmadı) | `main`'de (PR #58) |
+| `feat/a2.6-screen-smoke` | A2.6: ekranın duman testi, gerçek Chrome'da, içerik politikası altında | `main`'de (PR #57) |
+| `docs/a2.5-flows` | A2.5: akış belgeleri koda karşı yeniden okundu; README ve `llms.txt` "deneysel" | `main`'de (PR #56) |
 | `feat/a2.4-time` | A2.4: kendi penceresi; gün, hafta, ay kovaları | `main`'de (PR #55) |
 | `feat/a2.3-saved-positions` | A2.3: konumu saklamak, "Arrange" kipi | `main`'de (PR #54) |
 | `feat/a2.2b-goal` | A2.2b: akışın hedefi | `main`'de (PR #53) |

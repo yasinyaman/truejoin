@@ -1,0 +1,28 @@
+# d1: the vendored icons against the npm tarball already on this machine (/tmp/a20/icons, not downloaded by me)
+  "name": "@carbon/icons",
+  "version": "11.94.0",
+  "license": "Apache-2.0",
+32 of 32 svg files identical to svg/32
+LICENSE identical
+tags and attributes in the svg files:
+      2  cx=
+      2  cy=
+     81  d=
+      2  r=
+      4  stroke-width=
+      4  transform=
+     32  viewBox=
+     32  xmlns=
+     32 </svg
+      2 <circle
+     81 <path
+     32 <svg
+tags/attributes in pictograms.js:
+      2 "cx": "
+      2 "cy": "
+     81 "d": "
+      2 "r": "
+      4 "transform": "
+      2 ["circle", 
+     81 ["path", 
+sha512 of the tarball equals dist.integrity of registry.npmjs.org/@carbon/icons/11.94.0: True

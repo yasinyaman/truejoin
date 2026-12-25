@@ -1,0 +1,46 @@
+one position                             35 bytes  200     455 ms  events +1  {"database":"supply","name":"supply-chain","title":{},"dialect":"postgres","digest":"4fce05cb6ca5","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:11:24.326136+00:00","accepted":[]},"tables":["purcha
+exactly 65,536 bytes                  65536 bytes  200     478 ms  events +1  {"database":"supply","name":"supply-chain","title":{},"dialect":"postgres","digest":"4fce05cb6ca5","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:11:24.326136+00:00","accepted":[]},"tables":["purcha
+65,537 bytes                          65537 bytes  422       7 ms  events +1  {"detail":"The body is over 65536 bytes"}
+10 MB                              10000001 bytes  422      23 ms  events +1  {"detail":"The body is over 65536 bytes"}
+200 MB in chunks                          - bytes  422     146 ms  events +1  {"detail":"The body is over 65536 bytes"}
+empty                                     0 bytes  422      10 ms  events +1  {"detail":"The body is no drawing: Invalid JSON: EOF while parsing a value at line 1 column 0"}
+null                                      4 bytes  422       7 ms  events +1  {"detail":"The body is no drawing: Input should be an object"}
+nothing said                              2 bytes  422     157 ms  events +1  {"detail":"Nothing is said of where the flow is drawn"}
+a list                                    2 bytes  422       6 ms  events +1  {"detail":"The body is no drawing: Input should be an object"}
+100 nested lists                        228 bytes  422       9 ms  events +1  {"detail":"The body is no drawing: 'positions.requested.0': Input should be a valid number"}
+1000 nested lists                      2028 bytes  422       3 ms  events +1  {"detail":"The body is no drawing: Invalid JSON: recursion limit exceeded at line 1 column 226"}
+30000 nested lists                    60028 bytes  422       7 ms  events +1  {"detail":"The body is no drawing: Invalid JSON: recursion limit exceeded at line 1 column 226"}
+30000 nested objects                  60015 bytes  422       6 ms  events +1  {"detail":"The body is no drawing: Invalid JSON: recursion limit exceeded at line 1 column 1014"}
+x = 1e999                                39 bytes  422       3 ms  events +1  {"detail":"The body is no drawing: 'positions.requested.0': Input should be a finite number"}
+x = -1e999                               40 bytes  422       7 ms  events +1  {"detail":"The body is no drawing: 'positions.requested.0': Input should be a finite number"}
+x = NaN                                  37 bytes  422       7 ms  events +1  {"detail":"The body is no drawing: 'positions.requested.0': Input should be a finite number"}
+x = Infinity                             42 bytes  422       6 ms  events +1  {"detail":"The body is no drawing: 'positions.requested.0': Input should be a finite number"}
+x = 1e400                                39 bytes  422       8 ms  events +1  {"detail":"The body is no drawing: 'positions.requested.0': Input should be a finite number"}
+x = 99999999999999999999               5034 bytes  422       2 ms  events +1  {"detail":"The body is no drawing: Invalid JSON: number out of range at line 1 column 4329"}
+x = 100000.0000001                       48 bytes  422     307 ms  events +1  {"detail":"The position of 'requested' is not two finite numbers from -100000 to 100000"}
+x = -0                                   36 bytes  200     469 ms  events +1  {"database":"supply","name":"supply-chain","title":{},"dialect":"postgres","digest":"4fce05cb6ca5","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:11:24.326136+00:00","accepted":[]},"tables":["purcha
+x = 1e-400                               40 bytes  200     550 ms  events +1  {"database":"supply","name":"supply-chain","title":{},"dialect":"postgres","digest":"4fce05cb6ca5","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:11:24.326136+00:00","accepted":[]},"tables":["purcha
+x = true                                 38 bytes  422      22 ms  events +1  {"detail":"The body is no drawing: 'positions.requested.0': Input should be a valid number"}
+x = "1"                                  37 bytes  422      25 ms  events +1  {"detail":"The body is no drawing: 'positions.requested.0': Input should be a valid number"}
+x = null                                 38 bytes  422      38 ms  events +1  {"detail":"The body is no drawing: 'positions.requested.0': Input should be a valid number"}
+three numbers                            35 bytes  422      20 ms  events +1  {"detail":"The body is no drawing: 'positions.requested': Tuple should have at most 2 items after validation, not 3"}
+one key twice                            55 bytes  200     659 ms  events +1  {"database":"supply","name":"supply-chain","title":{},"dialect":"postgres","digest":"4fce05cb6ca5","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:11:24.326136+00:00","accepted":[]},"tables":["purcha
+1000 names                            17795 bytes  422     215 ms  events +1  {"detail":"There are more stages said than the flow has"}
+1001 names                            17815 bytes  422      20 ms  events +1  {"detail":"The body is no drawing: 'positions': Dictionary should have at most 1000 items after validation, not more"}
+a name with words of mine                53 bytes  422     416 ms  events +1  {"detail":"'GIZLI-9f3a SELECT * FROM x' is no stage of the flow"}
+a key with words of mine                 33 bytes  422      12 ms  events +1  {"detail":"The body is no drawing: 'GIZLI-9f3a SELECT * FROM x': Extra inputs are not permitted"}
+a 60,000 letter name                  60027 bytes  422     409 ms  events +1  {"detail":"'qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq…' is no stage of the flow"}
+a lone surrogate as a name               30 bytes  422      16 ms  events +1  {"detail":"The body is no drawing: Invalid JSON: unexpected end of hex escape at line 1 column 22"}
+a lone surrogate as a key                12 bytes  422      10 ms  events +1  {"detail":"The body is no drawing: Invalid JSON: unexpected end of hex escape at line 1 column 9"}
+bytes that are no UTF-8                  26 bytes  422      11 ms  events +1  {"detail":"The body is no drawing: Invalid JSON: invalid unicode code point at line 1 column 16"}
+NUL and newline in a name                50 bytes  422     391 ms  events +1  {"detail":"'a\\x00b\\nINFO forged line' is no stage of the flow"}
+__proto__                                60 bytes  422      22 ms  events +1  {"detail":"The body is no drawing: '__proto__': Extra inputs are not permitted"}
+UTF-16                                   72 bytes  422      19 ms  events +1  {"detail":"The body is no drawing: Invalid JSON: expected value at line 1 column 1"}
+gzip said                                35 bytes  200     862 ms  events +1  {"database":"supply","name":"supply-chain","title":{},"dialect":"postgres","digest":"4fce05cb6ca5","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:11:24.326136+00:00","accepted":[]},"tables":["purcha
+text/plain                               35 bytes  200     779 ms  events +1  {"database":"supply","name":"supply-chain","title":{},"dialect":"postgres","digest":"4fce05cb6ca5","fit":"exact","certified":{"by":"ayse","at":"2026-12-24T18:11:24.326136+00:00","accepted":[]},"tables":["purcha
+
+== slow bodies: 60 PUTs that send one byte and wait, and what others get meanwhile
+before: look (200, 622) metrics (200, 517)
+while they wait: look (200, 355) metrics (200, 1661)
+after 21 s the server had answered or closed 0 of 60
+let go: events they left 0 | look (200, 532)
