@@ -1,0 +1,71 @@
+# 2026-12-25, e2fef5a + spike/warm-start, PostgreSQL 16, two cores
+$ PYTHONPATH=. .venv/bin/python docs/plans/flows/spike/warm-start/trial.py <folder>/8896 <way>
+# (the first runs of warm and late ended at a mistake of the trial's own, before S4, S5 and S8; their reading of S1-S3, S6, S7 stands)
+
+## w-first
+           way warm; WARM 8 in 2.15 s
+held     S1: first lists once warm 0.12 0.14 0.13 s (today 1.50 1.10 1.38)
+held     S2: first lists at once 1.28 1.52 1.49 s (today 1.50 1.10 1.38)
+NOT HELD S3: ready after 3.31 2.74 3.24 s (today 3.12 2.43 2.66)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 8 in 2.51 s, lists 0.13 s
+
+## w-warm
+           way warm; WARM 8 in 1.88 s
+held     S1: first lists once warm 0.13 0.14 0.13 s (today 1.41 1.23 1.34)
+held     S2: first lists at once 1.48 1.59 1.72 s (today 1.41 1.23 1.34)
+NOT HELD S3: ready after 3.10 3.32 3.23 s (today 2.98 2.77 2.73)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 8 in 2.42 s, lists 0.13 s
+
+## w-late
+           way late; WARM 8 in 2.05 s
+held     S1: first lists once warm 0.14 0.14 0.12 s (today 1.53 1.15 1.09)
+NOT HELD S2: first lists at once 2.41 2.36 2.24 s (today 1.53 1.15 1.09)
+held     S3: ready after 2.99 2.91 2.94 s (today 2.86 2.85 3.05)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 8 in 1.41 s, lists 0.14 s
+
+## w-stages
+           way stages; WARM 8 in 1.53 s
+held     S1: first lists once warm 0.12 0.13 0.12 s (today 1.10 1.52 1.15)
+NOT HELD S2: first lists at once 1.53 1.99 1.50 s (today 1.10 1.52 1.15)
+held     S3: ready after 3.00 2.76 2.79 s (today 2.83 3.00 2.67)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 8 in 1.84 s, lists 0.13 s
+           fifty flows: WARM 106 in 16.90 s
+NOT HELD S4: /health waited at most 0.27 s, p95 0.17 (today, one look: 0.19)
+NOT HELD S5: a flow's first look 3.91 s (today 2.10)
+held     S8: stopped while writing: closed in 0.42 s (today 0.27)
+
+## w-aside
+           way aside; WARM 8 in 1.35 s
+held     S1: first lists once warm 0.10 0.12 0.11 s (today 1.13 1.07 1.02)
+held     S2: first lists at once 1.09 1.04 1.17 s (today 1.13 1.07 1.02)
+held     S3: ready after 2.77 2.51 2.43 s (today 2.37 2.83 3.18)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 8 in 1.60 s, lists 0.13 s
+           fifty flows: WARM 106 in 12.61 s
+held     S4: /health waited at most 0.23 s, p95 0.12 (today, one look: 0.23)
+held     S5: a flow's first look 2.22 s (today 2.20)
+held     S8: stopped while writing: closed in 0.47 s (today 0.27)
+
+## w-aside2
+           way aside; WARM 8 in 1.59 s
+held     S1: first lists once warm 0.13 0.14 0.15 s (today 1.18 1.29 1.07)
+held     S2: first lists at once 1.51 1.43 1.43 s (today 1.18 1.29 1.07)
+held     S3: ready after 2.83 2.99 2.83 s (today 2.78 2.87 2.73)
+held     S6: 0 of 8 answers differ; codes [200]
+held     S7: beside a broken file: WARM 8 in 1.88 s, lists 0.15 s
+           fifty flows: WARM 106 in 18.16 s
+NOT HELD S4: /health waited at most 0.37 s, p95 0.03 (today, one look: 0.22)
+held     S5: a flow's first look 2.92 s (today 3.22)
+held     S8: stopped while writing: closed in 0.47 s (today 0.27)
+
+## S9: owner.py --headless, a server started anew each time, asked five seconds after it answered
+today NOT HELD first_figures_seconds: 2.04 (at most 2.0) the slowest of 7, each with an empty cache: 2.04 0.73 0.72 0.67 0.63 0.61 0.79
+aside held     first_figures_seconds: 0.72 (at most 2.0) the slowest of 7, each with an empty cache: 0.72 0.70 0.68 0.59 0.61 0.71 0.70
+today held     first_figures_seconds: 1.67 (at most 2.0) the slowest of 7, each with an empty cache: 1.67 0.57 0.57 0.57 0.57 0.61 0.53
+aside held     first_figures_seconds: 0.62 (at most 2.0) the slowest of 7, each with an empty cache: 0.55 0.52 0.51 0.52 0.56 0.51 0.62
+today held     first_figures_seconds: 1.43 (at most 2.0) the slowest of 7, each with an empty cache: 1.43 0.56 0.60 0.51 0.53 0.51 0.59
+aside held     first_figures_seconds: 0.95 (at most 2.0) the slowest of 7, each with an empty cache: 0.64 0.95 0.66 0.57 0.58 0.74 0.55

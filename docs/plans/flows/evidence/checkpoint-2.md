@@ -89,3 +89,14 @@ held     frame_ms_p95: 16.9 (at most 33) 600 frames in 10 s, median 16.7, longes
 - İlk sayılar eşiği **tutmadı**: yedi açılışın ilki 2,19 sn, öteki altısı 0,26–0,35 sn.
 
 Neden, bu çalışma alanında arandı (`61ad7b6`, sunucu iki kez yeniden başlatılarak): ilk açılış 1,62–1,73 sn, ikincisi 0,47–0,51 sn. Fark, açılışta sorulan üç liste isteğinde (0,1 yerine 1,1–1,2 sn); ilk listenin 0,8–0,85 sn'si onaylı dört akışın SQL'inin ilk kez yazılması, 0,08–0,1 sn'si dosyalarının ilk çözümlenmesi. Bu, sunucu süreci başına bir kezdir. Sahibin makinesindeki 1,9 sn'lik farkın ne kadarının bundan olduğu **okunmadı**.
+
+Aynı gün iki koşu daha, `serve.py` açıkken art arda (çıktıları olduğu gibi):
+
+```
+held     first_figures_seconds: 1.38 (at most 2.0) the slowest of 7, each with an empty cache: 1.38 0.48 0.31 0.29 0.28 0.28 0.30
+held     frame_ms_p95: 17.2 (at most 33) 601 frames in 10 s, median 16.7, longest 17.7; 1000 dots drawn, 1000 of them moved
+held     first_figures_seconds: 0.63 (at most 2.0) the slowest of 7, each with an empty cache: 0.63 0.40 0.28 0.27 0.27 0.28 0.28
+held     frame_ms_p95: 17.6 (at most 33) 600 frames in 10 s, median 16.7, longest 17.8; 1000 dots drawn, 1000 of them moved
+```
+
+İkinci koşuda ilk açılış 0,63 sn'ye indi: gecikme sunucu sürecinin ilk isteğindedir, tarayıcınınkinde değil. İlk koşunun yeni başlatılmış sunucuda olduğu çıktıda yazmaz. İlk açılış eşiği üç koşunun ikisinde tuttu, birinde (2,19) tutmadı. Bunun için denenen: `ANALIZ.md`, "SQL sunucu açılırken yazılsın mı".

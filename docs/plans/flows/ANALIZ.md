@@ -985,6 +985,33 @@ Eşikler denemeden önce işlendi (`a51ddcc`, `spike/certify-rules/THRESHOLDS.md
 
 Açık kalan (`spike/equal-match/not_unique.py`): `through.to` tekil olmayan bir kolonu adlandırınca her kayıt satırın bütün payını alıyor, iki ayarda da, ve hiçbir denetim söylemiyor. Bir sonraki başlıkta kapandı.
 
+#### SQL sunucu açılırken yazılsın mı (2026-12-25)
+
+Sunucu yeniden başlayınca (ya da konsoldan bir ayar değişince) akışların SQL'i ilk istekte yeniden yazılır ve ekran bir kez yavaş açılır. Denenen: bunu, kimse sormadan, arka planda yazmak. Eşikler: `spike/warm-start/THRESHOLDS.md`; çıktı: `evidence/warm-start-trial.txt`.
+
+| Yol | Tutmayan |
+|---|---|
+| Kurulum sürerken başla | S3: sunucu daha geç hazır oluyor (3,2 / 2,7 sn) |
+| Hazır olduktan sonra başla | S2: hemen gelen ilk liste iki kat bekliyor (2,4 / 1,2 sn) |
+| Önce bütün akışların aşama görünümü | S2, S4, S5: istekle yarışıyor |
+| **Ve akışlardan bir şey soran varken bekle** | S4, iki koşunun birinde |
+
+Son yolda:
+
+| | Bugün | Arka planda yazılınca |
+|---|---|---|
+| Yeniden başlatılmış sunucuda ekranın ilk açılışı (S9, üç koşu) | 2,04 1,67 1,43 sn | **0,72 0,55 0,64 sn** |
+| Isınınca ilk liste (S1) | 1,02–1,29 sn | 0,10–0,15 sn |
+| Sunucu hazır der demez sorulan ilk liste (S2, ortanca) | 1,07 ve 1,18 sn | 1,09 ve 1,43 sn |
+| Farklı cevap (S6) | | 8'de 0 |
+
+- **S4 tutmadı sayılır:** elli aşamalı elli akış varken (13–18 sn arka plan işi) `/health` en çok bir koşuda 0,23, ötekinde 0,37 sn bekledi; eşik 0,25. Bugün tek bir akışın ilk bakışı aynı kurulumda 0,22–0,23 sn bekletiyor. Dört akışta iş 1,4–1,6 sn sürer.
+- Bozuk bir akış dosyası ötekileri durdurmadı (S7); yazarken durdurulan sunucu 0,2 sn geç kapandı (S8).
+
+Öneri (yapılmadı): son yol. İş kuşağındır, onunla durur; kaynağa hiçbir şey sormaz.
+
+Denenmedi: konsoldan ayar değişince (yeni kuşak, eskisi sürerken); iş sürerken yeni bir akışın onaylanması; geçmişin (`/history`) ifadeleri, bunlar yine ilk soruda yazılır.
+
 #### Bir satırın iki kaydı adlandırması (A1T faz sonu, 2026-12-23)
 
 **Deneme** (`spike/line-names-several/THRESHOLDS.md`, çıktı `evidence/line-names-several-trial.txt`). İki aday vardı: U1, sayılara dokunmadan böyle bir tanımı durduran bir kontrol; U2, satırın payını adlandırdığı kayıtlara bölmek. **U1 seçildi**: U2 `by_line` akışlarının cümlelerini değiştirir ve kılavuzda olmayan bir bölme kuralı getirirdi; koşulmadı.
