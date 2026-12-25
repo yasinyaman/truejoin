@@ -1,0 +1,22 @@
+# first run, 2026-12-24, on 1f95ed3 (thresholds) with trial.py as first written
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/redraw/trial.py
+way R
+   R D1 held: certification, digest, fingerprint, saved_at, sources and shares as they were: True; /metrics to the letter; the look shows the two new positions: True, the others where they were: True
+   R D2 held: the certified file was written again; 4 lines differ, everything outside `layout` is the same: True
+   R D4 held: taken back, the look is as certified
+   R D5 held: certified again with a goal, `stored` and `warehouse` stand where they were saved: True
+   R D3 NOT HELD: 2 certified definitions of the name are kept, the list names it 1 times, the name reads the new definition; files: 3
+      (were the file stamped with the time of the saving, the name would read THE OLD, removed definition)
+   R D7 NOT HELD: fifty stages saved and read back: median 176.8 ms of twenty (from 119.4 to 180.4)
+
+way S
+   S D1 held: certification, digest, fingerprint, saved_at, sources and shares as they were: True; /metrics to the letter; the look shows the two new positions: True, the others where they were: True
+   S D2 held: the certified file is what it was, byte for byte
+   S D4 held: taken back, the look is as certified
+   S D6 held: six unusable records: the look gives the certified positions and the flow stays certified (6 of 6); a record with one good and one unknown name gives the good one: True
+   S D5 held: certified again with a goal, `stored` and `warehouse` stand where they were saved: True
+   S D3 held: 1 certified definitions of the name are kept, the list names it 1 times, the name reads the new definition; the saving refused (FlowStoreError); files: 2
+   S D7 NOT HELD: fifty stages saved and read back: median 100.2 ms of twenty (from 91.3 to 428.4)
+
+way R: NOT ALL HELD
+way S: NOT ALL HELD

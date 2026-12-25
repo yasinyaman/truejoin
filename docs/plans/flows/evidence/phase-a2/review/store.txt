@@ -1,0 +1,47 @@
+-- damaged files: what is read
+empty                  1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+truncated              1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+wrong format           1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+no format              1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+a list                 1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+a list for a mapping   1 (240.0, 0.0) (7.0, 7.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+unknown stage          1 (5.0, 5.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (5.0, 5.0), 'sent_back': (9.0, 9.0)}
+NaN                    1 (5.0, 5.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (5.0, 5.0), 'sent_back': (9.0, 9.0)}
+Infinity               1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+huge int               1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+5000 digits            1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+deep                   1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+not utf-8              1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+over 64 kB             1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+bools                  1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+null part              1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+surrogate name         1 (6.0, 6.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (6.0, 6.0), 'sent_back': (9.0, 9.0)}
+saved_at odd           1 (8.0, 8.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (8.0, 8.0), 'sent_back': (9.0, 9.0)}
+format a list          1 (240.0, 0.0) (0.0, 0.0) certified True True
+                       then redraw -> {'approved': (240.0, 0.0), 'sent_back': (9.0, 9.0)}
+a folder [(240.0, 0.0), 'FlowStoreError: the positions could not be written: Is a directory', "FlowStoreError: the positions saved of 'postgres-ord-377d74b30f9c' could not be removed: Is a di", 'postgres-ord-377d74b30f9c', True, 'postgres-ord-377d74b30f9c']
+a dangling link [(240.0, 0.0), (9.0, 9.0), True, 'postgres-ord-377d74b30f9c', True, 'postgres-ord-377d74b30f9c']
+a link to /etc/passwd [(240.0, 0.0), (9.0, 9.0), True, 'postgres-ord-377d74b30f9c', True, 'postgres-ord-377d74b30f9c']
+-- every order of three calls against a model
+216 orders, 0 wrong
+process {'R': 47, 'S': 57, 'L': 54, 'X': 79, "R no stored flow named 'postgres-ord-377d7": 101, 'A': 62}
+process {'S': 66, 'R': 40, 'X': 66, 'A': 60, "R no stored flow named 'postgres-ord-377d7": 98, 'L': 70}
+left: []

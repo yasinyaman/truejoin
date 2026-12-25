@@ -1,0 +1,4 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+statements 6004 seconds 270 columns named and not in touched: 0
+[]
+{'purchase_order': ['amount_total', 'currency', 'date_approve', 'date_order', 'date_planned', 'date_promise', 'id', 'state'], 'stock_picking': ['date_done', 'id', 'picking_type_code', 'production_id', 'purchase_id', 'return_id', 'state', 'weight_x'], 'stock_move': ['date', 'date_deadline', 'id', 'picking_id', 'product_id', 'product_uom_qty', 'raw_material_production_id', 'state'], 'mrp_production': ['cost_ccy', 'date_finished', 'date_start', 'id', 'product_qty', 'state', 'unit_cost']}

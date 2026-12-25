@@ -226,7 +226,7 @@ reason. At most twelve charts and four breakdowns are taken. A join that only a
 dropped breakdown needed is dropped with it.
 
 What you pick is the profile's **plan**
-([ADR 18](adr/0018-dashboards-from-a-need.md)). It holds names, never an
+([ADR 19](adr/0019-dashboards-from-a-need.md)). It holds names, never an
 expression, so choosing other charts over the same breakdowns does not reopen
 the certification; taking another breakdown does. `--name "Monthly"` names the
 dashboard: a second plan over the same table is then kept and published beside

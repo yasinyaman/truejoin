@@ -1,0 +1,17 @@
+# the planner's check of the built rule (feat/a2.1a-fallback-memory at 643e1be), 2026-12-24, PostgreSQL 16.16, 6,000 records
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/fallback-kinds/verify_build.py
+# another job was running on the machine: the seconds are not clean, the ways are what is checked
+ok   the constant is a second 0:00:01
+ok   a source that is well: read whole
+ok   fails at once, lasting: every read tries and falls back  0.67 s fell back;  0.59 s fell back;  0.57 s fell back
+ok   nothing is remembered of it 0
+ok   the source well again: the very next read is whole  0.22 s whole
+ok   a connection lost after 0.3 s: falls back, gives its figures, and the next read is whole  0.88 s fell back;  0.15 s whole
+ok   ended by the server after 1.2 s: the first falls back, the next two do not try  2.20 s fell back;  1.27 s apart;  1.26 s apart
+ok   five seconds short of 0:10:00: still not tried  1.29 s apart
+ok   past it: tried again  2.01 s fell back
+ok   well again and past the time: whole, and nothing remembered  0.17 s whole;  0.16 s whole
+ok   never ends: the patience runs out once, the next does not try  2.65 s fell back;  0.64 s apart
+ok   a patience of half a second: its time-out is remembered though under a second  1.68 s fell back;  0.90 s apart
+ok   the figures are the same in every read 1
+all held

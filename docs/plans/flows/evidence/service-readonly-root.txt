@@ -1,0 +1,5 @@
+in /app as uid 1000, root read-only, data mounted writable
+  ./flows          NOT KEPT: FlowStoreError: the flow could not be written: Read-only file system
+  ./profiles       NOT KEPT: FlowStoreError: the flow could not be written: Read-only file system
+  ./data/flows     kept and read back: certified
+  ./data/profiles  kept and read back: certified

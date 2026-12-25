@@ -1,0 +1,142 @@
+
+== G0 ==
+   DIFFERS three_orders_of_one_reference [equal] postgres: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   DIFFERS three_orders_of_one_reference [equal] mysql: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   DIFFERS three_orders_of_one_reference [equal] tsql: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   DIFFERS three_orders_of_one_reference [equal] oracle: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   DIFFERS three_orders_of_one_reference [equal] real pg: got {'opened': 1850.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 650.0, 'sent': 300.0, 'nobody': 0.0}, table 950
+   three_orders_of_one_reference [equal]: 5 readings agree: opened 1850, sent 900, nobody 0 of 950; link_fans ['info']
+   three_orders_of_one_reference [by_line]: 5 readings agree: opened 1850, sent 900, nobody 0 of 950; link_fans ['warn']
+   DIFFERS one_of_them_does_not_count [equal] postgres: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   DIFFERS one_of_them_does_not_count [equal] mysql: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   DIFFERS one_of_them_does_not_count [equal] tsql: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   DIFFERS one_of_them_does_not_count [equal] oracle: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   DIFFERS one_of_them_does_not_count [equal] real pg: got {'opened': 950.0, 'sent': 900.0, 'nobody': 0.0}, by hand {'opened': 350.0, 'sent': 300.0, 'nobody': 300.0}, table 950
+   one_of_them_does_not_count [equal]: 5 readings agree: opened 950, sent 900, nobody 0 of 950; link_fans ['info']
+   a_reference_no_order_carries [equal]: 5 readings agree: opened 120, sent 0, nobody 100 of 220; link_fans ['pass']
+   DIFFERS a_number_of_two_invoices [equal] postgres: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   DIFFERS a_number_of_two_invoices [equal] mysql: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   DIFFERS a_number_of_two_invoices [equal] tsql: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   DIFFERS a_number_of_two_invoices [equal] oracle: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   DIFFERS a_number_of_two_invoices [equal] real pg: got {'opened': 1200.0, 'sent': 1200.0, 'nobody': 0.0}, by hand {'opened': 600.0, 'sent': 600.0, 'nobody': 0.0}, table 1200
+   a_number_of_two_invoices [equal]: 5 readings agree: opened 1200, sent 1200, nobody 0 of 1200; link_fans ['info', 'info']
+   DIFFERS four_lines_one_names_an_order [equal] postgres: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   DIFFERS four_lines_one_names_an_order [equal] mysql: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   DIFFERS four_lines_one_names_an_order [equal] tsql: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   DIFFERS four_lines_one_names_an_order [equal] oracle: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   DIFFERS four_lines_one_names_an_order [equal] real pg: got {'opened': 200.0, 'sent': 0.0, 'nobody': 600.0}, by hand {'opened': 400.0, 'sent': 0.0, 'nobody': 400.0}, table 800
+   four_lines_one_names_an_order [equal]: 5 readings agree: opened 200, sent 0, nobody 600 of 800; link_fans ['pass']
+
+== G1 ==
+   three_orders_of_one_reference [equal]: 5 readings agree: opened 650, sent 300, nobody 0 of 950; link_fans ['info']
+   three_orders_of_one_reference [by_line]: 5 readings agree: opened 1850, sent 900, nobody 0 of 950; link_fans ['warn']
+   one_of_them_does_not_count [equal]: 5 readings agree: opened 350, sent 300, nobody 300 of 950; link_fans ['info']
+   a_reference_no_order_carries [equal]: 5 readings agree: opened 120, sent 0, nobody 100 of 220; link_fans ['pass']
+   a_number_of_two_invoices [equal]: 5 readings agree: opened 600, sent 600, nobody 0 of 1200; link_fans ['info', 'info']
+   four_lines_one_names_an_order [equal]: 5 readings agree: opened 400, sent 0, nobody 400 of 800; link_fans ['pass']
+
+60 readings compared with the hand figures
+Traceback (most recent call last):
+  File "/home/claude/truejoin-review/docs/plans/flows/spike/equal-match/trial.py", line 281, in <module>
+    asyncio.run(main())
+    ~~~~~~~~~~~^^^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/runners.py", line 196, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/runners.py", line 119, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/base_events.py", line 726, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-review/docs/plans/flows/spike/equal-match/trial.py", line 266, in main
+    database = reading(grown, "postgres")
+  File "/home/claude/truejoin-review/tests/flows/adapters/test_flow_rules.py", line 84, in reading
+    database = Reading.holding(rows)
+  File "/home/claude/truejoin-review/bench/discovery/worlds.py", line 85, in holding
+    database._run(statement)
+    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/home/claude/truejoin-review/bench/discovery/worlds.py", line 91, in _run
+    translated = sqlglot.transpile(sql, read=self.dialect, write="duckdb")
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/__init__.py", line 201, in transpile
+    for expression in parse(sql, read, error_level=error_level)
+                      ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/__init__.py", line 112, in parse
+    return Dialect.get_or_raise(read or dialect).parse(sql, **opts)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/dialects/dialect.py", line 1268, in parse
+    return self.parser(**opts).parse(self.tokenize(sql), sql)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 2219, in parse
+    return self._parse(
+           ~~~~~~~~~~~^
+        parse_method=self.__class__._parse_statement, raw_tokens=raw_tokens, sql=sql
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 2339, in _parse
+    return self._parse_batch_statements(parse_method=parse_method, sep_first_statement=False)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 2306, in _parse_batch_statements
+    expressions.append(parse_method(self))
+                       ~~~~~~~~~~~~^^^^^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 2458, in _parse_statement
+    stmt = self.STATEMENT_PARSERS[self._prev.token_type](self)
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 1207, in <lambda>
+    TokenType.INSERT: lambda self: self._parse_insert(),
+                                   ~~~~~~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 3804, in _parse_insert
+    or self._parse_ddl_select(),
+       ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 9325, in _parse_ddl_select
+    self._parse_set_operations(self._parse_select(nested=True, parse_subquery_alias=False))
+                               ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 4123, in _parse_select
+    query = self._parse_select_query(
+        nested=nested,
+    ...<2 lines>...
+        parse_set_operation=parse_set_operation,
+    )
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 4241, in _parse_select_query
+    projections, exclude = self._parse_projections()
+                           ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 4090, in _parse_projections
+    return self._parse_expressions(), None
+           ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 9311, in _parse_expressions
+    return self._parse_csv(self._parse_expression)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 9282, in _parse_csv
+    parse_result = parse_method()
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6225, in _parse_expression
+    return self._parse_alias(self._parse_assignment())
+                             ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6228, in _parse_assignment
+    this = self._parse_disjunction()
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6250, in _parse_disjunction
+    this = self._parse_conjunction()
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6262, in _parse_conjunction
+    this = self._parse_equality()
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6306, in _parse_equality
+    this = self._parse_comparison()
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6327, in _parse_comparison
+    this = this or self._parse_range()
+                   ~~~~~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6347, in _parse_range
+    this = this or self._parse_bitwise()
+                   ~~~~~~~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6603, in _parse_bitwise
+    this = self._parse_term()
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6638, in _parse_term
+    this = self._parse_factor(parse_mod=parse_mod)
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 6679, in _parse_factor
+    this = self.expression(klass(this=this, expression=expression), comments=comments)
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 2280, in expression
+    instance = self.validate_expression(instance)
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 2187, in validate_expression
+    self.raise_error(error_message)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/claude/truejoin-review/.venv/lib/python3.13/site-packages/sqlglot/parser.py", line 2176, in raise_error
+    raise error
+sqlglot.errors.ParseError: Required keyword: 'expression' missing for <class 'sqlglot.expressions.core.Div'>. Line 1, Col: 30.
+  INSERT INTO ord SELECT i, i /[4m/[0m 3, 1, TIMESTAMP '2026-03-01 09:00', CASE WHEN i % 2 = 0 THEN TIMESTAMP '2026-03-02 09:00' END FROM 

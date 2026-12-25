@@ -6,12 +6,14 @@ import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
 
 from truejoin.application.olap.settings import Settings as FusionSettings
 from truejoin.application.olap.tool_schemas import TERM_TOOLS, TOOL_NAMES
+from truejoin.domain.flows.checks import LEAST_GROUP, SHARES, Shares
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.gateway.samples import DEFAULT_PII_PATTERNS
 from truejoin.domain.governance.session import parse_session_identity
@@ -48,9 +50,9 @@ class DatabaseConfig(BaseModel):
     username: str
     password: str = ""
     options: dict[str, Any] = Field(default_factory=dict)
-    # Optional read-only credentials used ONLY by the raw SQL endpoint, so that
-    # even a bypass of the command whitelist cannot mutate data. Leave empty to
-    # reuse the main (read-write) connection.
+    # Optional read-only credentials used by what only reads: the raw SQL endpoint,
+    # so that even a bypass of the command whitelist cannot mutate data, the OLAP side
+    # and the flows. Leave empty to reuse the main (read-write) connection.
     readonly_username: str = ""
     readonly_password: str = ""
 
@@ -618,6 +620,49 @@ class DashboardsConfig(BaseModel):
     match_text: bool = False
 
 
+class FlowChecksConfig(BaseModel):
+    """From which part of a whole a check of a flow warns, and from which it stops.
+
+    Held as a pair: ``0 < warn_share <= stop_share <= 1``.
+    """
+
+    warn_share: float = float(SHARES.warn)
+    stop_share: float = float(SHARES.stop)
+
+    @property
+    def shares(self) -> Shares:
+        # By their text: 0.2 is a fifth, and not the nearest number a float has to it.
+        return Shares(Decimal(str(self.warn_share)), Decimal(str(self.stop_share)))
+
+    @field_validator("warn_share", "stop_share", mode="before")
+    @classmethod
+    def _a_number(cls, value: Any) -> Any:
+        # True is 1.0 to pydantic: a share that stops next to nothing.
+        if isinstance(value, bool):
+            raise ValueError("has to be a number, not true or false")
+        return value
+
+    @model_validator(mode="after")
+    def _a_pair(self) -> "FlowChecksConfig":
+        _ = self.shares
+        return self
+
+
+class FlowsConfig(BaseModel):
+    """Where certified flows are kept, each with where its stages are drawn, and how they
+    are checked."""
+
+    #: Under ``data``: the image runs on a read-only root, and that is a place it may write.
+    storage_path: str = "./data/flows"
+    #: The firm's own presets of counting rules, one YAML file each. Only read, and not
+    #: there when a firm has none.
+    presets_path: str = "./data/flow-presets"
+    #: A figure about fewer objects than this is not given as a number. A rule of display:
+    #: what is left out can often be worked out from the figures beside it.
+    min_group: int = Field(default=LEAST_GROUP, ge=1)
+    checks: FlowChecksConfig = Field(default_factory=FlowChecksConfig)
+
+
 class SettingsConfig(BaseModel):
     """Application settings."""
 
@@ -638,6 +683,7 @@ class SettingsConfig(BaseModel):
     settings_store: SettingsStoreConfig = Field(default_factory=SettingsStoreConfig)
     catalog: CatalogConfig = Field(default_factory=CatalogConfig)
     dashboards: DashboardsConfig = Field(default_factory=DashboardsConfig)
+    flows: FlowsConfig = Field(default_factory=FlowsConfig)
     masking: MaskingConfig = Field(default_factory=MaskingConfig)
     audit: AuditConfig = Field(default_factory=AuditConfig)
     analysis: AnalysisConfig = Field(default_factory=AnalysisConfig)

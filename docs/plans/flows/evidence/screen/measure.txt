@@ -1,0 +1,11 @@
+# node docs/plans/flows/spike/screen/measure.mjs, 2026-12-24, on 47f5c49 (servers: serve.py --port 8811; serve.py --port 8812 --least 3; PostgreSQL 16)
+Chrome 159.0.8154.112, headless, 1336 x 960, no GPU; 2 cores (Intel(R) Xeon(R) Processor @ 2.30GHz); not the owner's machine
+held     csp_violations: 0 (at most 0) flow opened and picked, a place, a week, the weeks played (seen:  0 1 2 3 4 5 6 7), the view switched; page errors: 0
+held     first_figures_seconds: 1.25 (at most 2) the slowest of 7: 1.25 0.96 1.07 1.04 0.86 1.05 1.23
+held     frame_ms_p95: 16.8 (at most 33) 600 frames in 10 s, median 16.7, longest 16.8; 1000 dots drawn, 1000 of them moved
+held     moving_with_reduced_motion: 0 (at most 0) of 4105 elements on three flows
+held     stages_not_reached_by_keyboard: 0 (at most 0) of 67 boxes on four drawings (Enter and Space by turns)
+figures, supply world by place: 155 compared, 0 differ
+figures, supply world by stage: 200 compared, 0 differ
+figures, supply world by place, least group 3: 155 compared, 0 differ
+exit 0

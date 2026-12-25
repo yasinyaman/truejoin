@@ -1,0 +1,53 @@
+# Worked out by hand before trial.py was run. For the phase A1 review's findings 1 and 7:
+# two stages on one day, and a log row whose value did not change.
+#
+# Stages in the definition's order, and what their moment is read from:
+#   1 new       a time     (the record's creation)
+#   2 open      a log row  (a time)
+#   3 quoted    a day only
+#   4 ordered   a day only
+#   5 invoiced  a day only
+#   6 paid      a day only
+#   7 lost      a log row  (a time)
+# A day-only column says "some time that day". `path` is the stages the object really went
+# through, in order; it stands in the last one.
+cases:
+  same_day_documents:          # the review's case: ordered, invoiced and paid on one day
+    entries: {new: "2026-06-01 09:00", quoted: "2026-06-02", ordered: "2026-06-08", invoiced: "2026-06-08", paid: "2026-06-08"}
+    path: [new, quoted, ordered, invoiced, paid]
+  same_moment_times:           # two timed stages at the same instant
+    entries: {new: "2026-06-01 10:00", open: "2026-06-01 10:00"}
+    path: [new, open]
+  created_and_quoted_one_day:  # a time, then a day-only stage later that day
+    entries: {new: "2026-06-03 09:00", quoted: "2026-06-03"}
+    path: [new, quoted]
+  opened_and_quoted_one_day:   # a log row at 10:00, the quotation that day
+    entries: {new: "2026-06-01 09:00", open: "2026-06-03 10:00", quoted: "2026-06-03"}
+    path: [new, open, quoted]
+  quoted_and_lost_one_day:     # the quotation, and the loss at 15:00 that day
+    entries: {new: "2026-06-01 09:00", open: "2026-06-02 10:00", quoted: "2026-06-03", lost: "2026-06-03 15:00"}
+    path: [new, open, quoted, lost]
+  lost_reopened_quoted_one_day:   # lost at 09:00, open again at 15:00, quoted that day
+    entries: {new: "2026-06-01 09:00", open: ["2026-06-02 10:00", "2026-06-03 15:00"], lost: "2026-06-03 09:00", quoted: "2026-06-03"}
+    path: [new, open, lost, open, quoted]
+  backdated_over_days:         # a document dated days before the stage before it: that stage was never entered
+    entries: {new: "2026-06-01 09:00", quoted: "2026-06-10", ordered: "2026-06-05"}
+    path: [new, ordered]
+  times_in_order_one_day:      # two timed stages hours apart
+    entries: {new: "2026-06-01 08:00", open: "2026-06-01 16:00"}
+    path: [new, open]
+  a_day_only_stage_before_a_time_next_day:
+    entries: {new: "2026-06-01 09:00", quoted: "2026-06-02", lost: "2026-06-03 08:00"}
+    path: [new, quoted, lost]
+# A log that writes a row at every save: open, then three rows that say open again, then lost.
+# The object was open once, from 06-01 to 06-04.
+unchanged_rows:
+  entries: {new: "2026-05-30 09:00", open: ["2026-06-01 10:00", "2026-06-02 10:00", "2026-06-03 10:00"], lost: "2026-06-04 10:00"}
+  path: [new, open, lost]
+  entered_open: 1
+  days_open: "3.00"
+
+# Thresholds, written before the run. A way of counting passes when every case above comes out
+# as its `path` (and the unchanged rows as one stay of three days), and the flows of the two
+# worlds give every figure of their expected.yaml unchanged. The way used today must fail at
+# least the review's case. What is not met is reported as not met.

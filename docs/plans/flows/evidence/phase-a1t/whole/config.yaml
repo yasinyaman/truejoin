@@ -1,0 +1,48 @@
+databases:
+  - name: smoke
+    type: postgresql
+    host: 127.0.0.1
+    port: 5544
+    database: a1smoke
+    username: flows
+    password: flows
+    options: {pool_size: 4, ssl: false}
+  - name: tedarik
+    type: postgresql
+    host: 127.0.0.1
+    port: 5544
+    database: a1ttedarik
+    username: flows
+    password: flows
+    options: {pool_size: 4, ssl: false}
+settings:
+  auto_discover_tables: true
+  enable_raw_query: false
+  auth:
+    enabled: true
+    public_paths: ["/health"]
+    api_keys:
+      - key: sys-tenant-a-key-0000000001
+        name: tenant_a
+        tenant: a
+        permissions: [read, query]
+        row_filters:
+          musteriler: [{column: kiraci, value: a}]
+          islemler: [{column: kiraci, value: a}]
+      - {key: sys-dpo-key-000000000000002, name: dpo, roles: [dpo], permissions: [read, query]}
+      - {key: sys-analyst-key-00000000003, name: analyst, permissions: [read, query]}
+      - {key: sys-admin-key-0000000000004, name: admin, permissions: [read, query, admin]}
+    key_store: /tmp/phase-a1t/sys/data/keys.json
+  masking:
+    enabled: true
+    rules: {tc_kimlik: last4}
+    exempt_roles: [dpo]
+  audit: {enabled: true, file: /tmp/phase-a1t/sys/logs/audit.jsonl}
+  catalog: {storage_path: /tmp/phase-a1t/sys/catalogs, auto_cross_reference: false}
+  flows: {storage_path: /tmp/phase-a1t/sys/data/flows, presets_path: /tmp/phase-a1t/sys/presets}
+  database_store: {path: /tmp/phase-a1t/sys/data/databases.json, key_env: TRUEJOIN_SECRET_KEY}
+  settings_store: {path: /tmp/phase-a1t/sys/data/settings.json, key_env: TRUEJOIN_SECRET_KEY}
+olap:
+  temp_directory: /tmp/phase-a1t/sys/data/tmp
+  grounding: repair
+  terms: "on"

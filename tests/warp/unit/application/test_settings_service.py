@@ -4,10 +4,16 @@ from contextlib import nullcontext
 
 import pytest
 from cryptography.fernet import Fernet
+from pydantic import ValidationError
 
 from truejoin.adapters.outbound.settings_store.encrypted_json import EncryptedJsonSettingsStore
-from truejoin.application.settings import Settings
-from truejoin.application.settings_service import SettingsError, SettingsService, model_paths
+from truejoin.application.settings import FlowsConfig, Settings
+from truejoin.application.settings_service import (
+    SettingsError,
+    SettingsMisfitError,
+    SettingsService,
+    model_paths,
+)
 from truejoin.domain.settings_catalog import (
     BOOTSTRAP,
     DANGEROUS,
@@ -106,8 +112,45 @@ class TestCatalog:
         assert section_of("olap.cache_ttl") == "Analytics engine"
         assert section_of("settings.excluded_tables") == "API"
         assert section_of("settings.auth.enabled") == "Startup (file only)"
+        # Where what a person approved is kept is the file's to say, for each kind alike.
+        for kind in ("dashboards", "flows"):
+            assert section_of(f"settings.{kind}.storage_path") == "Startup (file only)"
+            assert split_label(f"settings.{kind}.storage_path") == ("", "Storage path")
         assert split_label("settings.llm.reasoning.model") == ("Reasoning", "Model")
         assert split_label("settings.pagination.max_limit") == ("", "Max limit")
+
+    def test_the_least_group_of_a_flow_is_shown_and_lowered_only_by_its_name(self):
+        rows = {r["path"]: r for r in service().effective(Settings())}
+        least = rows["settings.flows.min_group"]
+        assert (least["value"], least["dangerous"], least["locked"]) == (5, True, "")
+        with pytest.raises(SettingsError, match="confirm it by its name"):
+            service().prepare(
+                {"settings.flows.min_group": 1}, (), by="admin", app_env="development"
+            )
+        with pytest.raises(ValidationError):
+            FlowsConfig(min_group=0)
+
+    def test_the_shares_a_check_is_graded_by_are_raised_only_by_their_names(self):
+        rows = {r["path"]: r for r in service().effective(Settings())}
+        pair = {
+            f"settings.flows.checks.{name}_share": v for name, v in (("warn", 0.6), ("stop", 0.9))
+        }
+        for path in pair:
+            assert (rows[path]["dangerous"], rows[path]["locked"], rows[path]["group"]) == (
+                True,
+                "",
+                "Checks",
+            )
+            # What is said of it is true of it: it is no data that it exposes.
+            with pytest.raises(SettingsError, match="weaken a check"):
+                service().prepare({path: 0.3}, (), by="admin", app_env="development")
+        both, _ = service().prepare(pair, pair, by="admin", app_env="development")
+        assert both.settings.flows.checks.stop_share == 0.9
+        # Each alone would be a pair with the other's default.
+        with pytest.raises(SettingsError, match="warn_share <= stop_share"):
+            path = "settings.flows.checks.warn_share"
+            service().prepare({path: 0.6}, (path,), by="admin", app_env="development")
+        assert rows["settings.flows.presets_path"]["locked"] == "bootstrap"
 
     def test_every_setting_the_console_changes_says_what_it_does(self):
         rows = service().effective(Settings())
@@ -201,3 +244,50 @@ def test_the_store_encrypts_secrets(tmp_path):
     loaded = EncryptedJsonSettingsStore(path, key).load().values
     assert loaded["settings.llm.default.api_key"].value == "sk-secret"
     assert loaded["olap.cache_ttl"].changed_by is None
+
+
+class TestMisfit:
+    """What the store holds does not validate over the file: which settings are named."""
+
+    def _misfit(self, held, **file):
+        kept = StoredSettings({path: StoredSetting(value=value) for path, value in held.items()})
+        store = MemoryStore()
+        store.save(kept)
+        paths = frozenset(file.pop("file_paths", ()))
+        with pytest.raises(SettingsMisfitError) as misfit:
+            SettingsService(store, Settings(**file).with_file_paths(paths)).merged()
+        return misfit.value
+
+    def test_only_what_is_under_the_place_it_failed_at(self):
+        checks = "settings.flows.checks"
+        misfit = self._misfit(
+            {f"{checks}.warn_share": 0.6, "settings.flows.min_group": 9, "olap.cache_ttl": 5}
+        )
+        assert misfit.paths == (f"{checks}.warn_share",)
+        assert "0.6 and 0.5" in misfit.refusal
+
+    def test_a_setting_the_failure_is_inside_of(self):
+        # The place is `settings.excluded_tables.0`: below the setting, not above it.
+        misfit = self._misfit({"settings.excluded_tables": [1], "settings.masking.enabled": True})
+        assert misfit.paths == ("settings.excluded_tables",)
+
+    def test_a_name_that_only_begins_alike_is_not_under_it(self):
+        misfit = self._misfit({"olap.cache_ttl": "soon", "olap.cache_size": 5})
+        assert misfit.paths == ("olap.cache_ttl",)
+
+    def test_all_of_them_when_it_failed_at_the_root(self):
+        held = {"mcp.tools": ["search_terms"], "settings.masking.enabled": True}
+        misfit = self._misfit(held, olap={"terms": "off"})
+        assert misfit.paths == ("mcp.tools", "settings.masking.enabled")
+
+    def test_what_the_file_locks_is_not_named(self):
+        held = {"mcp.tools": ["search_terms"], "settings.pagination.max_limit": 5}
+        locked = {"settings.pagination.max_limit"}
+        misfit = self._misfit(held, olap={"terms": "off"}, file_paths=locked)
+        assert misfit.paths == ("mcp.tools",)
+
+    def test_a_secret_of_the_wrong_shape_is_named_and_never_shown(self):
+        misfit = self._misfit({"settings.llm.default.api_key": ["made-up-key-1"]})
+        assert misfit.paths == ("settings.llm.default.api_key",)
+        assert "made-up-key-1" not in str(misfit) + misfit.refusal + repr(misfit.__dict__)
+        assert misfit.__context__ is None and misfit.__cause__ is None

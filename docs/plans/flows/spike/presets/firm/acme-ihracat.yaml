@@ -1,0 +1,5 @@
+preset: acme-ihracat
+title: Acme ihracat
+extends: acme
+rules:
+  days: calendar

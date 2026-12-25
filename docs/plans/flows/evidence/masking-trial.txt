@@ -1,0 +1,59 @@
+== what each flow reads (the compiler's `touched`)
+  supply-chain: purchase_order(amount_total, currency, date_approve, date_order, date_planned, id, state); stock_picking(date_done, id, picking_type_code, production_id, purchase_id, return_id, state); stock_move(date, id, picking_id, product_uom_qty, raw_material_production_id, state); mrp_production(date_finished, id, state)
+  supply-plain: purchase_order(date_approve, date_order, date_planned, id, state); stock_picking(date_done, id, picking_type_code, production_id, purchase_id, return_id, state); stock_move(date, id, picking_id, product_uom_qty, raw_material_production_id, state); mrp_production(date_finished, id, state)
+  work-orders: mrp_workorder(id, state)
+
+== E6: who is served what (labels: amount_total is money, a partner's name a name)
+  caller x flow               R0          R1          R2          R3          
+  okur x supply-chain         ret         sunulur     ret         onaylanmaz  
+  okur x supply-plain         ret         sunulur     sunulur     sunulur     
+  okur x work-orders          ret         sunulur     sunulur     sunulur     
+  finans x supply-chain       ret         sunulur     sunulur     onaylanmaz  
+  finans x work-orders        ret         sunulur     sunulur     sunulur     
+  denetci x supply-chain      sunulur     sunulur     sunulur     onaylanmaz  
+  denetci x work-orders       sunulur     sunulur     sunulur     sunulur     
+
+== E2: figures that change when the masked columns' values change (3 windows)
+  R0: served to okur: nothing
+  R1: served to okur: supply-chain 0, supply-plain 0, work-orders 0
+  R2: served to okur: supply-plain 0, work-orders 0
+  R3: served to okur: supply-plain 0, work-orders 0
+
+== E2, nothing held back (least 1): figures that change, of 3 windows
+  R0: served to okur: nothing
+  R1: served to okur: supply-chain 3, supply-plain 0, work-orders 0
+  R2: served to okur: supply-plain 0, work-orders 0
+  R3: served to okur: supply-plain 0, work-orders 0
+
+== E1: sixty orders' masked amounts, read back by moving the window (least 5)
+  R0: 0 of 60: the flow is not served to okur
+  R1: 57 of 60 exact (57 pairs of windows both shown)
+  R2: 0 of 60: the flow is not served to okur
+  R3: 0 of 60: the flow is not served to okur
+
+== E3: after certification the catalog labels date_planned (which supply-plain reads)
+  R0: okur x supply-plain: ret
+  R1: okur x supply-plain: sunulur
+  R2: okur x supply-plain: ret
+  R3: okur x supply-plain: sunulur
+
+== E4: masking on, only a partner's name labelled; supply-chain with its amount
+  R0: okur ret, finans ret
+  R1: okur sunulur, finans sunulur
+  R2: okur sunulur, finans sunulur
+  R3: okur sunulur, finans sunulur
+
+== E5: a masked caller, a source with no labels at all
+  R0: okur x work-orders: ret
+  R1: okur x work-orders: sunulur
+  R2: okur x work-orders: ret
+  R3: okur x work-orders: sunulur
+
+== thresholds
+        E1        E2        E3        E4        E5        E6        
+  R0    met       met       met       NOT MET   met       met       
+  R1    NOT MET   NOT MET   NOT MET   met       NOT MET   met       
+  R2    met       met       met       met       met       met       
+  R3    met       met       NOT MET   met       NOT MET   met       
+
+  rules that meet every threshold: R2

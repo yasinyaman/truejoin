@@ -46,6 +46,7 @@ const GUIDE = [
             list: [
               { needs: "query", text: tr("[Query](#query): ask in SQL or in words, and read the answer.") },
               { needs: "read", text: tr("[Catalog](#catalog): what the tables, columns and business terms mean. A model drafts it and a reviewer approves it.") },
+              { needs: "read", text: tr("[Flows](#flows): where the objects of a certified flow stand, and how they moved.") },
               { needs: "manage", text: tr("[Administration](#admin): databases, dashboards, keys, users, the audit trail and settings.") },
               tr("[Docs](#docs): this guide, how an agent connects, and the REST API."),
             ],
@@ -229,6 +230,88 @@ const GUIDE = [
     ],
   },
   {
+    id: "guide-flows",
+    title: tr("Following a flow"),
+    needs: "read",
+    intro: tr("The [Flows screen](#flows) shows where the objects of a certified flow stand, an order or a customer, and how they moved: place by place, for the last thirty days or the days you set, and for each of the eight days, weeks or months before their end."),
+    sections: [
+      {
+        id: "which",
+        title: tr("Which flows are listed"),
+        covers: "flows",
+        body: [
+          tr("The side panel lists the certified flows, under the database each is read from. Pick one; its address is its name, so it can be sent to someone."),
+          tr("Only a certified flow is here. One is written in a file and certified by command on the server; when there is none yet, the screen says the steps."),
+          tr("A flow is a sum over every row, so a sign-in held to row rules is given none, and one that columns are masked for is given only the flows that read none of them."),
+        ],
+      },
+      {
+        id: "canvas",
+        title: tr("Reading the drawing"),
+        body: [
+          tr("Above the drawing: how many objects are in the flow, how many came into its first place in the window, the share that came late where a due date is set, and the first amount added up over every place. Where the definition names a `goal`, a stage, two of them are about it: how many reached it in the window, and the first amount standing in the stages before it. They are the same by places and by stages."),
+          tr("Each box is a place, or a stage where the definition names no places. The large number is what stands there at the end of the window: at the end of today, by this browser's clock, unless you set another. The bars are what stood there at the end of each of the eight days, weeks or months up to then. The dashed line is their average, drawn only where something leaves: where nothing does, the number only grows."),
+          tr("A ribbon is a move, as thick as the objects that made it in the window. The number beside it says how many, and the days are the median time from entering the one place to entering the next. A dashed ribbon goes back, and a thin dotted line is a way nothing went in this window."),
+          tr("Each dot is one object, or as many as the line under the drawing says. How fast it goes follows the median days; where it is on the ribbon is not where any object is. Where your system asks for less motion, the dots stand still."),
+          tr("A warning sign with a share says how many of a stage's entries came after their due date, and of how many that could be judged."),
+        ],
+      },
+      {
+        id: "place",
+        title: tr("Looking into a place"),
+        body: [
+          tr("Pick a box with the mouse, or reach it with Tab and press Enter or Space. Beside the table the screen then shows what stands there, what **Entered** and **Left** in the window, and its amounts."),
+          tr("Under **Places** the picked place also lists the stages gathered in it, each with its own numbers. **Stages** draws the whole flow stage by stage. The switch is there only for a flow whose definition names places."),
+        ],
+      },
+      {
+        id: "arrange",
+        title: tr("Arranging the drawing"),
+        needs: "admin",
+        body: [
+          {
+            steps: [
+              tr("Press **Arrange** above the drawing. The dots stand still, and the list, the dates and the table are out of reach until you are done."),
+              tr("Drag a box to another cell. On the keyboard, reach it with Tab and move it with the arrow keys, a cell at a time. A box goes back where another one stands, and may go one column or one row past the others."),
+              tr("**Save positions** keeps the drawing. **Cancel** puts every box back and saves nothing."),
+            ],
+          },
+          tr("The flow is then drawn so for everybody. Places and stages are arranged apart, each in its own view. Columns left empty before the first box, and rows above it, are not drawn."),
+          tr("**As certified** drops every position saved since the flow was certified, of places and of stages, once you confirm it."),
+          tr("Only the drawing changes: the certification and the numbers stay as they are. When a save is refused, the reason stands above the drawing and the boxes stay where you put them."),
+        ],
+      },
+      {
+        id: "weeks",
+        title: tr("Going back in time"),
+        body: [
+          tr("The two dates above the drawing are the first and the last day of what is shown, both of them in it: the last thirty days when the screen opens. Set others, up to today, and the whole screen is read for them. **Last 30 days** beside them goes back."),
+          tr("The table under the drawing has what stood in each place at the end of each of eight **Days**, **Weeks** or **Months**, darker as the number grows. The last of the eight ends where the window ends, and each of the others where the next one begins. Press one to see it everywhere: the boxes, the ribbons, the numbers above and the picked place."),
+          tr("Above the table, **Last 30 days**, or the dates you set, goes back to the whole window. **Play the weeks** (or the days, or the months) steps through the eight and stops at the last; **Stop** ends it sooner."),
+          tr("A week is seven days, whichever day it ends on. A month goes back to the same day of the month before, or to that month's last day where it has none; when the window's last day is the last of a month, the eight are whole calendar months and are called by their names."),
+          tr("Days and months begin by the clock the flow's definition says, your business's for example. Where it says none they begin by the database's clock: where that is UTC, for example, some hours apart from yours."),
+          tr("What stood before comes from the records as they are now: one corrected since is read as it is today. A flow that keeps only today's state has no past, and says so."),
+        ],
+      },
+      {
+        id: "held",
+        title: tr("Numbers that are held back"),
+        body: [
+          tr("`< 5` stands for a number about fewer than five objects (an administrator sets how many). Its ribbon is the thinnest, carries no dots and no days, and its thickness says nothing. An amount over every place then leaves out the places held back, and says how many; where no other place has any, a dash stands for it. The amount before a goal is one number, given or held back as a whole."),
+          { note: tr("This keeps the screen from singling anyone out at a glance; it is not a protection. What is held back can often be worked out from the numbers beside it.") },
+        ],
+      },
+      {
+        id: "refused",
+        title: tr("When a flow cannot be read"),
+        body: [
+          tr("When the tables have changed since the flow was certified, the screen says so in the server's words: the definition has to be checked and certified again. When the database does not answer, **Try again** asks once more."),
+          tr("When a flow is certified anew while you have it open, the next thing you do on the screen opens it again and says so: the days, the view and the picked place stay, where the flow still has them, and numbers of the two definitions are never shown together. While you are arranging the boxes it waits until you are done."),
+        ],
+      },
+    ],
+  },
+  {
     id: "guide-admin",
     title: tr("Administration"),
     needs: "manage",
@@ -338,7 +421,7 @@ const GUIDE = [
             steps: [
               tr("Change the values you need. Changes are kept as you move between sections, and counted as unsaved."),
               tr("Press **Save and apply**. The server rebuilds itself with the new settings and keeps serving."),
-              tr("A setting that can expose data asks you to type its name before it is applied."),
+              tr("A setting that can expose data or weaken a check asks you to type its name before it is applied."),
             ],
           },
           tr("**Reset** puts a setting back to the file's value, or to the default. **Discard** drops what is unsaved."),

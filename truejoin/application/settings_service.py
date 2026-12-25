@@ -37,6 +37,32 @@ class SettingsError(ValueError):
     """A change that cannot be made, with the reason why."""
 
 
+class SettingsMisfitError(SettingsError):
+    """The console's settings and the file's do not validate together.
+
+    ``paths`` are the console's settings at fault and ``said`` is what the validation
+    said. Neither holds a value of a secret, and pydantic's own error is not kept: its
+    text quotes what it was given, passwords included.
+    """
+
+    def __init__(self, error: ValidationError, held: Iterable[str]) -> None:
+        super().__init__(readable(error))
+        items = error.errors(include_input=False, include_context=False, include_url=False)
+        self.paths = _at_fault([".".join(str(p) for p in i["loc"]) for i in items], held)
+        self.said = "; ".join(i["msg"] for i in items)
+
+    @property
+    def refusal(self) -> str:
+        """In one line: which settings, what is wrong with them, and the way back."""
+        said = (
+            "the settings kept from the console do not fit the configuration file: "
+            f"{', '.join(self.paths)} ({self.said}). Nothing is served without them. Write the "
+            "one to change in the configuration file, which then decides, or put back what "
+            "the file no longer says"
+        )
+        return " ".join(said.split())
+
+
 def model_paths(model: type[BaseModel], prefix: str = "") -> dict[str, Any]:
     """Every leaf setting ``model`` defines, by dotted path, with its annotation."""
     paths: dict[str, Any] = {}
@@ -142,18 +168,29 @@ class SettingsService:
         """The file's settings with the console's on top (locked paths skipped).
 
         Raises:
-            SettingsError: The combination does not validate.
+            SettingsMisfitError: The combination does not validate.
         """
         stored = self.stored() if stored is None else stored
         data = self._file.model_dump()
+        laid = []
         for path, setting in stored.values.items():
             if path in self._paths and not self.locked_reason(path):
                 _put(data, path, setting.value)
+                laid.append(path)
         try:
-            merged = Settings.model_validate(data)
+            return Settings.model_validate(data).with_file_paths(self._file.file_paths)
         except ValidationError as e:
-            raise SettingsError(_readable(e)) from e
-        return merged.with_file_paths(self._file.file_paths)
+            misfit = SettingsMisfitError(e, laid)
+        # Out of the handler: a traceback would print pydantic's error beside this one.
+        raise misfit
+
+    def in_force(self) -> list[str]:
+        """The settings the console decides now: kept in the store and not the file's."""
+        return sorted(
+            path
+            for path in self.stored().values
+            if path in self._paths and not self.locked_reason(path)
+        )
 
     def effective(self, current: Settings) -> list[dict[str, Any]]:
         """Every setting the console shows, as the server runs with it now."""
@@ -229,7 +266,9 @@ class SettingsService:
             if reason == "file":
                 raise SettingsError(f"{path} is set in the configuration file, which locks it")
             if is_dangerous(path) and path not in confirmed:
-                raise SettingsError(f"{path} can expose data: confirm it by its name")
+                raise SettingsError(
+                    f"{path} can expose data or weaken a check: confirm it by its name"
+                )
         for path in reset:
             stored.pop(path, None)
         for path, value in changes.items():
@@ -284,10 +323,28 @@ class SettingsService:
         return stored
 
 
-def _readable(error: ValidationError) -> str:
+def readable(error: ValidationError) -> str:
+    """Where it failed and what was said, never what was given (it may be a secret)."""
     return "; ".join(
-        f"{'.'.join(str(p) for p in item['loc'])}: {item['msg']}" for item in error.errors()
+        f"{'.'.join(str(p) for p in item['loc'])}: {item['msg']}".removeprefix(": ")
+        for item in error.errors()
     )
+
+
+def _at_fault(places: Iterable[str], held: Iterable[str]) -> tuple[str, ...]:
+    """The settings of ``held`` under a place the validation failed at, or holding it.
+
+    All of them when it failed at the root, or where none of them is.
+    """
+    held, places = sorted(held), list(places)
+    if "" in places:
+        return tuple(held)
+    named = [
+        path
+        for path in held
+        if any(f"{path}.".startswith(f"{at}.") or at.startswith(f"{path}.") for at in places)
+    ]
+    return tuple(named or held)
 
 
 def _raw_at(raw: Mapping[str, Any], path: str) -> Any:

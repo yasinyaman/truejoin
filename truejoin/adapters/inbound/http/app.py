@@ -38,6 +38,7 @@ from truejoin.adapters.inbound.http.routes.crud import RouterFactory
 from truejoin.adapters.inbound.http.routes.dashboards import create_dashboards_router
 from truejoin.adapters.inbound.http.routes.databases import create_databases_router
 from truejoin.adapters.inbound.http.routes.export import create_export_router
+from truejoin.adapters.inbound.http.routes.flows import create_flows_router
 from truejoin.adapters.inbound.http.routes.keys import Previewer, PreviewRequest, create_keys_router
 from truejoin.adapters.inbound.http.routes.query import create_query_router
 from truejoin.adapters.inbound.http.routes.schema import create_schema_router
@@ -922,6 +923,11 @@ async def _build(  # noqa: C901, PLR0912, PLR0915
         shadow.include_router(
             create_dashboards_router(container, auth_manager, env.app_env), prefix=prefix
         )
+    if container.flows is not None:
+        shadow.include_router(
+            create_flows_router(container, auth_manager, env.app_env, runtime.maskings),
+            prefix=prefix,
+        )
     runtime.admin_routes = shadow.router.routes[before_admin:]
     _admin_routes_first(shadow, before_admin, runtime.schemas)
 
@@ -938,8 +944,20 @@ class Generation:
     routes: list[BaseRoute]
     stop: asyncio.Event
     task: asyncio.Task[None]
+    #: Writes the flows' statements before anybody asks, from when it serves until it no longer does.
+    ahead: asyncio.Task[None] | None = None
+
+    def serves(self) -> None:
+        container = self.runtime.container
+        if container is not None and container.flows is not None:
+            self.ahead = asyncio.create_task(container.flows.ahead.write())
+
+    def serves_no_more(self) -> None:
+        if self.ahead is not None:
+            self.ahead.cancel()
 
     async def close(self) -> None:
+        self.serves_no_more()
         self.stop.set()
         await self.task
 
@@ -982,10 +1000,14 @@ def swap(app: FastAPI, generation: Generation) -> None:
     base: list[BaseRoute] = app.state.base_routes
     admin = {id(r) for r in generation.runtime.admin_routes}
     rest = [r for r in generation.routes if id(r) not in admin]
+    old: Generation | None = getattr(app.state, "generation", None)
+    if old is not None:
+        old.serves_no_more()
     app.router.routes[:] = [*generation.runtime.admin_routes, *base, *rest]
     app.state.runtime = generation.runtime
     app.state.generation = generation
     generation.runtime.is_ready = True
+    generation.serves()
     app.openapi_schema = None
     runtime, container = generation.runtime, generation.runtime.container
     if container is not None and runtime.gateways:

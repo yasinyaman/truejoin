@@ -1,0 +1,12 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+by_line  postgres  {'opened': 1850.0, 'sent': 900.0}
+by_line  mysql     {'opened': 1850.0, 'sent': 900.0}
+by_line  tsql      {'opened': 1850.0, 'sent': 900.0}
+by_line  oracle    {'opened': 1850.0, 'sent': 900.0}
+by_line  checks: [('link_fans', 'warn', 'One pay leads to as many as 3 records, and no share says how a measure is divided among them'), ('nobodys', 'pass', "0 of 950 is nobody's, and in no amount")] stops: []
+equal    postgres  {'opened': 1850.0, 'sent': 900.0}
+equal    mysql     {'opened': 1850.0, 'sent': 900.0}
+equal    tsql      {'opened': 1850.0, 'sent': 900.0}
+equal    oracle    {'opened': 1850.0, 'sent': 900.0}
+equal    checks: [('link_fans', 'info', 'One pay leads to as many as 3 records'), ('nobodys', 'pass', "0 of 950 is nobody's, and in no amount")] stops: []
+by hand, divided evenly: {'opened': 650, 'sent': 300} | in the table: 950

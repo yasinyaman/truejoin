@@ -38,6 +38,8 @@ services:
     volumes:
       - ./config.yaml:/app/config/smoke.yaml:ro
       - ./catalogs:/app/catalogs:ro
+      # The flow the check certifies. What it keeps goes to the default place, under data.
+      - ./flows:/app/definitions:ro
       - logs:/app/logs
       - data:/app/data
     # What a hardened deployment does: nothing in the image is writable.

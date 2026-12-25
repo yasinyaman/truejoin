@@ -1,0 +1,77 @@
+least 3, June 2026, places
+ {
+ "tiles": [
+  "In the flow: ord : 6",
+  "Reached \"><img src=x onerror=window.hit=1> & sent_back ÖÇŞ a very long title of a stage indeed : < 3 : in 30 days",
+  "Late: \"><img src=x onerror=window.hit=1> & delivered ÖÇŞ a very long title of a stage indeed : < 3 : judged",
+  "Before \"><img src=x onerror=window.hit=1> & sent_back ÖÇŞ a very long title of a stage indeed: amount : 9,100"
+ ],
+ "boxes": [
+  "vendor: < 3 standing. Eight weeks: 0, 0, < 3, 3, < 3, < 3, < 3, < 3",
+  "warehouse: 3 standing. Eight weeks: 0, 0, 0, 0, < 3, 3, < 3, 3",
+  "\"><img src=x onerror=window.hit=1> & delivered ÖÇŞ a very long title of a stage indeed: < 3 standing. Eight weeks: 0, 0, 0, 0, < 3, 0, < 3, < 3"
+ ],
+ "ribbons": [
+  "vendor → warehouse: 4, median 2.8 days",
+  "vendor → \"><img src=x onerror=window.hit=1> & delivered ÖÇŞ a very long title of a stage indeed: < 3",
+  "warehouse → vendor: < 3",
+  "warehouse → \"><img src=x onerror=window.hit=1> & delivered ÖÇŞ a very long title of a stage indeed: < 3",
+  "\"><img src=x onerror=window.hit=1> & delivered ÖÇŞ a very long title of a stage indeed → warehouse: < 3"
+ ],
+ "key": [
+  "one dot: 1 ord",
+  "as thick as what moved; the days are the median",
+  "goes back",
+  "standing at the end of each of the eight weeks",
+  "< 3: held back, being about fewer than 3; its ribbon's thickness says nothing"
+ ],
+ "picked": "vendor Standing < 3 Entered 6 Left 5 amount < 3ord paid < 3ord The stages in it Stage Standing Entered Left \"><img src=x onerror=window.hit=1> & requested ÖÇŞ a very long title of a stage indeed 0 5 6 \"><img src=x onerror=window.hit=1> & approved ÖÇŞ a very long title of a stage indeed < 3 4 3 \"><img src=x onerror=window.hit=1> & sent_back ÖÇŞ a very long title of a stage indeed < 3 < 3 0 \"><img src=x onerror=window.hit=1> & requested ÖÇŞ a very long title of a stage indeed → \"><img src=x onerror=window.hit=1> & approved ÖÇŞ a very long title of a stage indeed: 4, median 1.5 days",
+ "status": "",
+ "hash": "#flows/own%3Aown"
+} []
+months: Nov Dec Jan Feb Mar Apr May Jun
+first after last: 2026-07-15 ["In the flow: ord : 6","Reached \"><img src=x onerror=window.hit=1> & sent_back ÖÇŞ a very long title of a stage indeed : < 3 : in 30 days","Late: \"><img src=x onerror=window.hit=1> & delivered ÖÇŞ a very long title of a stage indeed : < 3 : judged","Before \"><img src=x onerror=window.hit=1> & sent_back ÖÇŞ a very long title of a stage indeed: amount : 9,100"]
+left: 2026-06-01 2026-06-30
+future: 2099-01-01 
+today's states
+ {
+ "tiles": [
+  "In the flow: ord : 7"
+ ],
+ "boxes": [
+  "here: 7 standing",
+  "gone: 0 standing"
+ ],
+ "ribbons": [],
+ "key": [
+  "< 3: held back, being about fewer than 3; its ribbon's thickness says nothing"
+ ],
+ "picked": "here Standing 7 The stages in it Stage Standing open 7 also 4",
+ "status": "",
+ "hash": "#flows/own%3Atoday"
+} []
+one stage
+ {
+ "tiles": [
+  "In the flow: ord : 7",
+  "New in requested : 0 : in 30 days"
+ ],
+ "boxes": [
+  "requested: 7 standing. Eight weeks: 7, 7, 7, 7, 7, 7, 7, 7"
+ ],
+ "ribbons": [],
+ "key": [
+  "Nothing moved in this window.",
+  "standing at the end of each of the eight weeks",
+  "< 3: held back, being about fewer than 3; its ribbon's thickness says nothing"
+ ],
+ "picked": "requested Standing 7 Entered 0 Left 0",
+ "status": "",
+ "hash": "#flows/own%3ATek%20a%C5%9Fama.%20v-1"
+} []
+shifted: boxes 3 []
+shifted, saved: The position of 'delivered' is not two finite numbers from -100000 to 100000
+delivered: column 3, row 2
+  saved: yes []
+warehouse: column 3, row 2
+  saved: 'warehouse' would lie over 'delivered': a place takes a cell 240 wide and 120 high []

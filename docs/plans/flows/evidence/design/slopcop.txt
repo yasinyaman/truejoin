@@ -1,0 +1,36 @@
+# Design Slop Cop (github.com/AdrianKrebs/design-slop-cop at e2fab6c), 2026-12-23, on b53926e + the prototype
+# node slopcop.mjs http://127.0.0.1:8765/dashboard.html   (the page follows the system: light here)
+http://127.0.0.1:8765/dashboard.html
+Clean: score 0/100, 0/14 patterns
+  clean Templated font
+  clean Hero font mix
+  clean Vibe purple
+  clean Gradients
+  clean Accent stripe
+  clean Glassmorphism
+  clean Colored glow
+  clean Emoji nav
+  clean Centered + Inter
+  clean Perma dark
+  clean 1·2·3 steps
+  clean Stat banner
+  clean Headline badge
+  clean FAQ
+
+# node slopcop.mjs 'http://127.0.0.1:8765/dashboard.html?theme=dark'   (dark forced by the address)
+http://127.0.0.1:8765/dashboard.html?theme=dark
+Clean: score 7/100, 1/14 patterns
+  clean Templated font
+  clean Hero font mix
+  clean Vibe purple
+  clean Gradients
+  clean Accent stripe
+  clean Glassmorphism
+  clean Colored glow
+  clean Emoji nav
+  clean Centered + Inter
+  FLAG  Perma dark  {"mode":"dark-template","darkSurfaceTextRatio":1,"sampleCount":37}
+  clean 1·2·3 steps
+  clean Stat banner
+  clean Headline badge
+  clean FAQ

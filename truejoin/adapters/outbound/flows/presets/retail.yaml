@@ -1,0 +1,8 @@
+# A starting point for retail, not a finding about it: check each value against how your firm
+# counts, and write your own preset over it (extends: retail).
+# What is paid on its due day is in time until the day ends, and days are the calendar's.
+preset: retail
+title: Retail
+rules:
+  due_day: end
+  days: calendar

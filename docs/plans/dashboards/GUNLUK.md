@@ -37,7 +37,11 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. Dallar �
 | `feat/f5.6-model-results` | Sonnet ve Qwen sonuçları, cevap bütçesi, üç görülmemiş dünya | main'de (PR #11) |
 | `feat/f5.7-unseen-result` | Görülmemiş dünyalarda tek çalıştırma, sabit noktalı anahtarlar, demo | main'de (PR #12) |
 | `claude/nice-brown-ona86s` | Konsoldan dashboard, film, katalog okuma, inceleme düzeltmeleri, lint | **main'de değil**: PR #13, #12 main'e girdikten sonra `feat/f5.7-unseen-result` dalına birleşti |
-| `docs/adr-18-needs` | F6.0: ADR 18 ve istek ölçüm seti; F6.1: plan ve menü | PR yok |
+| `feat/dashboards-from-a-need` | F6.0–F6.3: ADR 19, istek ölçüm seti, plan ve menü, UX düzeltmeleri, cümleyle ihtiyaç, dönem karşılaştırması | PR yok |
+
+## 2026-12-25 — F6 `main` ile birleştirildi
+
+Commit edilmemiş F6 işi çalışma kopyasından kayboldu; oturum kaydındaki düzenlemeler yeniden oynatılarak geri getirildi. Ürün kodu demo imajıyla, kalan dosyalar yedekle bayt bayt aynı çıktı. `main`'de ADR 18 akışların olduğu için bu karar ADR 19 oldu. Birleştirmede uyarlananlar: Akışlar ekranı sayı ve tarihi `i18n.js` üzerinden yazar; önizlemede eşit değerler ada göre sıralanır (sıra motora göre değişiyordu).
 
 ## 2026-12-21 — F6.2: dönem karşılaştırması ve metnin yeniden ölçümü
 
@@ -87,7 +91,7 @@ Dal dal ne yapıldı, ne ölçüldü, ne açık kaldı. En yeni üstte. Dallar �
 ## 2026-12-21 — F6.0: ihtiyaçtan dashboard, tasarım (kod yok)
 
 - Sahibin sorusu: dashboard hazırlanırken kullanıcının ihtiyacı neden sorulmuyor? Doğru: hep aynı kalıp çiziliyor.
-- **ADR 18 (öneri):** profil ile onay arasına bir plan girer. Altı soru türü var; menü veriden çıkar; metin yazılırsa model yalnız menüden satır seçer. İsteğin her parçası "cevaplanıyor", "tanım gerekiyor" ya da "cevaplanamıyor (nedeni)" diye döner.
+- **ADR 19 (öneri):** profil ile onay arasına bir plan girer. Altı soru türü var; menü veriden çıkar; metin yazılırsa model yalnız menüden satır seçer. İsteğin her parçası "cevaplanıyor", "tanım gerekiyor" ya da "cevaplanamıyor (nedeni)" diye döner.
 - **Ölçüm seti:** 30 istek ve eşikler koddan önce yazıldı. Sınırı: hepsini tasarımı yazan yazdı, gerçek kullanıcı isteği değil.
 - **Tasarımda görülen sınır:** iptal ya da iade oranı bugünkü profille hesaplanamıyor, çünkü profil o satırları dışarıda bırakıyor. Ayrı bir karar ister.
 - **Denenmedi:** Superset 6.1'in dönem karşılaştırması (F6.2'nin ilk işi).

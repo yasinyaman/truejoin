@@ -1,0 +1,3 @@
+{"impersonate_user_on_connection": false, "set_status": 200, "asked_in_order": [{"user": "ayse", "toplam": 350.0, "from_cache": null}, {"user": "burak", "toplam": 350.0, "from_cache": true}, {"user": "ayse", "toplam": 350.0, "from_cache": true}]}
+{"impersonate_user_on_connection": true, "set_status": 200, "asked_in_order": [{"user": "ayse", "toplam": 350.0, "from_cache": null}, {"user": "burak", "toplam": 999.0, "from_cache": null}, {"user": "ayse", "toplam": 350.0, "from_cache": true}]}
+{"impersonate_user_on_connection": false, "set_status": 200, "asked_in_order": [{"user": "ayse", "toplam": 350.0, "from_cache": null}, {"user": "burak", "toplam": 350.0, "from_cache": true}, {"user": "ayse", "toplam": 350.0, "from_cache": true}]}

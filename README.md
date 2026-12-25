@@ -50,8 +50,9 @@ from 1:57, in two and a half minutes ([as a video to pause and seek](docs/docs/a
 | **Row-level security and masking** | Row rules per caller and masks by semantic type, applied through joins, subqueries and CTEs |
 | **Audit trail** | One append-only event per query: who, which table, how many rows, whether a rule or mask applied; never the SQL |
 | **Sign-in** | API keys, OpenID Connect (Keycloak, Entra ID, Okta), LDAP (Active Directory, OpenLDAP, FreeIPA, lldap) and local users |
-| **Web console** | Four screens (Query, Catalog, Administration, Docs) with a built-in user guide; in English and Turkish |
+| **Web console** | Five screens (Query, Catalog, Flows, Administration, Docs) with a built-in user guide; in English and Turkish |
 | **OpenAPI to MCP** | `truejoin mcp convert` turns an OpenAPI or Postman description into an MCP server definition |
+| **Flows (experimental)** | Where the objects of a business stand and how they moved, stage by stage: counts, amounts, median days and the share that came late, read at the source from a definition, on the console and over REST. A definition is written by hand and certified by command (`truejoin flow check`, `truejoin flow certify`). The figures are held to two made-up worlds worked out by hand, one on PostgreSQL and one on MySQL; on Oracle only small cases are asked, and on SQL Server none ([docs](docs/docs/flows.md)) |
 | **Dashboards in Apache Superset (experimental)** | `truejoin dashboard auto` looks at a database, drafts which table, date, amounts and breakdowns a dashboard reads, asks what the data cannot say, checks the figures at the source and, once a person certifies the profile, publishes a dataset, charts and a dashboard to Apache Superset. Superset then reads the database itself: Truejoin's row rules, masks and audit do not cover those reads. On schemas that declare no foreign keys it needs checking by hand ([docs](docs/docs/dashboards.md)) |
 
 Supported databases: **PostgreSQL**, **MySQL / MariaDB**, **Microsoft SQL
@@ -132,6 +133,7 @@ an address to send someone to.
 |---|---|
 | **Query** | SQL, or a question in words. The answer says how the question was understood, shows the SQL that ran, marks the columns masked for the caller and says when a join was corrected. |
 | **Catalog** | Reviewing what a model drafted: descriptions, semantic types, relationships, business terms and measures. A text says who wrote it and what the last analysis changed; nothing is used until it is approved. |
+| **Flows** | Where the objects of a certified flow stand and how they moved, for the last thirty days or a window of your own, and by the eight days, weeks or months up to its end. An administrator can arrange the drawing for everybody. Experimental: the figures are held to two made-up worlds worked out by hand, and certifying a flow is done by command ([docs](docs/docs/flows.md)). |
 | **Administration** | Databases (added without a restart; a failed connection says what to check), keys (row rules can be checked against the data before a key is handed out), users, the audit trail and usage, and settings applied at run time. |
 | **Docs** | A user guide to all of the above, how to connect an MCP client, and this server's REST API with a form to try a route. |
 
@@ -292,8 +294,13 @@ ardından veri **MCP araçları**, **REST API** ve **DuckDB üzerinde analitik S
 ile sunulur. Her sorgu, kimin yazdığından bağımsız olarak çağıranın **satır
 kuralları** ve **sütun maskeleri** altında çalışır ve bir **denetim kaydı**
 bırakır. Türkçe sorular onaylı sözlükle, sorgu anında model kullanılmadan
-okunur. Konsol Türkçedir: dört ekranı (Sorgu, Katalog, Yönetim, Belgeler) ve
-içinde bir kullanma kılavuzu vardır. Deneysel olarak, bir veritabanına bakıp
+okunur. Konsol Türkçedir: beş ekranı (Sorgu, Katalog, Akışlar, Yönetim,
+Belgeler) ve içinde bir kullanma kılavuzu vardır. Akışlar deneyseldir: bir işin
+nesnelerinin (bir sipariş, bir müşteri) hangi aşamada durduğunu ve nasıl
+ilerlediğini gösterir. Tanımı elle yazılır, komutla onaylanır; sayıları elle
+hesaplanmış iki uydurma veri kümesiyle sınanır (biri PostgreSQL'de, biri
+MySQL'de; Oracle'da yalnız küçük örnekler, SQL Server'da hiç). Yine deneysel
+olarak, bir veritabanına bakıp
 Apache Superset'te dashboard yayınlar: hangi tablo, tarih, tutar ve kırılım
 okunacağını taslak olarak çıkarır, veriden anlaşılmayanı sorar, bir kişi
 onaylayınca yayınlar. Kendi sunucunuzda, gerekirse internetsiz çalışır ve

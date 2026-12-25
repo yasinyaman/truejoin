@@ -37,6 +37,9 @@ from truejoin.adapters.outbound.db.history import QueryHistoryReader
 from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.adapters.outbound.db.sample_reader import SampleReader
 from truejoin.adapters.outbound.export.registry import default_exporters
+from truejoin.adapters.outbound.flows.flow_files import read_flow, write_flow
+from truejoin.adapters.outbound.flows.flow_store import FileFlowStore
+from truejoin.adapters.outbound.flows.preset_files import PresetFiles
 from truejoin.adapters.outbound.key_store.json_file import JsonFileKeyStore
 from truejoin.adapters.outbound.llm.providers import LLMClient
 from truejoin.adapters.outbound.mcp_gateway.json_server_repository import JsonServerRepository
@@ -47,6 +50,8 @@ from truejoin.adapters.outbound.mcp_gateway.spec_loader import default_spec_load
 from truejoin.adapters.outbound.settings_store.encrypted_json import EncryptedJsonSettingsStore
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.adapters.outbound.sqlglot_expressions import SqlglotExpressionMiner
+from truejoin.adapters.outbound.sqlglot_flow import SqlglotFlowCompiler
+from truejoin.adapters.outbound.sqlglot_flow_checks import SqlglotFlowCheckCompiler
 from truejoin.adapters.outbound.sqlglot_policy import SqlglotAnalyzer, SqlglotValidator
 from truejoin.adapters.outbound.superset.bundle import SupersetWriter
 from truejoin.adapters.outbound.superset.client import SupersetHost
@@ -60,6 +65,7 @@ from truejoin.application.catalog.history_mining import HistoryMiningService
 from truejoin.application.container import AnalysisFactory, Container, MiningFactory
 from truejoin.application.dashboards.service import Dashboards
 from truejoin.application.databases import DatabaseService
+from truejoin.application.flows.service import Flows
 from truejoin.application.local_users import LocalUsers
 from truejoin.application.mcpgen.convert import ConversionService, ParserRegistry
 from truejoin.application.olap.app import FusionApp
@@ -73,7 +79,7 @@ from truejoin.application.olap.tools import ToolService
 from truejoin.application.olap.views import MaterializedViewService
 from truejoin.application.settings import DatabaseConfig, legacy_env_overlay
 from truejoin.application.settings import Settings as AppSettings
-from truejoin.application.settings_service import SettingsError, SettingsService
+from truejoin.application.settings_service import SettingsMisfitError, SettingsService
 from truejoin.domain.gateway.errors import ConfigurationError
 from truejoin.domain.governance.access import PSEUDONYM_FUNCTION
 from truejoin.domain.governance.masking import mask_value
@@ -168,15 +174,16 @@ def build_container(
     mining_factory: MiningFactory | None = None,
     chat_model_factory: ChatModelFactory | None = None,
 ) -> Container:
-    """Wire the default adapters; any of them can be replaced (tests, embedding)."""
+    """Wire the default adapters; any of them can be replaced (tests, embedding).
+
+    Raises:
+        ConfigurationError: A console store cannot be read, or its settings do not fit the
+            file's: nothing is ever built on less than the console holds.
+    """
     gateways = gateway_factory or DatabaseFactory()
     settings_service = _settings_service(settings)
     if settings_service is not None:
-        try:
-            settings = settings_service.merged()
-        except SettingsError as e:
-            # The server still starts, on the file's settings; the console shows the rest.
-            logger.error("The settings changed from the console do not apply: %s", e)
+        settings = _with_the_consoles(settings_service)
     databases = _databases(settings, gateways)
     managed: frozenset[str] = frozenset()
     if databases is not None:
@@ -242,6 +249,7 @@ def build_container(
         sql_fingerprint=sql_fingerprinter(settings),
         semantic_readers=_semantic_readers(),
         dashboards=_dashboards(settings),
+        flows=_flows(settings, gateways),
         audit_reader=(
             JsonlAuditReader(settings.settings.audit.file)
             if settings.settings.audit.enabled and settings.settings.audit.file
@@ -282,6 +290,54 @@ def _settings_service(settings: AppSettings) -> SettingsService | None:
             f"settings_store.path is set but {config.key_env} holds no usable key ({e})"
         ) from e
     return SettingsService(store, settings)
+
+
+def _with_the_consoles(service: SettingsService) -> AppSettings:
+    """The file's settings with the console's over them.
+
+    Raises:
+        ConfigurationError: They do not fit together, or the store does not decrypt.
+    """
+    try:
+        return service.merged()
+    except SettingsMisfitError as e:
+        why = e.refusal
+    except DatabaseStoreKeyError as e:
+        why = f"the settings kept from the console cannot be read: {e}"
+    # Out of the handler: whoever prints this error's traceback prints this one alone.
+    raise ConfigurationError(why)
+
+
+def console_settings_misfit(settings: AppSettings) -> str:
+    """How the console's settings do not fit ``settings`` (the file's), or "".
+
+    For a command that reads the file alone and needs no key: a store that cannot be
+    read here says nothing about the fit, and is "" too.
+    """
+    try:
+        service = _settings_service(settings)
+        if service is not None:
+            service.merged()
+    except SettingsMisfitError as e:
+        return e.refusal
+    except (ConfigurationError, DatabaseStoreKeyError):
+        pass
+    return ""
+
+
+def settings_to_run(settings: AppSettings) -> tuple[AppSettings, list[str] | None]:
+    """What the server runs on over ``settings`` (the file's), and what the console decided.
+
+    The same settings ``build_container`` gives a container, without building one (the
+    databases added from the console are not in them). None: there is no store.
+
+    Raises:
+        ConfigurationError: The store cannot be read, or its settings do not fit.
+    """
+    service = _settings_service(settings)
+    if service is None:
+        return settings, None
+    return _with_the_consoles(service), service.in_force()
 
 
 def _databases(settings: AppSettings, gateways: DatabaseGatewayFactory) -> DatabaseService | None:
@@ -905,6 +961,35 @@ def detect_format(spec: dict[str, Any]) -> SpecParser | None:
     return parser_registry().detect(spec)
 
 
+def _profiler_for(settings: AppSettings) -> Callable[[DatabaseGateway, Any], SqlTableProfiler]:
+    """What reads the tables of a connected database, for a profile or a flow."""
+
+    def profiler_for(gateway: DatabaseGateway, config: Any) -> SqlTableProfiler:
+        return SqlTableProfiler(
+            gateway,
+            config.type,
+            reader_schema(gateway, config),
+            pii_patterns=settings.settings.analysis.pii_column_patterns,
+        )
+
+    return profiler_for
+
+
+def _flows(settings: AppSettings, gateways: DatabaseGatewayFactory) -> Flows:
+    """Certified flows. ``settings`` is the container's own: its databases change in place."""
+    return Flows(
+        settings=settings,
+        gateways=gateways,
+        compiler=SqlglotFlowCompiler(),
+        checks=SqlglotFlowCheckCompiler(),
+        profiler_for=_profiler_for(settings),
+        store=FileFlowStore(settings.settings.flows.storage_path),
+        presets=PresetFiles(settings.settings.flows.presets_path),
+        read_flow=read_flow,
+        write_flow=write_flow,
+    )
+
+
 def _dashboards(settings: AppSettings) -> Dashboards:
     """Profiles and publishing; Superset only when the configuration names one."""
     superset = settings.superset
@@ -919,14 +1004,6 @@ def _dashboards(settings: AppSettings) -> Dashboards:
             verify_tls=superset.verify_tls,
         )
 
-    def profiler_for(gateway: DatabaseGateway, config: Any) -> SqlTableProfiler:
-        return SqlTableProfiler(
-            gateway,
-            config.type,
-            reader_schema(gateway, config),
-            pii_patterns=settings.settings.analysis.pii_column_patterns,
-        )
-
     return Dashboards(
         compiler=SqlglotDatasetCompiler(),
         writer=SupersetWriter(),
@@ -935,6 +1012,6 @@ def _dashboards(settings: AppSettings) -> Dashboards:
         write_profile=write_profile,
         host_factory=open_superset if superset.enabled else None,
         connection_for=superset.connection_for,
-        profiler_for=profiler_for,
+        profiler_for=_profiler_for(settings),
         store=FileProfileStore(settings.settings.dashboards.storage_path),
     )

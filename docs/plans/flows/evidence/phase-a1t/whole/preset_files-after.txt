@@ -1,0 +1,7 @@
+fields: ['chain', 'gathered', 'refused', 'rules_of', 'sources_of', 'usable', 'what_of', 'why_not']
+1. links: [('gone.yaml', 'cannot be read: it is a link that leads nowhere or outside the folder'), ('there.yaml', 'cannot be read: it is a link that leads nowhere or outside the folder')]
+2. twice: (['production', 'retail', 'services'], [('twice.yaml', "writes the key 'grace_days' twice")])
+3. merge keys, 4 levels, 301 bytes: 0.0 s
+3. merge keys, 6 levels, 425 bytes: 0.0 s
+3. merge keys, 7 levels, 487 bytes: 0.0 s
+3. merge keys, 8 levels, 549 bytes: 0.0 s

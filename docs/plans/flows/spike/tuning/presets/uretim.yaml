@@ -1,0 +1,7 @@
+# Üretim ve lojistik: bir aşama son belgeyle biter; geç girilen kayıt olur; iki gün tolerans.
+preset: uretim
+title: Üretim ve lojistik
+rules:
+  entry: last
+  backdated: kept
+  grace_days: 2

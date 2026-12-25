@@ -1,0 +1,13 @@
+4 s: 0 (1467 ms)
+5 s: 0 (2 ms)
+6 s: 0 (3 ms)
+7 s: 0 (4 ms)
+8 s: 0 (2 ms)
+9 s: 0 (3 ms)
+10 s: 0 (2 ms)
+11 s: 0 (3 ms)
+12 s: 0 (4 ms)
+14 s: 0 (3 ms)
+15 s: 0 (2 ms)
+16 s: 0 (4 ms)
+tab crashed: false errors: [ 'RangeError: Invalid array length' ]

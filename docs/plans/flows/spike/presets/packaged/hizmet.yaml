@@ -1,0 +1,6 @@
+# Hizmet ve proje işleri: ortak fatura eşit bölünür; beş gün tolerans.
+preset: hizmet
+title: Hizmet ve proje
+rules:
+  shared: equal
+  grace_days: 5

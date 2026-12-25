@@ -1,0 +1,21 @@
+case                                         A     B     C     D   D+E
+same_day_documents                       WRONG    ok    ok    ok    ok
+same_moment_times                           ok    ok    ok    ok    ok
+created_and_quoted_one_day               WRONG WRONG    ok    ok    ok
+opened_and_quoted_one_day                WRONG WRONG    ok    ok    ok
+quoted_and_lost_one_day                     ok    ok    ok    ok    ok
+lost_reopened_quoted_one_day             WRONG WRONG WRONG    ok    ok
+backdated_over_days                         ok    ok    ok    ok    ok
+times_in_order_one_day                      ok    ok    ok    ok    ok
+a_day_only_stage_before_a_time_next_day     ok    ok    ok    ok    ok
+unchanged_rows                           WRONG WRONG WRONG WRONG    ok
+  A  today: 5 of 10 as worked out by hand
+  B  strictly before: 6 of 10 as worked out by hand
+  C  by day, the definition's order within it: 8 of 10 as worked out by hand
+  D  by day, after the last earlier timed entry: 9 of 10 as worked out by hand
+  D+E  and no entry into the stage it stands in: 10 of 10 as worked out by hand
+what today's way gives for the review's case: ['new', 'quoted', 'paid']
+unchanged rows under D+E: entered open 1 time(s) (by hand 1), open for 3.00 days (by hand 3.00)
+D+E written as one SQL statement gives the same path in 10 of 10 cases
+and with "keeps only the day" read from the value (a moment at midnight): 10 of 10 as by hand
+thresholds on the cases: met (the worlds' figures are for the build to hold)

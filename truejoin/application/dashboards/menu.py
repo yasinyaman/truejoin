@@ -1,4 +1,4 @@
-"""The menu: every question the settled rows, amounts and date can answer (ADR 18).
+"""The menu: every question the settled rows, amounts and date can answer (ADR 19).
 
 One line is one question a dashboard may answer. Lines the data does not bear
 out are left off, and the question says why. What is picked becomes the

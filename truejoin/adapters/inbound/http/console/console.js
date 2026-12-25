@@ -679,7 +679,7 @@ function showRows(data) {
 // in Administration, one screen whose side panel lists its pages; `open` runs
 // whenever the address names the page (again, too: opening where you already are
 // refreshes it); `stale` when the caller changes, to forget what the last one saw.
-const PAGES = {};
+const PAGES = Object.create(null); // looked up by what an address says: `constructor` is no page
 let currentView = "query";
 
 function page(name, spec) {
@@ -744,7 +744,7 @@ function applyAccess() {
 }
 
 // Where a visit with no address starts: the first screen the caller may open.
-const LANDING = ["query", "catalog", ...ADMIN, "docs"];
+const LANDING = ["query", "catalog", "flows", ...ADMIN, "docs"];
 
 function landing() {
   return LANDING.find((name) => PAGES[name] && may(name)) || "query";

@@ -1,4 +1,4 @@
-"""The requests a dashboard's text will be measured with (ADR 18), held to their own rules."""
+"""The requests a dashboard's text will be measured with (ADR 19), held to their own rules."""
 
 from __future__ import annotations
 

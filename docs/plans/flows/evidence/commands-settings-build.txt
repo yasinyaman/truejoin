@@ -1,0 +1,119 @@
+Commands run on the settings the server runs on.
+Date: 2026-12-23. Package measured: 0765489 (fix/commands-use-console-settings); the unchanged one
+is that of 330ff2e. From source, no Docker, fake gateways, a real encrypted store. Every key and
+secret is made up. Thresholds: Y1-Y6 of spike/commands-settings/THRESHOLDS.md, before the build.
+
+## Failing first: the new tests on the unchanged package (committed as 8eb4f0d)
+
+uv run --frozen pytest -q --no-cov --tb=short tests/unified/test_commands_use_console_settings.py
+16 failed, 31 passed:
+  3 stdio (masking and tools; terms; production rules), 2 pilot (masking; terms),
+  1 who loads the file, 4 config show, 2 config validate, 4 a file that does not validate.
+The 31 that passed show that what container.settings holds was already the merged settings,
+for each command that builds one: they prove nothing of the build. The first, in full:
+
+______________ TestStdio.test_the_consoles_masking_and_tools_hold ______________
+tests/unified/test_commands_use_console_settings.py:116: in test_the_consoles_masking_and_tools_hold
+    assert rows[0] == {"id": 1, "email": "a***@example.com"}
+E   AssertionError: assert {'id': 1, 'em...@example.com'} == {'id': 1, 'em...@example.com'}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'email': 'a@example.com'} != {'email': 'a***@example.com'}
+E     Use -v to get more diff
+
+## Y1  met
+stdio: the command in a process of its own, over a fake database, spoken to in MCP on its real
+stdin and stdout (initialize, tools/list, tools/call query_data) as the key `reader`:
+  before  {'id': 1, 'email': 'a@example.com'}
+  after   {'id': 1, 'email': 'a***@example.com'}, and tools/list gives the console's mcp.tools
+pilot compare, masking on in the console only, as `reader`:
+  before  _no row rules; nothing masked_
+  after   _no row rules; columns masked_
+
+## Y2  met: the sweep of truejoin/adapters/inbound/cli/ (lines of 330ff2e)
+Read from the file, now from the merged settings (main.py):
+  193  serve stdio: the production rules (enable_raw_query, audit.sql_fingerprint, masking)
+  205  serve stdio: RuntimeContext.settings (olap.terms, when a catalog is approved later)
+  210  serve stdio: masking.*, the caller's scope
+  214  serve stdio: olap.terms, loading the catalogs
+  221  serve stdio: offered_tools() (mcp.tools, mcp.profile, olap.terms)
+  284  config validate: the production rules
+  294  config validate: assistant_problem (olap.assistant.*, llm.*)
+  311  config show: everything it prints
+  364  pilot: olap.terms
+  381  pilot: masking.*, the caller's scope
+Already right, from container.settings or what was built on it:
+  main.py       218  serve stdio: olap.refresh_interval, from the engine's own settings
+  catalog.py    118, 120  analyze: i18n.default_language
+                124  analyze: the analysis itself (analysis.share_samples_with_cloud_llm,
+                     mask_pii_samples, excluded_tables, sample_limit, include_row_count,
+                     pii_column_patterns; llm.*; i18n.*), through Container.open_analysis
+                512  suggest: llm.*, i18n.default_language, through Container.open_mining
+                810  enrich-openapi: masking.*, analysis.pii_column_patterns
+                849  pipeline: the analysis, i18n.default_language,
+                     catalog.openapi_include_examples, masking.*
+  flows.py      121  check, certify: masking.*; the shares, the least group and excluded_tables
+                     are read by Flows from the container's settings
+  dashboards.py 449, 701, 765  i18n.default_language; analysis.pii_column_patterns in the profiler
+  bootstrap.py  build_container puts the merged settings over its argument before it builds
+                anything; nothing after that reads the file's
+Only what the file alone can say (bootstrap settings):
+  main.py       135-138 serve: olap.enabled; 163, 164, 172, 378 settings.auth.*, mcp.stdio_api_key_name
+                285 validate: the stores' key; 328-345 config import, whose subject is the file
+  users.py      settings.auth.users, settings.auth.api_keys
+  mcpgen.py     reads no configuration
+
+## Y3  met
+tests/unified/test_commands_use_console_settings.py holds it three ways:
+  - 29 commands (every one that builds a container): 13 settings changed in the console are what
+    its container.settings says; and where an analysis sends samples is the console's;
+  - stdio and pilot by what they answer; show and validate by what they print;
+  - by the source: which functions of the cli package mention `load`, `load_settings` and
+    `build_container` is an exact list with a reason for each. A command that loads the
+    file for itself fails it.
+Not covered: a function already on the list reading a console setting from the file (validate and
+show hold both; stdio and pilot no longer can), `container.settings_service.file_settings`, and
+an option whose default is written in the code.
+Made blind, one at a time:
+  as built: 47 passed
+  stdio takes the file's settings again: 4 failed, 43 passed
+  pilot's masking from the file: 1 failed, 46 passed
+  validate's rules see the file: 1 failed, 46 passed
+  show prints the file: 1 failed, 46 passed
+  pydantic's own text: 4 failed, 43 passed
+  the container is given the file's settings: 34 failed, 13 passed
+
+## Y4  met
+$ truejoin config show -c truejoin.yaml
+# From the console: settings.masking.enabled, settings.masking.rules
+# From the file or the environment: olap.memory_limit, olap.threads, settings.audit.enabled, ...
+# The rest are defaults.
+databases: ...
+Without a usable key, the file's, under:
+# From the file alone: the console's settings are not included (settings_store.path is set but
+  TRUEJOIN_SECRET_KEY holds no usable key ...).        (one line; broken here)
+config validate --production, enable_raw_query on in the console: exit 1 and says so (it was 0).
+
+## Y5  met
+37 commands (stdio among them) and `validate --production`, on three files without a settings store (nothing on;
+auth and masking; terms off and raw SQL on), APP_ENV development and production: 228 runs on the
+package of 330ff2e and 228 on this one, over fake gateways. Output and exit code, times aside:
+0 different. Changed on purpose, store or not: a file that does not validate is told in one line,
+without the values it holds.
+
+## Y6  met
+uv run --frozen pytest --cov=truejoin -q, at 0765489:
+  6889 passed, 11 skipped (no helm here), 113 deselected in 44:51; coverage 95.34% (gate 80%)
+ruff check: All checks passed. ruff format --check: 705 files already formatted.
+mypy truejoin: no issues in 320 source files. mkdocs build --strict: built.
+
+## Left as it is, as decided
+intact -> starts; masking.enabled True
+store file gone -> starts; masking.enabled False
+a kept path this version does not know -> starts; masking.enabled False
+store file cut short -> JSONDecodeError Unterminated string starting at: line 3 column 3 (char 19)
+The first two of these start without a word on less than the console held.
+
+## Not checked
+The image, make smoke, make demo-check, the integration engines, a real stdio client.

@@ -1,0 +1,94 @@
+== names handed to the store (redraw, as_certified, get, remove)
+'../outside'                                 | FlowStoreError: "'../outside' is not the name of a stored flow | FlowStoreError: "'../outside' is not the name of a stored flow | FlowStoreError: "'../outside' is not the name of a stored flow | FlowStoreError: "'../outside' is not the name of a stored flow
+'..'                                         | FlowStoreError: "'..' is not the name of a stored flow" | FlowStoreError: "'..' is not the name of a stored flow" | FlowStoreError: "'..' is not the name of a stored flow" | FlowStoreError: "'..' is not the name of a stored flow"
+'.'                                          | FlowStoreError: "'.' is not the name of a stored flow" | FlowStoreError: "'.' is not the name of a stored flow" | FlowStoreError: "'.' is not the name of a stored flow" | FlowStoreError: "'.' is not the name of a stored flow"
+'/etc/passwd'                                | FlowStoreError: "'/etc/passwd' is not the name of a stored flo | FlowStoreError: "'/etc/passwd' is not the name of a stored flo | FlowStoreError: "'/etc/passwd' is not the name of a stored flo | FlowStoreError: "'/etc/passwd' is not the name of a stored flo
+'a/b'                                        | FlowStoreError: "'a/b' is not the name of a stored flow" | FlowStoreError: "'a/b' is not the name of a stored flow" | FlowStoreError: "'a/b' is not the name of a stored flow" | FlowStoreError: "'a/b' is not the name of a stored flow"
+'a\\b'                                       | FlowStoreError: "'a\\b' is not the name of a stored flow" | FlowStoreError: "'a\\b' is not the name of a stored flow" | FlowStoreError: "'a\\b' is not the name of a stored flow" | FlowStoreError: "'a\\b' is not the name of a stored flow"
+'postgres-purchase-order-4fce05cb6ca5\x00'   | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5\x00' is | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5\x00' is | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5\x00' is | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5\x00' is
+'postgres-purchase-order-4fce05cb6ca5\n'     | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5\n' is n | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5\n' is n | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5\n' is n | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5\n' is n
+'postgres-purchase-order-4fce05cb6ca5.lay'   | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5.layout' | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5.layout' | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5.layout' | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5.layout'
+'postgres-purchase-order-4fce05cb6ca5.yam'   | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5.yaml' i | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5.yaml' i | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5.yaml' i | FlowStoreError: "'postgres-purchase-order-4fce05cb6ca5.yaml' i
+'POSTGRES-PURCHASE-ORDER-4FCE05CB6CA5'       | FlowStoreError: "'POSTGRES-PURCHASE-ORDER-4FCE05CB6CA5' is not | FlowStoreError: "'POSTGRES-PURCHASE-ORDER-4FCE05CB6CA5' is not | FlowStoreError: "'POSTGRES-PURCHASE-ORDER-4FCE05CB6CA5' is not | FlowStoreError: "'POSTGRES-PURCHASE-ORDER-4FCE05CB6CA5' is not
+'ｐostgres-purchase-order-4fce05cb6ca5'       | FlowStoreError: "'ｐostgres-purchase-order-4fce05cb6ca5' is not | FlowStoreError: "'ｐostgres-purchase-order-4fce05cb6ca5' is not | FlowStoreError: "'ｐostgres-purchase-order-4fce05cb6ca5' is not | FlowStoreError: "'ｐostgres-purchase-order-4fce05cb6ca5' is not
+'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'   | FlowStoreError: "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | FlowStoreError: "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | FlowStoreError: "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | FlowStoreError: "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'   | FlowStoreError: "no stored flow named 'aaaaaaaaaaaaaaaaaaaaaaa | OK False | FlowStoreError: "no stored flow named 'aaaaaaaaaaaaaaaaaaaaaaa | OK False
+''                                           | FlowStoreError: "'' is not the name of a stored flow" | FlowStoreError: "'' is not the name of a stored flow" | FlowStoreError: "'' is not the name of a stored flow" | FlowStoreError: "'' is not the name of a stored flow"
+'.writing-x'                                 | FlowStoreError: "'.writing-x' is not the name of a stored flow | FlowStoreError: "'.writing-x' is not the name of a stored flow | FlowStoreError: "'.writing-x' is not the name of a stored flow | FlowStoreError: "'.writing-x' is not the name of a stored flow
+'é'                                          | FlowStoreError: "'é' is not the name of a stored flow" | FlowStoreError: "'é' is not the name of a stored flow" | FlowStoreError: "'é' is not the name of a stored flow" | FlowStoreError: "'é' is not the name of a stored flow"
+'é'                                         | FlowStoreError: "'é' is not the name of a stored flow" | FlowStoreError: "'é' is not the name of a stored flow" | FlowStoreError: "'é' is not the name of a stored flow" | FlowStoreError: "'é' is not the name of a stored flow"
+left in the folder above: ['kept', 'outside.json', 'outside.txt'] untouched
+== what DELETE removes: only this flow's own file
+True {'postgres-purchase-order-4fce05cb6ca5.layout.json'}
+again: False
+== a link where the saved positions are
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+to a drawing outside               0.11 s  {'get': 'OK (1.0, 2.0)', 'redraw': "OK 'saved'", 'now a link': False, 'as_certified': 'OK True'} outside: 'untouched' True
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+to a text outside                  0.10 s  {'get': 'OK (0.0, 0.0)', 'redraw': "OK 'saved'", 'now a link': False, 'as_certified': 'OK True'} outside: 'untouched' True
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+to /etc/passwd                     0.11 s  {'get': 'OK (0.0, 0.0)', 'redraw': "OK 'saved'", 'now a link': False, 'as_certified': 'OK True'} outside: 'untouched' True
+to nothing                         0.12 s  {'get': 'OK (0.0, 0.0)', 'redraw': "OK 'saved'", 'now a link': False, 'as_certified': 'OK True'} outside: 'untouched' True
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+to /dev/zero                       0.12 s  {'get': 'OK (0.0, 0.0)', 'redraw': "OK 'saved'", 'now a link': False, 'as_certified': 'OK True'} outside: 'untouched' True
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+to a folder                        0.12 s  {'get': 'OK (0.0, 0.0)', 'redraw': "OK 'saved'", 'now a link': False, 'as_certified': 'OK True'} outside: 'untouched' True
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+to /proc/self/mem                  0.13 s  {'get': 'OK (0.0, 0.0)', 'redraw': "OK 'saved'", 'now a link': False, 'as_certified': 'OK True'} outside: 'untouched' True
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+a link to itself: OK 'postgres-purchase-order-4fce05cb6ca5' OK 'saved'
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+a folder there: OK 'postgres-purchase-order-4fce05cb6ca5' FlowStoreError: 'the positions could not be written: Is a directory' FlowStoreError: "the positions saved of 'postgres-purchase-order-4fce05cb6ca5' could not be removed: Is a directory" | left behind: []
+a FIFO there: reading every flow HANGS (still waiting after 8 s)
+== a link planted where the temporary file will be (its name guessed for it)
+FlowStoreError: 'the positions could not be written: File exists' | outside: untouched
+== content of the file beside
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+huge int             OK ('certified', '4fce05cb6ca5', (0.0, 0.0), 'ayse', False)
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+int of 5000 digits   OK ('certified', '4fce05cb6ca5', (0.0, 0.0), 'ayse', False)
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+deep                 OK ('certified', '4fce05cb6ca5', (0.0, 0.0), 'ayse', False)
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+NaN                  OK ('certified', '4fce05cb6ca5', (0.0, 0.0), 'ayse', False)
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+true                 OK ('certified', '4fce05cb6ca5', (0.0, 0.0), 'ayse', False)
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+over 64 kB           OK ('certified', '4fce05cb6ca5', (0.0, 0.0), 'ayse', False)
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+digest and names     OK ('certified', '4fce05cb6ca5', (0.0, 0.0), 'ayse', False)
+Saved positions that cannot be used are left out: 'postgres-purchase-order-4fce05cb6ca5.layout.json'
+place as stage       OK ('certified', '4fce05cb6ca5', (0.0, 0.0), 'ayse', False)
+== modes: umask 022 gives 0o644
+== the route: names in the address
+..%2F..%2Foutside                             PUT    404 {"detail":"Not Found"}
+..%2F..%2Foutside                             DELETE 404 {"detail":"Not Found"}
+..                                            PUT    404 {"detail":"Not Found"}
+..                                            DELETE 404 {"detail":"Not Found"}
+%2e%2e                                        PUT    404 {"detail":"No certified flow is called '..'"}
+%2e%2e                                        DELETE 404 {"detail":"No certified flow is called '..'"}
+supply-chain%2F..%2Fsupply-plain              PUT    404 {"detail":"Not Found"}
+supply-chain%2F..%2Fsupply-plain              DELETE 404 {"detail":"Not Found"}
+supply-chain%00                               PUT    404 {"detail":"No certified flow is called 'supply-chain\u0000'"}
+supply-chain%00                               DELETE 404 {"detail":"No certified flow is called 'supply-chain\u0000'"}
+supply-chain%0A                               PUT    404 {"detail":"No certified flow is called 'supply-chain\n'"}
+supply-chain%0A                               DELETE 404 {"detail":"No certified flow is called 'supply-chain\n'"}
+supply%5Cchain                                PUT    404 {"detail":"No certified flow is called 'supply\\chain'"}
+supply%5Cchain                                DELETE 404 {"detail":"No certified flow is called 'supply\\chain'"}
+SUPPLY-CHAIN                                  PUT    404 {"detail":"No certified flow is called 'SUPPLY-CHAIN'"}
+SUPPLY-CHAIN                                  DELETE 404 {"detail":"No certified flow is called 'SUPPLY-CHAIN'"}
+supply-chain%20                               PUT    404 {"detail":"No certified flow is called 'supply-chain '"}
+supply-chain%20                               DELETE 404 {"detail":"No certified flow is called 'supply-chain '"}
+supply%E2%80%90chain                          PUT    404 {"detail":"No certified flow is called 'supply‐chain'"}
+supply%E2%80%90chain                          DELETE 404 {"detail":"No certified flow is called 'supply‐chain'"}
+ｓupply-chain                                  PUT    404 {"detail":"No certified flow is called 'ｓupply-chain'"}
+ｓupply-chain                                  DELETE 404 {"detail":"No certified flow is called 'ｓupply-chain'"}
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  PUT    404 {"detail":"No certified flow is called 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  DELETE 404 {"detail":"No certified flow is called 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+postgres-purchase-order-4fce05cb6ca5          PUT    404 {"detail":"No certified flow is called 'postgres-purchase-order-4fce05cb6ca5'"}
+postgres-purchase-order-4fce05cb6ca5          DELETE 404 {"detail":"No certified flow is called 'postgres-purchase-order-4fce05cb6ca5'"}
+postgres-purchase-order-4fce05cb6ca5.yaml     PUT    404 {"detail":"No certified flow is called 'postgres-purchase-order-4fce05cb6ca5.yaml'"}
+postgres-purchase-order-4fce05cb6ca5.yaml     DELETE 404 {"detail":"No certified flow is called 'postgres-purchase-order-4fce05cb6ca5.yaml'"}
+files that came or went: set()
+trail of these, by what they say of the flow: {'', 'postgres-purchase-order-4fce05cb6ca5.yam', 'ｓupply-chain', 'supply-chain ', 'SUPPLY-CHAIN', 'supply-chain', 'postgres-purchase-order-4fce05cb6ca5'}
+a FIFO called as a kept flow (.yaml, as before the phase): reading HANGS too

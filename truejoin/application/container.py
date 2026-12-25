@@ -16,6 +16,7 @@ from truejoin.application.catalog.history_mining import HistoryMiningService
 from truejoin.application.catalog.pipeline import PipelineService
 from truejoin.application.dashboards.service import Dashboards
 from truejoin.application.databases import DatabaseService
+from truejoin.application.flows.service import Flows
 from truejoin.application.local_users import LocalUsers
 from truejoin.application.olap.app import FusionApp
 from truejoin.application.settings import DatabaseConfig, Settings
@@ -73,6 +74,8 @@ class Container:
     settings_service: SettingsService | None = None
     #: Profiles, their checks and publishing. None = this build has no dashboards.
     dashboards: Dashboards | None = None
+    #: Certified flows and their figures. None = this build has no flows.
+    flows: Flows | None = None
     #: Builds the OLAP side for an ``APP_ENV`` (loop thread, DuckDB, one source
     #: per database). The caller closes what it returns. None = no OLAP side.
     olap_factory: Callable[[str], FusionApp] | None = None

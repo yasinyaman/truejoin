@@ -1,0 +1,18 @@
+1. the file alone (it does not turn masking on):
+   server runs with: {'masking.enabled': False, 'flows.checks.warn_share': 0.2, 'flows.checks.stop_share': 0.5, 'flows.min_group': 5}
+   analyst reads tc_kimlik: ['10000000146', '20000000292']
+2. the console turns masking on and sets the pair 0.6 / 0.9 and the least group 20:
+   PUT settings -> 200
+   server runs with: {'masking.enabled': True, 'flows.checks.warn_share': 0.6, 'flows.checks.stop_share': 0.9, 'flows.min_group': 20}
+   analyst reads tc_kimlik: ['***0146', '***0292']
+3. a restart, nothing changed:
+   server runs with: {'masking.enabled': True, 'flows.checks.warn_share': 0.6, 'flows.checks.stop_share': 0.9, 'flows.min_group': 20}
+   analyst reads tc_kimlik: ['***0146', '***0292']
+4. the file gets only settings.flows.checks.stop_share: 0.5 (valid beside the default 0.2):
+   config validate: /tmp/phase-a1t/r2/config.yaml: valid (1 database(s), APP_ENV=development)
+5. a restart:
+   server runs with: {'masking.enabled': False, 'flows.checks.warn_share': 0.2, 'flows.checks.stop_share': 0.5, 'flows.min_group': 5}
+   analyst reads tc_kimlik: ['10000000146', '20000000292']
+   what the log says: The settings changed from the console do not apply: settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5
+6. the console then changes another setting (pagination.max_limit) -> 422: {"detail":"settings.flows.checks: Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5"}
+after stop 000

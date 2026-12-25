@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1410 284" font-family="sans-serif" font-size="14">
+<rect width="1410" height="284" fill="white"/>
+<path d="M 105.0 82.0 Q 225.0 82.0 345.0 82.0" fill="none" stroke="#555"/>
+<path d="M 585.0 82.0 Q 705.0 82.0 825.0 82.0" fill="none" stroke="#555"/>
+<path d="M 585.0 82.0 Q 705.0 142.0 825.0 202.0" fill="none" stroke="#555"/>
+<path d="M 825.0 82.0 Q 945.0 142.0 1065.0 202.0" fill="none" stroke="#555"/>
+<path d="M 345.0 82.0 Q 465.0 82.0 585.0 82.0" fill="none" stroke="#555"/>
+<path d="M 825.0 82.0 Q 945.0 82.0 1065.0 82.0" fill="none" stroke="#555"/>
+<path d="M 1065.0 82.0 Q 1185.0 82.0 1305.0 82.0" fill="none" stroke="#555"/>
+<path d="M 345.0 82.0 Q 585.0 142.0 825.0 202.0" fill="none" stroke="#555"/>
+<path d="M 825.0 202.0 Q 585.0 250.0 345.0 82.0" fill="none" stroke="#555" stroke-dasharray="6 4"/>
+<rect x="30" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="105.0" y="87.0" text-anchor="middle">new</text>
+<rect x="270" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="345.0" y="87.0" text-anchor="middle">open</text>
+<rect x="510" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="585.0" y="87.0" text-anchor="middle">quoted</text>
+<rect x="750" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="825.0" y="87.0" text-anchor="middle">ordered</text>
+<rect x="990" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="1065.0" y="87.0" text-anchor="middle">invoiced</text>
+<rect x="1230" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="1305.0" y="87.0" text-anchor="middle">paid</text>
+<rect x="750" y="180" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="825.0" y="207.0" text-anchor="middle">lost</text>
+<rect x="990" y="180" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="1065.0" y="207.0" text-anchor="middle">cancelled</text>
+</svg>

@@ -1,4 +1,4 @@
-# 18. A dashboard is drawn from what its reader needs, out of what the data can answer
+# 19. A dashboard is drawn from what its reader needs, out of what the data can answer
 
 - Status: Accepted
 - Date: 2026-12-21

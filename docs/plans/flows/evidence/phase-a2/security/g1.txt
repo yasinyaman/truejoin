@@ -1,0 +1,21 @@
+least 3 counted 11
+stock by stage {'requested': '<3', 'approved': '<3', 'received': 0, 'stored': '<3', 'produced': '<3', 'delivered': 4, 'returned': '<3'}
+stock by place {'vendor': 3, 'warehouse': '<3', 'factory': '<3', 'customer': 4, 'returned': '<3'}
+sum of the stock given by stage and counted: held back in all = 7
+places {'vendor': ['requested', 'approved'], 'warehouse': ['received', 'stored'], 'factory': ['produced'], 'customer': ['delivered'], 'returned': ['returned']}
+
+== a place given, and all its stages but one given: the last is the difference
+vendor 3 stages {'requested': '<3', 'approved': '<3'} => ['requested', 'approved'] together 3
+
+== the moment of ONE object's entry, from 'none' (0) against 'fewer than 3', by the old route and by a history
+returned   by metrics  2026-12-11 07:59:59.985407 2026-12-11 08:00:00.518416 {'metrics': 25}
+returned   by history  2026-12-11 07:59:59.560547 2026-12-11 08:00:00.219727 {'history': 21}
+requested  by metrics  2026-09-29 07:59:59.712466 2026-09-29 08:00:00.245475 {'metrics': 25}
+requested  by history  2026-10-27 07:59:59.560547 2026-10-27 08:00:00.219727 {'history': 21}
+
+== a history's held-back stock, from its own inflow and counted: 53 days, by stage
+figures held back: 237 of 795
+counted by day [4, 5, 5, 5, 5, 5, 5, 5, 6, 7, 7, 7, 7, 7, 7, 8, 8, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11]
+
+== the goal's waiting, against amounts by stage: supply-chain, as finance
+goal delivered waiting {'amount': 3500} amounts {'requested': '<3', 'approved': '<3', 'received': 0, 'stored': '<3', 'produced': '<3', 'delivered': 3800, 'returned': '<3'}

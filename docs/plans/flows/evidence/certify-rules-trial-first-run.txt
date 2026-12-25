@@ -1,0 +1,30 @@
+the function alone: (entries, came after a further stage) -> today / M2, under kept
+    8 of 8  -> info / stop
+    7 of 11 -> info / stop
+    4 of 8  -> info / stop
+    2 of 10 -> info / warn
+    1 of 8  -> info / info
+    0 of 11 -> pass / pass
+Traceback (most recent call last):
+  File "/home/claude/truejoin-sec/docs/plans/flows/spike/certify-rules/trial.py", line 104, in <module>
+    asyncio.run(main())
+    ~~~~~~~~~~~^^^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/runners.py", line 196, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/runners.py", line 119, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/base_events.py", line 726, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/home/claude/truejoin-sec/docs/plans/flows/spike/certify-rules/trial.py", line 79, in main
+    lines, stops = await said(world, kept_flow)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/truejoin-sec/docs/plans/flows/spike/certify-rules/trial.py", line 46, in said
+    return lines, sorted({r.name for r in blocking(report.results, frozenset())})
+                                          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/truejoin-sec/truejoin/domain/flows/checks.py", line 122, in blocking
+    return tuple(r for r in report.stops if "failed" in r.detail or r.name not in accepted)
+                            ^^^^^^^^^^^^
+AttributeError: 'tuple' object has no attribute 'stops'

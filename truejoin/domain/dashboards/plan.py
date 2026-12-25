@@ -1,4 +1,4 @@
-"""A plan: which questions a dashboard answers, out of what its profile can (ADR 18).
+"""A plan: which questions a dashboard answers, out of what its profile can (ADR 19).
 
 A plan names kinds of question, metrics, breakdowns and grains. It holds no
 expression, so it defines nothing: what is read stays the profile's, and so

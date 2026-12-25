@@ -1,0 +1,9 @@
+# f2afba9, 2026-12-24T19:59Z, serve.py --port 8861
+WRONG  another unit asked: served eab526aaee21; head "lead-to-payment customer – Certified by mehmet on Dec 24, 2026 562437c8085e Show the flow by Places Stages"; boxes lead,offer,order,cash,gone; rows lead,offer,order,cash,gone; status ""; inert 0; errors ["TypeError: Cannot read properties of undefined (reading 'value')"]
+WRONG  another window asked: served f717a33dab70; head "lead-to-payment customer – Last 30 days Certified by mehmet on Dec 24, 2026 562437c8085e Show the flow by Places Stages"; boxes lead,offer,order,cash,gone; rows lead,offer,order,cash,gone; status ""; inert 0; errors ["TypeError: Cannot read properties of undefined (reading 'row')"]
+right  the stages asked, and the places again: head "lead-to-payment customer – Certified by mehmet on Dec 24, 2026 562437c8085e Show the flow by Places Stages"; boxes lead,offer,order,cash,gone; rows lead,offer,order,cash,gone; errors []
+WRONG  while the weeks are played: served 8846a6ddb975; head "lead-to-payment customer – Certified by mehmet on Dec 24, 2026 562437c8085e Show the flow by Places Stages"; boxes lead,offer,order,cash,gone; rows lead,offer,order,cash,gone; status ""; inert 0; errors ["TypeError: Cannot read properties of undefined (reading 'row')"]
+WRONG  a box moved and saved: served ae58045cd959; head "lead-to-payment customer – Certified by mehmet on Dec 24, 2026 562437c8085e Show the flow by Places Stages Arrange"; boxes lead,offer,order,cash,gone; rows lead,offer,order,cash,gone; status ""; inert 0; errors ["TypeError: Cannot read properties of undefined (reading 'row')"]
+WRONG  #flows/.. asked ["/api/v1/"], says "-to-payment fifty fifty-steps Flows There is no such flow. Not Found Pick one at the side."
+WRONG  #constructor/x: errors ["TypeError: Cannot set properties of null (setting 'hidden')"]
+6 wrong

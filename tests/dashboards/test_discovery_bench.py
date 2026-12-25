@@ -229,6 +229,11 @@ PRODUCT_WORDS = (
     "currency_rate", "conversion_rate", "amount_untaxed", "base_net", "display_type",
     "llx_", "commande", "fk_statut", "fk_soc", "total_ht", "multicurrency",
     "order_details", "lg_0", "logicalref", "trcode", "stline", "linenet", "clcard",
+    # The flow worlds' (tests/flows/fixtures).
+    "purchase_order", "stock_picking", "stock_move", "mrp_", "picking_type", "date_approve",
+    "date_planned", "raw_material_production", "product_uom", "tablead",
+    "tabopportunity", "tabquotation", "tabpayment", "tabversion", "ref_doctype", "prevdoc",
+    "party_name", "opportunity_amount",
 )  # fmt: skip
 DISCOVERY_CODE = (
     "truejoin/domain/dashboards",
@@ -240,11 +245,25 @@ DISCOVERY_CODE = (
     "truejoin/ports/dashboard_host.py",
     "truejoin/ports/dataset_sql.py",
 )
+#: Where the flow code will live (docs/plans/flows/ANALIZ.md 5.8): held to the same rule
+#: from its first file on. A place that is not there yet has nothing to read.
+FLOW_CODE = (
+    "truejoin/domain/flows",
+    "truejoin/application/flows",
+    "truejoin/adapters/outbound/flows",
+    "truejoin/adapters/outbound/sqlglot_flow.py",
+    "truejoin/adapters/outbound/sqlglot_flow_checks.py",
+    "truejoin/adapters/inbound/cli/flows.py",
+    "truejoin/adapters/inbound/http/routes/flows.py",
+    "truejoin/ports/flow_store.py",
+    "truejoin/ports/flow_feed.py",
+    "truejoin/ports/flow_sql.py",
+)
 
 
 def test_no_product_is_known_by_name() -> None:
     found = []
-    for place in DISCOVERY_CODE:
+    for place in DISCOVERY_CODE + FLOW_CODE:
         path = ROOT / place
         files = [path] if path.is_file() else sorted(path.rglob("*"))
         for file in files:

@@ -8,6 +8,174 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Added
 
+- **Flows: a certified definition, and its figures served.**
+  A flow says where the objects of one database stand: the one object it
+  follows, the others and how each reaches it, and the stages in their order,
+  each read from a date, another object's date, a log of changes or today's
+  state. A definition that does not hold together is refused when it is
+  loaded, with the place. Its certification is of its definition (a digest of
+  what it reads): change a condition, a link or the order of the stages and it
+  is a draft again; reword a title or move a stage on the screen and it is
+  not. Definitions are read from and written to YAML a person can review.
+  A flow compiles to one aggregate SELECT for each of its figures, in its
+  source database's dialect (PostgreSQL, MySQL, T-SQL, Oracle; Oracle's is run on
+  small cases by the integration tests, and T-SQL has not run on its engine): the objects that count, how
+  many stand in each stage, what entered, left and moved in a window, a
+  measure's amount, the median days of a move and a stage's late share. A
+  flow of today's states gives the first two and says why it has no others.
+  A document several followed objects share is divided among them, by the
+  column a link names as its lines' share or by the number of lines; a part
+  that leads to a record that does not count is nobody's. A measure of
+  another object says which date its documents count from (`at`), and an
+  amount holds only those dated before its moment. The median days and the
+  late share take a window. A date may be looked for in several places in
+  turn (`at`, and `late.after`, now lists); what has none is left out and
+  counted beside the figure, never read as in time.
+  Moments and log values are bound, never written into the text, and its
+  expressions are held to a profile's allow list.
+  A definition is checked against its own data by fourteen questions, each one
+  aggregate SELECT at the source: whether anything counts and every stage was
+  ever entered, objects that stand in no stage or in several, dates that go
+  backwards, links that lead one record to many, lines that name several
+  records by what they share, documents no route leads from, log rows about nothing, the part of a measure that is nobody's, what
+  each condition leaves out and no object claims, what has no date, mixed
+  units, groups too small to show and entries that fall on another day by the
+  reader's clock (one offset; no daylight saving). The report speaks as a
+  profile's does (`pass`, `info`, `warn`, `stop`) and a stop blocks until it is
+  accepted by name; a question the source does not answer is a stop nobody can
+  accept, and has to be asked again. A condition that was never written shows
+  in none of them.
+  Its stages are laid out on the server, from their order and the moves the
+  data has made: a stage stands a layer after the furthest it was come to
+  from, and a move against the order goes back and changes nothing. A stage
+  added later is placed among the others without moving one, and never over
+  one, wherever a person dragged them. A certified flow is kept as a file in
+  `settings.flows.storage_path` (`./data/flows`, set in the file only) with a
+  fingerprint of the tables it reads, by which a database it fits is known
+  again; one whose stages only moved replaces the one kept and stays
+  certified.
+  `truejoin flow check`, `certify`, `list` and `show` do this from the command
+  line. Certifying places every stage, keeps the flow and removes any other
+  kept one of its name: a name stands for one certified definition. What could
+  not be finished once the flow is kept is said and recorded. A file in the
+  folder that cannot be read or ordered (a time without an offset), or that the
+  store did not name, takes no other flow down; the store of dashboard profiles
+  skips a time without an offset too. A kept flow is written with the ordinary
+  file mode, for a server that runs as another user than the command.
+  `GET {api_prefix}/flows`, `/flows/{name}` and `/flows/{name}/metrics?from=&to=`
+  serve them: the kept, certified flow, while the tables it reads are still as
+  they were, read at the source for one window: on PostgreSQL in one statement (see
+  *Changed*), elsewhere in one aggregate for each figure.
+  Nothing is loaded into the analytics store. They need `read` and refuse a
+  caller with row rules, and, outside development, everyone
+  while authentication is off. A caller with masked columns is refused the
+  flows that read one of them (see *Changed*). Each read leaves one audit event,
+  which names the flow (`flow`), and so does one refused to a caller for their
+  row rules or masks. Two reads run at once, and four of the list or of one flow; what a
+  read costs a source has not been measured. A source that stalls is given up
+  (30 s for each thing asked) and answers 502, also when its driver does not
+  let go. The source is asked with its read-only account when it has one. A
+  kept flow is compiled once and nothing of a read blocks the server's loop.
+  A database without the tables a flow reads is told from one whose schema
+  changed. `flows` is now a reserved database name.
+  A figure about fewer objects than `settings.flows.min_group` (5) says that
+  it is below the least and gives no number. This is a rule of display, not a
+  protection: it can often be worked out from the figures beside it.
+  A definition may set **how it is counted** (`rules`), each setting from a
+  closed set whose first value is what was there before: the first or the last
+  document of a dated stage (`entry`), an entry after a further stage dropped or
+  kept (`backdated`), days by the clock or by the calendar (`days`), a due date
+  met until the start or the end of its day (`due_day`), 0 to 365 days of grace
+  (`grace_days`), a shared document divided by its lines or evenly (`shared`).
+  The rules that are not the default are in the digest: a flow that sets none is
+  the definition it was and stays certified, and its SQL is unchanged. A
+  definition may name a `preset`; certifying writes the rules it resolves to into
+  the kept flow, so a preset that changes later changes no figure, and
+  `flow check` says when they differ. `GET /flows/{name}` gives all six in its
+  `definition`.
+  **Presets** are files: three ship (`production`, `retail`, `services`), as
+  starting points and not as findings, and a firm keeps its own in
+  `settings.flows.presets_path` (`./data/flow-presets`, set in the file only),
+  each resting on one other when it says so (`extends`). A firm's file may not
+  take a packaged name. `truejoin flow presets` lists those that can be used,
+  with the rules each ends with, and the files that cannot, each with why; one
+  bad file takes no other down, whatever is in it. A file is read to 64 kB and
+  may use no alias, no merge key and no key twice (a definition that writes a
+  key twice is refused too). A link that does not end in the folder is refused
+  in the same words wherever it leads, and what was judged is what is read:
+  a file swapped for a link in between is not followed on a system with the
+  calls that takes (Linux, macOS), and elsewhere the rest holds.
+  While the package's own folder cannot be read, or holds no preset, no preset
+  can be used. They are
+  read again at each check and certification, and never to read a figure. A
+  definition that says all six rules itself, as `flow show` prints one, is
+  certified again though the preset it names is gone. A kept flow is never
+  replaced by another definition whose short digest is the same, and a kept file
+  that writes a key twice is one that cannot be read. **Where each rule came from**
+  (`default`, `preset <name>`, `definition`) is kept with the certified flow,
+  outside its digest, printed by `flow check` and `flow show`, and given by
+  `GET /flows/{name}` as `counted_by`; for a flow certified before it is said to
+  be unknown. **The shares from which a check warns and stops** are settings,
+  `settings.flows.checks.warn_share` (0.2) and `stop_share` (0.5), held as a pair
+  and changed from the console by typing their names; they change no figure and
+  no digest.
+  A stage may name the **place** it is in (`place`), and the figures can be read by
+  place: `GET /flows/{name}/metrics?by=place` (`stage` when left out; the answer says
+  which it is, as `by`). An object's entries are turned into entries into places, and
+  of those that follow one another in one place the first is kept: going between a
+  place's stages is no move, and leaving a place and coming back is a new entry. The
+  statements are the stages' own with one step added; what comes late stays a
+  stage's figure. A stage with no place is one of its own, by its id. A place is in the
+  definition's digest; a definition that names none keeps its digest, its file and
+  every statement. `GET /flows/{name}` lists the `places` with their stages, and
+  `flow check`, `flow certify` and `flow show` print them.
+  **Places have positions** as stages do (`layout.place_positions`): worked out at
+  certification from their order and the moves between them, never moved once there, and
+  given by `GET /flows/{name}` as `place_positions`. A stage or a place may be given a
+  **pictogram** (`layout.icons`), by name from a closed list of Carbon's
+  (`domain/flows/icons.py`), given as `icons`. Both are display,
+  outside the digest. A flow that says no place and no pictogram keeps its file and its
+  answers to the letter.
+  The release smoke certifies a flow in the image, on its read-only root, and
+  reads it ([docs/docs/flows.md](docs/docs/flows.md)).
+  **A definition may name its goal** (`goal`, one of its stages). `GET /flows/{name}/metrics`
+  by stage then gives, under `goal`, what `reached` it in the window (that stage's inflow) and,
+  for each measure, the amount `waiting` in the stages written before it, as one figure held
+  back or given by the objects behind all of them. Both come from rows the read already had: no
+  statement is new. The place view has none, and a flow of today's states may not name one. A
+  goal is in the digest when it is said; a definition that names none keeps its digest, its
+  file and its answers. `flow check`, `certify` and `show` say it in one line.
+  **Where a flow is drawn can be saved over HTTP**: `PUT {api_prefix}/flows/{name}/layout`
+  with positions of stages and places, and `DELETE` of the same to draw it as it was
+  certified. They need `admin` beside all that reading the flow takes, and are the only routes
+  of flows that write. A saved position is display: it is kept in a file of its own beside the
+  certified one (`<name>.layout.json` in `settings.flows.storage_path`, to be backed up with
+  it), which is not written again, so the certification, the digest and every figure are what
+  they were. A new certification under the name keeps the positions by name. A name the flow
+  does not have, a number that is none, and a stage or place put over another are refused.
+  Each change leaves one `update` event with the flow, the digest and a count, and no position;
+  one that is refused leaves its status, unless the caller lacks a permission.
+- **Flows on the console: its fifth screen** (`#flows/<name>`), for whoever may read. It
+  draws a certified flow by its places, or by its stages: what stands in each now and at
+  the end of each of the last eight weeks, ribbons as thick as what moved in the window
+  with the count and the median days beside them, and a dot for each object that moved
+  (above a number the screen says, for several). A table of places by weeks is the time
+  control: a week picked is shown everywhere, and the weeks can be played. The window can be set
+  by its first and last day, and the eight weeks can be eight days or eight months instead, up to
+  the window's end; each is asked of the server once. **The window ends at the end of today and no
+  longer at the browser's current time**, so what is dated later today is in it, and one day asks
+  the same addresses however often the screen is opened. A place picked
+  shows its figures and those of the stages in it. An administrator can arrange it: boxes are
+  dragged or moved with the arrow keys, a cell at a time and never over another, and saved for
+  everybody, or drawn again as certified. That is the one thing it writes; a caller without
+  `admin` is shown no control for it. It works out two figures itself, a place's mean over the eight weeks, days or months and,
+  where the definition names no goal, the first amount over every place. A
+  number held back is `< n`, with a ribbon that says nothing of it. Nothing moves by itself
+  where the reader's system asks for less motion, and every place is reached and picked by
+  keyboard. Where the definition names a goal, two of the four figures above the drawing are
+  what reached it and what waits before it, by places as by stages. The 32 pictograms a flow may name are vendored from `@carbon/icons` 11.94.0
+  (Apache-2.0) and brought again by `scripts/vendor_carbon.py --icons`. The user guide has a
+  chapter on the screen.
 - **Dashboard patterns (the first part of ADR 16; nothing publishes yet).**
   A pattern says what a dashboard over one kind of table is made of, before
   any table is known: roles, metrics over them, charts, filters and a layout,
@@ -533,9 +701,34 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
     mask refuses.
   - Code: `domain/olap/pilot.py`, `application/olap/pilot.py`.
 
+- **Flows: what stood in a flow at each of the last weeks**
+  (`GET {api_prefix}/flows/{name}/history?to=&unit=&every=&count=&by=stage|place`). For up to 53
+  moments, 1 to 92 days or, with `unit=months`, 1 to 3 calendar months apart (eight weeks up to now when nothing is said): how many
+  objects counted and stood in each stage, or place, and how many entered each since the
+  moment before. Each is the figure `/metrics` gives of that window, in the same shape,
+  and small groups are held back at each moment by itself. It is read in one statement on
+  every engine, with no other way to fall back to; only PostgreSQL was timed, with eight
+  weeks on a made-up case: some two seconds at 50,000 records
+  and eight to nine at 200,000 (`docs/plans/flows/evidence/history-build.txt`).
+  A month is counted back from the last moment itself, to the same day or the month's last, by the
+  database's clock: whole calendar months when that moment is the first of one. The statement is
+  the one of days, with other windows bound (`docs/plans/flows/evidence/time-trial.txt`).
+  Who may read, the fingerprint, the two reads at once and the audit event are a read's.
+  Amounts, lateness, leavings and moves have no history, nor has a flow of today's states
+  (409). A flow over a table called `tj_moments`, the name of the one step this adds, is
+  now refused as one over the other steps' names is. No figure, statement or digest of
+  before changes ([docs/docs/flows.md](docs/docs/flows.md)).
+
+- **Flows: a definition may say its clock** (`clock: {day: Europe/Istanbul, columns: UTC}`), for a
+  database that keeps another than the business goes by. Every moment is read on the business's:
+  windows, months, what falls on one day, calendar days and lateness. It is part of the
+  definition, told by `flow check`, `certify` and `show`, and named in the audit event. Only a flow
+  written for PostgreSQL can say one yet; one that says none has the figures, the statements and
+  the digest it had ([docs/docs/flows.md](docs/docs/flows.md)).
+
 ### Changed
 
-- **A dashboard answers what you pick (ADR 18, first part).** `dashboard auto`
+- **A dashboard answers what you pick (ADR 19, first part).** `dashboard auto`
   and the console's Dashboards page end with a menu instead of a list of
   columns: totals, figures over time, and for each breakdown who is highest,
   what part each has, all figures side by side, or what went up or down: last
@@ -571,6 +764,142 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   The model gets names, never a row. Off until you have
   measured your own model (`bench/needs`; Claude Sonnet met the thresholds). The menu also offers a breakdown as a
   filter alone, without a chart.
+- **Flows: a source that was waited for and did not give a read in one statement is not asked
+  for it again for ten minutes.** On PostgreSQL a read asks for every figure at once, and for
+  one by one where that fails or runs out of time. The server did not remember it, so at a source that never
+  finishes the one statement every read took up to thirty seconds longer; now the first does,
+  and one after each ten minutes. What is remembered is a wait: the thirty seconds ran out, or
+  the statement failed after a second or longer, as where the server ends it by a limit of its
+  own. A failure that came sooner is not, and the next read tries again. It is remembered for
+  that database, that definition and that view alone, and until a setting changes or the server starts again. **No figure changes**,
+  nor the answer, its audit event or the line in the server's log. A source that is well again
+  is read a statement a figure until the ten minutes have passed. There is no setting for it
+  (`docs/plans/flows/evidence/fallback-memory-trial.txt`,
+  `docs/plans/flows/spike/fallback-kinds/THRESHOLDS.md`,
+  [docs/docs/flows.md](docs/docs/flows.md)).
+- **Flows: on PostgreSQL a read of the figures is one statement.** Each figure was asked
+  for by itself, and each worked the entries out from the start. One statement now gives
+  them all, its steps shared, and took about a fifth of the time on a made-up case of
+  50,000 records and 150,000 log rows: some two seconds, against eight to ten for the
+  seven statements (`docs/plans/flows/evidence/single-build.txt`). **No figure changes**, nor the answer,
+  its audit event, the checks, a definition's digest or who may read. Where the one
+  statement fails or runs out of time the figures are asked for one by one as before, once,
+  and the server's log says so; such a read takes longer by what the one was waited for.
+  MySQL, SQL Server and Oracle are asked a statement a figure as they were: the statement is
+  written for them too and has not been measured there. There is no setting for it. A table
+  called as a step with a number after it (`tj_documents_2`) is now refused in a flow, as
+  the steps' own names are ([docs/docs/flows.md](docs/docs/flows.md)).
+- **Flows: tables called `visits`, `entries`, `documents`, `dates`, `totals`, `moves`,
+  `limits` and the like are read, and read right.** They had the names of steps in a
+  flow's own statements, and a flow over one was refused (see *Fixed*). The steps are now
+  called `tj_…` (`tj_visits`, `tj_entries`), in every figure and check and in the four
+  dialects, and it is a table of one of those 24 names that is refused. **No figure and no
+  check's answer changes**, nor any definition's digest: the statements differ by these
+  names alone, which whoever watches them at the database will see. **A flow already
+  certified stays certified.** One certified on a table that was refused is read again
+  without being certified again; its checks were asked with the old statements, so run
+  `truejoin flow check` on it ([docs/docs/flows.md](docs/docs/flows.md)).
+- **Flows: a new check, `lines_name_one`, stops a definition whose lines name two
+  records at once.** Where the lines of a `through` name the records a route arrives
+  at by columns that are not their key, and two that count carry what a line names,
+  each was given the line's whole part and no check said so: 1,800 was shown of 900.
+  **Which definitions:** those with a route that arrives, by a `through`, at an
+  object the lines name by other than its `key` (its `to` columns, or its `from`
+  columns where the route walks the link backwards), on a database where one line
+  names two records of it that count; one that certified before is refused the next
+  time it is checked or certified. **Not stopped:** lines that name the document's
+  own side, the end a route leaves from, by a number two documents share, and two
+  records of one number of which one does not count: nothing is given twice there.
+  Name the records by their key, or by further columns that tell them apart, or
+  accept it by name (`truejoin flow certify --accept lines_name_one`). No figure
+  changes, and a flow already certified stays certified and is served as before:
+  run `truejoin flow check` on those that name records so
+  ([docs/docs/flows.md](docs/docs/flows.md)).
+- **`truejoin config show` prints what the server would run with**, the console's settings
+  included, and says in comments which are the console's and which the file's. It printed
+  the file's alone and called them effective. Without a usable key it still does, and says so.
+  With no store for the console's settings its output is what it was.
+- **`truejoin config validate` applies the production rules, and its note about the
+  assistant, to the settings the server would run with.** It looked at the file alone and
+  could call valid what the server then refused.
+- **Flows: `certify` says the rules it certifies by, and `backdated: kept` no longer
+  takes a stop away.** `truejoin flow certify` prints, before anything is kept, the
+  six counting rules with where each came from and how they differ from the
+  certified flow of the same name, as `flow check` does: a preset changed between
+  the two was certified without a word. **A definition with `backdated: kept` half or
+  more of whose entries into a stage come after a further stage now needs
+  `--accept order_holds`** (and warns from a fifth on; both are
+  `settings.flows.checks.*`): the check said so as information only, so whoever wrote
+  the preset could remove the stop. No figure, statement or digest changes, and what
+  is certified stays certified. The preset's name, the rules that are not the
+  default and the shares a certification went by are kept beside the flow
+  (`passed_by`), printed by `flow show` ("not kept" for a flow certified before) and
+  named in the audit event with the checks accepted. `settings.flows.checks.warn_share`
+  and `stop_share` refuse `true` and `false`, which were read as 1 and 0.
+  A share kept as `true` from the console no longer fits: write the share in the
+  configuration file, which then decides, or change it in the console before upgrading.
+- **The server refuses to start when the settings kept from the console do not fit the
+  configuration file. One that used to start now stops.** It started on the file's
+  settings alone and wrote one line to the log: everything changed from the console
+  was dropped, masking included, and a masked column was read raw. A later change
+  of the file is enough: a `stop_share` below the console's `warn_share`, a
+  `masking.hash_secret` taken out while the console holds a `hash` rule, `olap.terms`
+  turned off while the console's `mcp.tools` names a term tool. It now exits with 1
+  and names the console's settings at fault, what is wrong with them and the way back:
+  write the setting to change in the file, which then decides. **Before upgrading**,
+  look for "The settings changed from the console do not apply" in the log: a server
+  that wrote it has been running without them. `truejoin config validate` makes the same
+  check when `TRUEJOIN_SECRET_KEY` is there, and so does every command that loads the
+  configuration. A running server that meets this while rebuilding goes on with the
+  settings it has (it used to go over to the file's) and says why. A store that does
+  not decrypt with the key is said in one line too, and by `config validate`, which
+  called it valid.
+- **Flows: `shared: equal` divides along a match too. Figures change without a new
+  certification.** A payment that carries a reference three orders have was given
+  whole to each of the three, though its flow said `shared: equal`, and
+  `link_fans` did not warn: 2,750 was shown of 950. It is now divided evenly among
+  the records it names, and the part of one that does not count is nobody's. And
+  where the lines of a `through` name a record by several columns, those with one
+  of them empty are together one part, as the guide said; each different half of a
+  key was a part of its own, so the records that were named got too little. **Whose
+  figures change:** the amounts of a flow whose rules say `equal`, itself or by a
+  preset (`services` does), with a measure whose route walks such a link, a match
+  from the record that names to those it names by a column that is not their key,
+  or a `through` with several columns and empty ones among them; and what the
+  `nobodys` check says of it. Such a flow stays certified (same digest, same
+  fingerprint) and gives the new figures from its next read on: look at it again.
+  Every other flow is read by the statements it had. Under `by_line`, the default,
+  such a match is still not divided and `link_fans` still warns of it
+  ([docs/docs/flows.md](docs/docs/flows.md)).
+- **Flows: masking closes only the flows that read a masked column. More callers
+  can read flows with this version.** With masking on, every caller not exempt
+  from it was refused every flow. **Who gains access:** any key or user with
+  `read`, no row rules and masked columns, the administrator's key without an
+  exempt role among them, is now listed and served every flow that reads no
+  column masked for their roles. **Who does not:** a caller with row rules (no
+  flow, as before); a masked caller, for a flow that names a column masked for
+  them anywhere, in a condition, a link or a date as much as in an amount; and a
+  masked caller on a database whose approved catalog labels nothing, or that has
+  none (no flow). Exempt callers see what they saw. It is decided at each read by
+  the labels then live: approving a catalog that labels a column closes the flows
+  that read it at once. If a column a flow reads should be masked and is not
+  labelled, it is not protected here either: look at the labels before upgrading.
+  A refusal is still a 403 and an audit event, and names no column. `truejoin
+  flow check` and `certify` say when callers with no role will be refused the
+  flow. No figure, definition or certification changes.
+- **Flows: stages on one day are all counted, and a log row that changes nothing
+  is no entry. Figures change without a new certification.** An order invoiced
+  and paid the day it was placed was counted as paid only: a date was dropped by a
+  further stage of the same day, and `order_holds` could stop such a flow. Now
+  only a further stage entered *before* it drops a date, by the day where either
+  keeps only the day. A date stands in its day after the last timed entry of an
+  earlier stage. A log row that says the stage the object already stands in no
+  longer splits its stay, and no move `waiting > waiting` is reported. A flow
+  certified by an earlier version stays certified (same digest, same
+  fingerprint) and gives the new figures from its next read on: where stages
+  fall on one day or a log repeats itself, its counts, moves, median days and
+  amounts differ from before. A moment at exactly midnight is read as a day
+  ([docs/docs/flows.md](docs/docs/flows.md)).
 - **Discovery reads the approved catalog.** `dashboard auto` and the console's
   Dashboards page read Truejoin's catalog of the database when it is approved:
   a relationship it verified links tables the database declares no key between
@@ -1371,6 +1700,110 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
   English in the Turkish console. The API still answers in English.
 - **On a phone the lists of Administration keep their buttons on screen.** Publish,
   Change, Revoke and Disable were off the right edge; each row is now a card.
+- **Flows: the screen is no longer slow the first time after a start.** The SQL of the
+  certified flows was written at the first request after the server started or a setting
+  changed. It is written in the background now, once the server answers, and nothing of it
+  is begun while somebody asks the flows for something. Here the first opening after a
+  start went from 1.4-2.0 s to 0.6-0.7 s; no figure changes.
+- **Flows: a request no longer makes sense of every certified flow's file again.** Each list,
+  look, read and history did, which took 29 ms for one flow of fifty stages and 1.5 s for fifty,
+  and held up everything else the server was asked: with 100 looks at once `/health` waited up
+  to 4.7 s and some 25 of them were told that the server is busy. The files are still read each time, so
+  what a command or a person writes is seen at the next request; one whose bytes did not change
+  is taken as it was. The same 100 looks take 1.7 s instead of 9.5, `/health` waits about 0.5 s
+  at most, and none is refused (two shared cores).
+- **Flows: where a flow is drawn is judged wherever it comes from.** Of two layouts saved at
+  the same moment both were taken, also where they put two boxes on one cell: the second is
+  now judged by what the first saved, and refused (422) as a later one is. A definition's
+  position could be any finite number, and the console could not draw one of `1e13`, nor save
+  from one beyond 100,000: `flow check` and `flow certify` now refuse what is not two finite
+  numbers from -100,000 to 100,000 (the check let `.nan` pass). They tell, and do not refuse, when a definition
+  draws one stage or place over another. **A flow certified before** is read and served as it
+  was, with its digest and its figures: a position of it that cannot be used is left out, the
+  stage or place is given a free one, and the next certification does not take the bad one on.
+- **Flows: a layout whose caller goes away in the middle of it is one audit event** (`update`,
+  400). It left two tracebacks in the server's log and nothing in the trail. Nothing was or is saved.
+  So is one for a database whose name is over 63 characters (422): it was refused before the
+  route could record it. The detail of that refusal is now a sentence, as the route's others are.
+- **Flows: a name with a line break at its end is no name.** `"vendor\n"` was accepted for an
+  object, a link, a log, a stage, a place or a measure, and is refused as any other that is not lower-case
+  letters, digits and `_`. A flow certified with such a name is no longer served (404): the server's log
+  names its file. Take the line break out and certify it again; the old file can then be deleted.
+- **Flows: `flow check` and `flow certify` say when the goal is not that of the certified flow
+  of the name**, as they do of the rules and the places.
+- **Flows screen: a flow certified anew while it is open.** What was read next was drawn under
+  the old definition's name, digest and certifier, and with another stage the drawing failed.
+  An answer of another digest is now never drawn: the flow is opened again, the window, the
+  unit, the view and the picked place kept, and the screen says so; after three times without
+  agreeing it stops with a message. Positions saved after such a certification are drawn, and
+  the list and the dates are no longer left locked. Also on that screen: a stage called
+  `constructor` no longer breaks it; an amount of which only empty places are given shows a
+  dash beside "n held back", and no 0; and a box's lateness no longer runs out of its box (in
+  Turkish, or with four digits).
+- **Console: crafted addresses.** `#flows/..` asked the server for the path above the flows and
+  `#flows/.` stayed at "Loading…"; both now say that there is no such flow, and ask nothing.
+  `#constructor/x` raised an error, and does what any address without a screen does.
+- **Flows: a table with the name of one of the statements' own steps gave wrong figures
+  with no error. Such a flow is now refused.** A figure is read in named steps, and one of
+  them stood in front of a table of its name in every step after it. With the followed
+  object's table called `visits`, an amount of 1 for each of two objects, one in each
+  stage, came out as 1 and 2; called `dated`, as 2 and 2. Amounts were wrong so, and a late
+  share is read the same way; mostly the step lacked a column that was asked for, and the
+  database refused the statement instead. **Since when:** 22 December 2026, when flows were
+  first served. **Which definitions:** those that name, for an object, a `through` or a
+  log, a table called `dated`, `firsts`, `kept`, `logged`, `still_in`, `stands_at`,
+  `in_turn`, `entries`, `visits`, `documents`, `dates`, `totals`, `moves`, `timed`,
+  `placed`, `stage_entries`, `in_place`, `place_turns`, `limits`, `deadlines`, `earliest`,
+  `followed`, `parted` or `worth`, in capitals
+  or not. All of them are refused, also where the figures happened to be right (a flow of
+  today's states, a step that comes last). **What to do:** `truejoin flow check` and
+  `certify` name the table; a flow certified before is no longer read (409). Such a table
+  cannot be read by a flow: give the data a table of another name and certify the flow on
+  that. A view of another name is not enough, since a flow reads only what the database
+  lists as a table ([docs/docs/flows.md](docs/docs/flows.md)). **Since then** the steps
+  have been given names of their own and all of these tables are read: see *Changed*.
+- **Flows: the moves of `/flows/{name}/metrics` come in the definition's order.**
+  `transitions` was listed as the database happened to return its rows, so two calls
+  over the same data could give the same figures in another order. A move is now placed
+  by the stage it leaves and then by the one it comes to, as the definition orders its
+  stages. No figure, statement or digest changes.
+- **Security: masking turned on from the console did not hold over `truejoin serve
+  --transport stdio` or `truejoin pilot`.** Both took their caller's scope from the
+  configuration file: with masking on in the console and not in the file, a stdio client
+  read the masked columns raw, and a pilot's report and comparison were made unmasked and
+  said "nothing masked". stdio also took the tools it offers (`mcp.tools`, `mcp.profile`), the
+  term layer (`olap.terms`) and the production rules from the file, and `pilot` the term
+  layer. They now run on what the server runs on. **After upgrading**, end the stdio
+  sessions that are open: one keeps the settings it started with. The HTTP server was not
+  affected, nor were `catalog`, `flow`, `profile` and `dashboard`.
+- **A configuration file that does not validate no longer prints what it holds.** The
+  commands printed pydantic's text, which quotes the value it was given: a secret in the
+  wrong shape, or beside a wrong value, could be shown. They print the setting and what is
+  wrong with it, in one line.
+- **`truejoin serve`, `catalog`, `flow`, `profile` and `dashboard` print one line, not a
+  traceback, for a configuration that cannot be loaded**: a file that is not there, a
+  secret file it names that is not, a setting that does not validate. `serve` checks
+  this before it starts anything, and exits with 1.
+- **An expression could pass the allow list and be written as other SQL.**
+  Dashboard profiles and flows hold every expression to a list of what a
+  scalar over their own tables is made of. The list judged the parsed
+  expression, and some operands (the unit of a date part, a type, a type's
+  size, a character set) kept whatever was inside their quotes as one node
+  and were written without them. Whoever could bring a definition to be
+  checked or certified could so have the database run a subquery over a table
+  the definition does not name, under the server's own account. What is judged
+  now is what is written: an accepted expression is written, read again and
+  judged again. A quoted name is a column's and nothing else's, a name with no
+  quotes is one word, a type is a built-in one with a number for its size, and
+  a unit is a bare word. Under that, every finished statement of a flow, and a
+  profile's dataset, is read back once, and one that reads a table the
+  definition does not name is not handed out.
+  On SQL Server a size may also be the bare word `MAX`, of `VARCHAR`,
+  `NVARCHAR` and `VARBINARY` (and so `TEXT`, which is written as the first).
+  Refused from now on, though harmless: a type a database defines itself
+  (`citext`), and a unit written as a string (`EXTRACT('epoch' FROM d)`). A
+  certified profile or flow that uses one no longer compiles and has to be
+  written otherwise and certified again.
 - **A table whose name is outside the strict alphabet could not be read.**
   Every identifier written into SQL had to be letters, digits and underscores,
   so an application's `tabSales Order` (614 of the 707 tables of a stock

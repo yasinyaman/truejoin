@@ -1,0 +1,6 @@
+html, body { margin: 0; }
+#stage { width: 1200px; height: 800px; position: relative; }
+#stage > div, #stage > svg, #stage > canvas { width: 1200px; height: 800px; display: block; }
+.tok { fill: #0f62fe; }
+.edge { stroke: #8d8d8d; stroke-width: 1; fill: none; }
+.node { fill: #f4f4f4; stroke: #161616; }

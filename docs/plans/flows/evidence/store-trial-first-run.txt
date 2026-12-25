@@ -1,0 +1,47 @@
+1. Where the stages go
+  as by hand  supply-chain positions: {'requested': [0, 0], 'approved': [240, 0], 'received': [480, 0], 'stored': [720, 0], 'produced': [960, 0], 'delivered': [1200, 0], 'returned': [1440, 0]}
+  as by hand  supply-chain moves that go back: []
+  holds       supply-chain: no two stages in one place: 0
+  holds       supply-chain: every forward move goes right: 0
+              moves that cross: 0
+  as by hand  lead-to-payment positions: {'new': [0, 0], 'open': [240, 0], 'quoted': [480, 0], 'ordered': [720, 0], 'invoiced': [960, 0], 'paid': [1200, 0], 'lost': [720, 120], 'cancelled': [960, 120]}
+  as by hand  lead-to-payment moves that go back: [['lost', 'open']]
+  holds       lead-to-payment: no two stages in one place: 0
+  holds       lead-to-payment: every forward move goes right: 0
+              moves that cross: 0
+  written: docs/plans/flows/evidence/store-layout-supply-chain.svg
+  written: docs/plans/flows/evidence/store-layout-lead-to-payment.svg
+  written: docs/plans/flows/evidence/store-layout-a-stage-in-between.svg
+2. They stay where they are
+  as by hand  a stage at the end: old stages moved: 0
+  as by hand    placed: {'returned': [1440, 0]}
+  holds         as a fresh layout would: the same
+  as by hand  two side stages: old stages moved: 0
+  as by hand    placed: {'cancelled': [960, 120], 'lost': [720, 120]}
+  holds         as a fresh layout would: the same
+  as by hand  a stage in between: old stages moved: 0
+  as by hand    placed: {'inspected': [600, 0]}
+  as by hand    a fresh layout would move: 4
+  holds         no two stages in one place: 0
+  holds         every forward move goes right: 0
+3. A database known again
+  the flow reads 23 columns of 4 tables
+  as by hand  unchanged: exact
+  as by hand  a column it does not read added: compatible
+  as by hand  a table it does not read added: exact
+  as by hand  a column it does not read changes kind: compatible
+  as by hand  a column it reads changes kind: none
+  as by hand  a column it reads is gone: none
+  as by hand  its share column changes kind: none
+  as by hand  names in upper case: exact
+  not in hand.yaml, to see: table names in upper case too: none
+5. A made-up flow of 50 stages
+  holds       laid out afresh in under 50 ms: 0.31 ms
+  holds       afresh: no two stages in one place: 0
+  holds       afresh: every forward move goes right: 0
+  holds       built up five at a time: old stages that ever moved: 0
+  holds       built up: two stages in one place, ever: 0
+  reported: moves that cross, afresh 55, built up 59 (of 68 moves)
+  reported: forward moves that point left after building up: 0
+  reported: lanes used, afresh 4, built up 4
+32 as worked out by hand or as required, 0 not met

@@ -1,0 +1,82 @@
+# The customer world's flow in the revised draft format (ANALIZ 5.3). Not certified.
+format: truejoin-flow/0
+name: lead-to-payment
+dialect: mysql
+follows: lead
+objects:
+  lead: {table: tabLead, key: name}
+  opportunity:
+    table: tabOpportunity
+    key: name
+    via: [[opportunity_of_lead]]
+  quotation:
+    table: tabQuotation
+    key: name
+    counts: [{expr: "docstatus = 1", evidence: human}]
+    via: [[quotation_of_opportunity, opportunity_of_lead]]
+  # A cancelled order was an order until the log says it was cancelled.
+  order:
+    table: tabSales Order
+    key: name
+    counts: [{expr: "docstatus IN (1, 2)", evidence: human}]
+    via: [[order_of_quotation, quotation_of_opportunity, opportunity_of_lead]]
+  invoice:
+    table: tabSales Invoice
+    key: name
+    counts: [{expr: "docstatus = 1", evidence: human}]
+    via: [[invoice_of_order, order_of_quotation, quotation_of_opportunity, opportunity_of_lead]]
+  payment:
+    table: tabPayment Entry
+    key: name
+    counts: [{expr: "docstatus = 1", evidence: human}]
+    via: [[payment_of_invoice, invoice_of_order, order_of_quotation, quotation_of_opportunity, opportunity_of_lead]]
+links:
+  opportunity_of_lead: {from: opportunity, to: lead, match: {party_name: name}, evidence: human}
+  quotation_of_opportunity: {from: quotation, to: opportunity, match: {opportunity: name}, evidence: human}
+  # Through a table of lines: one order may hold lines of several quotations, and the other way.
+  order_of_quotation:
+    from: order
+    to: quotation
+    through: {table: tabSales Order Item, from: {parent: name}, to: {prevdoc_docname: name}}
+    evidence: human
+  invoice_of_order:
+    from: invoice
+    to: order
+    through: {table: tabSales Invoice Item, from: {parent: name}, to: {sales_order: name}}
+    evidence: human
+  payment_of_invoice:
+    from: payment
+    to: invoice
+    through: {table: tabPayment Entry Reference, from: {parent: name}, to: {reference_name: name}}
+    evidence: human
+# A log of changes: which object it is about, when, and what the value was and became.
+logs:
+  opportunity_log:
+    table: tabVersion
+    of: opportunity
+    match: {docname: name}
+    at: creation
+    old: old_value
+    new: new_value
+    counts: [{expr: "ref_doctype = 'Opportunity'", evidence: human}]
+  order_log:
+    table: tabVersion
+    of: order
+    match: {docname: name}
+    at: creation
+    old: old_value
+    new: new_value
+    counts: [{expr: "ref_doctype = 'Sales Order'", evidence: human}]
+stages:
+  - {id: new, object: lead, kind: milestones, at: creation, evidence: human}
+  - {id: open, object: opportunity, kind: history, log: opportunity_log, becomes: Open, evidence: human}
+  - {id: quoted, object: quotation, kind: chain, at: transaction_date, evidence: human}
+  - {id: ordered, object: order, kind: chain, at: transaction_date, evidence: human}
+  - {id: invoiced, object: invoice, kind: chain, at: posting_date, evidence: human}
+  - {id: paid, object: payment, kind: chain, at: posting_date, evidence: human}
+  - {id: lost, object: opportunity, kind: history, log: opportunity_log, becomes: Lost, evidence: human}
+  - {id: cancelled, object: order, kind: history, log: order_log, becomes: Cancelled, evidence: human}
+measures:
+  amount: {object: opportunity, expr: opportunity_amount, unit: currency}
+late:
+  - {stage: paid, after: {object: invoice, column: due_date}, evidence: human}

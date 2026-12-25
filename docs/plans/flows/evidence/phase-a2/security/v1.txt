@@ -1,0 +1,9 @@
+postgres {'compiled': 2208, 'statements judged': 1219} 236s bad 0 [] 
+  accepted inputs: ['attz-dq', 'cast-userdef-bare', 'in-dq', 'json-dq', 'json-extract-path', 'json-path-dq', 'left-dq', 'round-dq', 'substring-for', 'trim-dq', 'trunc-fmt-dq', 'trunc-fmt-sq', 'year-dq']
+mysql {'compiled': 4128, 'statements judged': 2526} 441s bad 0 [] 
+  accepted inputs: ['attz-dq', 'cast-collate', 'cast-userdef-bare', 'datetrunc-dq', 'datetrunc-sq', 'in-dq', 'json-dq', 'json-extract-path', 'json-path-dq', 'left-dq', 'round-dq', 'substring-for', 'tochar-dq', 'trim-dq', 'year-dq']
+tsql {'compiled': 5984, 'statements judged': 4009} 633s bad 0 [] 
+  accepted inputs: ['attz-dq', 'cast-userdef-bare', 'datetrunc-dq', 'datetrunc-sq', 'in-dq', 'json-dq', 'json-extract-path', 'json-path-dq', 'left-dq', 'round-dq', 'substring-for', 'tochar-dq', 'trim-dq', 'trunc-fmt-dq', 'trunc-fmt-sq', 'tsql-convert-style', 'year-dq']
+oracle {'compiled': 7808, 'statements judged': 5316} 764s bad 0 [] 
+  accepted inputs: ['attz-dq', 'cast-userdef-bare', 'datetrunc-dq', 'datetrunc-sq', 'in-dq', 'json-dq', 'json-extract-path', 'json-path-dq', 'left-dq', 'round-dq', 'substring-for', 'tochar-dq', 'trim-dq', 'trunc-fmt-dq', 'trunc-fmt-sq', 'year-dq']
+refusals that hold SQL: {"logs.order_log.counts[0]: a subquery or a table is not allowed: a flow's expression is a scalar over its own tables ('(S": 80, "objects.order.counts[0]: a subquery or a table is not allowed: a flow's expression is a scalar over its own tables ('(SE": 80, "measures.amount.expr: a subquery or a table is not allowed: a flow's expression is a scalar over its own tables ('(SELEC": 80, "measures.amount.unit: a subquery or a table is not allowed: a flow's expression is a scalar over its own tables ('(SELEC": 80, "logs.order_log.counts[0]: Exists is not allowed: a flow's expression is a scalar over its own tables ('EXISTS(SELECT 1 F": 72}

@@ -1,0 +1,16 @@
+# the planner's check of the history build (feat/a2.1a-history at e5c265f), 2026-12-24
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/history/verify_build.py   (the weekly dump: spike/design/buckets.json, taken from main on 2026-12-23)
+ok   the route answers 200
+ok   eight moments, oldest first, the windows of the dump
+ok   by stage, stock of each week as /metrics gave it on main
+ok   by stage, inflow of each week as /metrics gave it on main
+ok   by stage, counted of each week [5, 7, 8, 10, 10, 11, 11, 11]
+ok   refused: {'count': '0'}
+ok   refused: {'count': '54'}
+ok   refused: {'every': '0'}
+ok   refused: {'every': '93'}
+ok   refused: {'by': 'nowhere'}
+ok   a flow of today's states has no history 409
+ok   by place, stock of each week as the coarser flow gave it on main {'vendor': 3, 'warehouse': 2, 'factory': 1, 'customer': 4, 'returned': 1}
+ok   by place, each moment is /metrics?by=place of its window
+all held

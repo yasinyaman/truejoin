@@ -230,7 +230,7 @@ CHOICES = {
         "{0} is not a setting the console can change": "{0} konsoldan değiştirilebilen bir ayar değil",
         "{0} is read from the configuration file only": "{0} yalnızca ayar dosyasından okunur",
         "{0} is set in the configuration file, which locks it": "{0} ayar dosyasında yazılı, bu yüzden kilitli",
-        "{0} can expose data: confirm it by its name": "{0} verileri açığa çıkarabilir: adını yazarak onaylayın",
+        "{0} can expose data or weaken a check: confirm it by its name": "{0} verileri açığa çıkarabilir ya da bir denetimi zayıflatabilir: adını yazarak onaylayın",
         # -- the audit trail
         "Nothing to read: set audit.enabled and audit.file to keep a trail.": "Okunacak bir şey yok: iz tutmak için audit.enabled ve audit.file ayarlarını yapın.",
     },

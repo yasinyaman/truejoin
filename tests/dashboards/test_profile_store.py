@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -125,6 +126,18 @@ def test_a_file_that_is_broken_or_no_longer_certified_is_not_offered(tmp_path: P
     path = tmp_path / f"{kept.name}.yaml"
     path.write_text(path.read_text().replace("s.state = 'sale'", "s.state = 'draft'"))
     assert store.all() == []
+
+
+def test_a_file_with_a_time_that_cannot_be_ordered_is_skipped_and_the_others_are_not(
+    tmp_path: Path,
+) -> None:
+    store = FileProfileStore(tmp_path)
+    kept = store.save(certified(), Fingerprint("a", "b"), WHEN)
+    text = (tmp_path / f"{kept.name}.yaml").read_text()
+    other = tmp_path / "another.yaml"
+    for saved_at in ("2026-12-22 10:00:00", "2026-12-22", "yesterday"):  # no offset; no time
+        other.write_text(re.sub("saved_at: .*", f"saved_at: {saved_at}", text))
+        assert store.all() == [kept]
 
 
 def test_a_folder_that_cannot_be_written_is_an_error_without_a_traceback(tmp_path: Path) -> None:

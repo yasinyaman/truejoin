@@ -1,0 +1,154 @@
+Chrome 159.0.8154.112
+
+== hostile flows
+
+a-markup (en-US)
+   {"shown":"\"><img src=x onerror=alert(1)><script>alert(2)</script><svg onload=alert(3)>{{7*7}}${alert","boxes":2,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+
+a-markup (en-US) after pressing a box, a bucket, the stages, months, Arrange
+   {"shown":"\"><img src=x onerror=alert(1)><script>alert(2)</script><svg onload=alert(3)>{{7*7}}${alert","boxes":3,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+
+a-markup (tr-TR)
+   {"shown":"\"><img src=x onerror=alert(1)><script>alert(2)</script><svg onload=alert(3)>{{7*7}}${alert","boxes":2,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+
+a-markup (tr-TR) after pressing a box, a bucket, the stages, months, Arrange
+   {"shown":"\"><img src=x onerror=alert(1)><script>alert(2)</script><svg onload=alert(3)>{{7*7}}${alert","boxes":3,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+
+b-constructor (en-US)
+   {"shown":"\"><img src=x onerror=alert(1)><script>alert(2)</script><svg onload=alert(3)>{{7*7}}${alert","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors ["TypeError: Cannot read properties of undefined (reading 'below')"] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+
+c-long (en-US)
+   {"shown":"\"><img src=x onerror=alert(1)><script>alert(2)</script><svg onload=alert(3)>{{7*7}}${alert","boxes":2,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+
+e-newline (en-US)
+   {"shown":"\"><img src=x onerror=alert(1)><script>alert(2)</script><svg onload=alert(3)>{{7*7}}${alert","boxes":3,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+
+d-far, a stage 1e300 down, after 12 s: {"shown":"\"><img src=x onerror=alert(1)><script>alert(2)</script><svg onload=alert(3)>{{7*7}}${alert","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} ["RangeError: Invalid array length"]
+
+== crafted addresses
+
+#flows/<img src=x onerror=alert(1)>
+   {"shown":"There is no such flow.No certified flow is called '<img src=x onerror=alert(1)>'Pick one a","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E?database=supply  ;  GET /api/v1/flows/%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E?database=customer  ;  GET /api/v1/flows/%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E?database=fifty
+
+#flows/%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E/%22%3E%3Cscript%3E
+   {"shown":"There is no such flow.No certified flow is called '<img src=x onerror=alert(1)>'Pick one a","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E?database=supply  ;  GET /api/v1/flows/%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E?database=customer  ;  GET /api/v1/flows/%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E?database=fifty
+
+#flows/..
+   {"shown":"There is no such flow.Not FoundPick one at the side.","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/?database=supply  ;  GET /api/v1/?database=customer  ;  GET /api/v1/?database=fifty
+
+#flows/.
+   {"shown":"Loading…","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors ["TypeError: Cannot read properties of undefined (reading 'stages')"] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/?database=supply
+
+#flows/%2e%2e%2f%2e%2e%2fui%2faccess
+   {"shown":"There is no such flow.Not FoundPick one at the side.","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/..%2F..%2Fui%2Faccess?database=supply  ;  GET /api/v1/flows/..%2F..%2Fui%2Faccess?database=customer  ;  GET /api/v1/flows/..%2F..%2Fui%2Faccess?database=fifty
+
+#flows/..%5C..%5Cui
+   {"shown":"There is no such flow.No certified flow is called '..\\..\\ui'Pick one at the side.","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/..%5C..%5Cui?database=supply  ;  GET /api/v1/flows/..%5C..%5Cui?database=customer  ;  GET /api/v1/flows/..%5C..%5Cui?database=fifty
+
+#flows/supply-chain/constructor
+   {"shown":"supply-chain","boxes":5,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/supply-chain?database=supply
+
+#flows/supply-chain/__proto__
+   {"shown":"supply-chain","boxes":5,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/supply-chain?database=supply
+
+#flows/supply-chain/%22%5D%2C%5Bx
+   {"shown":"supply-chain","boxes":5,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/supply-chain?database=supply
+
+#flows/evil.test:supply-chain
+   {"shown":"There is no such flow.No database called 'evil.test'Pick one at the side.","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/supply-chain?database=evil.test
+
+#flows/supply:..
+   {"shown":"There is no such flow.Not FoundPick one at the side.","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/?database=supply
+
+#flows/customer%26by%3Dx:supply-chain%3Fx%3D1%23
+   {"shown":"There is no such flow.No database called 'customer&by=x'Pick one at the side.","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/supply-chain%3Fx%3D1%23?database=customer%26by%3Dx
+
+#flows/javascript:alert(1)
+   {"shown":"There is no such flow.No database called 'javascript'Pick one at the side.","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/alert(1)?database=javascript
+
+#flows/%E0%A4%A
+   {"shown":"There is no such flow.No certified flow is called '%E0%A4%A'Pick one at the side.","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/%25E0%25A4%25A?database=supply  ;  GET /api/v1/flows/%25E0%25A4%25A?database=customer  ;  GET /api/v1/flows/%25E0%25A4%25A?database=fifty
+
+#flows/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   {"shown":"There is no such flow.No certified flow is called 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+#flows/supply-chain?database=evil&x=1
+   {"shown":"There is no such flow.No certified flow is called 'supply-chain?database=evil&x=1'Pick one","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/supply-chain%3Fdatabase%3Devil%26x%3D1?database=supply  ;  GET /api/v1/flows/supply-chain%3Fdatabase%3Devil%26x%3D1?database=customer  ;  GET /api/v1/flows/supply-chain%3Fdatabase%3Devil%26x%3D1?database=fifty
+
+#flows/%00
+   {"shown":"There is no such flow.No certified flow is called '\u0000'Pick one at the side.","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/%00?database=supply  ;  GET /api/v1/flows/%00?database=customer  ;  GET /api/v1/flows/%00?database=fifty
+
+#constructor/x
+   {"shown":"","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors ["TypeError: Cannot set properties of null (setting 'hidden')"] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: 
+
+#__proto__/flows
+   {"shown":"","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors ["TypeError: Cannot set properties of null (setting 'hidden')"] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: 
+
+#flows//x
+   {"shown":"supply-chain","boxes":5,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/supply-chain?database=supply
+
+#flows/supply-chain/vendor/extra////////////////////////////////////////////////
+   {"shown":"supply-chain","boxes":5,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+   asked: GET /api/v1/flows/supply-chain?database=supply
+
+== the masked and the ruled caller
+
+masked #flows/supply-chain
+   {"shown":"You may not read this flow.supply: The flow 'supply-chain' reads what is masked for this c","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+
+ruled #flows
+   {"shown":"Loading…","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]
+
+noread #flows
+   {"shown":"This key cannot open Flows.It needs the read permission: ask an administrator for a key th","boxes":0,"img":0,"scripts":0,"handlers":0,"styles":0,"hrefs":[],"violations":[]} 
+   page errors [] dialogs [] served without the policy or nosniff ["200 /ui/sign-in application/json","200 /ui/access application/json"]

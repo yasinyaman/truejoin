@@ -1,0 +1,80 @@
+200 history -> moments 8 every 7 first 2026-10-29T18:16:14.150651
+200 history&count=1 -> moments 1 every 7 first 2026-12-17T18:16:14.435642
+200 history&count=53 -> moments 53 every 7 first 2025-12-18T18:16:14.714067
+422 history&count=54 -> [{"type": "less_than_equal", "loc": ["query", "count"], "msg": "Input should be less than or equal to 53", "input": "54", "ctx": {"le": 53}}]
+422 history&count=0 -> [{"type": "greater_than_equal", "loc": ["query", "count"], "msg": "Input should be greater than or equal to 1", "input": "0", "ctx": {"ge": 1}}]
+200 history&every=92 -> moments 8 every 92 first 2024-12-18T18:16:15.032563
+422 history&every=93 -> [{"type": "less_than_equal", "loc": ["query", "every"], "msg": "Input should be less than or equal to 92", "input": "93", "ctx": {"le": 92}}]
+422 history&every=0 -> [{"type": "greater_than_equal", "loc": ["query", "every"], "msg": "Input should be greater than or equal to 1", "input": "0", "ctx": {"ge": 1}}]
+422 history&every=-1 -> [{"type": "greater_than_equal", "loc": ["query", "every"], "msg": "Input should be greater than or equal to 1", "input": "-1", "ctx": {"ge": 1}}]
+422 history&every=1.5 -> [{"type": "int_parsing", "loc": ["query", "every"], "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "1.5"}]
+200 history&unit=months&every=3 -> moments 8 every 3 first 2024-12-24T18:16:15.220929
+422 history&unit=months&every=4 -> "A history is of 1 to 53 moments, 1 to 92 days or 1 to 3 months apart"
+422 history&unit=weeks -> [{"type": "literal_error", "loc": ["query", "unit"], "msg": "Input should be 'days' or 'months'", "input": "weeks", "ctx": {"expected": "'days' or 'months'"}}]
+200 history&unit=months&unit=days -> moments 8 every 7 first 2026-10-29T18:16:15.482733
+422 history&unit= -> [{"type": "literal_error", "loc": ["query", "unit"], "msg": "Input should be 'days' or 'months'", "input": "", "ctx": {"expected": "'days' or 'months'"}}]
+422 history&to=2026-07-01T00:00:00Z -> "A window is on the database's own clock: write its moments without an offset"
+200 history&to=2026-07-01 -> moments 8 every 7 first 2026-05-06T00:00:00
+422 history&to=0 -> "A window is on the database's own clock: write its moments without an offset"
+422 history&to= -> [{"type": "datetime_from_date_parsing", "loc": ["query", "to"], "msg": "Input should be a valid datetime or date, input is too short", "input": "", "ctx": {"error": "input is too short"}}]
+422 history&to=0001-01-20 -> "A history cannot begin before the year 1"
+422 history&to=0001-02-01&unit=months -> "A history cannot begin before the year 1"
+200 history&to=9999-12-31T23:59:59.999999 -> moments 8 every 7 first 9999-11-05T23:59:59.999999
+422 history&to=x -> [{"type": "datetime_from_date_parsing", "loc": ["query", "to"], "msg": "Input should be a valid datetime or date, input is too short", "input": "x", "ctx": {"error": "input is too short"}}]
+422 history&by=places -> [{"type": "literal_error", "loc": ["query", "by"], "msg": "Input should be 'stage' or 'place'", "input": "places", "ctx": {"expected": "'stage' or 'place'"}}]
+200 history&by=place&by=stage -> moments 8 every 7 first 2026-10-29T18:16:16.756414
+422 history&to=2026-07-01T00:00:00%2B03:00 -> "A window is on the database's own clock: write its moments without an offset"
+422 history&count=53&every=92&to=0014-01-01 -> "A history cannot begin before the year 1"
+422 metrics -> [{"type": "missing", "loc": ["query", "from"], "msg": "Field required", "input": null}, {"type": "missing", "loc": ["query", "to"], "msg": "Field required", "input": null}]
+422 metrics&from=2026-06-01&to=2026-06-01 -> "A window's start has to come before its end"
+422 metrics&from=2026-06-02&to=2026-06-01 -> "A window's start has to come before its end"
+200 metrics&from=0001-01-01&to=9999-12-31T23:59:59 -> {"database":"own","name":"own","digest":"377d74b30f9c","from":"0001-01-01T00:00:00","to":"9999-12-31T23:59:59","by":"sta
+422 metrics&from=0&to=1 -> "A window is on the database's own clock: write its moments without an offset"
+422 metrics&from=2026-06-01&to=2026-07-01&by=PLACE -> [{"type": "literal_error", "loc": ["query", "by"], "msg": "Input should be 'stage' or 'place'", "input": "PLACE", "ctx": {"expected": "'stage' or 'place'"}}]
+200 DELETE first -> positions {"positions": {"requested": [0.0, 0.0], "approved": [240.0, 0.0], "received": [480.0, 0.0], "stored": [720.0, 0.0], "delivered": [960.0, 0.0], "returned": [1200.0, 0.0], "sent_back": [1440.0, 0.0]}, "place_positions": {"vendor": [0.0, 0.0], "warehouse": [240.0, 0.0], "delivered": [480.0, 0.0]}}
+422 PUT b'' -> "The body is no drawing: Invalid JSON: EOF while parsing a value at line 1 column 0"
+422 PUT b'[]' -> "The body is no drawing: Input should be an object"
+422 PUT b'null' -> "The body is no drawing: Input should be an object"
+422 PUT b'{}' -> "Nothing is said of where the flow is drawn"
+422 PUT b'{"positions":{}}' -> "Nothing is said of where the flow is drawn"
+422 PUT b'not json' -> "The body is no drawing: Invalid JSON: expected ident at line 1 column 2"
+422 PUT b'{"positions":{"approved":[1]}}' -> "The body is no drawing: 'positions.approved.1': Field required"
+422 PUT b'{"positions":{"approved":[1,2,3]}}' -> "The body is no drawing: 'positions.approved': Tuple should have at most 2 items after validation, not 3"
+422 PUT b'{"positions":{"approved":["1","2"]}}' -> "The body is no drawing: 'positions.approved.0': Input should be a valid number"
+422 PUT b'{"positions":{"approved":[true,false]}}' -> "The body is no drawing: 'positions.approved.0': Input should be a valid number"
+422 PUT b'{"positions":{"approved":[NaN,0]}}' -> "The body is no drawing: 'positions.approved.0': Input should be a finite number"
+422 PUT b'{"positions":{"approved":[1e999,0]}}' -> "The body is no drawing: 'positions.approved.0': Input should be a finite number"
+200 PUT b'{"positions":{"approved":[100000,100000]}}' -> positions {"positions": {"requested": [0.0, 0.0], "approved": [100000.0, 100000.0], "received": [480.0, 0.0], "stored": [720.0, 0.0], "delivered": [960.0, 0.0], "returned": [1200.0, 0.0], "sent_back": [1440.0, 0.0]}, "place_positions": {"vendor": [0.0, 0.0], "warehouse": [240.0, 0.0], "delivered": [480.0, 0.0]}}
+422 PUT b'{"positions":{"approved":[100000.1,0]}}' -> "The position of 'approved' is not two finite numbers from -100000 to 100000"
+422 PUT b'{"positions":{"nope":[0,0]}}' -> "'nope' is no stage of the flow"
+422 PUT b'{"positions":{"vendor":[9000,0]}}' -> "'vendor' is no stage of the flow"
+422 PUT b'{"place_positions":{"requested":[9000,0]}}' -> "'requested' is no place of the flow"
+422 PUT b'{"positions":{"<script>alert(1)</script>":[0,0]}}' -> "'<script>alert(1)</script>' is no stage of the flow"
+422 PUT b'{"positions":[["approved",[0,0]]]}' -> "The body is no drawing: 'positions': Input should be an object"
+422 PUT b'{"positions":null}' -> "The body is no drawing: 'positions': Input should be an object"
+422 PUT b'{"positions":{"approved":[0,0]},"digest":"x"}' -> "The body is no drawing: 'digest': Extra inputs are not permitted"
+422 PUT b'{"positions":{"approved":[0,0]}}' -> "'approved' would lie over 'requested': a stage takes a cell 240 wide and 120 high"
+422 PUT b'{"positions":{"approved":{"x":0,"y":0}}}' -> "The body is no drawing: 'positions.approved': Input should be a valid array"
+422 PUT b'{"positions":{"approved":[10000000000000000000000000000000000000000000' -> "The body is no drawing: Invalid JSON: number out of range at line 1 column 4328"
+422 PUT b'[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[' -> "The body is no drawing: Invalid JSON: recursion limit exceeded at line 1 column 202"
+422 PUT b'{"positions":{"approved":[0,900]}}                                    ' -> "The body is over 65536 bytes"
+422 PUT b'\xff\xfe' -> "The body is no drawing: Invalid JSON: expected value at line 1 column 1"
+422 PUT b'\xff\xfe{\x00"\x00p\x00o\x00s\x00i\x00t\x00i\x00o\x00n\x00s\x00"\x00:\x00{\x00"\x00a\x00p\x00p\x00r\x00o\x00v\x00e\x00d\x00"\x00:\x00[\x000\x00,\x009\x000\x000\x00]\x00}\x00}\x00' -> "The body is no drawing: Invalid JSON: expected value at line 1 column 1"
+422 PUT b'\xef\xbb\xbf{"positions":{"approved":[0,900]}}' -> "The body is no drawing: Invalid JSON: expected value at line 1 column 1"
+422 PUT b'{"positions":{"approved":[-0.0,-1e-320]}}' -> "'approved' would lie over 'requested': a stage takes a cell 240 wide and 120 high"
+200 PUT b'{"positions":{"approved":[0,120]}}' -> positions {"positions": {"requested": [0.0, 0.0], "approved": [0.0, 120.0], "received": [480.0, 0.0], "stored": [720.0, 0.0], "delivered": [960.0, 0.0], "returned": [1200.0, 0.0], "sent_back": [1440.0, 0.0]}, "place_positions": {"vendor": [0.0, 0.0], "warehouse": [240.0, 0.0], "delivered": [480.0, 0.0]}}
+200 PUT text/plain -> positions {"positions": {"requested": [0.0, 0.0], "approved": [0.0, 900.0], "received": [480.0, 0.0], "stored": [720.0, 0.0], "delivered": [960.0, 0.0], "returned": [1200.0, 0.0], "sent_back": [1440.0, 0.0]}, "place_positions": {"vendor": [0.0, 0.0], "warehouse": [240.0, 0.0], "delivered": [480.0, 0.0]}}
+403 PUT reader -> "Permission denied: 'admin' required"
+401 PUT no key -> "API key required"
+422 PUT places on a flow without -> "The flow says no place, so it has none to be drawn"
+404 PUT no such flow -> "No certified flow is called 'x'"
+404 PUT no such db -> "No database called 'zz'"
+422 PUT no db -> "Say which database the flow is read from: ?database="
+404 PUT %2F -> "Not Found"
+404 GET .. -> "No certified flow is called '..'"
+404 GET long -> "No certified flow is called 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+403 ruled metrics -> "Flows are not available to a caller with row rules"
+403 ruled history -> "Flows are not available to a caller with row rules"
+200 DELETE -> positions {"positions": {"requested": [0.0, 0.0], "approved": [240.0, 0.0], "received": [480.0, 0.0], "stored": [720.0, 0.0], "delivered": [960.0, 0.0], "returned": [1200.0, 0.0], "sent_back": [1440.0, 0.0]}, "place_positions": {"vendor": [0.0, 0.0], "warehouse": [240.0, 0.0], "delivered": [480.0, 0.0]}}
+200 DELETE again -> positions {"positions": {"requested": [0.0, 0.0], "approved": [240.0, 0.0], "received": [480.0, 0.0], "stored": [720.0, 0.0], "delivered": [960.0, 0.0], "returned": [1200.0, 0.0], "sent_back": [1440.0, 0.0]}, "place_positions": {"vendor": [0.0, 0.0], "warehouse": [240.0, 0.0], "delivered": [480.0, 0.0]}}
+403 DELETE reader -> "Permission denied: 'admin' required"

@@ -1,0 +1,9 @@
+# 6dd08d8, 2026-12-24T20:01Z, serve.py --port 8862
+right  another unit asked: served eab526aaee21; head "lead-to-payment customer – Certified by mehmet on Dec 24, 2026 eab526aaee21 Show the flow by Places Stages"; boxes lead,offer,order,till1,gone; rows lead,offer,order,till1,gone; status "This flow was certified anew while it was open: it is shown as it is now."; inert 0; errors []
+right  another window asked: served f717a33dab70; head "lead-to-payment customer – Last 30 days Certified by mehmet on Dec 24, 2026 f717a33dab70 Show the flow by Places Stages"; boxes lead,offer,order,till2,gone; rows lead,offer,order,till2,gone; status "This flow was certified anew while it was open: it is shown as it is now."; inert 0; errors []
+right  the stages asked, and the places again: head "lead-to-payment customer – Certified by mehmet on Dec 24, 2026 562437c8085e Show the flow by Places Stages"; boxes lead,offer,order,cash,gone; rows lead,offer,order,cash,gone; errors []
+right  while the weeks are played: served 8846a6ddb975; head "lead-to-payment customer – Certified by mehmet on Dec 24, 2026 8846a6ddb975 Show the flow by Places Stages"; boxes lead,offer,order,till4,gone; rows lead,offer,order,till4,gone; status "This flow was certified anew while it was open: it is shown as it is now."; inert 0; errors []
+right  a box moved and saved: served ae58045cd959; head "lead-to-payment customer – Certified by mehmet on Dec 24, 2026 ae58045cd959 Show the flow by Places Stages Arrange"; boxes lead,offer,order,till5,gone; rows lead,offer,order,till5,gone; status "This flow was certified anew while it was open: it is shown as it is now."; inert 0; errors []
+right  #flows/.. asked [], says "tomer lead-to-payment fifty fifty-steps Flows There is no such flow. Pick one at the side."
+right  #constructor/x: errors []
+0 wrong

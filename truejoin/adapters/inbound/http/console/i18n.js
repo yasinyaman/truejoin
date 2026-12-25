@@ -17,12 +17,16 @@ const LANG = (() => {
 // region where it has one for it (en-GB puts the day first).
 const LOCALE = (navigator.languages || []).find((l) => l.toLowerCase().split("-")[0] === LANG) || LANG;
 
-function figure(n) {
-  return n.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
+function figure(n, how = { maximumFractionDigits: 2 }) {
+  return n.toLocaleString(LOCALE, how);
 }
 
 function moment(at) {
   return new Date(at).toLocaleString(LOCALE);
+}
+
+function dayOf(at, parts) {
+  return new Date(at).toLocaleDateString(LOCALE, parts);
 }
 
 const WORDS = LANG === "tr" ? TR : {};

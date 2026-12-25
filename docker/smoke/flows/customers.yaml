@@ -1,0 +1,15 @@
+# The release smoke's flow over a masked column: where each customer of init.sql banks. Its
+# condition reads tc_kimlik, which the catalog labels tc_no and the configuration masks, so
+# whoever that is masked for is refused it, though no figure is the column's own.
+format: truejoin-flow/0
+name: customers
+dialect: postgres
+follows: customer
+objects:
+  customer:
+    table: musteriler
+    key: musteri_id
+    counts: [{expr: "tc_kimlik IS NOT NULL", evidence: human}]
+stages:
+  - {id: istanbul, object: customer, kind: snapshots, where: "sube_kodu = 'IST01'", evidence: human}
+  - {id: ankara, object: customer, kind: snapshots, where: "sube_kodu = 'ANK02'", evidence: human}

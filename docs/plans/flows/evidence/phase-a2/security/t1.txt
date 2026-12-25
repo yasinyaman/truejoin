@@ -1,0 +1,1 @@
+424 statements judged, 37104 columns of source tables in them; columns read and not in `touched`: 0 [] | views whose `touched` differ: 0

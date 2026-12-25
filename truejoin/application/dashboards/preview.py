@@ -150,7 +150,7 @@ async def preview(
             order = f"COALESCE({made.metric_sql[metrics[0]]}, 0)"
             if chart.type == "change":  # what moved most, up or down
                 order = f"COALESCE(ABS({made.metric_sql[metrics[-1]]}), 0)"
-            rows = await ask(f"{select(metrics, by)} ORDER BY {order} DESC {cut}")
+            rows = await ask(f"{select(metrics, by)} ORDER BY {order} DESC, {by} {cut}")
         points = tuple(
             (row.get("tj_by"), tuple(row[f"tj_m{i}"] for i in range(len(metrics))))
             for row in (rows or [])[:limit]

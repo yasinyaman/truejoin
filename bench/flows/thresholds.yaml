@@ -1,0 +1,52 @@
+# The flow dashboard's thresholds (plan item A2.0), approved by the owner on 2026-12-22 and
+# written here on 2026-12-24, before the screen was built or anything of it measured.
+# A threshold that is not met is reported as not met (CLAUDE.md, "A proposal is proven before
+# it is built"). Measured by docs/plans/flows/spike/screen/measure.mjs; results beside it.
+screen:
+  csp_violations:
+    most: 0
+    what: content-security-policy violations the browser reports while the screen is opened, a flow picked, a place picked, a week picked and the weeks played
+  first_figures_seconds:
+    most: 2.0
+    what: from opening the address of a flow of 50 stages until its definition and the first figures are drawn (the source answering at once; the time is the screen's and the server's own)
+  frame_ms_p95:
+    most: 33
+    what: the 95th percentile of the time between frames while 1,000 tokens move, on the owner's machine (measured here in headless Chrome on this machine, which is said with the result)
+  moving_with_reduced_motion:
+    most: 0
+    what: elements whose position changes between two moments one second apart when the browser asks for reduced motion
+  stages_not_reached_by_keyboard:
+    most: 0
+    what: stages or places of the drawn flow that the Tab key does not reach, or that Enter or Space does not pick once reached
+
+# Arranging (plan item A2.3), written on 2026-12-24 before the arranging was built or
+# measured. The five above are measured again with it.
+arranging:
+  boxes_not_moved_by_keyboard:
+    most: 0
+    what: stages or places that, with the keyboard alone, cannot be moved a cell, saved, and found in the new cell after the page is opened again
+  controls_shown_to_a_reader:
+    most: 0
+    what: controls for arranging, saving or taking back positions that a caller without `admin` is shown
+  boxes_left_over_another:
+    most: 0
+    what: boxes that share a cell with another after any of fifty random moves by keyboard and pointer, before or after saving
+  save_seconds:
+    most: 1.0
+    what: from pressing save, for a flow of 50 stages, until the screen has drawn what the server answered
+
+# Time (plan item A2.4): a window of one's own and buckets of days, weeks and months. Written
+# on 2026-12-24 before any of it was built or measured. The nine above are measured again.
+time:
+  figures_differing_after_a_change:
+    most: 0
+    what: figures on the screen that are not what the routes answer, asked apart for the same window and moments, after each of days, weeks and months is chosen and after a window of one's own is set, by places and by stages
+  controls_not_worked_by_keyboard:
+    most: 0
+    what: of the two dates and the three units, those that the keyboard alone cannot reach and set
+  change_seconds:
+    most: 2.0
+    what: from choosing another unit, or setting another window, on the flow of 50 stages until the figures of it are drawn (the source answering at once)
+  addresses_asked_again:
+    most: 0
+    what: addresses asked a second time while going from weeks to days, to months and back to weeks, and from the last 30 days to another window and back

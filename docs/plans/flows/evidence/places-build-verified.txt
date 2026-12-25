@@ -1,0 +1,44 @@
+# the planner's check of the places build (feat/a2.1a-places at 74ed4ec), 2026-12-23
+# in that checkout: PYTHONPATH=. uv run --frozen python verify_build.py
+ok   hand.yaml, postgres
+ok   hand.yaml, mysql
+ok   hand.yaml, tsql
+ok   hand.yaml, oracle
+ok   hand.yaml, real PostgreSQL 16
+ok   tedarik, postgres: 17 figures as the trial's step gave them
+ok   tedarik, postgres: the stage view's statements unchanged by saying places
+ok   tedarik, mysql: 17 figures as the trial's step gave them
+ok   tedarik, mysql: the stage view's statements unchanged by saying places
+ok   tedarik, tsql: 17 figures as the trial's step gave them
+ok   tedarik, tsql: the stage view's statements unchanged by saying places
+ok   tedarik, oracle: 17 figures as the trial's step gave them
+ok   tedarik, oracle: the stage view's statements unchanged by saying places
+ok   musteri, postgres: 20 figures as the trial's step gave them
+ok   musteri, postgres: the stage view's statements unchanged by saying places
+ok   musteri, mysql: 20 figures as the trial's step gave them
+ok   musteri, mysql: the stage view's statements unchanged by saying places
+ok   musteri, tsql: 20 figures as the trial's step gave them
+ok   musteri, tsql: the stage view's statements unchanged by saying places
+ok   musteri, oracle: 20 figures as the trial's step gave them
+ok   musteri, oracle: the stage view's statements unchanged by saying places
+ok   the digest of the definition that says no place is the one main gave 395c3d32777d
+ok   by stage, 'stock' as main answered
+ok   by stage, 'inflow' as main answered
+ok   by stage, 'outflow' as main answered
+ok   by stage, 'counted' as main answered
+ok   by stage, 'measures' as main answered
+ok   by stage, 'late' as main answered
+ok   by stage, the moves as main answered (in any order)
+ok   no place said: by=place answers each stage as its own place 200
+ok   a bad 'by' is refused 422
+ok   saying places changes the digest 7865236425fa
+     places said by the route: [{"name": "vendor", "stages": ["requested", "approved"]}, {"name": "warehouse", "stages": ["received", "stored"]}, {"name": "factory", "stages": ["produced"]}, {"name": "customer", "stages": ["deliver
+ok   by place, stock {'vendor': 3, 'warehouse': 2, 'factory': 1, 'customer': 4, 'returned': 1}
+ok   by place, the moves and their days, in the definition's order [('vendor', 'warehouse', 2, 14.3), ('vendor', 'customer', 1, 28), ('warehouse', 'factory', 3, 21), ('factory', 'customer', 3, 7), ('customer', 'returned', 1, 14)]
+ok   by place, amount {'vendor': 800, 'warehouse': 1800, 'factory': 900, 'customer': 3800, 'returned': 2000}
+ok   by place, late stays the stage's ['received']
+ok   with places said, the stage view's figures are as before
+     the answer says its view: {'by': 'place'}
+     last audit event: none found
+
+all held

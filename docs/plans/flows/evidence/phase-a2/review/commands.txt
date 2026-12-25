@@ -1,0 +1,125 @@
+== certify
+  ok    small_groups: No stage holds fewer than 1 objects
+  ok    clock_shift: 0 of 23 entries fall on another day 0 minutes from the database's clock (one offset all year: no daylight saving)
+Certified by me: own (377d74b30f9c)
+exit 0
+== show, after a save
+# counted by these rules:
+#   entry: first (default)
+#   backdated: dropped (default)
+#   days: elapsed (default)
+#   due_day: start (default)
+#   grace_days: 0 (default)
+#   shared: by_line (default)
+# its stages are gathered into these places:
+#   vendor: requested, approved, sent_back
+#   warehouse: received, stored, returned
+#   delivered: a stage with no place, its own
+# its goal is the stage delivered
+# checked by the default shares: WARN from 0.2, STOP from 0.5
+format: truejoin-flow/0
+name: own
+dialect: postgres
+goal: delivered
+layout:
+  positions:
+    requested:
+    approved:
+    received:
+    stored:
+    delivered:
+    returned:
+    sent_back:
+  place_positions:
+    vendor:
+    warehouse:
+    delivered:
+  icons:
+    approved: checkmark--outline
+    vendor: delivery-truck
+certification:
+  by: me
+  at: '2026-12-24T18:29:28.295192Z'
+  definition: sha256:377d74b30f9cb76b653eb9a715765ca33345f2056b82e230c285573e660ba4cb
+exit 0
+== what show printed, certified again
+  ok    clock_shift: 0 of 23 entries fall on another day 0 minutes from the database's clock (one offset all year: no daylight saving)
+Certified by me: own (377d74b30f9c)
+exit 0
+the same but for the certification
+postgres-ord-377d74b30f9c.yaml
+== DELETE now goes back to
+  positions:    requested:    - 0.0    - 0.0    approved:    - 0.0    - 240.0    received:    - 480.0    - 0.0    stored:    - 720.0    - 0.0    delivered:    - 960.0    - 0.0    returned:    - 1200.0    - 0.0    sent_back:    - 1440.0    - 0.0  place_positions:    vendor:    - 0.0    - 0.0    warehouse:    - 0.0    - 360.0    delivered:    - 480.0    - 0.0  icons:
+== other places, another goal: what check says
+b.yaml: own, draft, on own (1435df0631c2)
+  counted by these rules:
+    entry: first (default)
+    backdated: dropped (default)
+    days: elapsed (default)
+    due_day: start (default)
+    grace_days: 0 (default)
+    shared: by_line (default)
+  its stages are gathered into these places:
+    vendor: requested, approved, sent_back
+    warehouse: received, stored
+    delivered: a stage with no place, its own
+    returned: a stage with no place, its own
+  its goal is the stage sent_back
+  read at 2026-12-24 18:29 by this server's clock, with no offset to the database's (its time zone is not known here)
+  ok    has_objects: 7 objects count, and every stage was entered
+  ok    stages_cover: Every object that counts has a stage
+  ok    order_holds [requested]: No date goes backwards in 7 entries
+  ok    order_holds [approved]: No date goes backwards in 4 entries
+  WARN  order_holds [received]: 1 of 4 entries came after a further stage and are not counted
+  ok    order_holds [stored]: No date goes backwards in 3 entries
+  ok    order_holds [delivered]: No date goes backwards in 3 entries
+  ok    link_fans [rcpt_of]: Each rcpt leads to one record at most
+  ok    link_fans [mv_of]: Each mv leads to one record at most
+  ok    link_fans [dlv_of]: Each dlv leads to one record at most
+  ok    link_fans [pay_of]: Each pay leads to one record at most
+  ok    routes_reach [rcpt]: All 4 reach an object
+  ok    routes_reach [mv]: All 3 reach an object
+  ok    routes_reach [dlv]: All 3 reach an object
+  info  routes_reach [pay]: 1 of 5 lead only to what does not count or is not there
+== only the goal differs
+  its goal is the stage stored
+== d['goal']='nope'
+Error: bad.yaml: Value error, goal: no stage 'nope'
+exit 1
+== d['goal']=''
+Error: bad.yaml: Value error, goal: no stage ''
+exit 1
+== d['goal']=['delivered']
+Error: bad.yaml: goal: Input should be a valid string
+exit 1
+== d['stages'][0]['place']='delivered'
+Error: bad.yaml: Value error, stages.requested.place: 'delivered' is the id of a stage, and would be read as either
+exit 1
+== d['stages'][0]['place']='Ven dor'
+Error: bad.yaml: Value error, stages.requested.place: 'Ven dor' must be lower-case letters, digits and _
+exit 1
+== d['stages'][0]['place']=''
+Error: bad.yaml: Value error, stages.requested.place: '' must be lower-case letters, digits and _
+exit 1
+== d['layout']={'icons':{'vendor':'rocket'}}
+Error: bad.yaml: Value error, layout.icons.vendor: there is no pictogram 'rocket'; the guide to flows lists them (docs/docs/flows.md, "Pictograms")
+exit 1
+== d['layout']={'icons':{'nope':'box'}}
+Error: bad.yaml: Value error, layout.icons: 'nope' is no stage and no place
+exit 1
+== d['layout']={'positions':{'requested':[float('nan'),0]}}
+Nothing stops it (4 warning(s)).
+exit 0
+== d['layout']={'positions':{'requested':[1e300,0]}}
+Nothing stops it (4 warning(s)).
+exit 0
+== d['layout']={'place_positions':{'vendor':[0,0],'warehouse':[0,0]}}
+Nothing stops it (4 warning(s)).
+exit 0
+== d['objects']['mv']['table']='tj_moments'
+Error: the table 'tj_moments' has the name of a step in the flow's own statements, which would be read in its place: a flow cannot read a table of that name
+exit 1
+== d['stages']=[{'id':'a','object':'ord','kind':'snapshots','where':"state = 'open'"}]; d['la
+Error: bad.yaml: Value error, goal: snapshots keep no moment of entering a stage, so nothing reaches 'a'
+exit 1
+exit 0

@@ -1,0 +1,90 @@
+# Elle yazıldı; hiçbir koşudan kopyalanmadı. Ön ayar dosyaları: packaged/ ve firm/.
+# Varsayılanlar: entry first, backdated dropped, days elapsed, due_day start, grace_days 0, shared by_line.
+
+listing:
+  usable:
+    uretim: {from: package, chain: [uretim]}
+    perakende: {from: package, chain: [perakende]}
+    hizmet: {from: package, chain: [hizmet]}
+    acme: {from: firm, chain: [uretim, acme]}
+    acme-ihracat: {from: firm, chain: [uretim, acme, acme-ihracat]}
+  refused:                      # dosya -> nedenin içinde geçmesi gereken söz
+    firm/dongu-a.yaml: "extends"          # döngü
+    firm/dongu-b.yaml: "extends"
+    firm/uretim.yaml: "package"           # paketteki bir adı alamaz
+    firm/bozuk.yaml: "entry"              # 'latest' izinli değil
+    firm/yanlis-ad.yaml: "baska"          # dosya adı ile `preset` ayrı
+    firm/yetim.yaml: "yok"                # olmayan bir ön ayarı temel alıyor
+    firm/Büyük.yaml: "name"               # ad kuralına uymuyor
+    firm/kirik.yaml: "read"               # okunamıyor
+    firm/fazla.yaml: "sql"                # bilinmeyen anahtar
+  ignored: [firm/alt/gizli.yaml]          # alt klasöre bakılmaz
+
+definitions:
+  d1_nothing:
+    says: {}
+    rules: {entry: first, backdated: dropped, days: elapsed, due_day: start, grace_days: 0, shared: by_line}
+    source: {entry: default, backdated: default, days: default, due_day: default, grace_days: default, shared: default}
+  d2_packaged:
+    says: {preset: uretim}
+    rules: {entry: last, backdated: kept, days: elapsed, due_day: start, grace_days: 2, shared: by_line}
+    source: {entry: preset uretim, backdated: preset uretim, days: default, due_day: default, grace_days: preset uretim, shared: default}
+  d3_firm_and_own:
+    says: {preset: acme, rules: {entry: first}}
+    rules: {entry: first, backdated: kept, days: elapsed, due_day: start, grace_days: 3, shared: by_line}
+    source: {entry: definition, backdated: preset uretim, days: default, due_day: default, grace_days: preset acme, shared: default}
+  d4_chain_of_three:
+    says: {preset: acme-ihracat}
+    rules: {entry: last, backdated: kept, days: calendar, due_day: start, grace_days: 3, shared: by_line}
+    source: {entry: preset uretim, backdated: preset uretim, days: preset acme-ihracat, due_day: default, grace_days: preset acme, shared: default}
+  d5_cycle: {says: {preset: dongu-a}, refused: "dongu-a"}
+  d6_unknown: {says: {preset: yok}, refused: "yok"}
+  d7_a_path: {says: {preset: "../acme"}, refused: "name"}
+  d8_broken: {says: {preset: bozuk}, refused: "bozuk"}
+  d9_says_what_the_preset_says:
+    says: {preset: uretim, rules: {grace_days: 2}}
+    rules: {entry: last, backdated: kept, days: elapsed, due_day: start, grace_days: 2, shared: by_line}
+    source: {entry: preset uretim, backdated: preset uretim, days: default, due_day: default, grace_days: definition, shared: default}
+  d10_back_to_the_default:
+    says: {preset: acme, rules: {grace_days: 0}}
+    rules: {entry: last, backdated: kept, days: elapsed, due_day: start, grace_days: 0, shared: by_line}
+    source: {entry: preset uretim, backdated: preset uretim, days: default, due_day: default, grace_days: definition, shared: default}
+
+digest:
+  same: [[d2_packaged, {rules: {entry: last, backdated: kept, grace_days: 2}}], [d9_says_what_the_preset_says, d2_packaged], [d10_back_to_the_default, {rules: {entry: last, backdated: kept}}]]
+  different: [[d2_packaged, d3_firm_and_own], [d3_firm_and_own, d4_chain_of_three]]
+  todays: d1_nothing
+
+names_that_are_no_names: ["../acme", "acme.yaml", "alt/gizli", "", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "Acme", "acme ihracat"]
+
+thresholds:
+  # [denetim, pay, bütün, warn_share, stop_share] -> dediği. Eşit pay eşiği geçmiş sayılır.
+  pure:
+    - [[order_holds, 0, 10, 0.2, 0.5], pass]
+    - [[order_holds, 1, 10, 0.2, 0.5], info]
+    - [[order_holds, 2, 10, 0.2, 0.5], warn]
+    - [[order_holds, 4, 10, 0.2, 0.5], warn]
+    - [[order_holds, 5, 10, 0.2, 0.5], stop]
+    - [[order_holds, 1, 10, 0.1, 0.3], warn]
+    - [[order_holds, 3, 10, 0.1, 0.3], stop]
+    - [[order_holds, 2, 10, 0.3, 0.7], info]
+    - [[order_holds, 3, 10, 0.3, 0.7], warn]
+    - [[order_holds, 6, 10, 0.3, 0.7], warn]
+    - [[order_holds, 7, 10, 0.3, 0.7], stop]
+    - [[order_holds, 3, 10, 0.3, 0.3], stop]      # iki eşik aynıysa: durdurur
+    - [[nobodys, 0, 100, 0.2, 0.5], pass]
+    - [[nobodys, 19.99, 100, 0.2, 0.5], info]
+    - [[nobodys, 20, 100, 0.2, 0.5], warn]
+    - [[nobodys, 90, 100, 0.2, 0.5], warn]        # nobodys hiç durdurmaz
+    - [[nobodys, 10, 100, 0.1, 0.5], warn]
+    - [[undated, 1, 4, 0.2, 0.5], warn]
+    - [[undated, 1, 4, 0.3, 0.5], info]
+  refused: [[0, 0.5], [0.6, 0.5], [0.2, 1.01], [-0.1, 0.5], [0.2, 0]]
+  accepted: [[0.2, 0.5], [0.01, 0.01], [1, 1], [0.5, 1]]
+  world:
+    # tedarik, approved: sayılan ve onay tarihi olan siparişler P001-P006, P008, P010: 8 giriş;
+    # P008'in onayı (06-05) girişinden (05-29) sonra: 1 düşen. Pay 0,125.
+    stage: approved
+    entries: 8
+    dropped: 1
+    says: [[[0.2, 0.5], info], [[0.1, 0.5], warn], [[0.1, 0.125], stop], [[0.125, 0.5], warn]]

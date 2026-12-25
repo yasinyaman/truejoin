@@ -1,0 +1,14 @@
+# PYTHONPATH=.:docs/plans/flows/spike/design uv run --frozen python docs/plans/flows/spike/design/buckets.py buckets.json, 2026-12-23
+8 weeks: 2026-05-05 21:00:00 … 2026-06-30 21:00:00
+2026-05-12 {'vendor': 3, 'warehouse': 1, 'factory': 0, 'customer': 1, 'returned': 0} | moves: [('ven', 'war', 1), ('war', 'fac', 1), ('fac', 'cus', 1)] | counted: 5 | late: {'warehouse': 1}
+2026-05-19 {'vendor': 4, 'warehouse': 2, 'factory': 0, 'customer': 1, 'returned': 0} | moves: [('ven', 'war', 1)] | counted: 7 | late: {'warehouse': 0}
+2026-05-26 {'vendor': 5, 'warehouse': 1, 'factory': 1, 'customer': 1, 'returned': 0} | moves: [('war', 'fac', 1)] | counted: 8 | late: {'warehouse': None}
+2026-06-02 {'vendor': 4, 'warehouse': 4, 'factory': 1, 'customer': 1, 'returned': 0} | moves: [('ven', 'war', 3)] | counted: 10 | late: {'warehouse': 0.3333333333333333}
+2026-06-09 {'vendor': 2, 'warehouse': 3, 'factory': 2, 'customer': 3, 'returned': 0} | moves: [('ven', 'war', 1), ('ven', 'cus', 1), ('war', 'fac', 2), ('fac', 'cus', 1)] | counted: 10 | late: {'warehouse': 1}
+2026-06-16 {'vendor': 3, 'warehouse': 3, 'factory': 0, 'customer': 5, 'returned': 0} | moves: [('fac', 'cus', 2)] | counted: 11 | late: {'warehouse': None}
+2026-06-23 {'vendor': 3, 'warehouse': 3, 'factory': 0, 'customer': 4, 'returned': 1} | moves: [('cus', 'ret', 1)] | counted: 11 | late: {'warehouse': None}
+2026-06-30 {'vendor': 3, 'warehouse': 2, 'factory': 1, 'customer': 4, 'returned': 1} | moves: [('war', 'fac', 1)] | counted: 11 | late: {'warehouse': None}
+
+real	0m8.976s
+user	0m9.166s
+sys	0m0.455s

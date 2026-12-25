@@ -1,0 +1,18 @@
+load average (0.95361328125, 2.25, 1.93359375) cores 2 (shared with other work)
+health alone (200, 26)
+one history of 53 moments, time 1 (its statement is written once)  {200: 1}  median 0.36 s, longest 0.36 s, in all 0.0 s, largest answer 119 kB
+one history of 53 moments, time 2 (its statement is written once)  {200: 1}  median 0.60 s, longest 0.60 s, in all 0.0 s, largest answer 119 kB
+one of 52 moments (another statement to write)                     {200: 1}  median 0.27 s, longest 0.27 s, in all 0.0 s, largest answer 117 kB
+one /metrics                                                       {200: 1}  median 0.17 s, longest 0.17 s, in all 0.0 s, largest answer 7 kB
+8 at once of the widest history                                    {200: 8}  median 1.36 s, longest 1.51 s, in all 1.6 s, largest answer 119 kB
+                                                                   /health meanwhile: median 7 ms, longest 100 ms
+40 at once of the widest history                                   {200: 40}  median 7.23 s, longest 8.41 s, in all 8.7 s, largest answer 119 kB
+                                                                   /health meanwhile: median 88 ms, longest 1707 ms
+40 at once, each of another length (1 to 40 moments)               {200: 40}  median 7.33 s, longest 9.25 s, in all 9.5 s, largest answer 90 kB
+                                                                   /health meanwhile: median 15 ms, longest 857 ms
+100 looks at once                                                  {200: 57, 429: 43}  median 11.47 s, longest 12.31 s, in all 12.5 s, largest answer 8 kB
+                                                                   /health meanwhile: median 261 ms, longest 4695 ms
+100 lists at once                                                  {200: 54, 429: 46}  median 12.15 s, longest 12.98 s, in all 13.2 s, largest answer 0 kB
+                                                                   /health meanwhile: median 197 ms, longest 3342 ms
+100 histories refused at once for what is wrong with them (to=year 1) {422: 100}  median 6.38 s, longest 11.41 s, in all 11.8 s, largest answer 0 kB
+                                                                   /health meanwhile: median 78 ms, longest 2527 ms

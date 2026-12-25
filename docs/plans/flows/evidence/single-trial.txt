@@ -1,0 +1,25 @@
+# PYTHONPATH=. uv run --frozen python docs/plans/flows/spike/single/trial.py
+# 2026-12-23, on 2380593 (the package unchanged), PostgreSQL 16 on 127.0.0.1:5544, two cores, nothing else running
+the worlds (DuckDB, PostgreSQL's dialect)
+   tedarik: 8 figures, 37 rows apart, 37 together, the same: True
+   musteri: 11 figures, 54 rows apart, 54 together, the same: True
+
+the grown case: 50000 records, PostgreSQL 16
+   first image, seven statements apart    7.20 s
+   first image, one statement             1.52 s   the same figures: True
+   eight weeks, K's three statements      4.35 s
+   eight weeks, the three in one          1.86 s   the same figures: True
+   plan: visits worked out 1 time(s), read 6 times
+
+the grown case: 200000 records, PostgreSQL 16
+   first image, seven statements apart   23.68 s
+   first image, one statement             5.06 s   the same figures: True
+   eight weeks, K's three statements     13.43 s
+   eight weeks, the three in one          9.31 s   the same figures: True
+   plan: visits worked out 1 time(s), read 6 times
+
+thresholds
+   S1 (first image in one statement, 50,000, within 2 s): held (1.52 s; 200,000: 5.06 s)
+   S2 (the same figures): held
+   S3 (eight weeks in one statement, 3 s and 10 s): held (1.86 s, 9.31 s)
+   S4 (at most half of the statements apart): held (0.21 and 0.43 at 50,000; 0.21 and 0.69 at 200,000)

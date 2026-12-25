@@ -1,4 +1,4 @@
-# What matching a request to the menu is held to (ADR 18). Written on
+# What matching a request to the menu is held to (ADR 19). Written on
 # 2026-12-21, before any code; tests/dashboards/test_needs_bench.py pins them.
 # Counted over all needs of a file, not request by request.
 needs_found_min: 0.85       # of the expected needs, ticked

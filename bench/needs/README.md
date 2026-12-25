@@ -1,7 +1,7 @@
 # Is a request read right?
 
 A person writes what they want a dashboard to tell them; a model matches it to
-a menu worked out from the data (ADR 18). This folder is the yardstick, and it
+a menu worked out from the data (ADR 19). This folder is the yardstick, and it
 was written on 2026-12-21, **before** any of that code.
 
 - `seen.yaml`: twenty requests to develop with, over the `odoo` world
@@ -12,7 +12,7 @@ was written on 2026-12-21, **before** any of that code.
 
 Each request lists the `needs` it states, the `filters` a value in it calls
 for, and what is `open`: a part that needs a definition (`define`) or that the
-data cannot answer (`why`, one of ADR 18's reasons). A need with no `grain`
+data cannot answer (`why`, one of ADR 19's reasons). A need with no `grain`
 takes any. `vocabulary` maps the names used here to a role of the world's
 profile, or to a `table.column` of the demo's schema.
 

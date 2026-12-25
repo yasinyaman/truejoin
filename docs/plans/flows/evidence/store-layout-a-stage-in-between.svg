@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1650 284" font-family="sans-serif" font-size="14">
+<rect width="1650" height="284" fill="white"/>
+<path d="M 345.0 82.0 Q 465.0 82.0 585.0 82.0" fill="none" stroke="#555"/>
+<path d="M 345.0 82.0 Q 825.0 -74.0 1305.0 82.0" fill="none" stroke="#555"/>
+<path d="M 105.0 82.0 Q 225.0 82.0 345.0 82.0" fill="none" stroke="#555"/>
+<path d="M 585.0 82.0 Q 705.0 82.0 825.0 82.0" fill="none" stroke="#555"/>
+<path d="M 825.0 82.0 Q 945.0 82.0 1065.0 82.0" fill="none" stroke="#555"/>
+<path d="M 1065.0 82.0 Q 1185.0 82.0 1305.0 82.0" fill="none" stroke="#555"/>
+<path d="M 105.0 82.0 Q 345.0 -26.0 585.0 82.0" fill="none" stroke="#555"/>
+<path d="M 1305.0 82.0 Q 1425.0 82.0 1545.0 82.0" fill="none" stroke="#555"/>
+<path d="M 585.0 82.0 Q 645.0 142.0 705.0 202.0" fill="none" stroke="#555"/>
+<path d="M 705.0 202.0 Q 765.0 142.0 825.0 82.0" fill="none" stroke="#555"/>
+<rect x="30" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="105.0" y="87.0" text-anchor="middle">requested</text>
+<rect x="270" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="345.0" y="87.0" text-anchor="middle">approved</text>
+<rect x="510" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="585.0" y="87.0" text-anchor="middle">received</text>
+<rect x="630.0" y="180" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="705.0" y="207.0" text-anchor="middle">inspected</text>
+<rect x="750" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="825.0" y="87.0" text-anchor="middle">stored</text>
+<rect x="990" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="1065.0" y="87.0" text-anchor="middle">produced</text>
+<rect x="1230" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="1305.0" y="87.0" text-anchor="middle">delivered</text>
+<rect x="1470" y="60" width="150" height="44" rx="6" fill="#f4f4f4" stroke="#161616"/>
+<text x="1545.0" y="87.0" text-anchor="middle">returned</text>
+</svg>

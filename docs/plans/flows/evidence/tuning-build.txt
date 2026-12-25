@@ -1,0 +1,72 @@
+# The build of the tunable rules (A1T.1), 2026-12-23. Branch feat/a1t.1-flow-rules, over 686c9fd
+# (together.yaml, committed before the code). Two cores; times in this machine's noise: the same
+# compile moved by half between two rows below.
+
+## The default is what it was
+Every statement (figures and checks, four dialects) of the three flows of the worlds and of the
+three small flows of tests/flows/adapters/test_same_day.py, 372 of them, written by the code before
+the build and after it: the two files are the same byte for byte (cmp). So are the six digests.
+
+## docs/plans/flows/spike/tuning/measure.py
+writing: statements, and the median of 15 compiles in turn (ms)
+                              supply figures        checks    customer figures        checks
+  default                             8: 159       11: 259             11: 196       16: 265
+  entry: last                         8: 145       11: 170             11: 195       16: 269
+  backdated: kept                     8: 135       11: 167             11: 265       16: 182
+  days: calendar                      8: 150       11: 248             11: 197       16: 194
+  due_day: end                        8: 147       11: 252             11: 193       16: 265
+  grace_days: 2                       8: 144       11: 171             11: 199       16: 269
+  shared: equal                       8: 142       11: 168             11: 277       16: 183
+  all six                             8: 147       11: 257             11: 188       16: 188
+
+the grown case, 50000 records
+  DuckDB, ms, median of 7 (times the default)
+                                   default             entry: last         backdated: kept          days: calendar         the three
+    counted                     115 (1.00)              121 (1.05)               98 (0.85)              119 (1.04)         98 (0.86)
+    stock                       155 (1.00)              162 (1.04)              138 (0.89)              161 (1.04)        131 (0.84)
+    inflow                      155 (1.00)              153 (0.99)              130 (0.84)              153 (0.99)        126 (0.81)
+    outflow                     149 (1.00)              150 (1.01)              130 (0.87)              153 (1.03)        137 (0.92)
+    transitions                 149 (1.00)              147 (0.99)              132 (0.89)              157 (1.05)        138 (0.93)
+    amount.worth                166 (1.00)              158 (0.95)              138 (0.83)              171 (1.03)        142 (0.86)
+    days                        153 (1.00)              159 (1.04)              138 (0.90)              153 (1.00)        129 (0.85)
+    order_holds                  41 (1.00)               41 (0.99)               40 (0.97)               40 (0.98)         37 (0.89)
+    all                        1082 (1.00)             1091 (1.01)              943 (0.87)             1108 (1.02)        938 (0.87)
+  PostgreSQL 16, ms, median of 7 (times the default)
+                                   default             entry: last         backdated: kept          days: calendar         the three
+    counted                     675 (1.00)              705 (1.04)              409 (0.61)              759 (1.12)        428 (0.63)
+    stock                       735 (1.00)              715 (0.97)              627 (0.85)              795 (1.08)        447 (0.61)
+    inflow                      759 (1.00)              635 (0.84)              507 (0.67)              739 (0.97)        402 (0.53)
+    outflow                     794 (1.00)              710 (0.89)              582 (0.73)              780 (0.98)        472 (0.59)
+    transitions                 760 (1.00)              794 (1.04)              611 (0.80)              783 (1.03)        480 (0.63)
+    amount.worth                796 (1.00)             1013 (1.27)              629 (0.79)              792 (0.99)        540 (0.68)
+    days                        804 (1.00)              817 (1.02)              585 (0.73)              831 (1.03)        530 (0.66)
+    order_holds                 372 (1.00)              382 (1.03)              384 (1.03)              315 (0.85)        416 (1.12)
+    all                        5695 (1.00)             5771 (1.01)             4334 (0.76)             5794 (1.02)       3715 (0.65)
+
+## The new tests on the code before the build
+domain/test_rules.py, adapters/test_flow_rules.py and test_flow_rules_kept.py on 686c9fd, with a
+module that held the names of the settings only (without it nothing is collected):
+485 failed, 19 passed, 4 errors. The 19: the eight that hold the DEFAULT figures of both worlds in
+four texts, the digests from before, the list of what hand.yaml holds, and nine refusals that the
+model already made for another reason (`rules` and `preset` were unknown keys).
+
+## Made blind, one at a time (tests that failed of the three files)
+  entry: 42 failed
+  due_day: 25 failed
+  backdated: 24 failed
+  grace_days: 63 failed
+  days: 37 failed
+  shared: 33 failed
+  digest: 5 failed
+  digest_all_said: 3 failed
+  certify_unresolved_kept: 14 failed
+  definition_below_preset: 4 failed
+  order_holds_stops: 2 failed
+  year_9999: 1 failed
+  order_holds_by_kept_step: 18 failed
+  type_not_held: 3 failed
+  says_nothing_on_check: 1 failed
+  route_rules: 1 failed
+  link_fans: 1 failed
+  equal_counts_lines_not_records: 29 failed
+  end of day taken after the earliest date: 4 failed (two_due_dates_on_one_day, four texts)

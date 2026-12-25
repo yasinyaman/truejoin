@@ -36,6 +36,7 @@ nav:
   - The built-in assistant: assistant.md
   - Running a pilot: pilot.md
   - Dashboards in Superset: dashboards.md
+  - Flows: flows.md
   - Beside the alternatives: compare.md
   - Architecture Decisions:
       - Overview: adr/README.md
@@ -56,7 +57,8 @@ nav:
       - 15. Names the database reported: adr/0015-reported-identifiers.md
       - 16. Discovered profiles and dashboards: adr/0016-discovered-profiles-and-dashboards.md
       - 17. Asked, not guessed: adr/0017-asked-not-guessed.md
-      - 18. Dashboards from a need: adr/0018-dashboards-from-a-need.md
+      - 18. Flows from a certified definition: adr/0018-flows-from-a-certified-definition.md
+      - 19. Dashboards from a need: adr/0019-dashboards-from-a-need.md
   - API Reference: reference.md
 
 markdown_extensions:

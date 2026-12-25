@@ -1,0 +1,46 @@
+# spike/kept-files/trial.py, fdeabed (THRESHOLDS.md fdeabed), 2026-12-25; flows certified by serve.py --port 8894, PostgreSQL 16; 2 shared cores, not the owner's machine
+# Two runs before these were the script's own fault and are not counted: in the first the way asked for never reached the served process, so all three servers ran today's store (100 looks 9.2, 9.2, 9.7 s); in the second the client reused a connection the server was closing. The server now says which store it runs and the script refuses another.
+
+## run 1
+2 cores, load 1.29; 7379 bytes a file of fifty stages
+           today, all(): 1 flow 29.3 ms, 50 flows 1500 ms
+held     K1 A: 0 of 213 answers differ from a store opened anew, after 14 kinds of change
+held     K2 A: 50 flows of fifty stages: 2.31 ms
+held     K3 A: 1 flow: 0.073 ms
+held     K7 A: 6.4 MB kept for 50 flows
+held     K1 B: 0 of 213 answers differ from a store opened anew, after 14 kinds of change
+held     K2 B: 50 flows of fifty stages: 4.36 ms
+held     K3 B: 1 flow: 0.075 ms
+held     K7 B: 6.7 MB kept for 50 flows
+           100 looks at once, today: 9.1 s in all, /health at most 4.70 s, 73 answered 200; 9.3 s in all, /health at most 3.08 s, 72 answered 200; 9.2 s in all, /health at most 2.79 s, 78 answered 200
+           100 looks at once, A: 1.6 s in all, /health at most 0.21 s, 100 answered 200; 1.7 s in all, /health at most 0.51 s, 100 answered 200; 1.7 s in all, /health at most 0.42 s, 100 answered 200
+           100 looks at once, B: 1.8 s in all, /health at most 0.26 s, 100 answered 200; 1.8 s in all, /health at most 0.38 s, 100 answered 200; 1.8 s in all, /health at most 0.37 s, 100 answered 200
+held     K4 A: /health waited at most 0.51 s (today 4.70 s)
+held     K5 A: 100 looks in 1.7 s (today 9.2 s)
+held     K6 A: 0 of 4 kept flows differ from their files after 24 requests, answered [200, 422]
+held     K4 B: /health waited at most 0.38 s (today 4.70 s)
+held     K5 B: 100 looks in 1.8 s (today 9.2 s)
+held     K6 B: 0 of 4 kept flows differ from their files after 24 requests, answered [200, 422]
+all held by: A, B
+
+## run 2
+2 cores, load 1.30; 7379 bytes a file of fifty stages
+           today, all(): 1 flow 29.4 ms, 50 flows 1521 ms
+held     K1 A: 0 of 213 answers differ from a store opened anew, after 14 kinds of change
+held     K2 A: 50 flows of fifty stages: 2.32 ms
+held     K3 A: 1 flow: 0.065 ms
+held     K7 A: 6.4 MB kept for 50 flows
+held     K1 B: 0 of 213 answers differ from a store opened anew, after 14 kinds of change
+held     K2 B: 50 flows of fifty stages: 2.51 ms
+held     K3 B: 1 flow: 0.079 ms
+held     K7 B: 6.7 MB kept for 50 flows
+           100 looks at once, today: 9.6 s in all, /health at most 0.68 s, 76 answered 200; 9.7 s in all, /health at most 4.19 s, 68 answered 200; 9.7 s in all, /health at most 4.18 s, 72 answered 200
+           100 looks at once, A: 1.7 s in all, /health at most 0.24 s, 100 answered 200; 1.9 s in all, /health at most 0.40 s, 100 answered 200; 1.9 s in all, /health at most 0.58 s, 100 answered 200
+           100 looks at once, B: 1.5 s in all, /health at most 0.22 s, 100 answered 200; 1.7 s in all, /health at most 0.65 s, 100 answered 200; 1.8 s in all, /health at most 0.51 s, 100 answered 200
+held     K4 A: /health waited at most 0.58 s (today 4.19 s)
+held     K5 A: 100 looks in 1.9 s (today 9.7 s)
+held     K6 A: 0 of 4 kept flows differ from their files after 24 requests, answered [200, 422]
+held     K4 B: /health waited at most 0.65 s (today 4.19 s)
+held     K5 B: 100 looks in 1.7 s (today 9.7 s)
+held     K6 B: 0 of 4 kept flows differ from their files after 24 requests, answered [200, 422]
+all held by: A, B

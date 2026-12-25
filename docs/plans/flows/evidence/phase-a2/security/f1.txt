@@ -1,0 +1,103 @@
+== the source gives up after 0 ms (0: never)
+late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":"","goal":{"stage":"delivered","reached":{"value":4},"waiting":{"amount":{"value":3500}}}} [200 in 0.143373 s]
+w":3},"customer":{"value":3800},"returned":{"value":null,"below":3}},"undated":null}},"late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":""} [200 in 0.154787 s]
+returned":{"value":null,"below":3}},"inflow":{"requested":{"value":0},"approved":{"value":0},"received":{"value":0},"stored":{"value":0},"produced":{"value":0},"delivered":{"value":0},"returned":{"value":0}}}]} [200 in 0.144682 s]
+log:
+      1 2026-12-24 18:34:47 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=48 status=200
+      1 2026-12-24 18:34:48 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=34 status=200
+      1 2026-12-24 18:34:48 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=795 status=200
+trail:
+{"event": "data_access", "at": "2026-12-24T18:34:47.919634+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "6efb587f31aa48ea9e0b79ab0b0872e2", "status": 200, "row_count": 48, "row_filtered": f
+{"event": "data_access", "at": "2026-12-24T18:34:48.080572+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "bba22232997248da82932f80723b8277", "status": 200, "row_count": 34, "row_filtered": f
+{"event": "data_access", "at": "2026-12-24T18:34:48.230992+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "9df0bcf18c7d490b90415e173e2cf84f", "status": 200, "row_count": 795, "row_filtered": 
+SQL, a step or a moment of the request in the new lines: 0 in the log, 0 in the trail
+== the source gives up after 1 ms (0: never)
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.103007 s]
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.102025 s]
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.106394 s]
+log:
+      3 2026-12-24 18:34:48 - WARNING - truejoin.application.flows.service - Flow figures: supply did not answer (QueryCanceledError)
+trail:
+SQL, a step or a moment of the request in the new lines: 0 in the log, 0 in the trail
+== the source gives up after 3 ms (0: never)
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.109339 s]
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.116166 s]
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.105699 s]
+log:
+      3 2026-12-24 18:34:48 - WARNING - truejoin.application.flows.service - Flow figures: supply did not answer (QueryCanceledError)
+trail:
+SQL, a step or a moment of the request in the new lines: 0 in the log, 0 in the trail
+== the source gives up after 4 ms (0: never)
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.157414 s]
+w":3},"customer":{"value":3800},"returned":{"value":null,"below":3}},"undated":null}},"late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":""} [200 in 0.183820 s]
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.111994 s]
+log:
+      1 2026-12-24 18:34:49 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=34 status=200
+      2 2026-12-24 18:34:49 - WARNING - truejoin.application.flows.service - Flow figures: supply did not answer (QueryCanceledError)
+      1 2026-12-24 18:34:49 - WARNING - truejoin.application.flows.service - Flow figures: supply did not give a whole read in one statement (QueryCanceledError), asked for each figure instead
+trail:
+{"event": "data_access", "at": "2026-12-24T18:34:49.364663+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "caece21db5b44b8fbee87c233d9016b9", "status": 200, "row_count": 34, "row_filtered": f
+SQL, a step or a moment of the request in the new lines: 0 in the log, 0 in the trail
+== the source gives up after 5 ms (0: never)
+late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":"","goal":{"stage":"delivered","reached":{"value":4},"waiting":{"amount":{"value":3500}}}} [200 in 0.141418 s]
+w":3},"customer":{"value":3800},"returned":{"value":null,"below":3}},"undated":null}},"late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":""} [200 in 0.140615 s]
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.141773 s]
+log:
+      1 2026-12-24 18:34:49 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=34 status=200
+      1 2026-12-24 18:34:49 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=48 status=200
+      1 2026-12-24 18:34:49 - WARNING - truejoin.application.flows.service - Flow figures: supply did not answer (QueryCanceledError)
+trail:
+{"event": "data_access", "at": "2026-12-24T18:34:49.664025+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "d5ea7a3f5a5748bea3ccd4d65585fa6a", "status": 200, "row_count": 48, "row_filtered": f
+{"event": "data_access", "at": "2026-12-24T18:34:49.810948+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "6de043ca26cd4d4d9600df649c743426", "status": 200, "row_count": 34, "row_filtered": f
+SQL, a step or a moment of the request in the new lines: 0 in the log, 0 in the trail
+== the source gives up after 5 ms (0: never)
+late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":"","goal":{"stage":"delivered","reached":{"value":4},"waiting":{"amount":{"value":3500}}}} [200 in 0.143343 s]
+w":3},"customer":{"value":3800},"returned":{"value":null,"below":3}},"undated":null}},"late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":""} [200 in 0.283713 s]
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.151165 s]
+log:
+      1 2026-12-24 18:34:50 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=34 status=200
+      1 2026-12-24 18:34:50 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=48 status=200
+      1 2026-12-24 18:34:50 - WARNING - truejoin.application.flows.service - Flow figures: supply did not answer (QueryCanceledError)
+trail:
+{"event": "data_access", "at": "2026-12-24T18:34:50.143590+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "09ab5d02c7a844dfbedb7730190a31e0", "status": 200, "row_count": 48, "row_filtered": f
+{"event": "data_access", "at": "2026-12-24T18:34:50.433543+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "1d361a72e186422d8b6b5c00a9abdd33", "status": 200, "row_count": 34, "row_filtered": f
+SQL, a step or a moment of the request in the new lines: 0 in the log, 0 in the trail
+== the source gives up after 5 ms (0: never)
+late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":"","goal":{"stage":"delivered","reached":{"value":4},"waiting":{"amount":{"value":3500}}}} [200 in 0.140553 s]
+w":3},"customer":{"value":3800},"returned":{"value":null,"below":3}},"undated":null}},"late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":""} [200 in 0.140427 s]
+{"detail":"The database 'supply' did not answer (QueryCanceledError)"} [502 in 0.141309 s]
+log:
+      1 2026-12-24 18:34:50 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=34 status=200
+      1 2026-12-24 18:34:50 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=48 status=200
+      1 2026-12-24 18:34:51 - WARNING - truejoin.application.flows.service - Flow figures: supply did not answer (QueryCanceledError)
+trail:
+{"event": "data_access", "at": "2026-12-24T18:34:50.772118+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "96103f389e524749aa9093ed5fb36891", "status": 200, "row_count": 48, "row_filtered": f
+{"event": "data_access", "at": "2026-12-24T18:34:50.918959+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "cc28036c5c7f4827b0de0951beefc68f", "status": 200, "row_count": 34, "row_filtered": f
+SQL, a step or a moment of the request in the new lines: 0 in the log, 0 in the trail
+== the source gives up after 5 ms (0: never)
+late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":"","goal":{"stage":"delivered","reached":{"value":4},"waiting":{"amount":{"value":3500}}}} [200 in 0.140700 s]
+w":3},"customer":{"value":3800},"returned":{"value":null,"below":3}},"undated":null}},"late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":""} [200 in 0.142809 s]
+returned":{"value":null,"below":3}},"inflow":{"requested":{"value":0},"approved":{"value":0},"received":{"value":0},"stored":{"value":0},"produced":{"value":0},"delivered":{"value":0},"returned":{"value":0}}}]} [200 in 0.144890 s]
+log:
+      1 2026-12-24 18:34:51 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=34 status=200
+      1 2026-12-24 18:34:51 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=48 status=200
+      1 2026-12-24 18:34:51 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=795 status=200
+trail:
+{"event": "data_access", "at": "2026-12-24T18:34:51.247471+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "aea2477e56c741b1acb6fcc8485dd7bf", "status": 200, "row_count": 48, "row_filtered": f
+{"event": "data_access", "at": "2026-12-24T18:34:51.397139+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "d0903a97de664a5f9d9dfafc109c4d3d", "status": 200, "row_count": 34, "row_filtered": f
+{"event": "data_access", "at": "2026-12-24T18:34:51.547760+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "cc22586adbdb493093824449da9e6cba", "status": 200, "row_count": 795, "row_filtered": 
+SQL, a step or a moment of the request in the new lines: 0 in the log, 0 in the trail
+== the source gives up after 6 ms (0: never)
+late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":"","goal":{"stage":"delivered","reached":{"value":4},"waiting":{"amount":{"value":3500}}}} [200 in 0.140173 s]
+w":3},"customer":{"value":3800},"returned":{"value":null,"below":3}},"undated":null}},"late":{"received":{"share":{"value":null,"below":3},"judged":{"value":null,"below":3},"undated":{"value":0}}},"without":""} [200 in 0.140699 s]
+returned":{"value":null,"below":3}},"inflow":{"requested":{"value":0},"approved":{"value":0},"received":{"value":0},"stored":{"value":0},"produced":{"value":0},"delivered":{"value":0},"returned":{"value":0}}}]} [200 in 0.138640 s]
+log:
+      1 2026-12-24 18:34:51 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=34 status=200
+      1 2026-12-24 18:34:51 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=48 status=200
+      1 2026-12-24 18:34:52 - INFO - warp.audit - reader read supply.purchase_order,stock_picking,stock_move,mrp_production flow=supply-chain rows=795 status=200
+trail:
+{"event": "data_access", "at": "2026-12-24T18:34:51.726120+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "6cd0aadd734041ed808d2e974b3d7ae8", "status": 200, "row_count": 48, "row_filtered": f
+{"event": "data_access", "at": "2026-12-24T18:34:51.872976+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "7c9c8839b288474cbffca8ed73d20463", "status": 200, "row_count": 34, "row_filtered": f
+{"event": "data_access", "at": "2026-12-24T18:34:52.017734+00:00", "action": "read", "database": "supply", "table": "purchase_order,stock_picking,stock_move,mrp_production", "actor": "reader", "tenant": null, "roles": ["auditor"], "request_id": "41e54ee488aa4d71b9d367cb71b85bff", "status": 200, "row_count": 795, "row_filtered": 
+SQL, a step or a moment of the request in the new lines: 0 in the log, 0 in the trail
+ALTER DATABASE

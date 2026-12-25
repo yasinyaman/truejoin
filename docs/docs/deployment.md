@@ -100,11 +100,12 @@ make smoke
 ```
 
 builds the image, starts that stack and runs `scripts/smoke.py` against it:
-twenty-four checks that a tenant reads its own rows over REST, MCP and metrics
+thirty-four checks that a tenant reads its own rows over REST, MCP and metrics
 with the personal column masked and never another tenant's from the cache,
 that joins follow the declared keys, that a wrong join is repaired, that a
-question in words is answered, and that each read left one audit event with no
-SQL in it. It is the release check; run it from a clean checkout.
+question in words is answered, that flows are certified and read on the
+read-only root, that the shipped presets are in the image and one over a masked column is refused whoever it is masked
+for, and that each read left one audit event with no SQL in it. It is the release check; run it from a clean checkout.
 
 For Claude Desktop or another stdio client:
 
@@ -393,12 +394,12 @@ databases:
   procedure's name is checked at load.
 
 **What runs as the caller, and what as the service.** The REST routes (tables,
-raw SQL, export) run as the signed-in caller. The OLAP side and MCP, catalog
-analysis, history mining, discovery and refresh run as the service, with every
+raw SQL, export) run as the signed-in caller. The OLAP side and MCP, the
+certified flows, catalog analysis, history mining, discovery and refresh run as the service, with every
 value NULL: what the OLAP side loads is served to every caller who asks the
 same thing (Truejoin's own rules then restrict it per caller), and a catalog
 describes the table, not one person's rows of it. So a policy must let the
-service read when its context is NULL, or the OLAP side reads through
+service read when its context is NULL, or the OLAP side and the flows read through
 `readonly_username`, a user the policy exempts. For example, SQL Server:
 
 ```sql
@@ -806,6 +807,8 @@ not match across a restart.
 | `database_store.path` | The databases added from the console, passwords encrypted | They are gone; add them again (the key alone is not enough) |
 | `settings_store.path` | The settings changed from the console | They fall back to the file; set them again |
 | `auth.users.store` | Every local user, as password hashes | They are gone; make them again |
+| `settings.flows.storage_path` (`/app/data/flows` in the image) | The certified [flows](flows.md), with where their stages are drawn, and beside each, when somebody saved positions since, a `.layout.json` with those | Certify them again from their files. Without the `.layout.json` alone a flow is drawn as it was certified |
+| `settings.flows.presets_path` (`/app/data/flow-presets` in the image) | The firm's own [presets](flows.md#a-firms-own-presets) of counting rules, when it has any. Only read: it may be a read-only mount elsewhere, such as a ConfigMap through the chart's `extraVolumes` | Certified flows keep their rules; a definition that names one is refused until it is back |
 | `/app/data` | DuckDB spill, backups and, when put there, the stores above | The stores as above; the data itself is reloaded from the sources |
 
 ## Checklist
@@ -813,7 +816,7 @@ not match across a restart.
 1. Authentication on, real keys from files, `public_paths: ["/health"]`.
 2. `CORS_ORIGINS` an explicit list.
 3. A database account that can read what the API should read and nothing else;
-   the read-only credentials set, so the OLAP side cannot write.
+   the read-only credentials set, so the OLAP side and the flows cannot write.
 4. Row rules on the keys that need them; masking rules for the semantic types
    the catalog labels; the catalog approved.
 5. Auditing on, the file on a volume or collected from stdout.

@@ -1,4 +1,4 @@
-"""What a person wrote they need, matched to the menu by a model (ADR 18, points 3 and 4).
+"""What a person wrote they need, matched to the menu by a model (ADR 19, points 3 and 4).
 
 The model is given the text, the menu's lines, and the names of the tables and
 columns behind them; nothing read from a row. It answers with line numbers and

@@ -1,0 +1,17 @@
+1. the console turns masking on and sets the pair 0.6 / 0.9 and the least group 20:
+   PUT settings -> 200
+   server runs with: {'masking.enabled': True, 'flows.checks.warn_share': 0.6, 'flows.checks.stop_share': 0.9, 'flows.min_group': 20}
+   analyst reads tc_kimlik: ['***0146', '***0292']
+2. the file gets only stop_share: 0.5:
+   config validate -> exit 1: Cannot start: the settings kept from the console do not fit the configuration file: settings.flows.checks.warn_share (Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5). Nothing is served without them. Write the one to change in the configuration file, which then decides, or put back what the f
+3. a restart:
+health 000
+   analyst: no answer (nothing is listening)
+   the server said: Error: the settings kept from the console do not fit the configuration file: settings.flows.checks.warn_share (Value error, 0 < warn_share <= stop_share <= 1 has to hold, and they are 0.6 and 0.5). Nothing is served without them. Write the one to change in the configuration file, which then decides, or put back what the file no longer says
+   traceback lines in its output: 0
+4. the way back: the file also says warn_share: 0.2:
+   config validate -> exit 0: /tmp/phase-a1t/r2/config.yaml: valid (1 database(s), APP_ENV=development)
+health 200
+   server runs with: {'masking.enabled': True, 'flows.checks.warn_share': 0.2, 'flows.checks.stop_share': 0.5, 'flows.min_group': 20}
+   analyst reads tc_kimlik: ['***0146', '***0292']
+after stop 000

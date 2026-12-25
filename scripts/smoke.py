@@ -20,6 +20,11 @@ It checks, on the built image in production mode:
   never to a caller with row rules or masks;
 - a key an admin hands out is shown once, kept as a digest, held to the row
   rules it was given, refused once revoked, and nobody else can hand one out;
+- flows are certified by command inside the container, on its read-only root, and
+  their figures are read over HTTP, one about too few held back; a caller held to
+  row rules is refused, and one columns are masked for is refused the flow that
+  reads a masked column and served the one that does not;
+- the presets of counting rules are in the image, and the command lists them;
 - every analytical read left exactly one audit event, with no SQL in it, and
   handing out and revoking a key are recorded by name only.
 """
@@ -285,6 +290,87 @@ def main() -> int:
     after, _ = call("/olap/query", {"sql": PEOPLE}, secret)
     check("keys: a revoked key is refused at once", status == 200 and after == 401, (status, after))
 
+    # -- flows, certified in the container and read over HTTP -------------------------
+    def certify(name: str) -> subprocess.CompletedProcess[str]:
+        flow = ["truejoin", "flow", "certify", "-d", "smoke", "-f", f"/app/definitions/{name}.yaml"]
+        return subprocess.run(
+            [*COMPOSE, "exec", "-T", "api", *flow, "--by", "smoke"], capture_output=True, text=True
+        )
+
+    done = certify("payments")
+    check(
+        "flows: one is certified by command and kept, on the read-only root",
+        done.returncode == 0
+        and "Certified by smoke: payments" in done.stdout
+        and "masked" not in done.stdout,
+        (done.returncode, done.stdout, done.stderr),
+    )
+    done = certify("customers")
+    check(
+        "flows: whoever certifies one over a masked column is told who will be refused it",
+        done.returncode == 0
+        and "Certified by smoke: customers" in done.stdout
+        and "reads 1 column that is masked for a caller with no role" in done.stdout,
+        (done.returncode, done.stdout, done.stderr),
+    )
+
+    # The package's own files, read from where the image keeps them; the firm's folder is not
+    # there, which is no error.
+    listed = subprocess.run(
+        [*COMPOSE, "exec", "-T", "api", "truejoin", "flow", "presets"],
+        capture_output=True,
+        text=True,
+    )
+    named = [line.split()[0] for line in listed.stdout.splitlines() if "  (package)" in line]
+    check(
+        "flows: the presets the package ships are in the image, and each can be used",
+        listed.returncode == 0
+        and named == ["production", "retail", "services"]
+        and "3 presets can be used, 0 files cannot" in listed.stdout,
+        (listed.returncode, listed.stdout, listed.stderr),
+    )
+
+    def flows_of(key: str) -> list[tuple[str, str]]:
+        status, listed = call("/api/v1/flows", key=key)
+        assert status == 200, (status, listed)
+        return sorted((f["name"], f["fit"]) for f in listed["flows"])
+
+    both = [("customers", "exact"), ("payments", "exact")]
+    listed = flows_of(KEY_DPO)
+    check(
+        "flows: the running server lists them, and the database fits them", listed == both, listed
+    )
+    window = "metrics?from=2026-01-01&to=2026-02-01"
+    status, figures = call(f"/api/v1/flows/payments/{window}", key=KEY_DPO)
+    check(
+        "flows: its figures are read, and the one about too few is held back",
+        status == 200
+        and figures["counted"] == {"value": 4}
+        and figures["stock"] == {"settled": {"value": 3}, "cancelled": {"value": None, "below": 3}},
+        (status, figures),
+    )
+    # The admin key has no role, so the national id is masked for it: of the two flows one
+    # reads that column. Masks do not close the other, and row rules close every one.
+    listed, same = flows_of(KEY_ADMIN), call(f"/api/v1/flows/payments/{window}", key=KEY_ADMIN)
+    check(
+        "flows: a caller with masked columns is listed and served the one that reads none",
+        listed == [("payments", "exact")] and same == (200, figures),
+        (listed, same),
+    )
+    status, refused = call(f"/api/v1/flows/customers/{window}", key=KEY_ADMIN)
+    exempt, counted = call(f"/api/v1/flows/customers/{window}", key=KEY_DPO)
+    check(
+        "flows: the one that reads a masked column is refused them, and served an exempt role",
+        status == 403
+        and set(refused) == {"detail"}
+        and "tc_" not in refused["detail"]
+        and exempt == 200
+        and counted["counted"] == {"value": 3},
+        (status, refused, exempt, counted),
+    )
+    status, refused = call(f"/api/v1/flows/payments/{window}", key=KEY_A)
+    check("flows: a caller with row rules is refused", status == 403, (status, refused))
+
     # -- the audit trail -------------------------------------------------------------
     log = subprocess.run(
         [*COMPOSE, "exec", "-T", "api", "cat", "/app/logs/audit.jsonl"],
@@ -305,6 +391,28 @@ def main() -> int:
         "audit: tenant reads are marked as row-filtered",
         all(e.get("row_filtered") for e in queries if e.get("actor") in ("tenant_a", "bi_a")),
         queries[:2],
+    )
+    of_flows = [(e.get("actor"), e.get("flow"), e.get("status")) for e in events if e.get("flow")]
+    answered = [(actor, set(flow.split(","))) for actor, flow, status in of_flows if status == 200]
+    check(
+        "audit: each certification, listing and read of a flow is one event",
+        [flow for _, flow in answered[:2]] == [{"payments"}, {"customers"}]
+        and answered[2:]
+        == [
+            ("dpo", {"payments", "customers"}),
+            ("dpo", {"payments"}),
+            ("admin", {"payments"}),
+            ("admin", {"payments"}),
+            ("dpo", {"customers"}),
+        ],
+        of_flows,
+    )
+    turned_away = [(actor, flow) for actor, flow, status in of_flows if status == 403]
+    check(
+        "audit: a refused read of a flow is an event too, by a mask or by a row rule",
+        turned_away == [("admin", "customers"), ("tenant_a", "payments")]
+        and len(of_flows) == len(answered) + len(turned_away),
+        of_flows,
     )
     access = [
         (e.get("actor"), e.get("change")) for e in events if e.get("event") == "access_change"

@@ -261,9 +261,9 @@ td.null { color: var(--muted); font-style: italic; }
   clip: rect(0 0 0 0);
 }
 
-/* Below this the header cannot hold the sign-in buttons beside its four items and
-   the key (1238px at its widest: English, with a provider), so they move to the bar
-   under it. */
+/* Below this the header cannot hold the sign-in buttons beside the key as
+   it starts, before it is known who is there and which of its five items they may open,
+   so they move to the bar under it. */
 @media (max-width: 1279px) {
   .header-auth [data-sign-in] { display: none; }
   body:has(#auth:not([hidden])):has(.sign-in-bar [data-sign-in]:not([hidden])) { --bar-h: 41px; }
@@ -600,3 +600,125 @@ dialog.side-panel::backdrop { background: transparent; }
 .preview svg { display: block; max-width: 100%; height: auto; }
 .preview .chart-dot { r: 2px; stroke: none; } /* a hundred weeks: the line, not its points */
 .walk details.try { margin: 12px 0; }
+
+/* Flows: a certified flow's places and the moves between them (flows.js, flowmap.js). A mark's
+   size and place are attributes; its colour is one of the names above, in either theme. */
+#view-flows { --ribbon: var(--cds-border-subtle-02, #c6c6c6); --bar: var(--cds-border-strong-01, #8d8d8d); }
+:root.cds-theme-zone-g100 #view-flows { --ribbon: var(--cds-border-subtle-01, #525252); }
+#flows-nav h3 { text-transform: none; } /* a database's name, as it is written */
+.flow-notice { margin: 0; max-width: 760px; }
+.flow-notice ol { margin: 0 0 8px; padding-left: 20px; }
+.flow-notice li { margin: 4px 0; }
+.flow-notice code { display: block; }
+.flow-notice code span { white-space: nowrap; } /* a command breaks between its words, not at the hyphen of one */
+.flow-head > :first-child { flex: 1 1 320px; min-width: 0; } /* the facts wrap, and the switch stays */
+.flow-head h2 { font-size: 28px; line-height: 36px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.flow-head .flow-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; max-width: none; color: var(--muted); }
+.flow-window { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.flow-window input[type="date"] { min-height: 32px; padding: 0 8px; }
+.flow-head .flow-window cds-button::part(button) { padding-inline: 7px; }
+.flow-window input:invalid { outline-color: var(--cds-support-error, #da1e28); }
+.flow-head .modes { margin: 8px 0 0; }
+.flow-head .modes:not(:last-child) { margin: 0; } /* beside a button: on its line */
+.flow-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; background: var(--panel); border: 1px solid var(--line); }
+.flow-tile { display: grid; grid-template-columns: fit-content(calc(100% - 52px)) minmax(40px, 1fr); align-items: end; gap: 4px 12px; padding: 14px 16px; min-width: 0; }
+.flow-tile + .flow-tile { border-left: 1px solid var(--line); }
+.flow-tile h3 { grid-column: 1 / -1; align-self: start; font-size: 14px; line-height: 20px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+.flow-tile p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; }
+.flow-tile .big { font-size: 36px; line-height: 44px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.flow-tile .of { color: var(--muted); white-space: nowrap; }
+.flow-tile:not(:has(svg)) { grid-template-columns: minmax(0, 1fr); }
+.flow-spark { justify-self: end; width: 100%; max-width: 96px; height: 40px; }
+.flow-spark polyline { fill: none; stroke: var(--bar); stroke-width: 2; stroke-linejoin: round; }
+.flow-spark circle { fill: var(--chart); }
+.flow-frame { margin-top: 16px; background: var(--bg); border: 1px solid var(--line); }
+.flow-canvas { overflow-x: auto; }
+.flow-map { display: block; }
+.flow-map text { fill: var(--text); font-variant-numeric: tabular-nums; }
+.flow-ribbon { fill: none; stroke: var(--ribbon); }
+.flow-ribbon.back { stroke-dasharray: 10 5; }
+.flow-tip { fill: var(--ribbon); }
+.flow-idle { fill: none; stroke: var(--bar); stroke-dasharray: 1 6; stroke-linecap: round; }
+.flow-dot { fill: var(--chart); }
+/* A ribbon may run behind a word: the canvas's colour around the letters keeps it readable. */
+.flow-map .flow-count { font-size: 16px; font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.flow-map .flow-days { fill: var(--muted); font-size: 12px; font-weight: 400; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.flow-place { cursor: pointer; outline: none; scroll-margin: calc(var(--header-h) + var(--bar-h) + 16px) 14px 14px; }
+.flow-canvas.arranging .flow-place { cursor: grab; user-select: none; -webkit-user-select: none; }
+.flow-canvas.arranging .flow-place.held { cursor: grabbing; }
+.flow-place.held .flow-box { stroke: var(--accent); stroke-width: 2; }
+.flow-target { fill: none; stroke: var(--accent); stroke-dasharray: 4 4; }
+#flows-nav[inert], .flow-window[inert], .flow-weeks[inert] { opacity: 0.4; }
+.flow-box { fill: var(--panel); stroke: var(--line); }
+.flow-place:hover .flow-box { stroke: var(--bar); }
+.flow-place.on .flow-box { stroke: var(--accent); stroke-width: 2; }
+.flow-place:focus-visible .flow-box { stroke: var(--cds-focus, #0f62fe); stroke-width: 4; }
+.flow-pictogram { fill: var(--muted); }
+.flow-pictogram.late { fill: var(--cds-support-error, #da1e28); }
+.flow-map .flow-stock { font-size: 34px; letter-spacing: 0; }
+.flow-map .flow-name { font-weight: 600; }
+.flow-map .flow-average { fill: var(--muted); font-size: 12px; }
+.flow-map .flow-late { font-size: 12px; }
+.flow-bar { fill: var(--bar); }
+.flow-bar.at { fill: var(--chart); }
+.flow-bar.held { fill: none; stroke: var(--bar); stroke-dasharray: 2 2; }
+.flow-bar.held.at { stroke: var(--chart); }
+.flow-mean { stroke: var(--text); stroke-dasharray: 3 3; }
+.flow-key { display: flex; flex-wrap: wrap; gap: 4px 24px; list-style: none; margin: 0; padding: 8px 14px 12px; font-size: 12px; line-height: 16px; color: var(--muted); }
+.flow-key li { display: inline-flex; align-items: center; gap: 8px; }
+.flow-key:empty { display: none; }
+.flow-key svg { flex: none; }
+.flow-key .said { color: var(--text); }
+.flow-lower { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; }
+.flow-weeks, .flow-picked { padding: 16px; background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+.flow-bar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.flow-bar-top h3 { margin-right: auto; }
+.flow-bar-top .modes { gap: 4px 16px; margin: 0; }
+.flow-bar-top cds-button::part(button), .flow-head cds-button::part(button) { padding-inline-end: 15px; }
+/* As many rows as there are places: past a dozen they scroll here, under the weeks' heads. */
+.flow-weeks .scroll { max-height: 480px; }
+.flow-weeks thead th, .flow-weeks thead td { position: sticky; top: 0; background: var(--panel); }
+.flow-weeks table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+.flow-weeks th, .flow-weeks td { height: 34px; padding: 0; border: 1px solid transparent; text-align: center; font-weight: 400; font-variant-numeric: tabular-nums; }
+.flow-weeks th[scope="row"], .flow-weeks thead td { width: 88px; text-align: left; color: var(--muted); }
+.flow-weeks tbody th { position: static; background: none; }
+.flow-weeks th.on { color: var(--text); font-weight: 600; }
+.flow-weeks tbody td { cursor: pointer; }
+.flow-weeks tbody tr:hover > td { background: none; }
+.flow-weeks tbody td.none, .flow-weeks tbody td.held { border-color: var(--line); color: var(--muted); }
+/* One hue, darker with the number; the number is always in the cell. */
+.flow-weeks tbody tr > td.heat-1 { background: color-mix(in srgb, var(--chart) 12%, var(--panel)); }
+.flow-weeks tbody tr > td.heat-2 { background: color-mix(in srgb, var(--chart) 24%, var(--panel)); }
+.flow-weeks tbody tr > td.heat-3 { background: color-mix(in srgb, var(--chart) 36%, var(--panel)); }
+.flow-weeks tbody tr > td.heat-4 { background: color-mix(in srgb, var(--chart) 50%, var(--panel)); }
+.flow-weeks tbody tr > td.heat-5 { background: color-mix(in srgb, var(--chart) 64%, var(--panel)); }
+.flow-weeks tbody tr > td.at { box-shadow: inset 0 0 0 2px var(--accent); }
+.flow-weeks button.link { width: 100%; white-space: normal; line-height: 16px; min-height: 32px; padding: 0; font-size: 12px; color: var(--muted); border-bottom: 2px solid transparent; }
+.flow-weeks button.link.at { color: var(--text); border-bottom-color: var(--accent); }
+.flow-picked h3 { margin-bottom: 12px; overflow-wrap: anywhere; }
+.flow-picked dl { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 12px; }
+.flow-picked dt { color: var(--muted); font-size: 12px; }
+.flow-picked dd { margin: 0; font-size: 20px; line-height: 28px; font-variant-numeric: tabular-nums; }
+.flow-picked dd .of { margin-left: 4px; font-size: 12px; color: var(--muted); }
+.flow-picked p { margin: 0 0 8px; }
+.flow-lateness { display: flex; align-items: center; gap: 6px; }
+.flow-lateness .sign { display: inline-flex; }
+.flow-picked h4 { margin: 16px 0 4px; font-weight: 400; font-size: 12px; color: var(--muted); }
+.flow-picked table { width: 100%; margin-bottom: 8px; }
+.flow-picked th { background: none; font-weight: 400; color: var(--muted); font-size: 12px; }
+.flow-picked tbody th { color: var(--text); font-size: 14px; }
+.flow-picked th, .flow-picked td { padding: 0 8px; }
+.flow-picked th:first-child { padding-left: 0; }
+.flow-picked th:not(:first-child) { text-align: right; }
+@media (max-width: 1199px) {
+  .flow-lower { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .flow-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+  .flow-tile { grid-template-columns: minmax(0, 1fr); }
+  .flow-tile:nth-child(odd) { border-left: 0; }
+  .flow-tile:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .flow-tile .big { font-size: 28px; line-height: 36px; }
+  .flow-spark { display: none; }
+  .flow-weeks th[scope="row"], .flow-weeks thead td { width: 74px; font-size: 12px; }
+}
