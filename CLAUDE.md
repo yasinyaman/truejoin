@@ -203,6 +203,10 @@ bench/  demo/  config/  docker/  docs/{origins,changelog}  docs/docs/{adr,…}  
   exception: they are interface text, and the build fails when one has no Turkish). `wrap` wraps
   every literal the dictionary knows, so a badge's word is capitalised ("Key", "Draft"): a
   lower-case one would wrap an element id too. No local variable may be called `tr`.
+  The dashboards' questions, notes and checks are the server's own sentences: they stay English
+  (an answer names its choices by them) and `said()` shows the Turkish by template, from
+  `scripts/console_tr/tr_e.py`; `tests/dashboards/test_said.py` fails on a reworded or new one
+  that has none. Never pass a column's value through it.
 - **The console has five screens, and every place an address.** Query, Catalog, Flows,
   Administration (Databases, Keys, Users, Audit, Settings: panes of `#view-admin`) and Docs. A screen registers
   itself with `page(name, {needs, area, open, stale})` (console.js); `navigate()` opens what the hash

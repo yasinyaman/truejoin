@@ -15,7 +15,14 @@ from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
 from truejoin.adapters.outbound.db.profiler import SqlTableProfiler
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.application.dashboards.discovery import survey
-from truejoin.application.dashboards.drafting import Draft, DraftError, _titled, draft
+from truejoin.application.dashboards.drafting import (
+    Breakdown,
+    Draft,
+    DraftError,
+    _titled,
+    _told_apart,
+    draft,
+)
 from truejoin.application.dashboards.reconciliation import headline_of as _headline
 from truejoin.domain.dashboards.questions import answered, follows, sql_literal
 from truejoin.domain.dashboards.table_profile import Reference
@@ -417,6 +424,41 @@ async def test_a_breakdown_three_tables_away_is_found() -> None:
         == ["product_product", "product_template", "product_category"]
     ]
     assert [b.expr.split(".", 1)[1] for b in far] == ["complete_name"]
+
+
+def test_two_breakdowns_of_one_title_are_told_apart_by_the_way_to_each() -> None:
+    def link(alias: str, table: str, by: str) -> dict[str, Any]:
+        return {"alias": alias, "table": table, "match": {"id": by}}
+
+    def region(alias: str, *joins: dict[str, Any], **more: Any) -> Breakdown:
+        return Breakdown(f"{alias}.ad", "Bölge", 5, 1.0, joins, "schema", **more)
+
+    def titles(*found: Breakdown) -> list[str]:
+        named = {"il": "İl"}
+        return [b.title for b in _told_apart(found, {"f": "kalem", "d": "siparis"}, named)]
+
+    city = region("t2", link("t1", "il", "d.il_id"), link("t2", "bolge", "t1.bolge_id"))
+    rep = region("t4", link("t3", "personel", "d.p_id"), link("t4", "bolge", "t3.bolge_id"))
+    assert titles(city) == ["Bölge"]
+    assert titles(city, rep) == ["Bölge (İl)", "Bölge (Personel)"]
+    # Its own column needs no more said; a twin is not offered, and takes no name.
+    assert titles(city, region("f")) == ["Bölge (İl)", "Bölge"]
+    assert titles(city, region("t9", same_as="t2.ad")) == ["Bölge", "Bölge"]
+    # Both from one table: by the column that leads there.
+    sold = region("t5", link("t5", "bolge", 'd."satis_bolge"'))
+    sent = region("t6", link("t6", "bolge", 'd."sevk_bolge"'))
+    assert titles(sold, sent) == ["Bölge (Satis bolge)", "Bölge (Sevk bolge)"]
+
+
+async def test_tables_are_called_as_the_catalog_does_or_in_plain_words() -> None:
+    plain = (await drafted("odoo"))[0].profile
+    assert plain.fact.title.get("tr") == "Sale order line"
+    assert plain.roles["document_id"].title.get("tr") == "Sale order"
+    names = {"sale_order_line": "Sipariş kalemi", "sale_order": "Sipariş"}
+    named = (await drafted("odoo", names=names))[0].profile
+    assert named.fact.title.get("tr") == "Sipariş kalemi"
+    assert named.roles["document_id"].title.get("tr") == "Sipariş"
+    assert named.definition == plain.definition  # a name is no part of what is certified
 
 
 async def test_a_column_a_condition_fixes_is_not_a_breakdown() -> None:

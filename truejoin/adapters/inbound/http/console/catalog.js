@@ -3,8 +3,10 @@
 // Uses el, api and $ from console.js.
 
 // canEdit and canCreate are what /ui/access says the key may do: a hint for the page, the routes still check.
+// `want` is the language the reader reads catalogs in, the console's until they pick another; `lang` the one
+// the open catalog is shown in, which has to be one it was written in.
 // `filter` is which tables the side list shows ("all" or "waiting"); `hits` the open catalog's tables a search found.
-const review = { list: null, connected: [], name: null, info: null, table: null, lang: "en", canEdit: false, canCreate: false, filter: "all", hits: null };
+const review = { list: null, connected: [], name: null, info: null, table: null, want: LANG, lang: LANG, canEdit: false, canCreate: false, filter: "all", hits: null };
 // A status is the server's word; the ones the review knows are shown in the reader's language.
 const STATUS_LABEL = { pending: tr("Pending"), approved: tr("Approved"), modified: tr("Edited"), draft: tr("Draft") };
 
@@ -322,7 +324,8 @@ async function openCatalog(name) {
   review.name = name;
   try {
     review.info = await api("GET", catalogPath(name, "draft"));
-    if (!review.info.languages.includes(review.lang)) review.lang = review.info.languages[0] || "en";
+    const written = review.info.languages;
+    review.lang = written.includes(review.want) ? review.want : written[0] || "en";
     review.missing = await missingLanguages();
     await loadTypes(name);
     renderNav();
@@ -365,7 +368,7 @@ function renderHead() {
     .join(", ");
   const language = el(
     "select",
-    { "aria-label": tr("Language"), onchange: (e) => { review.lang = e.target.value; openCatalog(info.database_name); } },
+    { "aria-label": tr("Language"), onchange: (e) => { review.want = e.target.value; openCatalog(info.database_name); } },
     ...info.languages.map((l) => el("option", { value: l }, l)),
   );
   language.value = review.lang;
@@ -460,7 +463,7 @@ async function showJob(job, run, view) {
     result.fallback_tables.length ? tr`no model descriptions for ${result.fallback_tables.join(", ")}` : "",
   ].filter(Boolean);
   const what = job.tables ? tr`Analysed ${job.tables.join(", ")}` : tr("Analysed every table");
-  say(tr`${what}: the catalog has ${result.table_count} tables and is a ${result.status}.${warnings.length ? tr` Note: ${warnings.join("; ")}.` : ""}`, warnings.length ? "warn" : false);
+  say(tr`${what}: the catalog has ${result.table_count} tables and is a ${(STATUS_LABEL[result.status] || result.status).toLowerCase()}.${warnings.length ? tr` Note: ${warnings.join("; ")}.` : ""}`, warnings.length ? "warn" : false);
 }
 
 // A whole catalog (export?lang=all) from another install; it arrives as an unreviewed draft.
@@ -712,7 +715,7 @@ function tableView(t) {
     // A type no masking rule names is saved, and said: its values would not be masked.
     if (saved.warning) say(saved.warning, "warn");
   };
-  const rows = t.row_count != null && t.row_count >= 0 ? tr` · ~${t.row_count.toLocaleString()} rows` : "";
+  const rows = t.row_count != null && t.row_count >= 0 ? tr` · ~${figure(t.row_count)} rows` : "";
   return [
     el(
       "div",
@@ -961,7 +964,7 @@ async function runSearch() {
   $("catalog-head").replaceChildren(el("h2", {}, tr("Search")));
   say("");
   try {
-    const ask = (more = "") => api("GET", `${API_PREFIX}/catalog/search?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(review.lang)}${more}`);
+    const ask = (more = "") => api("GET", `${API_PREFIX}/catalog/search?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(review.want)}${more}`);
     // The open catalog is asked once more, alone: the search across all of them
     // stops at fifty hits, and the side list wants every table of this one that holds one.
     const [r, own] = await Promise.all([ask(), review.name ? ask(`&database=${encodeURIComponent(review.name)}&limit=200`).catch(() => null) : null]);

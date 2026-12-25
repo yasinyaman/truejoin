@@ -1,0 +1,385 @@
+{
+ "told": "The dashboard reads these tables:\n- sale_order_line: id, order_id, product_id, display_type, price_subtotal, product_uom_qty\n- sale_order: id, name, state, date_order, company_id, currency, currency_rate, team_id, amount_untaxed\n- crm_team: id, name\n- product_product: id, product_tmpl_id\n- product_template: id, name, categ_id\n- product_category: id, complete_name\n- res_company: id, name, currency\nIt leaves out the rows that do not meet: f.display_type IS NULL; d.state = ?\nOther tables: sale_order_tag_rel",
+ "choices": [
+  {
+   "label": "Price subtotal, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Product uom qty, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Number of Rows, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Number of Sale order, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Average per document, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Price subtotal per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Price subtotal per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Price subtotal per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Product uom qty per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Product uom qty per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Product uom qty per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of Sale order per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of Sale order per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of Sale order per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Price subtotal, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Product uom qty, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of Sale order, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Price subtotal by Team",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Product uom qty by Team",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Number of Sale order by Team",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Average per document by Team",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Price subtotal by Team, last month against the same month a year before",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Product uom qty by Team, last month against the same month a year before",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Number of Sale order by Team, last month against the same month a year before",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Share of Price subtotal by Team",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Share of Product uom qty by Team",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "All figures side by side by Team",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Filter by Team (no chart)",
+   "group": "By Team: t6.name->>'en_US' (2 values)",
+   "of": "t6.name->>'en_US'"
+  },
+  {
+   "label": "Price subtotal by Category",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Product uom qty by Category",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Number of Sale order by Category",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Average per document by Category",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Price subtotal by Category, last month against the same month a year before",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Product uom qty by Category, last month against the same month a year before",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Number of Sale order by Category, last month against the same month a year before",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Share of Price subtotal by Category",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Share of Product uom qty by Category",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "All figures side by side by Category",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Filter by Category (no chart)",
+   "group": "By Category: t4.complete_name (2 values)",
+   "of": "t4.complete_name"
+  },
+  {
+   "label": "Price subtotal by Product",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Product uom qty by Product",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Number of Sale order by Product",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Average per document by Product",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Price subtotal by Product, last month against the same month a year before",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Product uom qty by Product, last month against the same month a year before",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Number of Sale order by Product, last month against the same month a year before",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Share of Price subtotal by Product",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Share of Product uom qty by Product",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "All figures side by side by Product",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Filter by Product (no chart)",
+   "group": "By Product: t2.name->>'en_US' (4 values)",
+   "of": "t2.name->>'en_US'"
+  },
+  {
+   "label": "Price subtotal by Company",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Product uom qty by Company",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Number of Sale order by Company",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Average per document by Company",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Price subtotal by Company, last month against the same month a year before",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Product uom qty by Company, last month against the same month a year before",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Number of Sale order by Company, last month against the same month a year before",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Share of Price subtotal by Company",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Share of Product uom qty by Company",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "All figures side by side by Company",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Filter by Company (no chart)",
+   "group": "By Company: t5.name (2 values)",
+   "of": "t5.name"
+  },
+  {
+   "label": "Price subtotal by Currency",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Product uom qty by Currency",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Number of Sale order by Currency",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Average per document by Currency",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Price subtotal by Currency, last month against the same month a year before",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Product uom qty by Currency, last month against the same month a year before",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Number of Sale order by Currency, last month against the same month a year before",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Share of Price subtotal by Currency",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Share of Product uom qty by Currency",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "All figures side by side by Currency",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Filter by Currency (no chart)",
+   "group": "By Currency: d.currency (3 values)",
+   "of": "d.currency"
+  }
+ ]
+}

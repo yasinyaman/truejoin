@@ -23,3 +23,4 @@ the lightweight format popularized by Michael Nygard.
 | [0016](0016-discovered-profiles-and-dashboards.md) | Dashboards come from a profile that discovery proposes and a person certifies | Accepted |
 | [0017](0017-asked-not-guessed.md) | What the data cannot show about how tables hang together is asked, not guessed | Accepted |
 | [0018](0018-flows-from-a-certified-definition.md) | A flow is drawn from a definition that discovery proposes and a person certifies | Accepted |
+| [0019](0019-dashboards-from-a-need.md) | A dashboard is drawn from what its reader needs, out of what the data can answer | Accepted |

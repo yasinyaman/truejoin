@@ -97,11 +97,25 @@ def source(sql: str) -> str:
     return out.stdout.strip()
 
 
+def reads(group: str) -> str:
+    """What a group of the menu is broken down by: "By İl: t4.ad (12 values)" -> t4.ad."""
+    return group.split(": ", 1)[-1].rsplit(" (", 1)[0]
+
+
 def answer(question: dict) -> list[int]:
-    """What a person picks: confirmed orders, the order's date, the README's four breakdowns."""
+    """What a person picks: confirmed orders, the order's date, and of the menu the
+    ticked totals and the amount by the README's four breakdowns."""
     labels = [c["label"] for c in question["choices"]]
-    if question["about"] == "breakdowns":
-        return [i for i, label in enumerate(labels) if label.split(": ", 1)[1] in BREAKDOWNS]
+    if question["about"] == "menu":
+        amount = labels[0].removesuffix(", in total")
+        return [
+            i
+            for i, c in enumerate(question["choices"])
+            if (i in question["assumed"] and not c["group"].startswith("By "))
+            or (reads(c["group"]) in BREAKDOWNS and c["label"].startswith(f"{amount} by "))
+        ]
+    if question["about"] == "currency":
+        return [labels.index("TRY")]
     if question["one_or_more"]:
         return [labels.index("onaylandi")]
     return [question["assumed"][0] if question["assumed"] else 0]
@@ -118,7 +132,10 @@ def walk() -> tuple[list[dict], dict, dict]:
         if question is None:
             return answers, data, labels
         asked.append(question["ask"])
-        labels[question["about"]] = [c["label"] for c in question["choices"]]
+        labels[question["about"]] = [
+            c["group"] or c["label"]
+            for c in question["choices"]  # the menu: by subject
+        ]
         picked = answer(question)
         answers.append(
             {
@@ -175,7 +192,7 @@ def main() -> None:
 
     answers, done, labels = walk()
     # No link question: siparis.personel_id declares no key, the approved catalog says it.
-    assert [a["about"] for a in answers] == ["rows", "date", "breakdowns"], answers
+    assert [a["about"] for a in answers] == ["rows", "date", "currency", "menu"], answers
     notes = done["survey"]["notes"]
     assert any(
         n.startswith("Truejoin's approved catalog was read")
@@ -185,11 +202,14 @@ def main() -> None:
     joins = {j["table"]: j["evidence"] for j in done["profile"]["joins"]}
     assert joins["personel"] == "catalog", joins
     for named in ("Satış temsilcisi: t6.ad_soyad", "Ürün grubu: t2.ad", "İl: t4.ad"):
-        assert named in labels["breakdowns"], labels["breakdowns"]
+        assert any(g.startswith(f"By {named} (") for g in labels["menu"]), set(labels["menu"])
     checks.append(
         "the approved catalog read: the sales rep linked by it (not declared), its names offered"
     )
     assert done["can_certify"] is True and done["stops"] == [], done["checks"]
+    drawn = [c for row in done["preview"]["rows"] for c in row]
+    assert all(c["read"] and c["points"] for c in drawn), drawn
+    previewed = {c["title"]: c["points"][0][1][0] for c in drawn if c["type"] == "big_number"}
     roles = {r["name"]: r["expr"] for r in done["profile"]["roles"]}
     assert sorted(v for k, v in roles.items() if k.startswith("dimension_")) == sorted(BREAKDOWNS)
     assert roles["date"] == "d.siparis_tarihi" and roles["measure_1"] == "f.tutar", roles
@@ -224,6 +244,8 @@ def main() -> None:
     figures = report["figures"]
     assert Decimal(str(figures["total_1"])) == amount, (figures["total_1"], amount)
     assert (figures["rows"], figures["documents"]) == (lines, orders), figures
+    # The preview before certifying said the same.
+    assert {float(amount), lines, orders} <= set(previewed.values()), previewed
     checks.append(
         f"published: {report['charts']} charts; Superset's totals are the database's "
         f"({amount:,} over {lines:,} lines of {orders:,} orders)"
@@ -242,6 +264,46 @@ def main() -> None:
     again = ok("/dashboards/publish", which)
     assert again["created"] is False, again
     checks.append("publishing again updates the same dashboard")
+
+    # A second dashboard over the same profile: other questions, a name of its own.
+    step = ok("/dashboards/discover", {"database": "satis", "answers": answers[:-1]})
+    menu = step["question"]["choices"]
+    segment = [i for i, c in enumerate(menu) if reads(c["group"]) == "t3.segment"]
+    monthly = next(i for i, c in enumerate(menu) if c["label"].endswith(" per month"))
+    wanted = [0, monthly, *segment]
+    assert any(menu[i]["label"].startswith("Share of ") for i in segment), menu
+    other = [
+        *answers[:-1],
+        {**answers[-1], "picked": wanted, "labels": [menu[i]["label"] for i in wanted]},
+    ]
+    shown = ok("/dashboards/discover", {"database": "satis", "answers": other})["profile"]
+    body = {"database": "satis", "answers": other, "digest": shown["digest"], "name": "Segment"}
+    second = {"name": ok("/dashboards/certify", body)["name"], "database": "satis"}
+    if ok("/dashboards/status", second)["published"]:
+        assert ok("/dashboards/unpublish", second) == {"removed": True}
+    beside = ok("/dashboards/publish", second)
+    assert beside["created"] is True and beside["url"] != report["url"], beside
+    assert beside["charts"] == len(wanted) and beside["figures"]["total_1"] == figures["total_1"]
+    assert not ok("/dashboards/status", which)["differences"]
+
+    # Changed: its answers are given again, the menu says what it shows, one chart goes.
+    step = ok(
+        "/dashboards/discover", {"database": "satis", "answers": [], "change": second["name"]}
+    )
+    assert step["question"]["about"] == "menu", step["question"]
+    assert step["shows"] == other[-1]["labels"], step["shows"]
+    fewer = [*answers[:-1], {**other[-1], "picked": wanted[:-1], "labels": step["shows"][:-1]}]
+    shown = ok("/dashboards/discover", {"database": "satis", "answers": fewer})["profile"]
+    body |= {"answers": fewer, "digest": shown["digest"], "replaces": second["name"]}
+    second = {"name": ok("/dashboards/certify", body)["name"], "database": "satis"}
+    assert len(ok("/dashboards")["profiles"]) == 2
+    changed = ok("/dashboards/publish", second)
+    assert (changed["url"], changed["created"]) == (beside["url"], False), changed
+    assert changed["charts"] == len(wanted) - 1, changed
+    checks.append("its charts changed from the menu alone, and the same dashboard updated")
+    assert ok("/dashboards/unpublish", second) == {"removed": True}
+    ok(f"/dashboards/profiles/{second['name']}", {"_delete": True})
+    checks.append(f"a second dashboard beside it, {len(wanted)} other charts, shares among them")
 
     assert ok("/dashboards/unpublish", which) == {"removed": True}
     status, _ = call(f"/api/v1/dashboard/{slug}", base=SUPERSET, headers=session)

@@ -31,7 +31,9 @@ MAX_CHARTS_IN_ROW = 4
 RoleKind = Literal["id", "date", "measure", "dimension"]
 Aggregation = Literal["sum", "avg", "min", "max", "count", "count_distinct"]
 NumberFormat = Literal["number", "integer", "money", "percent"]
-ChartType = Literal["big_number", "line", "bar", "pie", "table"]
+ChartType = Literal["big_number", "line", "bar", "pie", "table", "change"]
+#: The earlier month the last whole one is held against.
+Against = Literal["month", "year"]
 Grain = Literal["day", "week", "month", "quarter", "year"]
 
 _SLUG = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -85,11 +87,17 @@ class Role(_Strict):
 
 
 class Metric(_Strict):
-    """One aggregation of one role, or the ratio of two other metrics."""
+    """One aggregation of one role, the ratio of two other metrics, or another metric
+    in one of the two months a change compares."""
 
     agg: Aggregation | None = None
     of: str | None = None
     ratio: tuple[str, ...] | None = None
+    #: Another metric, over whole months only: in the last one (``last``), in the one it is
+    #: held against (``before``), or the difference of the two.
+    change: str | None = None
+    part: Literal["last", "before", "difference"] | None = None
+    against: Against | None = None
     format: NumberFormat = "number"
     title: LocalizedText = Field(default_factory=LocalizedText)
 
@@ -101,6 +109,10 @@ class Metric(_Strict):
     @model_validator(mode="after")
     def _one_shape(self) -> Metric:
         aggregated = self.agg is not None or self.of is not None
+        if self.change is not None:
+            if aggregated or self.ratio is not None or not (self.part and self.against):
+                raise PatternError("a change names one metric, a part and what it is against")
+            return self
         if aggregated == (self.ratio is not None):
             raise PatternError("a metric is either an aggregation (agg, of) or a ratio")
         if aggregated and (self.agg is None or self.of is None):
@@ -194,6 +206,8 @@ class Pattern(_Strict):
     def roles_of_metric(self, name: str) -> set[str]:
         """Every role a metric reads, through the metrics a ratio is made of."""
         metric = self.metrics[name]
+        if metric.change is not None:
+            return {"date"} | self.roles_of_metric(metric.change)
         if metric.ratio is None:
             return {metric.of} if metric.of else set()
         return set().union(*(self.roles_of_metric(part) for part in metric.ratio))
@@ -236,6 +250,14 @@ class Pattern(_Strict):
 
     def _check_metrics(self) -> None:
         for name, metric in self.metrics.items():
+            if metric.change is not None:
+                if metric.change not in self.metrics or self.metrics[metric.change].change:
+                    raise _unknown(
+                        f"metrics.{name}.change", metric.change, "metric to compare", self.metrics
+                    )
+                if self._role(f"metrics.{name}", "date").kind != "date":
+                    raise PatternError(f"metrics.{name}: a change needs a date")
+                continue
             if metric.ratio is not None:
                 for part in metric.ratio:
                     if part not in self.metrics:
@@ -264,7 +286,17 @@ class Pattern(_Strict):
             for metric in chart.metrics:
                 if metric not in self.metrics:
                     raise _unknown(f"{place}.metrics", metric, "metric", self.metrics)
-            if chart.type == "big_number":
+            if chart.type == "change":
+                parts = [self.metrics[m] for m in chart.metrics]
+                if (
+                    [p.part for p in parts] != ["last", "before", "difference"]
+                    or len({(p.change, p.against) for p in parts}) != 1
+                    or chart.x
+                ):
+                    raise PatternError(f"{place}: a change shows one metric in two months")
+                if chart.by and self._role(f"{place}.by", chart.by).kind != "dimension":
+                    raise PatternError(f"{place}.by: '{chart.by}' is not a dimension")
+            elif chart.type == "big_number":
                 if len(chart.metrics) != 1 or chart.axis:
                     raise PatternError(f"{place}: a big number shows one metric and nothing else")
             else:

@@ -6,7 +6,7 @@ profile files and Superset through this object and never names an adapter.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Iterable, Mapping
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
@@ -17,7 +17,9 @@ from truejoin.application.dashboards.publishing import Publisher
 from truejoin.application.dashboards.reuse import fingerprint_here
 from truejoin.domain.dashboards.grants import tables_read
 from truejoin.domain.dashboards.pattern import Pattern
+from truejoin.domain.dashboards.plan import planned
 from truejoin.domain.dashboards.profile import Profile, ProfileError
+from truejoin.domain.dashboards.questions import Answered
 from truejoin.ports.dashboard_host import DashboardHost, PublicationWriter
 from truejoin.ports.database import DatabaseGateway
 from truejoin.ports.dataset_sql import DatasetSqlCompiler, TableFacts
@@ -88,15 +90,29 @@ class Dashboards:
         return any(kept.profile.definition == profile.definition for kept in self.store.all())
 
     async def keep(
-        self, profile: Profile, profiler: TableProfiler, now: datetime
+        self,
+        profile: Profile,
+        profiler: TableProfiler,
+        now: datetime,
+        answers: Sequence[Answered] = (),
+        replaces: StoredProfile | None = None,
     ) -> StoredProfile | None:
-        """Keep a profile just certified, with this database's fingerprint; None without a store."""
+        """Keep a profile just certified, with this database's fingerprint; None without a store.
+
+        ``replaces`` is the kept profile this one was changed from: it goes when both are
+        the same dashboard, and stays when this one has another name or table.
+        """
         if self.store is None:
             return None
         here = await fingerprint_here(self.compiler, profiler, profile)
         if here is None:
             return None
-        return self.store.save(profile, here, now)
+        stored = self.store.save(profile, here, now, answers)
+        if replaces is not None and replaces.name != stored.name:
+            was = replaces.profile
+            if (was.fact.table, was.plan_name) == (profile.fact.table, profile.plan_name):
+                self.store.remove(replaces.name)
+        return stored
 
     async def changed_since_certified(
         self, profile: Profile, gateway: DatabaseGateway, config: Any
@@ -130,14 +146,16 @@ class Dashboards:
         return dialect
 
     def pattern_of(self, profile: Profile) -> Pattern:
-        """The pattern ``profile`` was made for.
+        """The pattern ``profile`` was made for, with the charts its plan asks for.
 
         Raises:
             ProfileError: When this build has no such pattern, or another version of it.
+            PatternError: When the plan names what the pattern has not.
         """
         for pattern in self.patterns.values():
             if pattern.ref == profile.pattern:
-                return pattern
+                titles = {name: role.title for name, role in profile.roles.items()}
+                return planned(pattern, profile.plan, titles)
         known = ", ".join(sorted(p.ref for p in self.patterns.values()))
         raise ProfileError(f"the profile was made for {profile.pattern}; this build has: {known}")
 

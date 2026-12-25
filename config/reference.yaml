@@ -428,6 +428,9 @@ mcp:
 # settings:
 #   dashboards:
 #     storage_path: "./profiles"
+#     match_text: false      # what a dashboard should tell, in a person's own words: the reasoning
+#                            # model (settings.llm) ticks the menu. It is sent the text and the names
+#                            # of tables and columns, never a row. Measure your model first: bench/needs
 
 # Certified flows (truejoin flow certify) are kept in settings.flows.storage_path
 # ("./data/flows" by default: the image may write under data) in the same way, each

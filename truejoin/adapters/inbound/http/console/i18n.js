@@ -13,6 +13,22 @@ const LANG = (() => {
   } catch {}
   return (navigator.language || "en").toLowerCase().startsWith("tr") ? "tr" : "en";
 })();
+// Figures and dates are written as that language writes them, with the browser's own
+// region where it has one for it (en-GB puts the day first).
+const LOCALE = (navigator.languages || []).find((l) => l.toLowerCase().split("-")[0] === LANG) || LANG;
+
+function figure(n, how = { maximumFractionDigits: 2 }) {
+  return n.toLocaleString(LOCALE, how);
+}
+
+function moment(at) {
+  return new Date(at).toLocaleString(LOCALE);
+}
+
+function dayOf(at, parts) {
+  return new Date(at).toLocaleDateString(LOCALE, parts);
+}
+
 const WORDS = LANG === "tr" ? TR : {};
 
 function tr(strings, ...values) {
@@ -21,6 +37,39 @@ function tr(strings, ...values) {
   const known = WORDS[strings.reduce((key, part, i) => `${key}{${i - 1}}${part}`)];
   if (known === undefined) return strings.reduce((text, part, i) => `${text}${values[i - 1]}${part}`);
   return known.replace(/\{(\d+)\}/g, (_, n) => String(values[Number(n)]));
+}
+
+// A sentence the server wrote, in the console's language: recognised by its template
+// in TR_SAID, with the names and figures in it put back. Only for text known to be the
+// server's own, never for a value of a database. `about` narrows it to the choices of
+// one kind of question; an unknown sentence is shown as it came.
+const SAID = Object.fromEntries(
+  Object.entries(LANG === "tr" ? TR_SAID : {}).map(([about, words]) => [
+    about,
+    Object.entries(words).map(([english, turkish]) => [
+      new RegExp(`^${english.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d+\}/g, "(.+?)")}$`, "s"),
+      turkish,
+    ]),
+  ]),
+);
+
+// 35,512,190.25 as Turkish writes it: 35.512.190,25
+function saidFigure(text) {
+  if (!/^-?(\d{1,3}(,\d{3})+(\.\d+)?|\d+\.\d+)$/.test(text)) return text;
+  return text.replace(/[,.]/g, (mark) => (mark === "," ? "." : ","));
+}
+
+function said(text, about = "") {
+  for (const [template, turkish] of SAID[about] || []) {
+    const found = template.exec(text);
+    if (!found) continue;
+    return turkish.replace(/\{(\d+)\}/g, (_, n) => {
+      const part = found[Number(n) + 1];
+      if (about === "refusal") return part; // a name, never a figure to write another way
+      return about === "menu" ? part.split(", ").map((p) => said(p, about)).join(", ") : saidFigure(part);
+    });
+  }
+  return text;
 }
 
 // The page's own text: elements marked data-t, and their marked attributes

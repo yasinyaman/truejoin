@@ -103,7 +103,7 @@ function stepNode(step) {
       went.textContent = result.error;
       return;
     }
-    const parts = [result.row_count === null ? "" : result.row_count === 0 ? tr("No rows") : tr`${result.row_count} row(s)`, tr`${Math.round(result.duration_ms)} ms`];
+    const parts = [result.row_count === null ? "" : result.row_count === 0 ? tr("No rows") : tr`${figure(result.row_count)} row(s)`, tr`${figure(Math.round(result.duration_ms))} ms`];
     went.textContent = parts.filter(Boolean).join(" · ");
   };
   return node;

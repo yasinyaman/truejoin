@@ -2,8 +2,8 @@
 
 The one walk the command line (`truejoin dashboard auto`) and the console take.
 What is asked comes from the data: a fact table among the candidates, what
-hangs on what where no key says, which rows count, which date, and what to
-break the amounts down by. Whoever drives the walk answers through ``ask``;
+hangs on what where no key says, which rows count, which date, and what the
+dashboard should answer (``menu.py``). Whoever drives the walk answers through ``ask``;
 an answer of ``None`` leaves that question open, and the draft takes what
 was assumed. Nothing is written and nothing is certified here.
 """
@@ -14,15 +14,13 @@ import dataclasses
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 
-from truejoin.application.dashboards.asking import with_effects
-from truejoin.application.dashboards.discovery import FactCandidate, Survey, survey
-from truejoin.application.dashboards.drafting import (
-    DIMENSIONS,
-    Breakdown,
-    draft,
-    offered_breakdowns,
-    with_breakdowns,
+from truejoin.application.dashboards.asking import (
+    currency_question,
+    with_currency,
+    with_effects,
 )
+from truejoin.application.dashboards.discovery import FactCandidate, Survey, survey
+from truejoin.application.dashboards.drafting import draft, offered_breakdowns
 from truejoin.application.dashboards.linking import (
     open_columns,
     open_links,
@@ -30,6 +28,8 @@ from truejoin.application.dashboards.linking import (
     with_document,
     with_links,
 )
+from truejoin.application.dashboards.matching import told_of
+from truejoin.application.dashboards.menu import menu_for
 from truejoin.application.dashboards.service import Dashboards
 from truejoin.domain.catalog.catalog import (
     CatalogStatus,
@@ -41,13 +41,18 @@ from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import Pattern
 from truejoin.domain.dashboards.profile import Profile
 from truejoin.domain.dashboards.questions import (
+    Answered,
     Choice,
     Question,
+    Unanswered,
     afterwards,
     answered,
     follows,
+    kept_answer,
+    picked_again,
 )
 from truejoin.ports.database import DatabaseGateway
+from truejoin.ports.profile_store import StoredProfile
 from truejoin.ports.table_profiler import TableProfiler
 
 #: An answer: the choices picked (indices), or None to leave the question open.
@@ -75,11 +80,45 @@ class Discovery:
     notes: tuple[str, ...] = ()
     #: Breakdowns found that the profile does not use.
     others: tuple[str, ...] = field(default_factory=tuple)
+    #: What was answered, in order, to be kept with the profile.
+    answers: tuple[Answered, ...] = ()
 
     @property
     def can_certify(self) -> bool:
         """Every question answered and no check says stop."""
         return not self.left_open and not self.report.stops
+
+
+class Resumed:
+    """A kept profile's answers, given again for as long as the database asks the same.
+
+    From the first question they do not answer on, a person is asked. The menu always
+    is: it is what a change is about, and ``ticked`` says what the dashboard shows now.
+    """
+
+    def __init__(self, stored: StoredProfile) -> None:
+        self._table = stored.profile.fact.table
+        self._left = [a for a in stored.answers if a.about != "menu"]
+        menu = next((a for a in stored.answers if a.about == "menu"), None)
+        self.menu = menu.labels if menu else ()
+        #: What was written it should tell, and what of that it does not.
+        self.need = menu.need if menu else ""
+        self.unanswered = menu.unanswered if menu else ()
+
+    def picked(self, question: Question) -> list[int] | None:
+        if question.about == "table":
+            return [i for i, c in enumerate(question.choices) if c.label == self._table] or None
+        if question.about == "menu" or not self._left:
+            return None
+        picked = picked_again(question, self._left.pop(0))
+        if picked is None:
+            self._left.clear()
+        return picked
+
+    def ticked(self, question: Question) -> tuple[int, ...]:
+        """The menu's lines the dashboard shows now; its usual ones when none is offered."""
+        now = tuple(i for i, c in enumerate(question.choices) if c.label in self.menu)
+        return now or question.assumed
 
 
 def table_question(candidates: Sequence[FactCandidate]) -> Question:
@@ -88,19 +127,6 @@ def table_question(candidates: Sequence[FactCandidate]) -> Question:
         about="table",
         ask="Which table is the dashboard made from?",
         choices=tuple(Choice(label=c.table, effect="; ".join(c.reasons)) for c in candidates),
-    )
-
-
-def breakdowns_question(offered: Sequence[Breakdown], current: Sequence[str]) -> Question:
-    """What the amounts are broken down by: the draft's own are ticked."""
-    return Question(
-        about="breakdowns",
-        ask=f"What should the amounts be broken down by (at most {DIMENSIONS})?",
-        choices=tuple(
-            Choice(label=f"{b.title}: {b.expr}", effect=f"{b.values} values") for b in offered
-        ),
-        assumed=tuple(i for i, b in enumerate(offered) if b.expr in current),
-        several=True,
     )
 
 
@@ -126,6 +152,19 @@ def catalog_names(catalog: DatabaseCatalog | None, languages: Sequence[str]) -> 
     return names
 
 
+def with_need(done: Discovery, need: str, unanswered: Sequence[Unanswered]) -> Discovery:
+    """``done`` with what the person wrote they need kept beside the menu's answer."""
+    return dataclasses.replace(
+        done,
+        answers=tuple(
+            dataclasses.replace(a, need=need, unanswered=tuple(unanswered))
+            if a.about == "menu"
+            else a
+            for a in done.answers
+        ),
+    )
+
+
 async def _no_retry(question: Question, why: str) -> list[int]:
     raise DiscoveryError(why)
 
@@ -142,7 +181,7 @@ async def discover(  # noqa: C901, PLR0912, PLR0913 - one walk, top to bottom
     pick_table: Ask | None = None,
     ask_again: AskAgain = _no_retry,
     table: str | None = None,
-    breakdowns: bool = True,
+    menu: bool = True,
     surveyed: Callable[[Survey], None] = lambda found: None,
     catalog: DatabaseCatalog | None = None,
 ) -> Discovery:
@@ -150,8 +189,8 @@ async def discover(  # noqa: C901, PLR0912, PLR0913 - one walk, top to bottom
 
     ``pick_table`` chooses among several candidates (``ask`` when not given);
     None from it, or one candidate only, takes the first. ``surveyed`` sees
-    the survey before anything is asked. ``breakdowns`` False leaves the
-    draft's breakdowns as they are, without asking. ``catalog`` is the
+    the survey before anything is asked. ``menu`` False leaves the draft's
+    breakdowns, the pattern's charts and the amount's currency as they are, without asking. ``catalog`` is the
     database's catalog as Truejoin keeps it: when it is approved, its verified
     relationships link columns the database declares nothing for (each checked
     against the data here first) and its tables' names title the breakdowns.
@@ -201,11 +240,14 @@ async def discover(  # noqa: C901, PLR0912, PLR0913 - one walk, top to bottom
         interventions += picked_table is not None
 
     left_open: list[str] = []
+    answers: list[Answered] = []
 
     async def put(question: Question) -> list[int] | None:
         picked = await ask(question)
         if picked is None:
             left_open.append(question.about)
+        else:
+            answers.append(kept_answer(question, picked))
         return picked
 
     # Where the database does not say what hangs on what, that is asked first:
@@ -244,18 +286,30 @@ async def discover(  # noqa: C901, PLR0912, PLR0913 - one walk, top to bottom
         if not waiting and last is not None:
             waiting, last = [last], None
 
-    # Which breakdowns the dashboard shows is a choice the data does not settle:
-    # the four the draft ranked first are ticked, the person may swap any.
-    offered = offered_breakdowns(made.breakdowns)
-    if offered and breakdowns:
-        current = [r.expr for n, r in profile.roles.items() if n.startswith("dimension_")]
-        question = breakdowns_question(offered, current)
-        picked_dims = await ask(question) or []
-        while len(picked_dims) > DIMENSIONS:
-            picked_dims = await ask_again(question, f"At most {DIMENSIONS}.")
-        if sorted(offered[i].expr for i in picked_dims) != sorted(current):
-            profile = with_breakdowns(profile, [offered[i] for i in picked_dims])
+    # Bare numbers are no answer to "how much", and only a person can say which money.
+    money = currency_question(profile, languages[0]) if menu else None
+    if money is not None:
+        said = await ask(money)
+        if said is not None:
+            answers.append(kept_answer(money, said))
+        if said is not None and said != list(money.assumed):
+            profile = with_currency(profile, money, said)
             interventions += 1
+
+    # What the dashboard answers is a choice the data does not settle: what the
+    # pattern draws by itself comes ticked.
+    if menu:
+        breakdowns = offered_breakdowns(made.breakdowns)
+        offer = await menu_for(dashboards.compiler, gateway, pattern, profile, breakdowns)
+        told = told_of(found.profiles, profile, breakdowns)
+        offer = dataclasses.replace(offer, question=dataclasses.replace(offer.question, told=told))
+        said = await ask(offer.question)
+        picks = list(offer.question.assumed) if said is None else said
+        while (why := offer.problem(picks)) is not None:
+            picks = await ask_again(offer.question, why)
+        answers.append(kept_answer(offer.question, picks))
+        profile = offer.applied(pattern, profile, picks)
+        interventions += sorted(picks) != sorted(offer.question.assumed)
 
     facts = await dashboards.facts(gateway, profile)
     report = await dashboards.checker().check(profile, gateway, facts)
@@ -269,4 +323,5 @@ async def discover(  # noqa: C901, PLR0912, PLR0913 - one walk, top to bottom
         left_open=tuple(left_open),
         notes=tuple(made.notes),
         others=tuple(b.expr for b in made.breakdowns if b.expr not in used),
+        answers=tuple(answers),
     )

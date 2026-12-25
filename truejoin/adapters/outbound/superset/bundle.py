@@ -9,14 +9,19 @@ a connection Superset already has, by that connection's uuid.
 from __future__ import annotations
 
 import io
+import json
 import zipfile
+from collections.abc import Mapping
 from datetime import datetime
+from functools import partial
 from typing import Any
 
 import yaml
 
 from truejoin.domain.dashboards.identity import Identity, output_column
+from truejoin.domain.dashboards.months import in_month
 from truejoin.domain.dashboards.pattern import Chart, Pattern
+from truejoin.domain.dashboards.plan import metric_currency, metric_name
 from truejoin.domain.dashboards.profile import Profile
 from truejoin.domain.dashboards.seal import seal_of
 from truejoin.ports.dashboard_host import ChartQuery, Publication
@@ -29,7 +34,11 @@ _GRID = 12
 _COLUMN_TYPES = {"id": "STRING", "date": "DATE", "measure": "NUMERIC", "dimension": "STRING"}
 _FORMATS = {"number": "SMART_NUMBER", "integer": ",d", "money": ",.2f", "percent": ".1%"}
 _GRAINS = {"day": "P1D", "week": "P1W", "month": "P1M", "quarter": "P3M", "year": "P1Y"}
+#: How many of a breakdown's values a chart shows at most, said in its title.
+_UP_TO = {"en": "up to", "tr": "en çok"}
 _HEIGHTS = {"big_number": 18, "line": 44, "bar": 48, "pie": 48, "table": 48}
+#: A change without a breakdown is one row: the month, the earlier one and the difference.
+_ONE_ROW_HEIGHT = 24
 
 
 def build_publication(
@@ -41,6 +50,7 @@ def build_publication(
     lang: str = "en",
     title: str | None = None,
     variant: str = "",
+    units: Mapping[str, str] | None = None,
 ) -> Publication:
     """Work out everything Superset is to hold for ``profile`` drawn as ``pattern``.
 
@@ -52,27 +62,52 @@ def build_publication(
     names = profile.names(lang)
     quote = lambda name: output_column(profile.dialect, name)  # noqa: E731
 
-    def metric_sql(name: str) -> str:
+    def metric_sql(name: str, when: str = "") -> str:
+        """``name`` over the rows of the group, or over those of them that meet ``when``."""
         metric = pattern.metrics[name]
+        if metric.change is not None and metric.against is not None:
+            last, before = (
+                metric_sql(
+                    metric.change,
+                    in_month(profile.dialect, quote("date"), part, metric.against),
+                )
+                for part in ("last", "before")
+            )
+            if metric.part != "difference":
+                return last if metric.part == "last" else before
+            if pattern.metrics[metric.change].agg in ("sum", "count", "count_distinct"):
+                # Nothing sold is a zero; an average of nothing is not.
+                last, before = f"COALESCE({last}, 0)", f"COALESCE({before}, 0)"
+            return f"{last} - {before}"
         if metric.ratio is not None:
-            top, bottom = (metric_sql(part) for part in metric.ratio)
+            top, bottom = (metric_sql(part, when) for part in metric.ratio)
             return f"({top}) * 1.0 / NULLIF({bottom}, 0)"
         assert metric.agg is not None and metric.of is not None
+        of = f"CASE WHEN {when} THEN {quote(metric.of)} END" if when else quote(metric.of)
         if metric.agg == "count_distinct":
-            return f"COUNT(DISTINCT {quote(metric.of)})"
-        return f"{metric.agg.upper()}({quote(metric.of)})"
+            return f"COUNT(DISTINCT {of})"
+        return f"{metric.agg.upper()}({of})"
 
-    def metric_title(name: str) -> str:
-        # What the profile calls the role comes first: "Orders" says more than "Documents".
-        metric = pattern.metrics[name]
-        if metric.of and profile.roles[metric.of].title.get(lang):
-            return names[metric.of]
-        return metric.title.get(lang) or (names.get(metric.of, name) if metric.of else name)
+    titles = {name: role.title for name, role in profile.roles.items()}
+    metric_title = partial(metric_name, pattern, titles, lang=lang)
+
+    def currency(name: str) -> dict[str, dict[str, str]]:
+        """Superset writes the sign itself from an ISO code, and draws nothing from another word."""
+        code = metric_currency(pattern, units or {}, name)
+        return {"currency": {"symbol": code, "symbolPosition": "prefix"}} if code else {}
 
     def chart_title(name: str, chart: Chart) -> str:
-        return chart.title_for(lang, names) or metric_title(chart.metrics[0])
+        shown = chart.title_for(lang, names) or metric_title(chart.metrics[0])
+        if chart.by is None or chart.limit is None:
+            return shown
+        # The rest is cut without a word on the chart: its title says so.
+        return f"{shown} ({_UP_TO.get(lang, _UP_TO['en'])} {chart.limit})"
 
-    dashboard_title = title or f"{pattern.title.get(lang) or pattern.name} · {profile.fact.table}"
+    dashboard_title = (
+        title
+        or profile.plan_name
+        or f"{pattern.title.get(lang) or pattern.name} · {profile.fact.title.get(lang) or profile.fact.table}"
+    )
     certified = profile.status == "certified"
     stamp = f"{pattern.ref} · {profile.digest}"
     files: dict[str, dict[str, Any]] = {}
@@ -110,6 +145,7 @@ def build_publication(
                 "verbose_name": metric_title(name),
                 "expression": metric_sql(name),
                 "d3format": _FORMATS[pattern.metrics[name].format],
+                **currency(name),
             }
             for name in drawn.metrics
         ],
@@ -126,7 +162,13 @@ def build_publication(
             "version": "1.0.0",
             "dataset_uuid": identity.dataset,
             "is_managed_externally": True,
-            "params": _params(chart, _FORMATS[pattern.metrics[chart.metrics[0]].format]),
+            "params": _params(
+                chart,
+                _FORMATS[pattern.metrics[chart.metrics[0]].format],
+                moved=f"COALESCE(ABS({metric_sql(chart.metrics[-1])}), 0)"
+                if chart.type == "change"
+                else "",
+            ),
         }
         queries.append(
             ChartQuery(
@@ -138,8 +180,12 @@ def build_publication(
             )
         )
 
+    # A change says which months it is of: a period picked on the page does not move it.
+    numbers = {name: number for number, name in enumerate(drawn.charts, start=1)}
+    fixed = [numbers[name] for name in drawn.charts if pattern.charts[name].type == "change"]
     filters = [
-        _filter(identity, role, names[role], pattern.roles[role].kind) for role in drawn.filters
+        _filter(identity, role, names[role], pattern.roles[role].kind, fixed)
+        for role in drawn.filters
     ]
     files[f"dashboards/{identity.slug}.yaml"] = {
         "dashboard_title": dashboard_title,
@@ -155,11 +201,18 @@ def build_publication(
             dashboard_title,
             [
                 [
-                    (name, files[f"charts/{name}.yaml"]["slice_name"], pattern.charts[name].type)
+                    (
+                        name,
+                        files[f"charts/{name}.yaml"]["slice_name"],
+                        "one_row"
+                        if pattern.charts[name].type == "change" and not pattern.charts[name].by
+                        else pattern.charts[name].type,
+                    )
                     for name in row
                 ]
                 for row in drawn.layout
             ],
+            numbers,
         ),
         "metadata": {"native_filter_configuration": filters, "cross_filters_enabled": True},
     }
@@ -222,10 +275,18 @@ def normal_dataset(
                 m["expression"],
                 m.get("verbose_name") or "",
                 m.get("d3format") or "",
+                # Only where there is one: a seal from before this is the same without.
+                *([_money(m["currency"])] if m.get("currency") else []),
             ]
             for m in metrics
         ),
     }
+
+
+def _money(currency: Any) -> list[Any]:
+    """Superset gives a metric's currency back as an object, or as its text."""
+    held = json.loads(currency) if isinstance(currency, str) else currency
+    return [held.get("symbol"), held.get("symbolPosition")]
 
 
 def normal_dashboard(
@@ -304,10 +365,11 @@ def _viz(chart: Chart) -> str:
         "bar": "echarts_timeseries_bar",
         "pie": "pie",
         "table": "table",
+        "change": "table",
     }[chart.type]
 
 
-def _params(chart: Chart, number_format: str) -> dict[str, Any]:
+def _params(chart: Chart, number_format: str, moved: str = "") -> dict[str, Any]:
     viz = _viz(chart)
     metrics = list(chart.metrics)
     if chart.type == "big_number":
@@ -322,6 +384,15 @@ def _params(chart: Chart, number_format: str) -> dict[str, Any]:
             "y_axis_format": number_format,
             "row_limit": 10000,
         }
+    if chart.type == "change" and not chart.by:
+        return {
+            "viz_type": viz,
+            "query_mode": "aggregate",
+            "groupby": [],
+            "metrics": metrics,
+            "show_cell_bars": False,  # one row: a bar in it is of nothing
+            "row_limit": 2,  # Superset warns once as many rows come as are let
+        }
     limit = chart.limit or 50
     if chart.type == "bar":
         return {
@@ -331,7 +402,10 @@ def _params(chart: Chart, number_format: str) -> dict[str, Any]:
             "groupby": [],
             "orientation": "horizontal",
             "x_axis_sort": metrics[0],
-            "x_axis_sort_asc": False,
+            # Horizontal bars are drawn from the bottom up: ascending puts the highest on top.
+            "x_axis_sort_asc": True,
+            "xAxisLabelInterval": "0",  # every bar named
+            "show_legend": False,
             "y_axis_format": number_format,
             "row_limit": limit,
         }
@@ -341,6 +415,10 @@ def _params(chart: Chart, number_format: str) -> dict[str, Any]:
             "groupby": [chart.by],
             "metric": metrics[0],
             "number_format": number_format,
+            # On a line of its own: a long name on the same line cuts the share off.
+            "label_type": "template",
+            "label_template": "{name}\n{percent}",
+            "show_labels_threshold": 0,
             "row_limit": limit,
         }
     return {
@@ -348,13 +426,23 @@ def _params(chart: Chart, number_format: str) -> dict[str, Any]:
         "query_mode": "aggregate",
         "groupby": [chart.by],
         "metrics": metrics,
-        "timeseries_limit_metric": metrics[0],
+        # What moved most comes first, up or down.
+        "timeseries_limit_metric": {
+            "expressionType": "SQL",
+            "sqlExpression": moved,
+            "label": "moved",
+            "optionName": "metric_moved",
+        }
+        if moved
+        else metrics[0],
         "order_desc": True,
         "row_limit": limit,
     }
 
 
-def _filter(identity: Identity, role: str, name: str, kind: str) -> dict[str, Any]:
+def _filter(
+    identity: Identity, role: str, name: str, kind: str, fixed: list[int]
+) -> dict[str, Any]:
     time = kind == "date"
     return {
         "id": identity.filter(role),
@@ -372,13 +460,16 @@ def _filter(identity: Identity, role: str, name: str, kind: str) -> dict[str, An
             "searchAllOptions": False,
         },
         "cascadeParentIds": [],
-        "scope": {"rootPath": ["ROOT_ID"], "excluded": []},
+        "scope": {"rootPath": ["ROOT_ID"], "excluded": fixed if time else []},
         "description": "",
     }
 
 
 def _position(
-    identity: Identity, title: str, rows: list[list[tuple[str, str, str]]]
+    identity: Identity,
+    title: str,
+    rows: list[list[tuple[str, str, str]]],
+    numbers: Mapping[str, int],
 ) -> dict[str, Any]:
     """The 12-wide grid. Every child names its parents, or the page drops it."""
     position: dict[str, Any] = {
@@ -407,12 +498,13 @@ def _position(
                 "parents": ["ROOT_ID", "GRID_ID", row_id],
                 "meta": {
                     "uuid": identity.chart(name),
-                    "chartId": 1,
+                    # Superset puts its own in; a filter's scope names charts by them.
+                    "chartId": numbers[name],
                     # A lone number does not need the whole width of the page.
-                    "width": min(_GRID // len(row), 3)
-                    if kind == "big_number"
+                    "width": min(_GRID // len(row), 3 if kind == "big_number" else 6)
+                    if kind in ("big_number", "one_row")
                     else _GRID // len(row),
-                    "height": _HEIGHTS[kind],
+                    "height": _ONE_ROW_HEIGHT if kind == "one_row" else _HEIGHTS.get(kind, 48),
                     "sliceName": shown,
                 },
             }

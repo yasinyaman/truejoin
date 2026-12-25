@@ -8,6 +8,7 @@ out for the draft as it would read with that choice.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 from dataclasses import replace
 from decimal import Decimal
 from functools import partial
@@ -15,12 +16,52 @@ from typing import Any
 
 from truejoin.domain.dashboards.identity import output_column
 from truejoin.domain.dashboards.profile import Profile
-from truejoin.domain.dashboards.questions import Question, answered
+from truejoin.domain.dashboards.questions import Choice, Question, answered, sql_literal
 from truejoin.ports.database import SqlReader
 from truejoin.ports.dataset_sql import DatasetSqlCompiler, DatasetSqlError
 
 EFFECT_TIMEOUT_SECONDS = 30.0
 _STATE = "tj_value"
+#: What an amount may be in, as ISO writes them. shortcut: another one is written into the
+#: profile's file (``unit: "'XYZ'"``), until a question can take words for an answer.
+CURRENCIES = ("TRY", "USD", "EUR", "GBP", "CHF", "RUB", "AED", "SAR", "CNY", "JPY")
+
+
+def currency_question(profile: Profile, lang: str) -> Question | None:
+    """Which money the amount is, where no column says it; None where one does."""
+    amount = profile.roles["measure_1"]
+    if amount.unit:
+        return None
+    return Question(
+        about="currency",
+        ask=f"Which currency is {amount.title.get(lang) or amount.expr} in?",
+        choices=(Choice("none, or leave it unsaid"), *(Choice(code) for code in CURRENCIES)),
+        notes=("The database does not say it. It is shown beside the amounts.",),
+    )
+
+
+def with_currency(profile: Profile, question: Question, picked: Sequence[int]) -> Profile:
+    """``profile`` with its amount in the currency ``picked`` names, as a person said it.
+
+    What the amount itself rests on stays: only its unit is somebody's word.
+
+    Raises:
+        ValueError: When not one choice is picked.
+    """
+    if len(picked) != 1 or not 0 <= picked[0] < len(question.choices):
+        raise ValueError("this question takes one answer")
+    if picked[0] == 0:
+        return profile
+    code = question.choices[picked[0]].label
+    amount = profile.roles["measure_1"]
+    note = "; ".join(n for n in (amount.evidence.note, f"in {code}: said when asked") if n)
+    said = amount.model_copy(
+        update={
+            "unit": sql_literal(code),
+            "evidence": amount.evidence.model_copy(update={"note": note}),
+        }
+    )
+    return profile.model_copy(update={"roles": {**profile.roles, "measure_1": said}})
 
 
 def figure(value: Any) -> str:

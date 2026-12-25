@@ -18,9 +18,9 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
-from datetime import UTC, datetime
-from typing import Any
+from dataclasses import asdict, dataclass
+from datetime import UTC, date, datetime
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -29,10 +29,26 @@ from truejoin.adapters.inbound.http.auth import AuthManager, Permission, caller_
 from truejoin.adapters.inbound.http.olap import scope_for
 from truejoin.adapters.inbound.http.request_context import request_id_of
 from truejoin.application.container import Container
-from truejoin.application.dashboards.auto import Discovery, DiscoveryError, discover
+from truejoin.application.dashboards.auto import (
+    Discovery,
+    DiscoveryError,
+    Resumed,
+    discover,
+    with_need,
+)
 from truejoin.application.dashboards.discovery import Survey
 from truejoin.application.dashboards.drafting import DIMENSIONS, DraftError
+from truejoin.application.dashboards.matching import (
+    MAX_PART,
+    MAX_PARTS,
+    MAX_TEXT,
+    MatchError,
+    match,
+)
+from truejoin.application.dashboards.menu import borne_out
+from truejoin.application.dashboards.preview import Preview, preview
 from truejoin.application.dashboards.publishing import DriftError, PublishError, PublishPlan
+from truejoin.application.dashboards.reuse import reusable_here
 from truejoin.application.dashboards.service import (
     DIALECT_OF,
     Dashboards,
@@ -40,8 +56,9 @@ from truejoin.application.dashboards.service import (
 )
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import PatternError
+from truejoin.domain.dashboards.plan import MAX_CHARTS
 from truejoin.domain.dashboards.profile import Profile, ProfileError
-from truejoin.domain.dashboards.questions import Question
+from truejoin.domain.dashboards.questions import Question, Unanswered
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.audit import AuditAction, AuditEvent
 from truejoin.ports.dashboard_host import DashboardHostError
@@ -57,6 +74,7 @@ REFUSALS = (
     DatasetSqlError,
     DiscoveryError,
     DraftError,
+    MatchError,
     PatternError,
     ProfileError,
     ProfileStoreError,
@@ -69,6 +87,14 @@ CHANGED = (
 )
 
 
+class OpenPart(BaseModel):
+    """A part of what the person wrote that the dashboard does not show, and why."""
+
+    part: str = Field("", max_length=MAX_PART)
+    why: Literal["", "not_in_database", "excluded_rows", "other_table", "calculation"] = ""
+    define: str = Field("", max_length=MAX_PART)
+
+
 class Answer(BaseModel):
     """One answer: the question it is for, how many choices it had, what was picked
     (positions) and what those choices said."""
@@ -77,16 +103,33 @@ class Answer(BaseModel):
     choices: int = Field(..., ge=0, le=10_000)
     picked: list[int] = Field(default_factory=list, max_length=10_000)
     labels: list[str] = Field(default_factory=list, max_length=10_000)
+    #: With the menu's answer: what the person wrote they need, and what of it is open.
+    need: str = Field("", max_length=MAX_TEXT)
+    unanswered: list[OpenPart] = Field(default_factory=list, max_length=MAX_PARTS)
 
 
 class DiscoverRequest(BaseModel):
     database: str = Field(..., max_length=63)
     table: str | None = Field(None, max_length=255)
     answers: list[Answer] = Field(default_factory=list, max_length=200)
+    #: The kept profile being changed: the walk starts from its answers. Sent with the
+    #: first step only; the answers it was given come back in ``asked``.
+    change: str | None = Field(None, max_length=255)
+
+
+class MatchRequest(DiscoverRequest):
+    """Every answer up to the menu, and what the dashboard should tell in one's own words."""
+
+    text: str = Field(..., min_length=1, max_length=MAX_TEXT)
 
 
 class CertifyRequest(DiscoverRequest):
     digest: str = Field(..., max_length=100)
+    #: What the dashboard is called: tells it from another over the same table.
+    name: str = Field("", max_length=60)
+    #: The kept profile this one was changed from: gone once this one is kept, unless
+    #: this one has another name.
+    replaces: str | None = Field(None, max_length=255)
 
 
 class ProfileRequest(BaseModel):
@@ -109,11 +152,18 @@ class _Needed(Exception):  # noqa: N818 - not an error: the walk stops at a ques
 class _Replay:
     """Answers the walk's questions from what the console sent, in order."""
 
-    def __init__(self, answers: list[Answer]) -> None:
+    def __init__(self, answers: list[Answer], resumed: Resumed | None = None) -> None:
         self._answers = answers
+        self._resumed = resumed
         self.asked: list[dict[str, Any]] = []
 
     async def __call__(self, question: Question) -> list[int]:
+        if self._resumed is not None:
+            again = self._resumed.picked(question)
+            if again is None:
+                raise _Needed(question)
+            self.asked.append({"question": question_json(question), "picked": again})
+            return again
         if len(self.asked) >= len(self._answers):
             raise _Needed(question)
         answer = self._answers[len(self.asked)]
@@ -128,8 +178,6 @@ class _Replay:
             raise HTTPException(status_code=422, detail=f"'{question.ask}' needs an answer.")
         if not question.several and question.values_of is None and len(picked) > 1:
             raise HTTPException(status_code=422, detail=f"'{question.ask}' takes one answer.")
-        if question.about == "breakdowns" and len(picked) > DIMENSIONS:
-            raise HTTPException(status_code=422, detail=f"At most {DIMENSIONS} breakdowns.")
         self.asked.append({"question": question_json(question), "picked": picked})
         return picked
 
@@ -142,7 +190,14 @@ def question_json(question: Question) -> dict[str, Any]:
         # Several values of one column may count: more than one, but at least one.
         "one_or_more": question.values_of is not None,
         "assumed": list(question.assumed),
-        "choices": [{"label": c.label, "effect": c.effect} for c in question.choices],
+        "choices": [
+            {"label": c.label, "effect": c.effect, "group": c.group, "of": c.of, "chart": c.chart}
+            for c in question.choices
+        ],
+        "limits": {"charts": MAX_CHARTS, "breakdowns": DIMENSIONS}
+        if question.about == "menu"
+        else None,
+        "notes": list(question.notes),
     }
 
 
@@ -164,6 +219,7 @@ def profile_json(profile: Profile) -> dict[str, Any]:
         "dialect": profile.dialect,
         "status": profile.status,
         "digest": profile.digest,
+        "plan": profile.plan_name,
         "joins": [
             {
                 "table": j.table,
@@ -195,6 +251,34 @@ def checks_json(report: CheckReport | None) -> list[dict[str, Any]]:
         {"name": r.name, "subject": r.subject, "outcome": r.outcome, "message": r.message}
         for r in report.results
     ]
+
+
+def preview_json(shown: Preview) -> dict[str, Any]:
+    return {
+        "title": shown.title,
+        "rows": [
+            [
+                {
+                    "title": chart.title,
+                    "type": chart.type,
+                    "figures": [{"title": f.title, "currency": f.currency} for f in chart.figures],
+                    "points": [
+                        [None if of is None else _label(of), [_figure(v) for v in values]]
+                        for of, values in chart.points
+                    ],
+                    "more": chart.more,
+                    "read": chart.read,
+                }
+                for chart in row
+            ]
+            for row in shown.rows
+        ],
+    }
+
+
+def _label(value: Any) -> str:
+    """A breakdown's value as it is; the start of a period as its day."""
+    return value.isoformat()[:10] if isinstance(value, date) else str(value)
 
 
 def plan_json(plan: PublishPlan) -> dict[str, Any]:
@@ -315,14 +399,19 @@ def create_dashboards_router(
         except ProfileStoreError:
             raise HTTPException(status_code=404, detail=f"No profile is kept as '{name}'") from None
 
-    async def walk(body: DiscoverRequest, gateway: DatabaseGateway, config: Any) -> _Walked:
+    async def walk(
+        body: DiscoverRequest,
+        gateway: DatabaseGateway,
+        config: Any,
+        resumed: Resumed | None = None,
+    ) -> _Walked:
         service = dashboards()
         try:
             dialect = service.dialect_of(config.type)
         except ProfileError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         language = container.settings.settings.i18n.default_language
-        replay = _Replay(body.answers)
+        replay = _Replay(body.answers, resumed)
         seen: list[Survey] = []
         try:
             done = await discover(
@@ -339,9 +428,38 @@ def create_dashboards_router(
             )
         except _Needed as needed:
             return _Walked(replay, seen[0] if seen else None, None, needed.question)
-        if len(replay.asked) != len(body.answers):
+        if resumed is None and len(replay.asked) != len(body.answers):
             raise HTTPException(status_code=409, detail=CHANGED)
+        for said in body.answers:
+            if said.about == "menu" and said.need:
+                parts = [Unanswered(p.part, p.why, p.define) for p in said.unanswered]
+                done = with_need(done, said.need, parts)
         return _Walked(replay, done.survey, done, None)
+
+    def matcher() -> dict[str, Any] | None:
+        settings = container.settings.settings
+        if not settings.dashboards.match_text:
+            return None
+        slot = settings.llm.resolve("reasoning")
+        return {
+            "provider": slot.provider,
+            "model": slot.model,
+            "cloud": slot.is_cloud_provider,
+        }
+
+    async def recognised(gateway: DatabaseGateway, config: Any) -> list[dict[str, Any]]:
+        """The kept profiles whose tables this database has: nothing needs asking for them."""
+        service = dashboards()
+        if service.store is None:
+            return []
+        found = await reusable_here(
+            service.store,
+            service.compiler,
+            profiler(service, gateway, config),
+            service.dialect_of(config.type),
+            service.patterns["transactions"].ref,
+        )
+        return [{**kept_json(r.stored), "match": r.match} for r in found]
 
     @router.get("")
     async def overview() -> dict[str, Any]:
@@ -354,6 +472,8 @@ def create_dashboards_router(
             "superset": service.host_factory is not None,
             "superset_url": settings.superset.url if service.host_factory is not None else None,
             "may_change": enabled or app_env == "development",
+            # The model a person's own words go to, or none: the menu is ticked by hand.
+            "matching": matcher(),
             "databases": [
                 {
                     "name": d.name,
@@ -366,16 +486,61 @@ def create_dashboards_router(
             "profiles": [kept_json(s) for s in store.all()] if store is not None else [],
         }
 
+    @router.get("/published")
+    async def published() -> dict[str, list[dict[str, Any]]]:
+        """Where each kept profile is published now: by its name, one entry a database."""
+        service = dashboards()
+        kept_here = service.store.all() if service.store is not None else []
+        pairs = [
+            (stored, d.name)
+            for stored in kept_here
+            for d in container.settings.databases
+            if DIALECT_OF.get(d.type.lower()) == stored.profile.dialect
+        ]
+        try:
+            async with service.open_publisher() as publisher:
+                found = await publisher.published(
+                    [(s.profile, service.connection_for(name)) for s, name in pairs]
+                )
+        except REFUSALS as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        there: dict[str, list[dict[str, Any]]] = {s.name: [] for s in kept_here}
+        for (stored, name), held in zip(pairs, found, strict=True):
+            if held is not None:
+                there[stored.name].append({"database": name, "title": held.title, "url": held.url})
+        return there
+
     @router.post("/discover")
     async def find(body: DiscoverRequest) -> dict[str, Any]:
         """Walk the database up to the next question, or to the end and the draft's checks."""
+        changed = kept(body.change) if body.change else None
+        resumed = Resumed(changed) if changed is not None else None
         async with opened(body.database) as (config, gateway):
-            walked = await walk(body, gateway, config)
+            if changed is not None:
+                dashboards().fits(changed.profile, config.type)
+            walked = await walk(body, gateway, config, resumed)
+            # Said once, before anything is answered: it reads the whole store.
+            known = [] if body.answers or changed else await recognised(gateway, config)
+            shown = None
+            if walked.done is not None:
+                shown = await preview(
+                    dashboards(),
+                    gateway,
+                    walked.done.profile,
+                    walked.done.report,
+                    container.settings.settings.i18n.default_language,
+                )
         answer: dict[str, Any] = {
             "database": body.database,
             "survey": survey_json(walked.found) if walked.found is not None else None,
             "asked": walked.replay.asked,
             "question": question_json(walked.question) if walked.question else None,
+            "known": known,
+            # What the dashboard being changed shows now, as the menu calls it.
+            "shows": list(resumed.menu) if resumed is not None else None,
+            "need": {"text": resumed.need, "unanswered": [asdict(u) for u in resumed.unanswered]}
+            if resumed is not None and resumed.need
+            else None,
         }
         done = walked.done
         if done is not None:
@@ -386,15 +551,56 @@ def create_dashboards_router(
                 notes=list(done.notes),
                 others=list(done.others[:8]),
                 checks=checks_json(done.report),
+                preview=preview_json(shown) if shown is not None else None,
+                # What the checks counted, to be said in a sentence.
+                rows=next(
+                    (r.detail["rows"] for r in done.report.results if r.name == "has_rows"), 0
+                ),
+                dates=[
+                    [r.detail["first"], r.detail["last"]]
+                    for r in done.report.results
+                    if r.name == "date_range" and r.detail["first"]
+                ],
                 stops=stops,
                 can_certify=done.can_certify,
             )
         return answer
 
+    @router.post("/match")
+    async def match_text(body: MatchRequest) -> dict[str, Any]:
+        """The menu's lines that say what ``text`` asks for, and what no line says. Ticks
+        for the person to change: nothing is answered by this."""
+        if matcher() is None:
+            raise HTTPException(
+                status_code=409,
+                detail="Matching a text to the menu is off (settings.dashboards.match_text).",
+            )
+        async with opened(body.database) as (config, gateway):
+            walked = await walk(body, gateway, config)
+        menu = walked.question
+        if menu is None or menu.about != "menu":
+            raise HTTPException(status_code=409, detail=CHANGED)
+        try:
+            async with container.open_model() as model:
+                found = await match(model, menu, body.text)
+        except MatchError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        except Exception as error:  # no key, no such provider: its words may name either
+            raise HTTPException(
+                status_code=422,
+                detail=f"The model could not be opened ({type(error).__name__}).",
+            ) from None
+        return {
+            "choices": len(menu.choices),
+            "picked": list(found.picked),
+            "parts": [asdict(part) for part in found.parts],
+        }
+
     @router.post("/certify", dependencies=[Depends(may_change)])
     async def certify(body: CertifyRequest, http: Request) -> dict[str, Any]:
         """Take the same answers again, certify what they make, and keep it here."""
         service = dashboards()
+        replaces = kept(body.replaces) if body.replaces else None
         async with opened(body.database) as (config, gateway):
             walked = await walk(body, gateway, config)
             done = walked.done
@@ -405,13 +611,15 @@ def create_dashboards_router(
             if done.report.stops:
                 names = ", ".join(sorted({r.name for r in done.report.stops}))
                 raise HTTPException(status_code=409, detail=f"Checks say stop: {names}.")
-            profile = done.profile.certify(
+            profile = done.profile.called(body.name).certify(
                 by=actor(http), at=datetime.now(UTC), questions_asked=done.interventions
             )
             stored = await service.keep(
                 profile,
                 profiler(service, gateway, config),
                 datetime.now(UTC),
+                done.answers,
+                replaces,
             )
         if stored is None:
             raise HTTPException(status_code=501, detail="This configuration keeps no profiles.")
@@ -427,6 +635,9 @@ def create_dashboards_router(
         profile = stored.profile
         async with opened(body.database) as (config, gateway):
             service.fits(profile, config.type)
+            lang = container.settings.settings.i18n.default_language
+            asked = service.pattern_of(profile)
+            profile, unborne = await borne_out(service.compiler, gateway, profile)
             pattern = service.pattern_of(profile)
             facts = await service.facts(gateway, profile)
             async with service.open_publisher() as publisher:
@@ -437,10 +648,13 @@ def create_dashboards_router(
                     "profile": profile,
                     "gateway": gateway,
                     "config": config,
+                    "left_out": [
+                        asked.charts[c].title_for(lang, profile.names(lang)) or c for c in unborne
+                    ],
                     "options": {
                         "connection": service.connection_for(body.database),
                         "schema": facts,
-                        "lang": container.settings.settings.i18n.default_language,
+                        "lang": lang,
                     },
                 }
 
@@ -452,11 +666,13 @@ def create_dashboards_router(
             plan = await work["publisher"].plan(
                 work["pattern"],
                 work["profile"],
+                source=work["gateway"],
+                check=False,
                 allow_draft=True,
                 title=body.title or None,
                 **work["options"],
             )
-        return plan_json(plan)
+        return {**plan_json(plan), "left_out": work["left_out"]}
 
     @router.post("/publish", dependencies=[Depends(may_change)])
     async def publish(body: PublishRequest, http: Request) -> dict[str, Any]:
@@ -505,6 +721,7 @@ def create_dashboards_router(
             "compared": report.compared,
             "removed": list(report.removed),
             "dropped": {c: list(lacking) for c, lacking in report.dropped.items()},
+            "left_out": work["left_out"],
             "warnings": list(report.warnings),
         }
 

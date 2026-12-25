@@ -52,7 +52,7 @@ def test_the_script_and_style_are_served_with_their_types():
     keys = client.get("/ui/keys.js")
     databases = client.get("/ui/databases.js")
     settings_js = client.get("/ui/settings.js")
-    for name in ("tr.js", "i18n.js", "carbon.js", "theme.js"):
+    for name in ("tr.js", "tr_said.js", "i18n.js", "carbon.js", "theme.js"):
         assert client.get(f"/ui/{name}").status_code == 200, name
     assert catalog.status_code == docs.status_code == ontology.status_code == 200
     assert audit.status_code == results.status_code == keys.status_code == 200
@@ -63,6 +63,16 @@ def test_the_script_and_style_are_served_with_their_types():
     assert "innerHTML" not in scripts
     assert client.get("/ui/index.html").status_code == 404
     assert client.get("/ui/__init__.py").status_code == 404
+
+
+def test_figures_and_dates_follow_the_consoles_language_not_the_browsers():
+    client = _client()
+    page = client.get("/ui").text
+    scripts = set(re.findall(r'src="/ui/([a-z0-9_]+\.js)"', page)) - {"i18n.js"}
+    assert {"results.js", "dashboards.js", "audit.js"} <= scripts
+    for name in sorted(scripts):
+        found = re.findall(r"toLocale\w*String|Intl\.", client.get(f"/ui/{name}").text)
+        assert not found, f"{name} formats on its own: use figure() or moment() (i18n.js)"
 
 
 def test_every_way_to_sign_in_has_a_button_outside_the_header():
@@ -194,6 +204,22 @@ def test_the_catalog_side_list_shows_what_waits_and_narrows_as_the_reader_types(
     )
 
 
+def test_a_catalog_opens_in_the_consoles_language_where_it_was_written_in_it():
+    script = _client().get("/ui/catalog.js").text
+    assert "want: LANG, lang: LANG" in script
+    # What a catalog lacks changes how that one is shown, never what the reader wants.
+    assert re.findall(r"review\.want = (.*?);", script) == ["e.target.value"]
+    assert "written.includes(review.want) ? review.want : written[0]" in script
+
+
+def test_a_list_with_buttons_in_its_rows_is_cards_on_a_narrow_screen():
+    client = _client()
+    for name in ("databases", "keys", "users", "dashboards"):
+        assert "listTable(" in client.get(f"/ui/{name}.js").text, name
+    css = client.get("/ui/console.css").text
+    assert "table.list td[data-label]" in css and "content: attr(data-label)" in css
+
+
 def test_administration_is_one_screen_and_the_old_addresses_still_open():
     client = _client()
     page = client.get("/ui").text
@@ -223,10 +249,12 @@ def test_administration_is_one_screen_and_the_old_addresses_still_open():
 
 def test_a_dashboard_is_written_over_or_removed_only_where_it_was_said():
     script = _client().get("/ui/dashboards.js").text
+    # Certified is not published: the panel goes on to that, where there is a Superset.
+    assert "openPublish(listed)" in script
     # Writing over repeats the request that was refused, not what the form says by then.
     assert "onclick: () => go(request, true)" in script
     # One profile, several databases: which one's dashboard goes is picked, and named.
-    assert "databases.length > 1 ? openRemove(p, databases)" in script
+    assert "removable.length > 1 ? openRemove(p, removable)" in script
     assert "tr`Remove ${p.table} of ${database} from Superset?`" in script
 
 

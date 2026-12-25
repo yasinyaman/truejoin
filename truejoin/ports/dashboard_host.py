@@ -7,6 +7,7 @@ because a host's "OK" has been seen to mean nothing was written.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -94,6 +95,15 @@ class HostState:
     titles: dict[str, str]
 
 
+@dataclass(frozen=True, slots=True)
+class HostDashboard:
+    """A published dashboard as the host lists it."""
+
+    uuid: str
+    title: str
+    url: str
+
+
 class PublicationWriter(Protocol):
     def write(
         self,
@@ -105,8 +115,10 @@ class PublicationWriter(Protocol):
         lang: str = "en",
         title: str | None = None,
         variant: str = "",
+        units: Mapping[str, str] | None = None,
     ) -> Publication:
-        """Everything the host is to hold for ``profile`` drawn as ``pattern``."""
+        """Everything the host is to hold for ``profile`` drawn as ``pattern``; ``units``
+        says what a measure is counted in here (a currency), where one unit is."""
         ...
 
 
@@ -121,6 +133,10 @@ class DashboardHost(Protocol):
 
     async def account(self, database: HostDatabase) -> str:
         """The database account the host reads ``database`` with; "" when it will not say."""
+        ...
+
+    async def dashboards(self) -> list[HostDashboard]:
+        """The dashboards publications wrote, those the host's account may see."""
         ...
 
     async def state(self, publication: Publication) -> HostState | None:

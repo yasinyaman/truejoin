@@ -1,0 +1,140 @@
+# Requests to develop with. See README.md for how to read an entry.
+worlds:
+  odoo:
+    profile: tests/dashboards/fixtures/odoo/profile.yaml
+    vocabulary:
+      revenue: measure_1
+      quantity: measure_2
+      orders: document_id
+      per_order: document_id
+      category: dimension_1
+      team: dimension_2
+      product: dimension_3
+  demo:
+    schema: scripts/dashboard-demo/satis.sql
+    vocabulary:
+      revenue: siparis_kalemi.tutar
+      quantity: siparis_kalemi.miktar
+      orders: siparis.id
+      per_order: siparis.id
+      product: urun.ad
+      group: urun_grubu.ad
+      customer: musteri.unvan
+      segment: musteri.segment
+      city: il.ad
+      rep: personel.ad_soyad
+
+requests:
+  - id: s01
+    world: odoo
+    text: Toplam ciro, sipariş sayısı ve sipariş başına ortalama tutar
+    needs:
+      - {kind: total, measure: revenue}
+      - {kind: total, measure: orders}
+      - {kind: total, measure: per_order}
+  - id: s02
+    world: odoo
+    text: How is revenue doing month by month, and which team brings in the most?
+    needs:
+      - {kind: trend, measure: revenue, grain: month}
+      - {kind: ranking, measure: revenue, by: team}
+  - id: s03
+    world: odoo
+    text: Kategorilerin ciro içindeki payını görmek istiyorum
+    needs:
+      - {kind: share, measure: revenue, by: category}
+  - id: s04
+    world: odoo
+    text: Haftada kaç sipariş alıyoruz?
+    needs:
+      - {kind: trend, measure: orders, grain: week}
+  - id: s05
+    world: odoo
+    text: Tekliflerin yüzde kaçı siparişe dönüyor?
+    open:
+      - {part: tekliflerin siparişe dönme oranı, why: excluded_rows}
+  - id: s06
+    world: odoo
+    text: Satış ekipleri geçen yıla göre büyüdü mü?
+    needs:
+      - {kind: change, measure: revenue, by: team}
+  - id: s07
+    world: odoo
+    text: hangi urunler hem cok satiyo hem cirosu yuksek
+    needs:
+      - {kind: ranking, measure: quantity, by: product}
+      - {kind: ranking, measure: revenue, by: product}
+  - id: s08
+    world: odoo
+    text: Show me the figures per category side by side, revenue and units
+    needs:
+      - {kind: detail, measure: [revenue, quantity], by: category}
+  - id: s09
+    world: demo
+    text: Aylık ciroyu görmek istiyorum
+    needs:
+      - {kind: trend, measure: revenue, grain: month}
+  - id: s10
+    world: demo
+    text: Hangi müşterilerde satış düşüyor, iptal oranı artıyor mu?
+    needs:
+      - {kind: change, measure: revenue, by: customer}
+    open:
+      - {part: iptal oranı, why: excluded_rows}
+  - id: s11
+    world: demo
+    text: Adet olarak en çok satan 10 ürün
+    needs:
+      - {kind: ranking, measure: quantity, by: product}
+  - id: s12
+    world: demo
+    text: Hangi ürün grubu daha kârlı?
+    open:
+      - {part: kârlılık, why: not_in_database}
+  - id: s13
+    world: demo
+    text: Satış temsilcilerini cirolarına göre sırala, geçen yılla da karşılaştır
+    needs:
+      - {kind: ranking, measure: revenue, by: rep}
+      - {kind: change, measure: revenue, by: rep}
+  - id: s14
+    world: demo
+    text: Ortalama sepet kaç lira, müşteri tipine göre değişiyor mu?
+    needs:
+      - {kind: total, measure: per_order}
+      - {kind: ranking, measure: per_order, by: segment}
+  - id: s15
+    world: demo
+    text: Zincir marketlerin toplam cirodaki payı ne?
+    needs:
+      - {kind: share, measure: revenue, by: segment}
+  - id: s16
+    world: demo
+    text: İzmir'de satışlar aydan aya nasıl gidiyor?
+    needs:
+      - {kind: trend, measure: revenue, grain: month}
+    filters: [city]
+  - id: s17
+    world: demo
+    text: Stoku bitmek üzere olan ürünleri göster
+    open:
+      - {part: stok durumu, why: not_in_database}
+  - id: s18
+    world: demo
+    text: Kaç aktif müşterimiz var, en çok ciro hangi şehirden geliyor?
+    needs:
+      - {kind: ranking, measure: revenue, by: city}
+    open:
+      - {part: aktif müşteri, define: Which customers count as active}
+  - id: s19
+    world: demo
+    text: Gelecek ay ne kadar satarız?
+    open:
+      - {part: gelecek ayın satışı, why: calculation}
+  - id: s20
+    world: demo
+    text: Müşterilerin kredi limitini ve son bir yıldaki ürün grubu kırılımını istiyorum
+    needs:
+      - {kind: ranking, measure: revenue, by: group}
+    open:
+      - {part: kredi limiti, why: not_in_database}

@@ -51,6 +51,15 @@ class CheckReport:
     def warnings(self) -> tuple[CheckResult, ...]:
         return tuple(r for r in self.results if r.outcome == "warn")
 
+    @property
+    def units(self) -> dict[str, str]:
+        """What each measure is counted in, where every row that counts says the same."""
+        return {
+            r.subject: str(r.detail["unit"]).strip()
+            for r in self.results
+            if r.name == "unit_mixed" and r.subject and r.detail.get("unit") is not None
+        }
+
     def blocking(self, accepted: frozenset[str] = frozenset()) -> tuple[CheckResult, ...]:
         """The stops nobody accepted: while there is one, the profile stays a draft."""
         return tuple(r for r in self.stops if r.name not in accepted)

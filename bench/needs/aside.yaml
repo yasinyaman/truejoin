@@ -1,0 +1,70 @@
+# Set aside: run once, when the prompt is frozen, and not read while developing.
+worlds:
+  erpnext:
+    profile: tests/dashboards/fixtures/erpnext/profile.yaml
+    vocabulary:
+      revenue: measure_1
+      quantity: measure_2
+      orders: document_id
+      per_order: document_id
+      group: dimension_1
+      territory: dimension_2
+      item: dimension_3
+
+requests:
+  - id: a01
+    world: erpnext
+    text: Bölgelere göre ciro
+    needs:
+      - {kind: ranking, measure: revenue, by: territory}
+  - id: a02
+    world: erpnext
+    text: Which items sell the most units?
+    needs:
+      - {kind: ranking, measure: quantity, by: item}
+  - id: a03
+    world: erpnext
+    text: Üçer aylık dönemlerle ciro seyri ve toplam satılan miktar
+    needs:
+      - {kind: trend, measure: revenue, grain: quarter}
+      - {kind: total, measure: quantity}
+  - id: a04
+    world: erpnext
+    text: Ürün gruplarının cirodaki payı ne, hangileri geçen yıla göre geriledi?
+    needs:
+      - {kind: share, measure: revenue, by: group}
+      - {kind: change, measure: revenue, by: group}
+  - id: a05
+    world: erpnext
+    text: Siparişler ortalama kaç günde teslim ediliyor?
+    open:
+      - {part: teslim süresi, why: not_in_database}
+  - id: a06
+    world: erpnext
+    text: Avrupa'ya satışlarımız aydan aya artıyor mu
+    needs:
+      - {kind: trend, measure: revenue, grain: month}
+    filters: [territory]
+  - id: a07
+    world: erpnext
+    text: Taslakta bekleyen siparişlerin tutarı ne kadar?
+    open:
+      - {part: taslak siparişler, why: excluded_rows}
+  - id: a08
+    world: erpnext
+    text: Did the number of orders go up on last year, and the average order?
+    needs:
+      - {kind: change, measure: orders}
+      - {kind: change, measure: per_order}
+  - id: a09
+    world: erpnext
+    text: Kampanya dönemindeki ciro ne kadardı?
+    open:
+      - {part: kampanya dönemi, define: From which day to which day the campaign ran}
+  - id: a10
+    world: erpnext
+    text: Hava sıcaklığı ile satış miktarı arasında bir ilişki var mı, en çok hangi bölgeye satıyoruz?
+    needs:
+      - {kind: ranking, measure: revenue, by: territory}
+    open:
+      - {part: hava sıcaklığıyla ilişki, why: not_in_database}

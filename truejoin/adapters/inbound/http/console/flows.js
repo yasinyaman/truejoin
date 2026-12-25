@@ -70,8 +70,8 @@ const board = {
 
 // -- what the server gave, as text ----------------------------------------------------------
 
-const flowNumber = (n, digits = 0) => n.toLocaleString(LANG, { maximumFractionDigits: digits });
-const flowShare = (n) => n.toLocaleString(LANG, { style: "percent", maximumFractionDigits: 0 });
+const flowNumber = (n, digits = 0) => figure(n, { maximumFractionDigits: digits });
+const flowShare = (n) => figure(n, { style: "percent", maximumFractionDigits: 0 });
 
 // A figure as the routes give one: its number, "< n" where it is about fewer than n, or a dash
 // where there is none (a share of nothing).
@@ -85,7 +85,7 @@ function flowFigure(figure, write = flowNumber) {
 const flowOwn = (by, name) => (by && Object.hasOwn(by, name) ? by[name] : undefined);
 
 const flowDays = (n) => (n === 1 ? tr("1 day") : tr`${flowNumber(n, 1)} days`);
-const flowDate = (text, parts = { day: "numeric", month: "short" }) => new Date(text).toLocaleDateString(LANG, parts);
+const flowDate = (text, parts = { day: "numeric", month: "short" }) => dayOf(text, parts);
 const flowTitled = (title, name) => title?.[LANG] || title?.en || Object.values(title || {})[0] || name;
 const flowTexts = (part) => part?.title?.texts || part?.title;
 

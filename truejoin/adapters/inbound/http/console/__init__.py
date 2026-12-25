@@ -28,6 +28,7 @@ _DIR = Path(__file__).parent
 _ASSETS = {
     "theme.js": "text/javascript",
     "tr.js": "text/javascript",
+    "tr_said.js": "text/javascript",
     "i18n.js": "text/javascript",
     "carbon.js": "text/javascript",
     "svg.js": "text/javascript",

@@ -40,6 +40,8 @@ def sql_literal(value: Any) -> str:
 @dataclass(frozen=True, slots=True)
 class Choice:
     label: str
+    #: Where it stands in a long list: choices of one group follow each other.
+    group: str = ""
     #: What choosing it does, in figures, for the person deciding.
     effect: str = ""
     #: For a question about a column's values: the value this choice stands for.
@@ -55,7 +57,10 @@ class Choice:
     #: For a question about how tables hang together: (column, table, its key),
     #: and the table whose column it is.
     link: tuple[str, str, str] | None = None
+    #: In the menu: the breakdown it reads.
     of: str | None = None
+    #: In the menu: whether it is a chart. A filter is not.
+    chart: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +81,11 @@ class Question:
     #: Set (to anything) on the question of which values take away from the total
     #: instead of adding to it; each of its choices names its column in ``of``.
     negates: str | None = None
+    #: What is not among the choices, and why.
+    notes: tuple[str, ...] = ()
+    #: In the menu: what a model matching a person's words to it is told of the data.
+    #: Names only, never a value read from a row.
+    told: str = ""
 
 
 def follows(question: Question, picked: Sequence[int]) -> list[Question]:
@@ -146,6 +156,49 @@ def _negated(profile: Profile, question: Question, picked: Sequence[int]) -> Pro
             # A line's own kind: the document's total no longer says what its lines come to.
             data.pop("header")
     return Profile.model_validate(data)
+
+
+@dataclass(frozen=True, slots=True)
+class Unanswered:
+    """A part of what a person asked for that the dashboard does not show."""
+
+    part: str
+    #: One of ``matching.WHY``; empty where a word of it needs a definition.
+    why: str = ""
+    #: What has to be said before it can be answered.
+    define: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Answered:
+    """An answer as it is kept with a profile: by what was said, not by its place."""
+
+    about: str
+    ask: str
+    #: How many choices there were, to tell "every one of them" from "these".
+    choices: int
+    labels: tuple[str, ...]
+    #: For the menu: what the person wrote they need, and what of it is not answered.
+    need: str = ""
+    unanswered: tuple[Unanswered, ...] = ()
+
+
+def kept_answer(question: Question, picked: Sequence[int]) -> Answered:
+    labels = tuple(question.choices[i].label for i in picked)
+    return Answered(question.about, question.ask, len(question.choices), labels)
+
+
+def picked_again(question: Question, given: Answered) -> list[int] | None:
+    """``given`` as an answer to ``question``; None where it is not one: another question,
+    a choice that is gone, or "all of them" where there are more now."""
+    if (question.about, question.ask) != (given.about, given.ask):
+        return None
+    places = {choice.label: i for i, choice in enumerate(question.choices)}
+    if any(label not in places for label in given.labels):
+        return None
+    if len(given.labels) == given.choices < len(question.choices):
+        return None
+    return sorted(places[label] for label in given.labels)
 
 
 def answered(profile: Profile, question: Question, picked: Sequence[int]) -> Profile:

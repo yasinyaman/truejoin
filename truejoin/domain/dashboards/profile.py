@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from truejoin.domain.catalog.localized import LocalizedText
 from truejoin.domain.dashboards.pattern import Drawn, Pattern, usable
+from truejoin.domain.dashboards.plan import Plan
 
 PROFILE_FORMAT = "truejoin-profile/0"
 
@@ -86,6 +87,13 @@ class Source(_Strict):
 
     alias: str
     table: str = Field(min_length=1)
+    #: What to call it, for the dashboard's title.
+    title: LocalizedText = Field(default_factory=LocalizedText)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _plain_texts(cls, data: Any) -> Any:
+        return _localized(data, "title")
 
 
 class Join(_Strict):
@@ -165,6 +173,9 @@ class Profile(_Strict):
     filters: list[RowFilter] = Field(default_factory=list)
     roles: dict[str, BoundRole]
     header: Header | None = None
+    #: What the dashboard shows of it; None = the pattern's own charts. It reads
+    #: nothing the profile does not, so it is no part of the definition.
+    plan: Plan | None = None
     certification: Certification | None = None
 
     @model_validator(mode="after")
@@ -273,6 +284,16 @@ class Profile(_Strict):
     def as_draft(self) -> Profile:
         """This profile with no certification: how one from outside is taken in."""
         return self.model_copy(update={"certification": None})
+
+    def called(self, name: str) -> Profile:
+        """This profile, its dashboard called ``name`` (told apart by it, and titled)."""
+        needs = self.plan.needs if self.plan else ()
+        plan = Plan(name=name, needs=needs)
+        return self.model_copy(update={"plan": plan if plan.name or needs else None})
+
+    @property
+    def plan_name(self) -> str:
+        return self.plan.name if self.plan else ""
 
     def names(self, lang: str) -> dict[str, str]:
         """What to call each bound role in ``lang``; the role's own name when it has none."""

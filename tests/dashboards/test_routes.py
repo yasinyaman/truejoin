@@ -20,7 +20,14 @@ from truejoin.adapters.inbound.http.auth import AuthManager
 from truejoin.adapters.inbound.http.routes.dashboards import create_dashboards_router
 from truejoin.adapters.outbound.dashboards.profile_store import FileProfileStore
 from truejoin.application.dashboards.service import Dashboards
-from truejoin.application.settings import ApiKeyConfig, AuthConfig, MaskingConfig
+from truejoin.application.settings import (
+    ApiKeyConfig,
+    AuthConfig,
+    DashboardsConfig,
+    LLMSlot,
+    LLMTriplet,
+    MaskingConfig,
+)
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 
 
@@ -41,7 +48,10 @@ class Console:
         container.database = self.database
         container.settings = SimpleNamespace(
             settings=SimpleNamespace(
-                i18n=SimpleNamespace(default_language="en"), masking=masking or MaskingConfig()
+                i18n=SimpleNamespace(default_language="en"),
+                masking=masking or MaskingConfig(),
+                dashboards=DashboardsConfig(match_text=True),
+                llm=LLMTriplet(default=LLMSlot(provider="ollama", model="canned")),
             ),
             superset=SimpleNamespace(url="http://superset.test"),
             databases=[SimpleNamespace(name="erp", type="postgresql")],
@@ -108,12 +118,24 @@ def test_the_walk_asks_one_question_at_a_time_then_checks(console: Console) -> N
     assert first["survey"]["tables_seen"] == 8
     assert first["survey"]["candidates"][0]["table"] == "sale_order_line"
     assert first["question"]["ask"] == "Which values of state count?"
-    assert first["question"]["choices"][0] == {"label": "sale", "effect": "6 rows, comes to 2,100"}
+    assert first["question"]["choices"][0] == {
+        "label": "sale",
+        "effect": "6 rows, comes to 2,100",
+        "group": "",
+        "of": None,
+        "chart": True,
+    }
+    assert first["question"]["limits"] is None  # only the menu has them
     assert first["asked"] == []
 
     # sale; divide by the rate; the breakdowns as ticked: what the CLI's test answers.
     answers, done = console.walk({"rows": [0], "measure": [1]})
-    assert [a["about"] for a in answers][-1] == "breakdowns"
+    assert [a["about"] for a in answers][-1] == "menu"
+    menu = done["asked"][-1]["question"]
+    assert menu["limits"] == {"charts": 12, "breakdowns": 4}
+    # What the console counts the breakdowns by: a line of one names it, no other does.
+    assert all(bool(c["of"]) == c["group"].startswith("By ") for c in menu["choices"])
+    assert len({c["of"] for c in menu["choices"] if c["of"]}) > 1
     assert done["can_certify"] is True and done["stops"] == []
     assert done["table"] == "sale_order_line"
     roles = {r["name"]: r for r in done["profile"]["roles"]}
@@ -126,6 +148,12 @@ def test_the_walk_asks_one_question_at_a_time_then_checks(console: Console) -> N
         c["name"] == "header_matches_lines" and c["outcome"] == "pass" for c in done["checks"]
     )
     assert len(done["asked"]) == len(answers)
+    # What it will show, beside what it reads: the figures publishing compares with.
+    assert first.get("preview") is None and done["rows"] == 6 and len(done["dates"]) == 1
+    tiles = {c["title"]: c for row in done["preview"]["rows"] for c in row}
+    assert tiles["Price subtotal"]["points"] == [[None, [6000.0]]]
+    line = next(c for c in tiles.values() if c["type"] == "line")
+    assert all(len(of) == 10 for of, _ in line["points"])
 
 
 def test_an_answer_for_another_question_is_refused(console: Console) -> None:
@@ -212,9 +240,76 @@ def test_a_caller_something_is_withheld_from_is_refused_everywhere(tmp_path: Pat
 def test_too_many_breakdowns_are_refused(console: Console) -> None:
     answers, _ = console.walk({"rows": [0], "measure": [1]})
     question = console.step(answers[:-1]).json()["question"]
-    answers[-1] = answer(question, list(range(min(5, len(question["choices"])))))
+    rankings = [
+        i
+        for i, c in enumerate(question["choices"])
+        if c["label"].startswith("Average per document by")
+    ]
+    answers[-1] = answer(question, rankings[:5])
     assert len(answers[-1]["picked"]) == 5
-    assert console.step(answers).status_code == 422
+    refused = console.step(answers)
+    assert refused.status_code == 422 and refused.json()["detail"] == "At most 4 breakdowns."
+    answers[-1] = answer(question, list(range(13)))
+    assert console.step(answers).json()["detail"] == "At most 12 charts."
+
+
+def test_two_plans_over_one_table_are_two_dashboards(console: Console) -> None:
+    answers, done = console.walk({"rows": [0], "measure": [1]})
+    plain = console.certify(answers, done["profile"]["digest"]).json()
+    question = console.step(answers[:-1]).json()["question"]
+    labels = [c["label"] for c in question["choices"]]
+    picked = [labels.index("Price subtotal, in total"), labels.index("Price subtotal per month")]
+    picked.append(labels.index("Share of Price subtotal by Team"))
+    chosen = [*answers[:-1], answer(question, sorted(picked))]
+    shown = console.step(chosen).json()["profile"]
+    body = {"database": "erp", "answers": chosen, "digest": shown["digest"]}
+    assert (
+        console.client.post("/dashboards/certify", json={**body, "name": "a/b"}).status_code == 422
+    )
+    said = console.client.post("/dashboards/certify", json={**body, "name": "Aylık"})
+    assert said.status_code == 200, said.text
+    named = said.json()
+    assert named["plan"] == "Aylık" and named["name"] != plain["name"]
+    assert len(console.client.get("/dashboards").json()["profiles"]) == 2
+
+    reports = [
+        console.client.post(
+            "/dashboards/publish", json={"name": kept["name"], "database": "erp"}
+        ).json()
+        for kept in (plain, named)
+    ]
+    assert [r["created"] for r in reports] == [True, True]
+    assert reports[0]["url"] != reports[1]["url"]
+    assert reports[1]["charts"] == 3 and reports[1]["figures"]["total_1"] == 6000
+    status = console.client.post(
+        "/dashboards/status", json={"name": named["name"], "database": "erp"}
+    ).json()
+    assert status["title"] == "Aylık" and status["published"] and not status["differences"]
+
+
+def test_a_database_with_the_same_tables_is_recognised(console: Console) -> None:
+    assert console.step([]).json()["known"] == []
+    answers, done = console.walk({"rows": [0], "measure": [1]})
+    kept = console.certify(answers, done["profile"]["digest"]).json()
+
+    (known,) = console.step([]).json()["known"]
+    assert known["name"] == kept["name"] and known["match"] == "exact"
+    assert known["certified"]["by"] == "console"
+    assert console.step(answers[:1]).json()["known"] == []  # said once, at the start
+
+
+def test_the_list_says_where_each_profile_is_published(console: Console) -> None:
+    answers, done = console.walk({"rows": [0], "measure": [1]})
+    kept = console.certify(answers, done["profile"]["digest"]).json()
+    assert console.client.get("/dashboards/published").json() == {kept["name"]: []}
+
+    which = {"name": kept["name"], "database": "erp"}
+    report = console.client.post("/dashboards/publish", json={**which, "title": "Sales"}).json()
+    assert console.client.get("/dashboards/published").json() == {
+        kept["name"]: [{"database": "erp", "title": "Sales", "url": report["url"]}]
+    }
+    console.client.post("/dashboards/unpublish", json=which)
+    assert console.client.get("/dashboards/published").json() == {kept["name"]: []}
 
 
 def test_a_stop_is_not_certified(console: Console) -> None:
@@ -297,3 +392,118 @@ def test_the_walk_reads_the_approved_catalog_and_says_so(console: Console) -> No
     console.stage.catalog = None
     said = console.step([]).json()
     assert not [note for note in said["survey"]["notes"] if "catalog" in note.lower()]
+
+
+def test_a_dashboard_is_changed_from_the_answers_it_was_made_with(console: Console) -> None:
+    answers, done = console.walk({"rows": [0], "measure": [1]})
+    first = console.certify(answers, done["profile"]["digest"]).json()
+    url = console.client.post(
+        "/dashboards/publish", json={"name": first["name"], "database": "erp"}
+    ).json()["url"]
+
+    # Nothing is asked but the menu, and what it shows now is said.
+    begun = console.step([], change=first["name"]).json()
+    menu = begun["question"]
+    assert menu["about"] == "menu" and begun["known"] == []
+    assert [a["question"]["about"] for a in begun["asked"]] == [a["about"] for a in answers[:-1]]
+    assert begun["shows"] == answers[-1]["labels"]
+    given = [answer(a["question"], a["picked"]) for a in begun["asked"]]
+    assert given == answers[:-1]
+
+    labels = [c["label"] for c in menu["choices"]]
+    picked = sorted(
+        labels.index(x) for x in ("Price subtotal, in total", "Share of Price subtotal by Team")
+    )
+    changed = [*given, answer(menu, picked)]
+    shown = console.step(changed).json()["profile"]
+    body = {"database": "erp", "answers": changed, "digest": shown["digest"]}
+    beside = console.client.post(
+        "/dashboards/certify", json={**body, "name": "Beside", "replaces": first["name"]}
+    ).json()
+    names = {p["name"] for p in console.client.get("/dashboards").json()["profiles"]}
+    assert names == {first["name"], beside["name"]}  # another name: both are kept
+
+    second = console.client.post(
+        "/dashboards/certify", json={**body, "replaces": first["name"]}
+    ).json()
+    names = {p["name"] for p in console.client.get("/dashboards").json()["profiles"]}
+    assert second["name"] != first["name"] and names == {second["name"], beside["name"]}
+    # The same dashboard in Superset, behind until it is published with the charts picked now.
+    which = {"name": second["name"], "database": "erp"}
+    behind = console.client.post("/dashboards/status", json=which).json()
+    assert behind["published"] and behind["changes"] and not behind["differences"]
+    report = console.client.post(
+        "/dashboards/publish", json={"name": second["name"], "database": "erp"}
+    ).json()
+    assert (report["url"], report["created"], report["charts"]) == (url, False, 2)
+    assert console.step([], change=second["name"]).json()["shows"] == [labels[i] for i in picked]
+    assert console.step([], change="nope").status_code == 404
+
+
+def test_what_the_person_wrote_ticks_the_menu_and_is_kept_with_the_profile(
+    console: Console,
+) -> None:
+    assert console.client.get("/dashboards").json()["matching"] == {
+        "provider": "ollama", "model": "canned", "cloud": False,
+    }  # fmt: skip
+    answers, _ = console.walk({"rows": [0], "measure": [1]})
+    menu, before = answers[-1], answers[:-1]
+    console.stage.model_says = (
+        '{"parts": [{"part": "toplam", "lines": [1]}, '
+        '{"part": "iptal oranı", "lines": [], "why": "excluded_rows"}]}'
+    )
+    body = {"database": "erp", "text": "toplam, iptal oranı"}
+    found = console.client.post("/dashboards/match", json={**body, "answers": before})
+    assert found.status_code == 200, found.text
+    assert found.json()["picked"] == [0] and found.json()["choices"] == menu["choices"]
+    # Not at the menu yet: there is nothing to tick.
+    early = console.client.post("/dashboards/match", json={**body, "answers": []})
+    assert early.status_code == 409
+
+    left = [{"part": "iptal oranı", "why": "excluded_rows", "define": ""}]
+    said = {
+        **menu, "picked": [0], "labels": ["Price subtotal, in total"],
+        "need": "toplam, iptal oranı", "unanswered": left,
+    }  # fmt: skip
+    done = console.step([*before, said]).json()
+    kept = console.certify([*before, said], done["profile"]["digest"]).json()
+    again = console.step([], change=kept["name"]).json()
+    assert again["shows"] == ["Price subtotal, in total"]
+    assert again["need"] == {"text": "toplam, iptal oranı", "unanswered": left}
+
+    console.stage.model_says = "no idea"
+    unread = console.client.post("/dashboards/match", json={**body, "answers": before})
+    assert unread.status_code == 422 and "could not be read" in unread.json()["detail"]
+    console.stage.container.settings.settings.dashboards = DashboardsConfig()
+    assert console.client.get("/dashboards").json()["matching"] is None
+    off = console.client.post("/dashboards/match", json={**body, "answers": before})
+    assert off.status_code == 409
+
+
+def test_what_the_database_no_longer_asks_the_same_is_asked_again(console: Console) -> None:
+    answers, done = console.walk({"rows": [0], "measure": [1]})
+    kept = console.certify(answers, done["profile"]["digest"]).json()["name"]
+    console.stage.gateway.speaking._run("UPDATE sale_order SET state = 'done' WHERE state = 'sale'")
+    begun = console.step([], change=kept).json()
+    assert begun["question"]["about"] == "rows" and begun["asked"] == []
+
+    # A profile kept without answers (from a file) starts from the beginning.
+    store = console.stage.container.dashboards.store
+    was = store.get(kept)
+    store.save(was.profile, was.fingerprint, was.saved_at)
+    begun = console.step([], change=kept).json()
+    assert begun["question"]["about"] == "rows" and begun["shows"] == []
+
+
+def test_every_value_picked_then_is_not_every_value_now() -> None:
+    from truejoin.domain.dashboards.questions import Choice, Question, kept_answer, picked_again
+
+    def states(*names: str) -> Question:
+        return Question("rows", "Which?", tuple(Choice(n) for n in names), values_of="d.state")
+
+    both = kept_answer(states("sale", "done"), [0, 1])
+    assert picked_again(states("done", "sale"), both) == [0, 1]
+    assert picked_again(states("sale", "done", "returned"), both) is None  # new: ask
+    one = kept_answer(states("sale", "done"), [1])
+    assert picked_again(states("returned", "sale", "done"), one) == [2]
+    assert picked_again(states("sale"), one) is None

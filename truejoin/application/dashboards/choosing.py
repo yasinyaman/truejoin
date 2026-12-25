@@ -126,6 +126,26 @@ def read_answer(question: Question, said: str) -> tuple[int, ...] | None:
     return tuple(picked)
 
 
+async def json_said(
+    model: TextGenerator, prompt: str, system: str, temperature: float = 0.0
+) -> str:
+    """What ``model`` answers, asked for JSON; a server without a JSON mode is asked again without."""
+
+    async def said(response_format: str | None) -> str:
+        return await model.generate(
+            prompt,
+            system_prompt=system,
+            temperature=temperature,
+            max_tokens=ANSWER_TOKENS,
+            response_format=response_format,
+        )
+
+    try:
+        return await said("json")
+    except Exception:
+        return await said(None)
+
+
 class ShortlistChooser:
     """Puts a list of links to a model and reads which it picks."""
 
@@ -141,19 +161,10 @@ class ShortlistChooser:
     ) -> Picked:
         """What the model picks of ``question``'s lines."""
         prompt = prompt_for(question, profiles, subject)
-        said = ""
-        for json_mode in (True, False):
-            try:
-                said = await self._model.generate(
-                    prompt,
-                    system_prompt=SYSTEM,
-                    temperature=self._temperature,
-                    max_tokens=ANSWER_TOKENS,
-                    response_format="json" if json_mode else None,
-                )
-                break
-            except Exception as error:  # a server without a JSON mode is asked again without
-                said = f"error: {type(error).__name__}: {error}"
+        try:
+            said = await json_said(self._model, prompt, SYSTEM, self._temperature)
+        except Exception as error:
+            said = f"error: {type(error).__name__}: {error}"
         picked = read_answer(question, said)
         if picked is None:
             return Picked(tuple(question.assumed), False, said, prompt)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,12 +13,14 @@ from click.testing import CliRunner
 
 from tests.dashboards.fake_superset import FakeSuperset
 from tests.dashboards.support import FIXTURES, DuckDbSpeaking, load_world
+from tests.dashboards.test_choosing import Canned
 from truejoin.adapters.inbound.cli import dashboards as cli
 from truejoin.adapters.outbound.dashboards.pattern_files import builtin_patterns
 from truejoin.adapters.outbound.dashboards.profile_files import read_profile, write_profile
 from truejoin.adapters.outbound.sqlglot_dataset import SqlglotDatasetCompiler
 from truejoin.adapters.outbound.superset.bundle import SupersetWriter
 from truejoin.application.dashboards.service import Dashboards
+from truejoin.application.settings import DashboardsConfig, LLMSlot, LLMTriplet
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 
 
@@ -75,12 +78,24 @@ class Stage:
             database=database,
             open_gateway=open_gateway,
             audit=SimpleNamespace(record=self.events.append),
+            open_model=self.open_model,
             # Truejoin's catalog of the database: none unless a test sets one.
             repository=SimpleNamespace(load=lambda name: self.catalog),
             settings=SimpleNamespace(
-                settings=SimpleNamespace(i18n=SimpleNamespace(default_language="tr"))
+                settings=SimpleNamespace(
+                    i18n=SimpleNamespace(default_language="tr"),
+                    dashboards=DashboardsConfig(match_text=True),
+                    llm=LLMTriplet(default=LLMSlot(provider="ollama", model="canned")),
+                )
             ),
         )
+
+    #: What the model answers next, for a test that matches a text.
+    model_says: str = ""
+
+    @asynccontextmanager
+    async def open_model(self):
+        yield Canned(self.model_says)
 
     def run(self, group: Any, *args: str, file: Path | None = None, input: str | None = None):
         command = [args[0], "-d", "erp", "-f", str(file or self.file), *args[1:]]
@@ -236,7 +251,7 @@ def test_a_dry_run_writes_nothing_and_lists_the_grants(stage: Stage) -> None:
 def test_a_change_made_in_superset_stops_publish_and_is_listed(stage: Stage) -> None:
     stage.certify()
     stage.run(cli.dashboard, "publish")
-    stage.server.chart_titled("Satır")["slice_name"] = "Elle"
+    stage.server.chart_titled("Satır sayısı")["slice_name"] = "Elle"
 
     stopped = stage.run(cli.dashboard, "publish")
     assert stopped.exit_code == 1
@@ -390,8 +405,8 @@ class AutoStage(Stage):
 def test_auto_finds_asks_shows_and_certifies(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path)
     result = stage.auto(
-        "--by", "ayse", input="1\n2\n\ny\n"
-    )  # sale; the rate; breakdowns as ticked; certify
+        "--by", "ayse", input="1\n2\n2\n\ny\n"
+    )  # sale; the rate; in lira; breakdowns as ticked; certify
 
     assert result.exit_code == 0, result.output
     said = result.output
@@ -407,19 +422,60 @@ def test_auto_finds_asks_shows_and_certifies(tmp_path: Path) -> None:
     assert "join    sale_order as d on {'id': 'f.order_id'}  [schema]" in said
     assert "rows    f.display_type IS NULL  [data]" in said
     assert "rows    d.state = 'sale'  [human]" in said
-    assert "measure_1   f.price_subtotal / COALESCE(NULLIF(d.currency_rate, 0), 1)  [human]" in said
+    # The rate was applied, so no column says which money it is now: asked, and kept.
+    assert "Which currency is Price subtotal in?" in said
+    assert (
+        "measure_1   f.price_subtotal / COALESCE(NULLIF(d.currency_rate, 0), 1) in 'TRY'  [human]"
+        in said
+    )
     assert "ok    header_matches_lines" in said
-    assert "Certified: " in said and "after 3 answer(s) from you." in said
+    assert "Certified: " in said and "after 4 answer(s) from you." in said
 
     profile = read_profile(stage.out.read_text())
     assert profile.status == "certified"
-    assert (profile.certification.by, profile.certification.questions_asked) == ("ayse", 2)
+    amount = profile.roles["measure_1"]
+    assert amount.unit == "'TRY'" and "in TRY: said when asked" in amount.evidence.note
+    assert (profile.certification.by, profile.certification.questions_asked) == ("ayse", 3)
     assert stage.events[-1].change == f"profile certified {profile.digest}"
 
     # And what it certified publishes the figures worked out by hand.
     published = stage.run(cli.dashboard, "publish", file=stage.out)
     assert published.exit_code == 0, published.output
     assert "total_1=6,000" in published.output and "rows=6" in published.output
+
+
+def _line(stage: AutoStage, label: str) -> str:
+    """The number the menu gives ``label``."""
+    said = stage.auto(input="1\n2\n\n1\nn\n").output
+    return next(m[1] for m in re.finditer(r"(\d+)\. (.+)", said) if m[2].startswith(label))
+
+
+def test_auto_changes_a_kept_dashboard_asking_the_menu_only(tmp_path: Path) -> None:
+    from truejoin.adapters.outbound.dashboards.profile_store import FileProfileStore
+
+    stage = AutoStage(tmp_path)
+    store = FileProfileStore(tmp_path / "kept")
+    stage.container.dashboards = Dashboards(
+        **{**stage.container.dashboards.__dict__, "store": store}
+    )
+    share = _line(stage, "Share of Price subtotal by Team")
+    assert stage.auto("--by", "ayse", input="1\n2\n2\n\ny\n").exit_code == 0
+    (first,) = store.all()
+
+    result = stage.auto("--change", first.name, "--by", "ayse", input=f"1,{share}\ny\n")
+    assert result.exit_code == 0, result.output
+    assert "Which values of state count? sale" in result.output
+    assert "Which currency is Price subtotal in? TRY" in result.output
+    (second,) = store.all()  # in the place of the first
+    assert second.name != first.name and second.profile.roles["measure_1"].unit == "'TRY'"
+    assert [n.chart_name for n in second.profile.plan.needs] == [
+        "total_total_1", "share_total_1_dimension_1",
+    ]  # fmt: skip
+    # Enter keeps what it shows now, not the usual dashboard.
+    same = stage.auto("--change", second.name, input="\ny\n")
+    assert same.exit_code == 0 and store.all()[0].profile.plan == second.profile.plan
+    assert stage.auto("--change", second.name, "--no-input").exit_code == 2
+    assert stage.auto("--change", "nope").exit_code == 1
 
 
 def test_auto_without_input_leaves_the_questions_open_and_writes_a_draft(tmp_path: Path) -> None:
@@ -437,13 +493,20 @@ def test_auto_without_input_leaves_the_questions_open_and_writes_a_draft(tmp_pat
 def test_auto_lets_the_person_pick_the_breakdowns(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path)
     ticked = stage.auto("--no-input")
-    assert "What should the amounts be broken down by" not in ticked.output  # nothing asked
+    assert "What should the dashboard answer" not in ticked.output  # nothing asked
 
-    picked = stage.auto(input="1\n2\n1\nn\n")  # sale; the rate; one breakdown; no certifying
+    share = _line(stage, "Share of Price subtotal by Team")
+    picked = stage.auto(
+        input=f"1\n2\n\n1,{share}\nn\n"
+    )  # sale; the rate; no currency; a total, a share; no certifying
     assert picked.exit_code == 0, picked.output
     said = picked.output
-    assert "What should the amounts be broken down by (at most 4)?" in said
-    assert " *1. " in said  # the draft's four come ticked
+    assert "What should the dashboard answer (at most 12 charts and 4 breakdowns)?" in said
+    assert " *1. Price subtotal, in total" in said  # today's dashboard comes ticked
+    assert ". Price subtotal, last month against the same month a year before" in said
+    assert "fewer than 3 periods by year" in said
+    assert "among the rows that count: State." in said
+    assert "shows   total_total_1, share_total_1_dimension_1" in said
     profile = read_profile(stage.out.read_text())
     dimensions = [n for n in profile.roles if n.startswith("dimension_")]
     assert dimensions == ["dimension_1"]
@@ -457,13 +520,39 @@ def test_auto_lets_the_person_pick_the_breakdowns(tmp_path: Path) -> None:
     )
     assert all(f"{join.alias}." in read for join in profile.joins)
 
-    too_many = stage.auto(input="1\n2\n1,2,3,4,5\n1\nn\n")
-    assert "At most 4." in too_many.output
+    # The first line of each of the five breakdowns.
+    one_each = re.findall(r"\*?(\d+)\. Price subtotal by [^,\n]+\n", said)
+    assert len(one_each) == 5
+    too_many = stage.auto(input="1\n2\n\n" + ",".join(one_each) + "\n0\n1\nn\n")
+    assert "At most 4 breakdowns." in too_many.output
+    assert "Pick at least one." in too_many.output
+
+
+def test_auto_ticks_what_the_person_wrote_and_says_what_is_open(tmp_path: Path) -> None:
+    stage = AutoStage(tmp_path)
+    stage.model_says = (
+        '{"parts": [{"part": "toplam ciro", "lines": [1]}, '
+        '{"part": "kâr", "lines": [], "why": "not_in_database"}]}'
+    )
+    found = stage.auto("--need", "toplam ciro ve kâr", input="1\n2\n\n\nn\n")
+    assert found.exit_code == 0, found.output
+    assert "toplam ciro: 1. Price subtotal, in total" in found.output
+    assert "shows   total_total_1\n" in found.output  # Enter took what was ticked for it
+    assert "Not on this dashboard: kâr (the database does not hold it)" in found.output
+
+    stage.model_says = "no idea"  # the menu is still there to tick
+    by_hand = stage.auto("--need", "ciro", input="1\n2\n\n1\nn\n")
+    assert "could not be read" in by_hand.output and "Draft: " in by_hand.output
+
+    assert stage.auto("--need", "x", "--no-input").exit_code == 2
+    stage.container.settings.settings.dashboards = DashboardsConfig()
+    off = stage.auto("--need", "x")
+    assert off.exit_code == 2 and "settings.dashboards.match_text" in off.output
 
 
 def test_auto_does_not_certify_what_fails_a_check_or_what_is_declined(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path)
-    declined = stage.auto(input="1\n2\n\nn\n")
+    declined = stage.auto(input="1\n2\n\n\nn\n")
     assert declined.exit_code == 0 and "Draft: " in declined.output
     assert read_profile(stage.out.read_text()).status == "draft"
 
@@ -477,7 +566,7 @@ def test_auto_does_not_certify_what_fails_a_check_or_what_is_declined(tmp_path: 
 def test_auto_on_the_other_world_and_with_a_table_named(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path, "erpnext")
     # No key is declared there: which column is the state is asked before its values.
-    result = stage.auto("--table", "tabSales Order Item", input="1\n1\n1\n\nn\n")
+    result = stage.auto("--table", "tabSales Order Item", input="1\n1\n1\n\n\nn\n")
 
     assert result.exit_code == 0, result.output
     assert "rows    f.parenttype = 'Sales Order'  [reconciliation]" in result.output
@@ -490,7 +579,7 @@ def test_auto_on_the_other_world_and_with_a_table_named(tmp_path: Path) -> None:
 def test_auto_answers_are_asked_again_when_they_make_no_sense(tmp_path: Path) -> None:
     stage = AutoStage(tmp_path)
     # Two states count, so whether either takes away from the total is asked last: 0, none.
-    result = stage.auto(input="9\nx\n1,2\n2\n0\n\nn\n")
+    result = stage.auto(input="9\nx\n1,2\n2\n0\n\n\nn\n")
     assert result.output.count("Give numbers between 1 and 4.") == 2
     assert "Do rows with any of these take away from the total (returns, credit notes)?" in (
         result.output

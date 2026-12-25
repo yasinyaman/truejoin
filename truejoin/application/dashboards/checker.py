@@ -64,6 +64,14 @@ class ProfileChecker:
 
     # -- one row about the dataset as published ---------------------------
 
+    async def units(
+        self, profile: Profile, source: SqlReader, schema: Mapping[str, TableFacts] | None = None
+    ) -> dict[str, str]:
+        """What each measure is counted in, as :attr:`CheckReport.units`, and nothing else."""
+        if not any(role.unit for role in profile.roles.values()):
+            return {}
+        return CheckReport(tuple(await self._shape(profile, source, schema))).units
+
     async def _shape(
         self, profile: Profile, source: SqlReader, schema: Mapping[str, TableFacts] | None
     ) -> list[CheckResult]:
@@ -83,6 +91,7 @@ class ProfileChecker:
             ]
         asked += [f"SUM(CASE WHEN {q(d)} IS NULL THEN 1 ELSE 0 END) AS no_{d}" for d in dimensions]
         asked += [f"COUNT(DISTINCT {q(u)}) AS {u}" for u in units]
+        asked += [f"MIN({q(u)}) AS {u}_is" for u in units]
         row = await self._one(source, f"SELECT {', '.join(asked)} FROM ({dataset.sql}) q")
 
         rows = int(row["n"] or 0)
@@ -126,7 +135,13 @@ class ProfileChecker:
                 )
             else:
                 results.append(
-                    CheckResult("unit_mixed", "pass", f"{role} is in one unit", subject=role)
+                    CheckResult(
+                        "unit_mixed",
+                        "pass",
+                        f"{role} is in one unit",
+                        {"unit": row[f"{column}_is"]},
+                        subject=role,
+                    )
                 )
         return results
 

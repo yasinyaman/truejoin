@@ -251,6 +251,7 @@ HELP: dict[str, str] = {
     "olap.remote.pool_max_overflow": "Extra connections allowed under load.",
     "olap.remote.circuit_breaker_threshold": "Failures in a row before requests to it are stopped for a while.",
     "olap.remote.circuit_breaker_timeout": "Seconds requests stay stopped before it is tried again.",
+    "settings.dashboards.match_text": "Let a person write what a dashboard should tell them: the reasoning model ticks the menu. The text and the names of tables and columns are sent to it, never a row.",
     "mcp.profile": "The tools agents get: analyst = read-only tools, admin = all of them.",
     "mcp.tools": "Narrows the profile to these tools, by name. Empty = the whole profile.",
 }

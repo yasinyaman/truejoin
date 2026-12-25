@@ -7,12 +7,14 @@ certified on, which is how another database is recognised as the same.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
 from truejoin.domain.dashboards.fingerprint import Fingerprint
 from truejoin.domain.dashboards.profile import Profile
+from truejoin.domain.dashboards.questions import Answered
 
 
 class ProfileStoreError(RuntimeError):
@@ -25,11 +27,21 @@ class StoredProfile:
     profile: Profile
     fingerprint: Fingerprint
     saved_at: datetime
+    #: What was answered to make it, to start from when it is changed. Empty for one
+    #: kept from a file, or before answers were.
+    answers: tuple[Answered, ...] = ()
 
 
 class ProfileStore(Protocol):
-    def save(self, profile: Profile, fingerprint: Fingerprint, now: datetime) -> StoredProfile:
-        """Keep a certified profile; one of the same definition is replaced.
+    def save(
+        self,
+        profile: Profile,
+        fingerprint: Fingerprint,
+        now: datetime,
+        answers: Sequence[Answered] = (),
+    ) -> StoredProfile:
+        """Keep a certified profile; one of the same definition and
+        plan name is replaced.
 
         Raises:
             ProfileStoreError: For a draft, or when it cannot be written.

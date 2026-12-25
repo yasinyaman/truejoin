@@ -728,6 +728,42 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Changed
 
+- **A dashboard answers what you pick (ADR 19, first part).** `dashboard auto`
+  and the console's Dashboards page end with a menu instead of a list of
+  columns: totals, figures over time, and for each breakdown who is highest,
+  what part each has, all figures side by side, or what went up or down: last
+  month against the same month a year before (or the month before), whole months
+  only. Only what the data bears out
+  is offered, and what is left out is said with its reason. The ticked lines
+  make the dashboard there was before. What is picked is kept in the profile as
+  its `plan`, which holds no expression and is no part of what is certified.
+  `--name` (**Name of the dashboard** in the console) keeps a second dashboard
+  over the same table. No model is involved.
+- **Published dashboards read right.** Rankings have the highest bar on top with
+  every bar named, their titles say how many values are shown at most, and pies
+  carry percentages. A dashboard published again without a title keeps the one
+  it has. In the console, closing the Dashboards panel no longer loses the
+  answers, the focus is on the question and not on ×, and a database with the
+  tables of a certified profile is recognised, as `dashboard auto` did.
+  In Turkish it asks in Turkish, and its list says where each profile is
+  published, with a link (`GET {api_prefix}/dashboards/published`).
+  Two breakdowns of one title are told apart, titles use the catalog's table
+  names, and amounts show their currency: the rows' own, or the one said
+  when asked.
+  The menu comes folded by breakdown and counts what is ticked against its
+  limits; certifying goes straight on to publishing.
+  Before certifying, the console previews the dashboard with its real figures;
+  the expressions it reads and the checks that pass are folded under it.
+  A kept dashboard's charts are changed from the menu alone (**Change charts**
+  in the console, `dashboard auto --change NAME`): the answers it was made with
+  are kept with the profile and given again.
+  What a dashboard should tell can be written in a person's own words
+  (`settings.dashboards.match_text`, off by default; `dashboard auto --need`):
+  the reasoning model ticks the menu's lines that say it, and what no line says
+  is listed with the reason, shown before certifying and kept with the profile.
+  The model gets names, never a row. Off until you have
+  measured your own model (`bench/needs`; Claude Sonnet met the thresholds). The menu also offers a breakdown as a
+  filter alone, without a chart.
 - **Flows: a source that was waited for and did not give a read in one statement is not asked
   for it again for ten minutes.** On PostgreSQL a read asks for every figure at once, and for
   one by one where that fails or runs out of time. The server did not remember it, so at a source that never
@@ -1653,6 +1689,17 @@ from three: Warp 0.10.0, Fusion 1.2.0 and Stargate 0.1.0. Their own changelogs a
 
 ### Fixed
 
+- **The console writes figures and dates in its own language.** They followed
+  the browser's: a Turkish console in an English browser showed 35,512,190.25
+  where it means 35.512.190,25. Result rows are still shown as they came.
+- **A catalog opens in the console's language** when it was written in it. It
+  opened in English however the console was set, and one without English
+  changed the language of the next one opened.
+- **A refusal is in the console's language**: why a key, a user, a database or a
+  setting cannot be made or changed here, and why a sign-in failed, came out in
+  English in the Turkish console. The API still answers in English.
+- **On a phone the lists of Administration keep their buttons on screen.** Publish,
+  Change, Revoke and Disable were off the right edge; each row is now a card.
 - **Flows: the screen is no longer slow the first time after a start.** The SQL of the
   certified flows was written at the first request after the server started or a setting
   changed. It is written in the background now, once the server answers, and nothing of it

@@ -196,10 +196,6 @@ function dbRow(d) {
   );
 }
 
-function dbTable(head, rows) {
-  return el("div", { class: "scroll" }, el("table", { class: "review" }, el("thead", {}, el("tr", {}, ...head.map((h) => el("th", {}, h)))), el("tbody", {}, ...rows)));
-}
-
 async function loadDatabases(clearStatus = true) {
   if (clearStatus) dbSay(tr("Loading…"));
   try {
@@ -209,12 +205,12 @@ async function loadDatabases(clearStatus = true) {
     if (data.types?.length) dbTypes = order.filter((t) => data.types.includes(t)).concat(data.types.filter((t) => !order.includes(t) && !["postgres", "mariadb", "sqlserver"].includes(t)));
     $("databases-actions").hidden = !data.available || !data.may_change;
     const added = !data.available
-      ? el("p", { class: "muted" }, data.detail)
+      ? el("p", { class: "muted" }, said(data.detail, "refusal"))
       : data.databases.length
-        ? dbTable([tr("Name"), tr("State"), tr("Type"), tr("Where"), tr("User"), tr("Changed"), ""], data.databases.map(dbRow))
+        ? listTable([tr("Name"), tr("State"), tr("Type"), tr("Where"), tr("User"), tr("Changed"), ""], data.databases.map(dbRow))
         : el("p", { class: "muted empty" }, tr("No database added here yet."));
     const configured = data.configured.length
-      ? dbTable(
+      ? listTable(
           [tr("Name"), tr("State"), tr("Type"), tr("Where")],
           data.configured.map((d) => el("tr", {}, el("td", {}, d.name), el("td", {}, dbState(d)), el("td", {}, d.type), el("td", {}, dbWhere(d)))),
         )

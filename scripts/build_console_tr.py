@@ -1,4 +1,4 @@
-"""Write console/tr.js from the translation parts in scripts/console_tr.
+"""Write console/tr.js and tr_said.js from the translation parts in scripts/console_tr.
 
     python scripts/build_console_tr.py scripts/console_tr
 
@@ -22,6 +22,7 @@ a = runpy.run_path(str(parts / "tr_a.py"))["A"]
 b = runpy.run_path(str(parts / "tr_b.py"))["B"]
 c = runpy.run_path(str(parts / "tr_c.py"))
 d = runpy.run_path(str(parts / "tr_d.py"))["D"]
+e = runpy.run_path(str(parts / "tr_e.py"))
 # The guide's words are its own: one that tr_a or tr_b already has would be said twice.
 assert not set(d) & (set(a) | set(b)), sorted(set(d) & (set(a) | set(b)))
 words = {**a, **b, **c["SECTIONS"], **d}
@@ -47,6 +48,13 @@ out.write_text(
     '"use strict";\n// The console in Turkish: English text -> Turkish. Written by scripts/build_console_tr.py;\n'
     "// a missing entry shows the English. Values from the server are never looked up here.\n"
     f"const TR = {body};\n",
+    encoding="utf-8",
+)
+said = json.dumps({"": e["SAID"], **e["CHOICES"]}, ensure_ascii=False, indent=1)
+(out.parent / "tr_said.js").write_text(
+    '"use strict";\n// The server\'s sentences by template, English -> Turkish, looked up by said() alone\n'
+    "// (i18n.js); an earlier one wins. Written by scripts/build_console_tr.py from tr_e.py.\n"
+    f"const TR_SAID = {said};\n",
     encoding="utf-8",
 )
 print(len(words), "entries")

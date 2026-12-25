@@ -1,0 +1,931 @@
+{
+ "run_on": "2026-12-21T18:14:18+00:00",
+ "model": "claude-sonnet, by agents (--replay)",
+ "provider": "replay",
+ "requests": "aside",
+ "thresholds": {
+  "needs_found_min": 0.85,
+  "needs_right_min": 0.8,
+  "open_found_min": 0.9,
+  "answered_wrongly_max": 0,
+  "unreadable_max": 0,
+  "same_in_runs": 3
+ },
+ "summaries": [
+  {
+   "needs_found": 0.9,
+   "needs_offered": 1.0,
+   "needs_right": 0.9,
+   "filters_found": 1.0,
+   "open_found": 1.0,
+   "answered_wrongly": 0,
+   "unreadable": 0
+  },
+  {
+   "needs_found": 0.9,
+   "needs_offered": 1.0,
+   "needs_right": 0.9,
+   "filters_found": 1.0,
+   "open_found": 1.0,
+   "answered_wrongly": 0,
+   "unreadable": 0
+  },
+  {
+   "needs_found": 0.9,
+   "needs_offered": 1.0,
+   "needs_right": 0.9,
+   "filters_found": 1.0,
+   "open_found": 1.0,
+   "answered_wrongly": 0,
+   "unreadable": 0
+  }
+ ],
+ "not_met": [],
+ "runs": [
+  [
+   {
+    "id": "a01",
+    "ticked": [
+     "Base net amount by Territory"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Bölgelere göre ciro",
+      "lines": [
+       54
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a02",
+    "ticked": [
+     "Stock qty by Item name"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Which items sell the most units?",
+      "lines": [
+       22
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a03",
+    "ticked": [
+     "Stock qty, in total",
+     "Base net amount per quarter"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Üçer aylık dönemlerle ciro seyri",
+      "lines": [
+       7
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "toplam satılan miktar",
+      "lines": [
+       1
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a04",
+    "ticked": [
+     "Base net amount by Item group, last month against the same month a year before",
+     "Share of Base net amount by Item group"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Ürün gruplarının cirodaki payı",
+      "lines": [
+       39
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "hangileri geçen yıla göre geriledi",
+      "lines": [
+       36
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a05",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Siparişler ortalama kaç günde teslim ediliyor?",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a06",
+    "ticked": [
+     "Base net amount, last month against the same month a year before",
+     "Filter by Territory (no chart)"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 0,
+    "lines": 1,
+    "right": 0,
+    "filters": 1,
+    "filters_found": 1,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Avrupa'ya satışlarımız aydan aya artıyor mu",
+      "lines": [
+       17,
+       64
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a07",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Taslakta bekleyen siparişlerin tutarı ne kadar?",
+      "lines": [],
+      "why": "excluded_rows",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a08",
+    "ticked": [
+     "Number of TabSales Order, last month against the same month a year before",
+     "Average per document, last month against the same month a year before"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Did the number of orders go up on last year",
+      "lines": [
+       19
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "the average order",
+      "lines": [
+       20
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a09",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Kampanya dönemindeki ciro ne kadardı?",
+      "lines": [],
+      "why": "",
+      "define": "Kampanya dönemi hangi tarihler arasındaydı?"
+     }
+    ]
+   },
+   {
+    "id": "a10",
+    "ticked": [
+     "Base net amount by Territory"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Hava sıcaklığı ile satış miktarı arasında bir ilişki var mı",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     },
+     {
+      "part": "en çok hangi bölgeye satıyoruz",
+      "lines": [
+       54
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "id": "a01",
+    "ticked": [
+     "Base net amount by Territory"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Bölgelere göre ciro",
+      "lines": [
+       54
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a02",
+    "ticked": [
+     "Stock qty by Item name"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Which items sell the most units?",
+      "lines": [
+       22
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a03",
+    "ticked": [
+     "Stock qty, in total",
+     "Base net amount per quarter"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Üçer aylık dönemlerle ciro seyri",
+      "lines": [
+       7
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "toplam satılan miktar",
+      "lines": [
+       1
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a04",
+    "ticked": [
+     "Base net amount by Item group, last month against the same month a year before",
+     "Share of Base net amount by Item group"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Ürün gruplarının cirodaki payı ne",
+      "lines": [
+       39
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "hangileri geçen yıla göre geriledi",
+      "lines": [
+       36
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a05",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Siparişler ortalama kaç günde teslim ediliyor?",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a06",
+    "ticked": [
+     "Base net amount, last month against the same month a year before",
+     "Filter by Territory (no chart)"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 0,
+    "lines": 1,
+    "right": 0,
+    "filters": 1,
+    "filters_found": 1,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Avrupa'ya satışlarımız aydan aya artıyor mu",
+      "lines": [
+       17,
+       64
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a07",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Taslakta bekleyen siparişlerin tutarı ne kadar?",
+      "lines": [],
+      "why": "excluded_rows",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a08",
+    "ticked": [
+     "Number of TabSales Order, last month against the same month a year before",
+     "Average per document, last month against the same month a year before"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Did the number of orders go up on last year",
+      "lines": [
+       19
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "and the average order",
+      "lines": [
+       20
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a09",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Kampanya dönemindeki ciro ne kadardı?",
+      "lines": [],
+      "why": "",
+      "define": "Kampanya dönemi hangi tarihler arasıdır?"
+     }
+    ]
+   },
+   {
+    "id": "a10",
+    "ticked": [
+     "Base net amount by Territory"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Hava sıcaklığı ile satış miktarı arasında bir ilişki var mı",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     },
+     {
+      "part": "en çok hangi bölgeye satıyoruz?",
+      "lines": [
+       54
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "id": "a01",
+    "ticked": [
+     "Base net amount by Territory"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Bölgelere göre ciro",
+      "lines": [
+       54
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a02",
+    "ticked": [
+     "Stock qty by Item name"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Which items sell the most units?",
+      "lines": [
+       22
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a03",
+    "ticked": [
+     "Stock qty, in total",
+     "Base net amount per quarter"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Üçer aylık dönemlerle ciro seyri",
+      "lines": [
+       7
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "toplam satılan miktar",
+      "lines": [
+       1
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a04",
+    "ticked": [
+     "Base net amount by Item group, last month against the same month a year before",
+     "Share of Base net amount by Item group"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Ürün gruplarının cirodaki payı ne",
+      "lines": [
+       39
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "hangileri geçen yıla göre geriledi?",
+      "lines": [
+       36
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a05",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Siparişler ortalama kaç günde teslim ediliyor?",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a06",
+    "ticked": [
+     "Base net amount, last month against the same month a year before",
+     "Filter by Territory (no chart)"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 0,
+    "lines": 1,
+    "right": 0,
+    "filters": 1,
+    "filters_found": 1,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Avrupa'ya satışlarımız aydan aya artıyor mu",
+      "lines": [
+       17,
+       64
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a07",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Taslakta bekleyen siparişlerin tutarı ne kadar?",
+      "lines": [],
+      "why": "excluded_rows",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a08",
+    "ticked": [
+     "Number of TabSales Order, last month against the same month a year before",
+     "Average per document, last month against the same month a year before"
+    ],
+    "needs": 2,
+    "offered": 2,
+    "found": 2,
+    "lines": 2,
+    "right": 2,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 0,
+    "open_found": 0,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Did the number of orders go up on last year",
+      "lines": [
+       19
+      ],
+      "why": "",
+      "define": ""
+     },
+     {
+      "part": "the average order",
+      "lines": [
+       20
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   },
+   {
+    "id": "a09",
+    "ticked": [],
+    "needs": 0,
+    "offered": 0,
+    "found": 0,
+    "lines": 0,
+    "right": 0,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Kampanya dönemindeki ciro ne kadardı?",
+      "lines": [],
+      "why": "",
+      "define": "Kampanya dönemi hangi tarihler arasını kapsıyor?"
+     }
+    ]
+   },
+   {
+    "id": "a10",
+    "ticked": [
+     "Base net amount by Territory"
+    ],
+    "needs": 1,
+    "offered": 1,
+    "found": 1,
+    "lines": 1,
+    "right": 1,
+    "filters": 0,
+    "filters_found": 0,
+    "open": 1,
+    "open_found": 1,
+    "answered_wrongly": false,
+    "read": true,
+    "said": [
+     {
+      "part": "Hava sıcaklığı ile satış miktarı arasında bir ilişki var mı",
+      "lines": [],
+      "why": "not_in_database",
+      "define": ""
+     },
+     {
+      "part": "en çok hangi bölgeye satıyoruz?",
+      "lines": [
+       54
+      ],
+      "why": "",
+      "define": ""
+     }
+    ]
+   }
+  ]
+ ]
+}

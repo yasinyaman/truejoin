@@ -19,7 +19,7 @@ import getpass
 import sys
 from collections.abc import AsyncIterator, Callable, Coroutine, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -27,23 +27,34 @@ from typing import Any
 import click
 
 from truejoin.application.container import Container
-from truejoin.application.dashboards.auto import DiscoveryError, discover
+from truejoin.application.dashboards.auto import DiscoveryError, Resumed, discover, with_need
 from truejoin.application.dashboards.discovery import Survey
 from truejoin.application.dashboards.drafting import DraftError
+from truejoin.application.dashboards.matching import MAX_TEXT, Matched, MatchError, match
+from truejoin.application.dashboards.menu import borne_out
 from truejoin.application.dashboards.publishing import DriftError, PublishError, PublishPlan
 from truejoin.application.dashboards.reuse import Reusable, reusable_here
 from truejoin.application.dashboards.service import Dashboards, DashboardsNotConfiguredError
 from truejoin.domain.dashboards.checks import CheckReport
 from truejoin.domain.dashboards.pattern import Pattern, PatternError
+from truejoin.domain.dashboards.plan import Plan
 from truejoin.domain.dashboards.profile import Profile, ProfileError
-from truejoin.domain.dashboards.questions import Question
+from truejoin.domain.dashboards.questions import Answered, Question
 from truejoin.domain.gateway.errors import DatabaseNotConfiguredError
 from truejoin.domain.governance.audit import AuditAction, AuditEvent
 from truejoin.ports.dashboard_host import DashboardHostError
 from truejoin.ports.database import DatabaseGateway
 from truejoin.ports.dataset_sql import DatasetSqlError, TableFacts
-from truejoin.ports.profile_store import ProfileStore, ProfileStoreError
+from truejoin.ports.profile_store import ProfileStore, ProfileStoreError, StoredProfile
 from truejoin.ports.table_profiler import TableProfileError
+
+#: Why a part of what was asked for is not on the dashboard, said to a person.
+WHY_SAID = {
+    "not_in_database": "the database does not hold it",
+    "excluded_rows": "it counts rows this dashboard leaves out",
+    "other_table": "it is in a table this dashboard does not read",
+    "calculation": "no line of the menu works it out",
+}
 
 _MARKS = {"pass": "ok  ", "info": "info", "warn": "WARN", "stop": "STOP"}
 
@@ -264,14 +275,19 @@ async def _certify(
 
 
 async def _keep(
-    dashboards: Dashboards, profile: Profile, gateway: DatabaseGateway, config: Any
+    dashboards: Dashboards,
+    profile: Profile,
+    gateway: DatabaseGateway,
+    config: Any,
+    answers: Sequence[Answered] = (),
+    replaces: StoredProfile | None = None,
 ) -> None:
     """Keep a profile just certified, so the same database is recognised next time."""
     if dashboards.profiler_for is None:
         return
     try:
         kept = await dashboards.keep(
-            profile, dashboards.profiler_for(gateway, config), datetime.now(UTC)
+            profile, dashboards.profiler_for(gateway, config), datetime.now(UTC), answers, replaces
         )
     except (ProfileStoreError, TableProfileError) as error:
         click.echo(f"  note: not kept for next time: {error}", err=True)
@@ -293,7 +309,8 @@ def list_profiles(ctx: click.Context) -> None:
         assert certification is not None  # the store keeps certified profiles only
         click.echo(
             f"{stored.name}  {stored.profile.fact.table} ({stored.profile.dialect}), "
-            f"certified by {certification.by} on {certification.at:%Y-%m-%d} "
+            + (f"'{stored.profile.plan_name}', " if stored.profile.plan_name else "")
+            + f"certified by {certification.by} on {certification.at:%Y-%m-%d} "
             f"after {certification.questions_asked} question(s)"
         )
 
@@ -390,6 +407,11 @@ def _options(work: _Work, connection: str | None) -> dict[str, Any]:
 @click.option("--lang", default=None, help="Language for names kept per language")
 @click.option("--by", default=None, help="Who certifies (default: the login name)")
 @click.option(
+    "--name",
+    default="",
+    help="What the dashboard is called: tells it from another over the same table",
+)
+@click.option(
     "--no-input",
     is_flag=True,
     help="Ask nothing: take the first candidate, leave every question open, write a draft",
@@ -400,6 +422,20 @@ def _options(work: _Work, connection: str | None) -> dict[str, Any]:
     help="Certify without asking, only for a kept profile whose tables are the same here",
 )
 @click.option("--fresh", is_flag=True, help="Ignore the kept profiles and look at the database")
+@click.option(
+    "--change",
+    default=None,
+    metavar="NAME",
+    help="Change what a kept profile's dashboard shows: its answers are given again, "
+    "only the menu is asked (names: truejoin profile list)",
+)
+@click.option(
+    "--need",
+    default="",
+    metavar="TEXT",
+    help="What the dashboard should tell, in your own words: the configured model ticks the "
+    "menu's lines that say it (settings.dashboards.match_text)",
+)
 @click.pass_context
 def auto(  # noqa: PLR0913
     ctx: click.Context,
@@ -408,9 +444,12 @@ def auto(  # noqa: PLR0913
     output: Path | None,
     lang: str | None,
     by: str | None,
+    name: str,
     no_input: bool,
     yes: bool,
     fresh: bool,
+    change: str | None,
+    need: str,
 ) -> None:
     """Find what a dashboard could be made from, and draft its profile.
 
@@ -419,7 +458,15 @@ def auto(  # noqa: PLR0913
     and what each comes to. Nothing is published: the result is a profile
     file, certified only if you say so here.
     """
-    _run(_auto(ctx, database, table, output, lang, by, no_input, yes, fresh))
+    name = _plan_name(name)  # before a question is answered in vain
+    if change and (no_input or yes or table):
+        raise click.UsageError("--change asks: it does not go with --no-input, --yes or --table")
+    need = need.strip()
+    if need and (no_input or yes):
+        raise click.UsageError("--need ticks a menu: it does not go with --no-input or --yes")
+    if len(need) > MAX_TEXT:
+        raise click.UsageError(f"--need takes at most {MAX_TEXT} characters")
+    _run(_auto(ctx, database, table, output, lang, by, no_input, yes, fresh, name, change, need))
 
 
 async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
@@ -432,6 +479,9 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
     no_input: bool,
     yes: bool = False,
     fresh: bool = False,
+    name: str = "",
+    change: str | None = None,
+    need: str = "",
 ) -> None:
     factory = ctx.obj.get("container_factory")
     if factory is None:
@@ -440,6 +490,8 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
     dashboards = container.dashboards
     if dashboards is None or dashboards.profiler_for is None:
         raise click.ClickException("This build cannot discover profiles.")
+    if need and not container.settings.settings.dashboards.match_text:
+        raise click.UsageError("--need is off: set settings.dashboards.match_text")
     try:
         config = container.database(database)
     except DatabaseNotConfiguredError:
@@ -448,6 +500,12 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
     pattern = dashboards.patterns["transactions"]
     language = lang or container.settings.settings.i18n.default_language
     languages = tuple(dict.fromkeys((language, "en")))
+    changed = _store(ctx).get(change) if change else None
+    resumed = None
+    if changed is not None:
+        dashboards.fits(changed.profile, config.type)
+        name, fresh, resumed = name or changed.profile.plan_name, True, Resumed(changed)
+    matched: Matched | None = None
 
     async with container.open_gateway(config) as gateway:
         profiler = dashboards.profiler_for(gateway, config)
@@ -456,8 +514,11 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
                 dashboards.store, dashboards.compiler, profiler, dialect, pattern.ref
             )
             for reusable in known:
-                if table is not None and reusable.stored.profile.fact.table != table:
+                kept = reusable.stored.profile
+                if table is not None and kept.fact.table != table:
                     continue
+                if name and kept.plan_name != name:
+                    continue  # another dashboard is asked for
                 if await _reuse(
                     container, dashboards, database, config, gateway, reusable, output, by, yes,
                     no_input,
@@ -479,6 +540,8 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
         async def pick_table(question: Question) -> list[int] | None:
             if no_input:
                 return None
+            if resumed is not None and (again := resumed.picked(question)) is not None:
+                return again
             number = click.prompt(
                 "Which one", type=click.IntRange(1, len(question.choices)), default=1
             )
@@ -486,7 +549,25 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
 
         async def put(question: Question) -> list[int] | None:
             """Show a question; the answer, or None where nothing is asked."""
+            nonlocal matched
+            if resumed is not None:
+                again = resumed.picked(question)
+                if again is not None:
+                    said = ", ".join(question.choices[i].label for i in again) or "none"
+                    click.echo(f"{question.ask} {said}")
+                    return again
+                if question.about == "menu":
+                    question = replace(question, assumed=resumed.ticked(question))
+            if need and question.about == "menu":
+                matched = await _match(container, question, need)
+                if matched is not None and matched.picked:
+                    question = replace(question, assumed=matched.picked)
             click.echo(f"\n{question.ask}")
+            for note in question.notes:
+                click.echo(f"  note: {note}")
+            if any(choice.group for choice in question.choices):
+                _show_groups(question)
+                return None if no_input else _ask(question)
             for number, choice in enumerate(question.choices, start=1):
                 effect = f"  ({choice.effect})" if choice.effect else ""
                 ticked = "*" if question.several and number - 1 in question.assumed else " "
@@ -497,22 +578,31 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
 
         async def ask_again(question: Question, why: str) -> list[int]:
             click.echo(f"  {why}")
+            if resumed is not None:
+                question = replace(question, assumed=resumed.ticked(question))
+            if matched is not None and matched.picked:
+                question = replace(question, assumed=matched.picked)
             return _ask(question)
 
         try:
             found = await discover(
                 dashboards, profiler, gateway, pattern=pattern, dialect=dialect,
                 languages=languages, ask=put, pick_table=pick_table, ask_again=ask_again,
-                table=table, breakdowns=not no_input, surveyed=surveyed,
+                table=table, menu=not no_input, surveyed=surveyed,
                 catalog=container.repository.load(database),
             )  # fmt: skip
         except DiscoveryError as error:
             raise click.ClickException(str(error)) from None
-        chosen, profile, report = found.chosen, found.profile, found.report
+        if matched is not None:
+            found = with_need(found, need, matched.unanswered)
+        elif resumed is not None and resumed.need:
+            found = with_need(found, resumed.need, resumed.unanswered)
+        chosen, profile, report = found.chosen, found.profile.called(name), found.report
         interventions, left_open = found.interventions, found.left_open
         _show_profile(profile, found.notes, found.others)
         click.echo("\nChecks:")
         _show_checks(report)
+        _show_open(found.answers)
 
         target = output or Path(f"{database}-{_file_name(chosen.table)}.yaml")
         certified = False
@@ -540,7 +630,7 @@ async def _auto(  # noqa: PLR0912, PLR0915 - one screen, top to bottom
             f"after {interventions} answer(s) from you."
         )
         if certified:
-            await _keep(dashboards, profile, gateway, config)
+            await _keep(dashboards, profile, gateway, config, found.answers, changed)
         click.echo(
             f"Next: truejoin dashboard publish -d {database} -f {target}"
             + ("" if certified else " --draft")
@@ -559,6 +649,8 @@ def _show_profile(profile: Profile, notes: Sequence[str] = (), others: Sequence[
     for name, role in profile.roles.items():
         unit = f" in {role.unit}" if role.unit else ""
         click.echo(f"  {name:<12}{role.expr}{unit}  [{role.evidence.source}]")
+    if profile.plan is not None and profile.plan.needs:
+        click.echo(f"  shows   {', '.join(need.chart_name for need in profile.plan.needs)}")
     for note in notes:
         click.echo(f"  note: {note}")
     if others:
@@ -591,8 +683,8 @@ async def _reuse(  # noqa: PLR0913
         f"{was.by} on {was.at:%Y-%m-%d} after {was.questions_asked} question(s): {same}."
     )
     # What was approved there is a draft here until its checks pass on this data.
-    profile = stored.profile.as_draft()
-    _show_profile(profile)
+    profile, dropped = await borne_out(dashboards.compiler, gateway, stored.profile.as_draft())
+    _show_profile(profile, [f"not shown here, too few periods or values: {d}" for d in dropped])
     facts = await dashboards.facts(gateway, profile)
     report = await dashboards.checker().check(profile, gateway, facts)
     click.echo("\nChecks:")
@@ -640,6 +732,65 @@ async def _reuse(  # noqa: PLR0913
 
 def _file_name(table: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in table.lower()).strip("-") or "table"
+
+
+def _plan_name(name: str) -> str:
+    try:
+        return Plan(name=name).name
+    except ValueError:
+        raise click.BadParameter(
+            "at most 60 characters, and no '#' or '/'", param_hint="--name"
+        ) from None
+
+
+async def _match(container: Container, menu: Question, need: str) -> Matched | None:
+    """What the model ticks for ``need``, said part by part; None when it gave no answer."""
+    slot = container.settings.settings.llm.resolve("reasoning")
+    click.echo(f"\nMatching what you wrote to the menu ({slot.provider} {slot.model})...")
+    try:
+        async with container.open_model() as model:
+            matched = await match(model, menu, need)
+    except MatchError as error:
+        click.echo(f"  {error} Tick the menu yourself.")
+        return None
+    except Exception as error:  # no key, no such provider: its words may name either
+        click.echo(f"  The model could not be opened ({type(error).__name__}).")
+        return None
+    for part in matched.parts:
+        if part.lines:
+            said = ", ".join(f"{i + 1}. {menu.choices[i].label}" for i in part.lines)
+            click.echo(f"  {part.part}: {said}")
+        else:
+            click.echo(f"  {part.part}: not answered, {_why(part.why, part.define)}")
+    return matched
+
+
+def _why(why: str, define: str) -> str:
+    return f"it needs a definition: {define}" if define else WHY_SAID[why or "calculation"]
+
+
+def _show_open(answers: Sequence[Answered]) -> None:
+    """What was asked for and is not shown, before anything is certified."""
+    for left in (u for a in answers for u in a.unanswered):
+        click.echo(f"Not on this dashboard: {left.part} ({_why(left.why, left.define)})")
+
+
+def _show_groups(question: Question) -> None:
+    """A long list, each group a paragraph: what comes ticked is starred."""
+    for group in dict.fromkeys(choice.group for choice in question.choices):
+        click.echo(f"  {group}")
+        lines = [
+            f"{'*' if index in question.assumed else ''}{index + 1}. {choice.label}"
+            for index, choice in enumerate(question.choices)
+            if choice.group == group
+        ]
+        row = ""
+        for line in lines:
+            if row and len(row) + len(line) > 90:
+                click.echo(f"    {row}")
+                row = ""
+            row += ("   " if row else "") + line
+        click.echo(f"    {row}")
 
 
 def _ask(question: Question) -> list[int]:
@@ -696,6 +847,8 @@ async def _status(
         plan = await publisher.plan(
             work.pattern,
             work.profile,
+            source=work.gateway,
+            check=False,
             copy=copy,
             allow_draft=True,
             lang=work.container.settings.settings.i18n.default_language,

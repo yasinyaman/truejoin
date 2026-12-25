@@ -1,0 +1,330 @@
+{
+ "told": "The dashboard reads these tables:\n- tabSales Order Item: name, parent, parenttype, item_name, item_group, stock_qty, net_amount, base_net_amount\n- tabSales Order: name, docstatus, status, transaction_date, company, currency, conversion_rate, net_total, base_net_total, territory, _user_tags\nIt leaves out the rows that do not meet: f.parenttype = ?; d.docstatus = ?",
+ "choices": [
+  {
+   "label": "Base net amount, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Stock qty, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Number of Rows, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Number of TabSales Order, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Average per document, in total",
+   "group": "Totals",
+   "of": null
+  },
+  {
+   "label": "Base net amount per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Base net amount per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Base net amount per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Stock qty per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Stock qty per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Stock qty per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of TabSales Order per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of TabSales Order per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of TabSales Order per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document per week",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document per month",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document per quarter",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Base net amount, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Stock qty, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Number of TabSales Order, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Average per document, last month against the same month a year before",
+   "group": "Over time",
+   "of": null
+  },
+  {
+   "label": "Base net amount by Item name",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Stock qty by Item name",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Number of TabSales Order by Item name",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Average per document by Item name",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Base net amount by Item name, last month against the same month a year before",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Stock qty by Item name, last month against the same month a year before",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Number of TabSales Order by Item name, last month against the same month a year before",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Share of Base net amount by Item name",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Share of Stock qty by Item name",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "All figures side by side by Item name",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Filter by Item name (no chart)",
+   "group": "By Item name: f.item_name (3 values)",
+   "of": "f.item_name"
+  },
+  {
+   "label": "Base net amount by Item group",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Stock qty by Item group",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Number of TabSales Order by Item group",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Average per document by Item group",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Base net amount by Item group, last month against the same month a year before",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Stock qty by Item group, last month against the same month a year before",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Number of TabSales Order by Item group, last month against the same month a year before",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Share of Base net amount by Item group",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Share of Stock qty by Item group",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "All figures side by side by Item group",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Filter by Item group (no chart)",
+   "group": "By Item group: f.item_group (2 values)",
+   "of": "f.item_group"
+  },
+  {
+   "label": "Base net amount by Currency",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Stock qty by Currency",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Number of TabSales Order by Currency",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Average per document by Currency",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Base net amount by Currency, last month against the same month a year before",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Stock qty by Currency, last month against the same month a year before",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Number of TabSales Order by Currency, last month against the same month a year before",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Share of Base net amount by Currency",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Share of Stock qty by Currency",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "All figures side by side by Currency",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Filter by Currency (no chart)",
+   "group": "By Currency: d.currency (2 values)",
+   "of": "d.currency"
+  },
+  {
+   "label": "Base net amount by Territory",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "Stock qty by Territory",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "Number of TabSales Order by Territory",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "Average per document by Territory",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "Base net amount by Territory, last month against the same month a year before",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "Stock qty by Territory, last month against the same month a year before",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "Number of TabSales Order by Territory, last month against the same month a year before",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "Share of Base net amount by Territory",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "Share of Stock qty by Territory",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "All figures side by side by Territory",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  },
+  {
+   "label": "Filter by Territory (no chart)",
+   "group": "By Territory: d.territory (2 values)",
+   "of": "d.territory"
+  }
+ ]
+}

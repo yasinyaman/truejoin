@@ -430,36 +430,55 @@ const parts = {
       await next();
 
       await bring(question, 120);
+      await say("currency");
+      await choose("TRY");
+      await sleep(1500);
+      await next();
+
+      await bring(question, 120);
       await say("dims");
       await sleep(2600);
       await say("names");
-      await point(question.locator("label.choice", { hasText: "Satış temsilcisi" }).first());
+      await point(question.locator("details summary", { hasText: "Satış temsilcisi" }).first());
       await sleep(4200);
-      const boxes = question.locator("label.choice");
-      for (let i = 0; i < (await boxes.count()); i++) {
-        const label = await boxes.nth(i).innerText();
-        const want = BREAKDOWNS.some((w) => new RegExp(`: ${w.replace(".", "\\.")}\\b`).test(label));
-        if ((await boxes.nth(i).locator("input").isChecked()) !== want) await click(boxes.nth(i));
+      // Each breakdown is a group of the menu; its first line is the amount by it.
+      const groups = question.locator("details", { has: page.locator("summary", { hasText: /^By / }) });
+      for (let i = 0; i < (await groups.count()); i++) {
+        const summary = groups.nth(i).locator("summary");
+        const said = await summary.innerText();
+        const want = BREAKDOWNS.some((w) => said.includes(`: ${w} (`));
+        const amount = groups.nth(i).locator("label.choice").first();
+        if ((await amount.locator("input").isChecked()) === want) continue;
+        if (!(await groups.nth(i).evaluate((d) => d.open))) await click(summary);
+        await click(amount);
       }
       await say("picked", 2600);
       await next();
 
       await panel(page).locator(".walk h3").first().waitFor({ timeout: 120000 });
       await bring(panel(page).locator(".walk h3").first(), 80);
+      await say("preview", 4200);
+      await bring(panel(page).locator(".preview figure", { has: page.locator("svg") }).first(), 80);
+      await sleep(3200);
+      await bring(panel(page).locator(".walk details.detail summary"), 80);
+      await click(panel(page).locator(".walk details.detail summary"));
       await say("profile", 4200);
-      await bring(panel(page).locator(".walk table").first(), 80);
+      await bring(panel(page).locator(".walk details.detail table"), 80);
       await sleep(2600);
       const joined = panel(page).locator(".walk tr", { hasText: "personel as" }).first();
       await say("joined");
       await point(joined.locator("td").last());
       await sleep(4200);
-      await bring(panel(page).locator(".walk h3", { hasText: "Checks" }), 80);
+      await bring(panel(page).locator(".walk details.checks summary"), 80);
+      await click(panel(page).locator(".walk details.checks summary"));
       await say("checks");
       await point(panel(page).locator(".walk tr", { hasText: "header_matches_lines" }));
       await sleep(4500);
       await say("certify");
       await click(panel(page).locator("cds-button", { hasText: "Certify and keep" }));
       await page.waitForSelector("#dashboards-body table tbody tr", { timeout: 60000 });
+      await panel(page).locator("form p", { hasText: "not published yet" }).waitFor({ timeout: 60000 });
+      await page.keyboard.press("Escape"); // publishing is the next part's
       await sleep(900);
       await say("kept");
       await point(page.locator("#dashboards-body tbody tr").first());

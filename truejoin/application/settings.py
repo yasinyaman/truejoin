@@ -614,6 +614,10 @@ class DashboardsConfig(BaseModel):
     """Where certified dashboard profiles are kept, to be recognised again."""
 
     storage_path: str = "./profiles"
+    # A person may write what a dashboard should tell them, and the reasoning model
+    # ticks the menu's lines that say it. The text goes to that model. Off until the
+    # model in use has been measured (docs: Dashboards).
+    match_text: bool = False
 
 
 class FlowChecksConfig(BaseModel):
