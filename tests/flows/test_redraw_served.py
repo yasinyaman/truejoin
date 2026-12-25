@@ -12,6 +12,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from tests.flows.adapters.test_places import PLACES, gathered
@@ -188,6 +189,48 @@ async def test_what_lay_over_another_before_is_not_this_calls(tmp_path: Path) ->
     assert found.stored.flow.layout.positions["stored"] == (0, 960)
     with pytest.raises(FlowRefusedError, match="'stored' would lie over 'received'"):
         await redraw(served, {"stored": (0, 970)})
+
+
+class Gate(asyncio.Semaphore):
+    """The turn of a look, taken by nobody before ``count`` stand at it: each has judged what
+    it was asked by then, and none has saved. One at a time from there on."""
+
+    def __init__(self, count: int) -> None:
+        super().__init__(1)
+        self.count, self.all_here = count, asyncio.Event()
+
+    async def acquire(self) -> Any:
+        self.count -= 1
+        if self.count <= 0:
+            self.all_here.set()
+        await self.all_here.wait()
+        return await super().acquire()
+
+
+async def test_of_two_at_once_the_second_is_refused_the_cell_of_the_first(tmp_path: Path) -> None:
+    served = await certified(tmp_path)
+    object.__setattr__(served.flows, "looks", Gate(2))
+    stages = ("approved", "received")  # whichever of them comes first
+    said = await asyncio.gather(
+        *(redraw(served, {stage: FREE}) for stage in stages), return_exceptions=True
+    )
+    refused = [one for one in said if isinstance(one, made.FlowDrawingError)]
+    assert len(refused) == 1, said
+    second = said.index(refused[0])
+    first = said[1 - second]
+    assert first.stored.flow.layout.positions[stages[1 - second]] == FREE
+    with pytest.raises(made.FlowDrawingError) as later:
+        await redraw(served, {stages[second]: FREE})
+    assert str(refused[0]) == str(later.value)
+    assert (await served.flows.look(NAME, "tedarik")).stored == first.stored
+
+
+async def test_two_at_once_that_are_in_no_ones_way_are_both_saved(tmp_path: Path) -> None:
+    served = await certified(tmp_path)
+    object.__setattr__(served.flows, "looks", Gate(2))
+    await asyncio.gather(redraw(served, {"approved": FREE}), redraw(served, {}, {"vendor": FREE}))
+    layout = served.flows.kept_as(NAME).flow.layout
+    assert layout.positions["approved"] == layout.place_positions["vendor"] == FREE
 
 
 async def test_a_flow_that_says_no_place_takes_no_place_position(tmp_path: Path) -> None:
@@ -477,6 +520,108 @@ def test_a_name_that_is_no_address_is_answered_as_a_look_is_and_becomes_no_path(
     after = sorted(site.served.folder.parent.rglob("*"))
     assert [path for path in after if path != site.served.trail] == before
     assert all(event.get("flow", "") == "" for event in site.served.events())
+
+
+async def hung_up(app: Any, path: str = LAYOUT) -> list[Any]:
+    """What ``app`` sends to a PUT whose caller goes away after one byte of its body."""
+    coming = [
+        {"type": "http.request", "body": b"{", "more_body": True},
+        {"type": "http.disconnect"},
+    ]
+    sent: list[Any] = []
+
+    async def receive() -> Any:
+        return coming.pop(0) if len(coming) > 1 else coming[0]
+
+    async def send(message: Any) -> None:
+        sent.append(message)
+
+    headers = [(b"x-api-key", b"k-admin"), (b"content-length", b"1000")]
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "PUT"}
+    where = {"path": path, "raw_path": path.encode(), "query_string": b"", "root_path": ""}
+    ends = {"scheme": "http", "client": ("127.0.0.1", 1), "server": ("site", 80)}
+    await app({**scope, **where, **ends, "headers": headers, "state": {}}, receive, send)
+    return sent
+
+
+def test_a_caller_who_goes_away_is_one_event_and_no_failure(site: Site) -> None:
+    asyncio.run(hung_up(site.client.app))
+    (event,) = site.served.events()
+    assert (event["action"], event["status"]) == ("update", 400)
+    assert (event["flow"], event["database"], event["change"]) == (NAME, "tedarik", "")
+    assert saved(site) == []
+
+
+def test_a_caller_who_goes_away_leaves_no_traceback_in_the_servers_log(
+    tmp_path: Path, caplog
+) -> None:
+    keys = [{"key": "k-admin", "name": "boss", "permissions": ["read", "admin"], "roles": ["dpo"]}]
+    here = Installation(tmp_path, L_MONEY)
+    here.served.settings.settings.auth = AuthConfig(enabled=True, api_keys=keys)
+    with here.running() as client:
+        assert client.portal is not None
+        client.portal.call(hung_up, client.app, f"/api/v1{LAYOUT}")
+    assert [(e["action"], e["status"]) for e in here.served.events()] == [("update", 400)]
+    assert [r for r in caplog.records if r.exc_info or r.levelname == "ERROR"] == []
+
+
+@pytest.mark.parametrize("length", [64, 5000])
+def test_a_database_name_that_is_too_long_is_refused_and_recorded(site: Site, length: int) -> None:
+    long = "x" * length
+    refused = both(site, path=f"{LAYOUT}?database={long}")
+    events = site.served.events()
+    assert [(e["action"], e["status"], e["flow"], e["database"]) for e in events] == [
+        ("update", 422, NAME, "")
+    ] * 2
+    assert "xxxx" not in site.served.trail.read_text() and saved(site) == []
+    for said in refused:
+        assert said.status_code == 422 and "63" in said.json()["detail"]
+        assert long not in said.text
+    # One that is as long as a name may be is only one there is none of.
+    assert put(site, path=f"{LAYOUT}?database={'x' * 63}").status_code == 404
+    # What reads answers as it did, and leaves nothing.
+    count = len(site.served.events())
+    assert site.get(LOOK, database=long).status_code == 422
+    assert len(site.served.events()) == count
+
+
+def test_the_length_of_a_database_name_is_still_described(site: Site) -> None:
+    paths = site.client.get("/openapi.json").json()["paths"]
+    looked, put_, deleted = (
+        next(p for p in paths[path][how]["parameters"] if p["name"] == "database")
+        for path, how in (
+            ("/flows/{name}", "get"),
+            ("/flows/{name}/layout", "put"),
+            ("/flows/{name}/layout", "delete"),
+        )
+    )
+    assert put_ == deleted and "63" in json.dumps(put_) and "63" in json.dumps(looked)
+
+
+async def test_of_two_puts_at_once_the_second_is_refused_and_recorded(tmp_path: Path) -> None:
+    site = await asyncio.to_thread(admin_site, tmp_path)
+    object.__setattr__(site.served.flows, "looks", Gate(2))
+    through = httpx.ASGITransport(app=site.client.app)
+    async with httpx.AsyncClient(transport=through, base_url="http://site") as client:
+
+        async def ask(stage: str) -> httpx.Response:
+            body = {"positions": {stage: list(FREE)}}
+            return await client.put(LAYOUT, json=body, headers={"X-API-Key": "k-admin"})
+
+        stages = ("approved", "received")  # whichever of them comes first
+        said = await asyncio.gather(*map(ask, stages))
+        assert sorted(one.status_code for one in said) == [200, 422], [one.text for one in said]
+        last = [one.status_code for one in said].index(422)
+        second, later = said[last], await ask(stages[last])
+    assert (second.status_code, second.json()) == (later.status_code, later.json())
+    words = f"'{stages[last]}' would lie over '{stages[1 - last]}'"
+    assert words in second.json()["detail"]
+    assert "271.5" not in second.text and "9753" not in second.text
+    events = [(e["action"], e["status"], e["flow"], e["change"]) for e in site.served.events()]
+    drawn = ("update", 200, NAME, f"flow layout {GATHERED.digest}: 1 position")
+    assert events == [drawn, *[("update", 422, NAME, "")] * 2]
+    trail = site.served.trail.read_text()
+    assert "271.5" not in trail and "9753" not in trail and "received" not in trail
 
 
 # -- the trail -------------------------------------------------------------------------

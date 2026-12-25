@@ -238,6 +238,13 @@ class TestAFlowThatDoesNotHoldTogether:
             ),
             # stages
             ({"stages.1.id": "placed"}, "stages: 'placed' is used twice"),
+            # a name ends where it ends
+            ({"objects.parcel\n": RAW["objects"]["shipment"]}, "objects: .* must be lower-case"),
+            ({"links.a_link\n": RAW["links"]["shipment_of_order"]}, "links: .* must be lower-case"),
+            ({"logs.diary\n": RAW["logs"]["order_log"]}, "logs: .* must be lower-case"),
+            ({"stages.1.id": "shipped\n"}, "stages: .* must be lower-case"),
+            ({"stages.1.place": "road\n"}, "stages.shipped.place: .* must be lower-case"),
+            ({"measures.weight\n": RAW["measures"]["amount"]}, "measures: .* must be lower-case"),
             ({"stages.1.kind": "guess"}, "kind"),
             ({"stages.1.object": "parcel"}, "stages.shipped: no object 'parcel'"),
             ({"stages.1.kind": "milestones"}, "stages.shipped: milestones .* 'order'"),

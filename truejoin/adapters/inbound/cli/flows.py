@@ -224,7 +224,7 @@ def _say_without(flow: Flow, without: str | None) -> None:
 
 def _say_ruled_otherwise(flows: Flows, flow: Flow) -> None:
     """Say when ``flow`` would be counted by other rules than the certified one of its name,
-    or its stages gathered into other places.
+    or its stages gathered into other places, or that its goal is another.
 
     Its file may read as it did: a preset it names may have changed since.
     """
@@ -241,6 +241,21 @@ def _say_ruled_otherwise(flows: Flows, flow: Flow) -> None:
             f"  note  its places are not those of the certified {_called(flow)}: "
             + (f"certified with {was}" if kept.says_places else "that one says none")
         )
+    kept = flows.aimed_otherwise(flow)
+    if kept is not None:
+        click.echo(
+            f"  note  its goal is not that of the certified {_called(flow)}: "
+            + (f"certified with the stage {kept.goal}" if kept.goal else "that one says none")
+        )
+
+
+def _say_drawn_over(flows: Flows, flow: Flow) -> None:
+    """Say when ``flow`` draws one stage or place over another. It stops nothing: it is
+    display, and is put right on the screen as well as in the file."""
+    over = flows.drawn_over(flow)
+    if over:
+        said = ", ".join(f"{name} over {other}" for name, other in over)
+        click.echo(f"  note  where it is drawn, boxes lie over one another: {said}")
 
 
 @flow.command()
@@ -264,6 +279,7 @@ def check(ctx: click.Context, database: str, path: Path) -> None:
         _say_without(asked, found.without)
         _show(checked)
         _say_ruled_otherwise(flows, asked)
+        _say_drawn_over(flows, asked)
         await _say_masked(container, database, asked)
         stops = checked.report.stops
         if stops:
@@ -293,7 +309,7 @@ def certify(
 
     It takes the place of the kept flow of the same name. The file is not changed. First of
     all it says the rules the flow is counted by and the places its stages are gathered into,
-    and how they differ from the kept one's; and its goal when it says one.
+    and its goal when it says one, and how they differ from the kept one's.
     """
 
     async def work() -> None:
@@ -306,6 +322,7 @@ def certify(
         _say_ruled(flows, found)
         _say_without(asked, found.without)
         _say_ruled_otherwise(flows, asked)
+        _say_drawn_over(flows, asked)
         who, accepted = by or _login() or "cli", frozenset(accept)
         try:
             done = await flows.certify(found, database, by=who, accepted=accepted)

@@ -176,3 +176,20 @@ def test_the_commands_say_the_goal_in_one_line_when_there_is_one(
         assert said.output.index(line) < said.output.index("read at")
     shown = desk.run("show", "supply-chain").output
     assert f"# {line}\n" in shown and read_flow(shown).goal == "delivered"
+
+
+def test_another_goal_than_the_certified_one_is_said(tmp_path: Path, supply: Flow) -> None:
+    desk, note = Desk(tmp_path), "its goal is not that of the certified supply-chain"
+
+    def said(flow: Flow, command: str = "check") -> str:
+        desk.file.write_text(write_flow(flow), encoding="utf-8")
+        return desk.on(command).output
+
+    assert note not in said(supply)  # nothing is certified yet
+    assert note not in said(SUPPLY.flow, "certify") and note not in said(SUPPLY.flow)
+    assert f"  note  {note}: that one says none\n" in said(supply)
+    # Before anything is kept: the certified one is the one before.
+    assert f"  note  {note}: that one says none\n" in said(supply, "certify")
+    assert note not in said(supply)
+    for other in (changed(supply, goal="stored"), SUPPLY.flow):
+        assert f"  note  {note}: certified with the stage delivered\n" in said(other)

@@ -247,14 +247,34 @@ def test_a_kept_flow_is_readable_as_an_ordinary_file_is(
     assert (tmp_path / f"{kept.name}.yaml").stat().st_mode & 0o777 == mode
 
 
-@pytest.mark.parametrize("number", ["nan", "inf", "-inf", "1e999"])
-def test_a_position_that_is_no_place_is_no_position(tmp_path: Path, number: str) -> None:
+@pytest.mark.parametrize("number", ["nan", "inf", "-inf", "1e999", "1e13", "-100000.5"])
+def test_a_position_that_cannot_be_drawn_is_no_position(
+    tmp_path: Path, caplog, number: str
+) -> None:
     store = FileFlowStore(tmp_path)
     kept = store.save(certified(), MARK, WHEN)
     path = tmp_path / f"{kept.name}.yaml"
     content = yaml.safe_load(path.read_text(encoding="utf-8"))
     content["flow"]["layout"]["positions"]["placed"] = [float(number), 0]
     path.write_text(yaml.safe_dump(content), encoding="utf-8")
-    (again,) = store.all()
+    for _ in range(3):
+        (again,) = store.all()
     assert again.flow.layout.positions == {"shipped": (240, 0)}
-    assert again.flow.status == "certified"
+    assert again.flow.status == "certified" and again.flow.digest == kept.flow.digest
+    (said,) = [record.getMessage() for record in caplog.records]
+    assert path.name in said and str(tmp_path) not in said and "placed" not in said
+
+
+def test_a_flow_kept_with_a_line_break_in_a_name_is_skipped_and_said(
+    tmp_path: Path, caplog
+) -> None:
+    store = FileFlowStore(tmp_path)
+    kept = store.save(certified(), MARK, WHEN)
+    path = tmp_path / f"{kept.name}.yaml"
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    content["flow"]["stages"][1]["place"] = "road\n"
+    path.write_text(yaml.safe_dump(content), encoding="utf-8")
+    assert store.all() == store.altered() == []
+    assert "Stored flow skipped" in caplog.text and path.name in caplog.text
+    with pytest.raises(FlowStoreError, match="lower-case"):
+        store.get(kept.name)

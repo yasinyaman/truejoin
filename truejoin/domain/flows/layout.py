@@ -15,12 +15,12 @@ or from a stage to itself.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 
 #: How wide a layer is, and how high a lane.
 LAYER = 240.0
 LANE = 120.0
-#: How far from the first corner something may be put by hand, either way: some four hundred
+#: How far from the first corner something may be put, by hand or by a definition, either way: some four hundred
 #: layers across, and more lanes down.
 FARTHEST = 100_000.0
 #: Two cells that share less than this only touch: places are sums of floats.
@@ -58,8 +58,9 @@ def placed(
 
     A new stage stands a layer after the furthest it was come to from; if that
     is not before the nearest stage it leads to, halfway between the two. There
-    it takes the free lane nearest its neighbours. A place of something that is
-    no stage of ``stages`` is left out.
+    it takes the free lane nearest its neighbours. Beside a stage at the edge of what is
+    within reach it stands within it too, and not a layer further. A place of something that
+    is no stage of ``stages`` is left out.
     """
     seen = list(moves)
     after, leads_to = _stands_after(stages, seen), _leads_to(stages, seen)
@@ -88,8 +89,20 @@ def overlap(one: Position, other: Position) -> bool:
     return across < LAYER - _TOUCH and down < LANE - _TOUCH
 
 
+def over_another(positions: Mapping[str, Position], said: Container[str]) -> list[tuple[str, str]]:
+    """Each that lies over one before it, with the first such; of the two, one is ``said``."""
+    names = list(positions)
+    found = []
+    for number, name in enumerate(names):
+        for other in names[:number]:
+            if (name in said or other in said) and overlap(positions[name], positions[other]):
+                found.append((name, other))
+                break
+    return found
+
+
 def within_reach(position: Position) -> bool:
-    """Whether something may be put there by hand: two finite numbers, neither too far."""
+    """Whether something may be put there, by hand or by a definition: two finite numbers, neither too far."""
     # Nothing is told of NaN by comparing it, so it is not within.
     return all(abs(number) <= FARTHEST for number in position)
 
@@ -121,22 +134,23 @@ def _leads_to(stages: Sequence[str], moves: Iterable[Move]) -> dict[str, list[st
 def _across(sources: Sequence[float], targets: Sequence[float]) -> float:
     """How far to the right a new stage stands, between what it follows and what it leads to."""
     if not sources:  # the first stage of the definition
-        return min([0.0, *(target - LAYER for target in targets)])
-    x = max(sources) + LAYER
+        return max(min([0.0, *(target - LAYER for target in targets)]), -FARTHEST)
+    x = min(max(sources) + LAYER, FARTHEST)
     if targets and x >= min(targets):
         return (max(sources) + min(targets)) / 2
     return x
 
 
 def _free_lane(x: float, wanted: float, places: Mapping[str, Position]) -> float:
-    """The lane nearest ``wanted`` where a stage at ``x`` lies over none; of two, the upper."""
+    """The lane nearest ``wanted`` where a stage at ``x`` lies over none; of two, the upper.
+    One within reach before any that is not."""
     near = [place for place in places.values() if abs(place[0] - x) < LAYER]
     # Each takes two lanes at most, so one of this many further down is free.
     middle = max(0, math.floor(wanted / LANE))
     reach = 2 * len(near) + 1
     lanes = [lane * LANE for lane in range(max(0, middle - reach), middle + reach + 1)]
     free = [y for y in lanes if not any(overlap((x, y), place) for place in near)]
-    return min(free, key=lambda y: (abs(y - wanted), y))
+    return min(free, key=lambda y: (y > FARTHEST, abs(y - wanted), y))
 
 
 def _mean(numbers: Sequence[float]) -> float:
